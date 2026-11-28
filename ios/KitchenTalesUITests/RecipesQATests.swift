@@ -363,6 +363,19 @@ final class RecipesQATests: QABase {
         tap("Pe raioane", .button)
         shot("list-by-aisle")
 
+        // Edit a line: a tap on its words opens a field in place; the circle still ticks.
+        if tap("Editează 1 l lapte", .button, exact: false) {
+            settle()
+            shot("list-editing")
+            let field = app.textFields.matching(NSPredicate(format: "value CONTAINS %@", "lapte")).firstMatch
+            if check(field.waitForExistence(timeout: 3), "a field with the line's words") {
+                field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 12) + "2 l lapte\n")
+                settle(1)
+                shot("list-edited")
+                expect("2 l lapte", .any, exact: false, "line renamed")
+            }
+        }
+
         // Swipe to delete.
         let row = el("8 roșii", .any, exact: false)
         if check(row.waitForExistence(timeout: 3), "row '8 roșii' to swipe") {

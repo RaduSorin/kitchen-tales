@@ -2,8 +2,8 @@ import SwiftUI
 
 /// "Cumpărături", the family shopping list as on the web: the big title with "7 de luat · 1 în
 /// coș" and ⋯, the list by shop aisle or by recipe (the same ingredient from several recipes is
-/// one line, amounts added up), tap to tick (ticked lines fold into "În coș"), swipe to delete,
-/// and the add bar at the bottom, where the thumb is. It is the same list on every phone.
+/// one line, amounts added up), the circle ticks (ticked lines fold into "În coș"), a tap on the
+/// words edits them, swipe or long press to delete, and the add bar at the bottom, where the thumb is. It is the same list on every phone.
 struct ShoppingView: View {
     @Environment(RecipeStore.self) private var store
     @Environment(KitchenModel.self) private var kitchen
@@ -12,6 +12,11 @@ struct ShoppingView: View {
     @State private var confirm: Clear?
     @State private var basketOpen = false
     @FocusState private var typing: Bool
+    /// The row whose words are being edited, and the words so far.
+    @State private var editingKey: String?
+    @State private var editingIds: [String] = []
+    @State private var draft = ""
+    @FocusState private var editFocused: Bool
 
     enum Clear: Identifiable { case basket, all; var id: Self { self } }
 
@@ -50,6 +55,15 @@ struct ShoppingView: View {
             .refreshable { await store.refresh() }
             .toolbar(.hidden, for: .navigationBar)
             .safeAreaInset(edge: .bottom, spacing: 0) { addBar }
+            // Leaving the field (a tap elsewhere, the keyboard put away) keeps what was typed.
+            // A short wait lets a tap on another line move the field there without saving it twice.
+            .onChange(of: editFocused) { _, focused in
+                guard !focused else { return }
+                Task { @MainActor in
+                    try? await Task.sleep(for: .milliseconds(200))
+                    if !editFocused { commitEdit() }
+                }
+            }
             .confirmationDialog(confirm == .all ? "Ștergi toate cele \(openRows.count + doneRows.count) produse?" : "Golești coșul (\(doneRows.count))?",
                                 isPresented: Binding(get: { confirm != nil }, set: { if !$0 { confirm = nil } }), titleVisibility: .visible) {
                 Button(confirm == .all ? "Da, golește tot" : "Da, golește", role: .destructive) { clear() }
@@ -176,20 +190,57 @@ struct ShoppingView: View {
         }
     }
 
+    /// One line, as in Reminders: the circle ticks it, a tap on the words edits them in place
+    /// (with a bin beside the field), swipe left deletes or edits, and a long press offers both.
     private func row(_ row: ShoppingRow, showsSources: Bool) -> some View {
+        HStack(spacing: 6) {
+            tick(row)
+            if editingKey == row.key {
+                editField(row)
+            } else {
+                label(row, showsSources: showsSources)
+            }
+        }
+        .padding(.vertical, 4)
+        .listRowBackground(Color.clear)
+        .listRowSeparator(.hidden)
+        .swipeActions(edge: .trailing) {
+            Button(role: .destructive) { remove(row) } label: { Label("Șterge", systemImage: "trash") }
+            Button { startEditing(row) } label: { Label("Editează", systemImage: "pencil") }
+                .tint(Theme.accent)
+        }
+        .contextMenu {
+            Button { startEditing(row) } label: { Label("Editează", systemImage: "pencil") }
+            Button(role: .destructive) { remove(row) } label: { Label("Șterge", systemImage: "trash") }
+        }
+    }
+
+    /// The circle, with room around it so a thumb in the shop finds it.
+    private func tick(_ row: ShoppingRow) -> some View {
         Button {
             Haptics.select()
             Task { await store.setChecked(row.ids, !row.checked) }
         } label: {
-            HStack(spacing: 14) {
-                ZStack {
-                    Circle().strokeBorder(row.checked ? Theme.accent : Theme.muted.opacity(0.6), lineWidth: 1.6)
-                    if row.checked {
-                        Circle().fill(Theme.accent)
-                        Image(systemName: "checkmark").font(.system(size: 11, weight: .heavy)).foregroundStyle(Theme.onAccent)
-                    }
+            ZStack {
+                Circle().strokeBorder(row.checked ? Theme.accent : Theme.muted.opacity(0.6), lineWidth: 1.6)
+                if row.checked {
+                    Circle().fill(Theme.accent)
+                    Image(systemName: "checkmark").font(.system(size: 11, weight: .heavy)).foregroundStyle(Theme.onAccent)
                 }
-                .frame(width: 24, height: 24)
+            }
+            .frame(width: 24, height: 24)
+            .frame(width: 44, height: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(row.text)
+        .accessibilityAddTraits(row.checked ? .isSelected : [])
+        .accessibilityHint("Bifează sau debifează")
+    }
+
+    private func label(_ row: ShoppingRow, showsSources: Bool) -> some View {
+        Button { startEditing(row) } label: {
+            HStack(spacing: 6) {
                 Text(row.text)
                     .font(.ktBody)
                     .foregroundStyle(row.checked ? Theme.muted : Theme.text)
@@ -203,17 +254,36 @@ struct ShoppingView: View {
                         .lineLimit(1)
                 }
             }
-            .padding(.vertical, 4)
+            .frame(minHeight: 44)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .listRowBackground(Color.clear)
-        .listRowSeparator(.hidden)
-        .swipeActions(edge: .trailing) {
-            Button(role: .destructive) { Task { await store.removeShopping(row.ids) } } label: { Label("Șterge", systemImage: "trash") }
-        }
-        .accessibilityAddTraits(row.checked ? .isSelected : [])
+        .accessibilityLabel(Self.editLabel(row.text))
     }
+
+    private func editField(_ row: ShoppingRow) -> some View {
+        HStack(spacing: 6) {
+            TextField("Denumire", text: $draft)
+                .font(.ktBody)
+                .foregroundStyle(Theme.text)
+                .focused($editFocused)
+                .submitLabel(.done)
+                .onSubmit { commitEdit() }
+                .frame(minHeight: 44)
+            Button { remove(row) } label: {
+                Image(systemName: "trash")
+                    .font(.system(size: 16, weight: .regular))
+                    .foregroundStyle(Theme.muted)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Self.removeLabel(row.text))
+        }
+    }
+
+    static func editLabel(_ text: String) -> String { "Editează " + text }
+    static func removeLabel(_ text: String) -> String { "Șterge " + text }
 
     private var empty: some View {
         VStack(spacing: 8) {
@@ -297,6 +367,47 @@ struct ShoppingView: View {
             }
         }
     }
+
+    private func startEditing(_ row: ShoppingRow) {
+        if editingKey != nil { save(editingIds, draft) }
+        draft = row.text
+        editingIds = row.ids
+        editingKey = row.key
+        // The field appears in this same update; focus it once it is on screen.
+        Task { @MainActor in editFocused = true }
+    }
+
+    private func commitEdit() {
+        guard editingKey != nil else { return }
+        let ids = editingIds, text = draft
+        editingKey = nil
+        editingIds = []
+        editFocused = false
+        save(ids, text)
+    }
+
+    private func save(_ ids: [String], _ text: String) {
+        Task {
+            let empty = text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            if await store.renameShopping(ids, to: text) {
+                if empty { kitchen.say("Am șters din listă") }
+            } else {
+                kitchen.say("Nu am putut salva. Verifică internetul.")
+            }
+        }
+    }
+
+    private func remove(_ row: ShoppingRow) {
+        if editingKey == row.key { editingKey = nil; editingIds = []; editFocused = false }
+        Haptics.tap()
+        Task {
+            if await store.removeShopping(row.ids) { kitchen.say(Self.removedText(row.text)) } else {
+                kitchen.say("Nu am putut șterge. Verifică internetul.")
+            }
+        }
+    }
+
+    static func removedText(_ text: String) -> String { "Am șters " + text }
 
     private func addWeek() {
         Task {

@@ -1465,14 +1465,24 @@
 .shop-calm .shop-aisle h2 { margin: 22px 0 4px; display: block; font-family: var(--f-body); font-size: var(--fs-xs); font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); }
 .shop-calm .checklist { margin: 0; padding: 0; }
 .shop-calm .shop-item { position: relative; display: block; overflow: hidden; touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-.shop-calm .shop-item label { position: relative; z-index: 1; display: flex; align-items: center; gap: 14px; padding: 11px 2px; transition: transform .2s ease; }
-.shop-calm .shop-item.moving label { background: var(--bg); }
-.shop-calm .shop-item label[data-sliding] { transition: none; }
-.shop-calm .shop-item input { flex: none; width: 24px; height: 24px; margin: 0; border-radius: 50%; border: 2px solid rgb(255 255 255 / .35); }
-.shop-calm .shop-item input:checked { background: var(--accent); border-color: var(--accent); }
-.shop-calm .shop-text { flex: 1; min-width: 0; font-size: var(--fs-base); }
-.shop-calm .shop-sources { flex: none; max-width: 45%; margin: 0; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: var(--fs-sm); }
-.shop-calm .done .shop-text { text-decoration: line-through; color: var(--muted); }
+/* The circle ticks (a wide target for a thumb in the shop); the words are a button that edits them. */
+.shop-calm .shop-line { position: relative; z-index: 1; display: flex; align-items: center; gap: 4px; transition: transform .2s ease; }
+.shop-calm .shop-item.moving .shop-line { background: var(--bg); }
+.shop-calm .shop-line[data-sliding] { transition: none; }
+.shop-calm .shop-tick { flex: none; display: grid; place-items: center; width: 44px; min-height: 48px; padding: 0; margin-left: -10px; cursor: pointer; }
+.shop-calm .shop-tick input { width: 24px; height: 24px; margin: 0; border-radius: 50%; border: 2px solid rgb(255 255 255 / .35); }
+.shop-calm .shop-tick input:checked { background: var(--accent); border-color: var(--accent); }
+.shop-calm .shop-text { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 8px 2px; border: 0; background: none;
+  color: var(--text); font: inherit; font-size: var(--fs-base); text-align: left; cursor: text; }
+.shop-calm .shop-text > span { flex: 1; min-width: 0; }
+.shop-calm .shop-sources { flex: none; max-width: 45%; margin: 0; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: var(--fs-sm); color: var(--muted); }
+.shop-calm .done .shop-text > span { text-decoration: line-through; color: var(--muted); }
+.shop-calm .shop-edit { flex: 1; min-width: 0; display: flex; align-items: center; gap: 4px; min-height: 48px; }
+.shop-calm .shop-edit input { display: block; place-items: normal; cursor: text; flex: 1; min-width: 0; height: 40px; padding: 0 10px; margin: 0 0 0 -6px; text-align: left; border: 0; border-radius: 10px; background: rgb(255 255 255 / .07);
+  color: var(--text); font: inherit; font-size: max(16px, var(--fs-base)); -webkit-user-select: text; user-select: text; box-shadow: none; }
+.shop-calm .shop-edit input:focus { outline: 1.5px solid var(--accent); outline-offset: 0; }
+.shop-edit-del { flex: none; width: 44px; height: 44px; border: 0; border-radius: 50%; background: none; color: var(--muted); display: grid; place-items: center; cursor: pointer; }
+.shop-edit-del:hover { color: var(--danger); }
 .shop-swipe-bg { position: absolute; inset: 0; display: none; align-items: center; justify-content: flex-end; padding-right: 20px; background: #b8432f; color: #fff; font-weight: 700; border-radius: 12px; }
 .shop-item.moving .shop-swipe-bg { display: flex; }
 .shop-item.armed .shop-swipe-bg { background: #d6503a; }

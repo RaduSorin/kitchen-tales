@@ -101,3 +101,15 @@ export function mergeShopping(items: ShoppingItem[]): ShoppingRow[] {
     return { key, text: `${amountText(total, shown)} ${name}`.trim(), items: xs, sources }
   })
 }
+
+/**
+ * What renaming a row of the list does to its stored items: a merged row (the same ingredient
+ * from several recipes) becomes one line, so the first item takes the new text and the others go.
+ * An empty text removes them all, like in Reminders.
+ */
+export function renameRow(items: ShoppingItem[], text: string): { update?: ShoppingItem; remove: ShoppingItem[] } {
+  const t = text.trim()
+  const [first, ...rest] = items
+  if (!first || !t) return { remove: items }
+  return { update: first.text === t ? undefined : { ...first, text: t }, remove: rest }
+}

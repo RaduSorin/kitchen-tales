@@ -512,6 +512,25 @@ final class RecipeStore {
         }
     }
 
+    /// Renames a row of the list. A merged row (the same ingredient from several recipes) becomes
+    /// one line: the first stored line takes the new text and the others go. An empty text deletes
+    /// the row, like in Reminders.
+    @discardableResult
+    func renameShopping(_ ids: [String], to text: String) async -> Bool {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return await removeShopping(ids) }
+        guard let firstId = ids.first, let first = shopping.first(where: { $0.id == firstId }) else { return false }
+        let others = ids.filter { $0 != firstId }
+        if first.text == trimmed, others.isEmpty { return true }
+        return await change({
+            if let i = shopping.firstIndex(where: { $0.id == firstId }) { shopping[i].text = trimmed }
+            shopping.removeAll { others.contains($0.id) }
+        }) {
+            try await mutate("updateShoppingItem", "UpdateShoppingItemInput", ["id": firstId, "text": trimmed, "checked": first.checked])
+            for id in others { try await mutate("deleteShoppingItem", "DeleteShoppingItemInput", ["id": id]) }
+        }
+    }
+
     @discardableResult
     func removeShopping(_ ids: [String]) async -> Bool {
         guard !ids.isEmpty else { return true }

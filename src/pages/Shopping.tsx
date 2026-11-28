@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom'
 import { useSyncedList } from '../lib/synced'
 import { addShoppingText, shoppingStore } from '../lib/plan'
 import { track } from '../lib/badges/store'
-import { mergeShopping, type ShoppingRow } from '../lib/merge'
+import { mergeShopping, renameRow, type ShoppingRow } from '../lib/merge'
 import type { ShoppingItem } from '../lib/types'
 import { showToast } from '../lib/toast'
 import { AISLES, aisleOf } from '../lib/aisles'
@@ -27,16 +27,28 @@ const SWIPE_DELETE = 96
 
 /**
  * One line on the list; a merged line (e.g. onions from two recipes) checks and removes all its
- * items together. Swipe it to the left to delete it, like in iOS Reminders (calm concept 4); a
- * button only screen readers see does the same.
+ * items together. As in iOS Reminders: the circle ticks it, a tap on the words edits them in
+ * place (with a bin beside the field, and an empty text deletes), and a swipe to the left
+ * deletes it (calm concept 4); a button only screen readers see deletes too.
  */
 function Item({ row, showSources }: { row: ShoppingRow; showSources?: boolean }) {
   const checked = row.items.every((s) => s.checked)
   const [dx, setDx] = useState(0)
   const [sliding, setSliding] = useState(false)
+  const [draft, setDraft] = useState<string | null>(null)
   const swiped = useRef(false)
   const remove = () => removeWithUndo(row.items, `Am șters ${row.text}`)
+  const save = () => {
+    if (draft === null) return
+    const text = draft
+    setDraft(null)
+    const { update, remove: gone } = renameRow(row.items, text)
+    if (!update && gone.length === row.items.length) { remove(); return }
+    if (update) shoppingStore.update(update)
+    gone.forEach((s) => shoppingStore.remove(s.id))
+  }
   const down = (e: React.PointerEvent<HTMLLIElement>) => {
+    if (draft !== null) return
     if (e.pointerType === 'mouse' && e.button !== 0) return
     const el = e.currentTarget, id = e.pointerId
     const x0 = e.clientX, y0 = e.clientY
@@ -68,20 +80,37 @@ function Item({ row, showSources }: { row: ShoppingRow; showSources?: boolean })
     window.addEventListener('pointercancel', up)
   }
   return (
-    <li className={'shop-item' + (dx ? ' moving' : '') + (dx < -SWIPE_DELETE ? ' armed' : '')} onPointerDown={down}
-      // A swipe is not a tap: it must not tick the line too.
+    <li className={'shop-item' + (dx ? ' moving' : '') + (dx < -SWIPE_DELETE ? ' armed' : '') + (draft !== null ? ' editing' : '')} onPointerDown={down}
+      // A swipe is not a tap: it must not tick or edit the line too.
       onClickCapture={(e) => { if (swiped.current) { e.preventDefault(); e.stopPropagation(); swiped.current = false } }}>
       <span className="shop-swipe-bg" aria-hidden="true">Șterge</span>
-      <label className={checked ? 'done' : ''} style={dx ? { transform: `translateX(${dx}px)` } : undefined} data-sliding={sliding ? '' : undefined}>
-        <input type="checkbox" checked={checked} onChange={() => {
-          row.items.forEach((s) => shoppingStore.update({ ...s, checked: !checked }))
-          // The last line ticked: the whole list is in the basket.
-          if (!checked && shoppingStore.get().every((s) => s.checked)) track({ t: 'shopping-done' })
-        }} />
-        <span className="shop-text">{row.text}</span>
-        {row.sources.length > (showSources ? 0 : 1) && <small className="shop-sources">{row.sources.join(' · ')}</small>}
-      </label>
-      <button type="button" className="shop-remove sr-only" onClick={remove}>Șterge {row.text}</button>
+      <div className={'shop-line' + (checked ? ' done' : '')} style={dx ? { transform: `translateX(${dx}px)` } : undefined} data-sliding={sliding ? '' : undefined}>
+        <label className="shop-tick">
+          <input type="checkbox" aria-label={row.text} checked={checked} onChange={() => {
+            row.items.forEach((s) => shoppingStore.update({ ...s, checked: !checked }))
+            // The last line ticked: the whole list is in the basket.
+            if (!checked && shoppingStore.get().every((s) => s.checked)) track({ t: 'shopping-done' })
+          }} />
+        </label>
+        {draft !== null ? (
+          <form className="shop-edit" onSubmit={(e) => { e.preventDefault(); save() }}>
+            <input aria-label="Denumire" value={draft} autoFocus enterKeyHint="done"
+              onChange={(e) => setDraft(e.target.value)} onBlur={save}
+              onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); setDraft(null) } }} />
+            {/* Pressed before the field loses focus, so leaving the field does not save first. */}
+            <button type="button" className="shop-edit-del" aria-label={`Șterge ${row.text}`}
+              onPointerDown={(e) => e.preventDefault()} onMouseDown={(e) => e.preventDefault()} onClick={() => { setDraft(null); remove() }}>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={MENU_ICON.trash} /></svg>
+            </button>
+          </form>
+        ) : (
+          <button type="button" className="shop-text" aria-label={`Editează ${row.text}`} onClick={() => setDraft(row.text)}>
+            <span>{row.text}</span>
+            {row.sources.length > (showSources ? 0 : 1) && <small className="shop-sources">{row.sources.join(' · ')}</small>}
+          </button>
+        )}
+      </div>
+      {draft === null && <button type="button" className="shop-remove sr-only" onClick={remove}>Șterge {row.text}</button>}
     </li>
   )
 }

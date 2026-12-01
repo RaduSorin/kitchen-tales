@@ -123,3 +123,49 @@ enum NotebookDate {
         return f.string(from: date)
     }
 }
+
+/// The title of Acasă on both sides, with the side switch on it: tap "Caietul de rețete ⌄" or
+/// "Cartea de seară ⌄" for the system menu with Povești and Rețete. Large at the top of the page,
+/// small in the bar once the page scrolls. In kid mode it is only the title.
+struct AreaSwitchTitle: View {
+    let title: String
+    var italic = false
+    var large = true
+    @Environment(KidMode.self) private var kid
+
+    var body: some View {
+        if kid.active {
+            label(chevron: false)
+        } else {
+            Menu { AreaTitleMenu() } label: { label(chevron: true) }
+                .accessibilityLabel(title)
+                .accessibilityHint("Alege între Povești și Rețete")
+        }
+    }
+
+    private func label(chevron: Bool) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+            Text(title)
+                .font(Self.font(large: large, italic: italic))
+                .foregroundStyle(Theme.text)
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
+                .accessibilityAddTraits(.isHeader)
+            if chevron {
+                Image(systemName: "chevron.down")
+                    .font(Self.chevronFont(large: large))
+                    .foregroundStyle(Theme.accent)
+            }
+        }
+        .contentShape(Rectangle())
+    }
+
+    static func font(large: Bool, italic: Bool) -> Font {
+        let base = Font.system(large ? .largeTitle : .headline, design: .serif, weight: .semibold)
+        return italic ? base.italic() : base
+    }
+
+    static func chevronFont(large: Bool) -> Font {
+        .system(large ? .footnote : .caption2, weight: .bold)
+    }
+}

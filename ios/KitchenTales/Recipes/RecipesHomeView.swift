@@ -10,16 +10,19 @@ struct RecipesHomeView: View {
     @Environment(KitchenModel.self) private var kitchen
     @State private var path: [RecipeRoute] = []
     @State private var heroPage: String?
+    @State private var scrolled = false
 
     var body: some View {
         NavigationStack(path: $path) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 24) {
-                    Text(NotebookDate.today())
-                        .font(.ktHand)
-                        .foregroundStyle(Theme.muted)
-                        .padding(.horizontal, 20)
-                        .padding(.top, -8)
+                    VStack(alignment: .leading, spacing: 2) {
+                        AreaSwitchTitle(title: "Caietul de rețete")
+                        Text(NotebookDate.today())
+                            .font(.ktHand)
+                            .foregroundStyle(Theme.muted)
+                    }
+                    .padding(.horizontal, 20)
                     if store.recipes.isEmpty {
                         emptyState
                     } else {
@@ -35,12 +38,20 @@ struct RecipesHomeView: View {
                 }
                 .padding(.bottom, 24)
             }
+            .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > 50 } action: { _, now in scrolled = now }
             .scrollIndicators(.hidden)
             .ktKitchenBackground()
             .refreshable { await store.refresh() }
             .navigationTitle("Caietul de rețete")
-            .toolbarTitleMenu { AreaTitleMenu() }
-            .toolbar { ToolbarItem(placement: .topBarTrailing) { ProfileButton() } }
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .principal) {
+                    AreaSwitchTitle(title: "Caietul de rețete", large: false)
+                        .opacity(scrolled ? 1 : 0)
+                        .allowsHitTesting(scrolled)
+                }
+                ToolbarItem(placement: .topBarTrailing) { ProfileButton() }
+            }
             .recipeDestinations()
         }
         .task {

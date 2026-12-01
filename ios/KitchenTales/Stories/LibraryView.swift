@@ -298,10 +298,7 @@ struct FolderView: View {
         let items = q.isEmpty ? all : all.filter { StoryStore.fold($0.title).contains(StoryStore.fold(q)) }
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                header(folder, all)
-                if !all.isEmpty {
-                    searchBar
-                }
+                subtitle(folder, all)
                 if all.isEmpty {
                     Text("Niciun fișier încă.")
                         .font(.ktFootnote).foregroundStyle(Theme.Night.muted)
@@ -320,7 +317,24 @@ struct FolderView: View {
         }
         .scrollIndicators(.hidden)
         .ktNightBackground()
-        .toolbar(.hidden, for: .navigationBar)
+        .navigationTitle(Self.title(folder?.icon, name))
+        .navigationBarTitleDisplayMode(.large)
+        .searchable(text: $search, prompt: Self.searchPrompt(name))
+        .toolbar {
+            ToolbarItemGroup(placement: .topBarTrailing) {
+                if let folder, folder.mine, !folder.builtin, !kid.active {
+                    Menu {
+                        ForEach(AddMode.allCases) { mode in
+                            Button { adding = mode } label: { Label(mode.title, systemImage: mode.symbol) }
+                        }
+                    } label: {
+                        Image(systemName: "plus")
+                    }
+                    .accessibilityLabel("Adaugă o poveste în folder")
+                }
+                moreMenu(folder, all)
+            }
+        }
         .fullScreenCover(item: $adding) { mode in
             AddFlow(mode: mode, folder: name)
         }
@@ -336,78 +350,28 @@ struct FolderView: View {
         }
     }
 
-    /// The web's folder head: round back, the name with its icon in big serif, "4 povești" and a
-    /// "Partajat" chip under it, the gold + and the ⋯ on the right.
-    private func header(_ folder: StoryFolder?, _ items: [Story]) -> some View {
-        HStack(alignment: .top, spacing: 10) {
-            KTBackButton()
-            VStack(alignment: .leading, spacing: 6) {
-                Text([folder?.icon, name].compactMap { $0 }.joined(separator: " "))
-                    .font(.system(.largeTitle, design: .serif, weight: .semibold))
-                    .foregroundStyle(Theme.text)
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.8)
-                HStack(spacing: 8) {
-                    Text(items.count == 1 ? "1 poveste" : "\(items.count) povești")
-                        .font(.system(.footnote, weight: .semibold))
-                        .foregroundStyle(Theme.Night.muted)
-                    if let folder, folder.mine, folder.shared, !folder.builtin {
-                        Label("Partajat", systemImage: "person.2")
-                            .font(.system(.caption, weight: .bold))
-                            .foregroundStyle(Theme.Night.moon)
-                            .padding(.horizontal, 9)
-                            .padding(.vertical, 3)
-                            .background(Capsule().fill(Theme.Night.moon.opacity(0.15)))
-                    }
-                }
-            }
-            .padding(.top, 2)
-            Spacer(minLength: 0)
-            if let folder, folder.mine, !folder.builtin, !kid.active {
-                Menu {
-                    ForEach(AddMode.allCases) { mode in
-                        Button { adding = mode } label: { Label(mode.title, systemImage: mode.symbol) }
-                    }
-                } label: {
-                    Image(systemName: "plus")
-                        .font(.system(size: 22, weight: .semibold))
-                        .foregroundStyle(Theme.accent)
-                        .frame(width: 44, height: 44)
-                        .contentShape(Rectangle())
-                }
-                .accessibilityLabel("Adaugă o poveste în folder")
-            }
-            moreMenu(folder, items)
-        }
-        .padding(.horizontal, 16)
-        .padding(.top, 4)
+    static func title(_ icon: String?, _ name: String) -> String {
+        [icon, name].compactMap { $0 }.joined(separator: " ")
     }
 
-    /// "Caută în Povești Disney" with the view button next to it.
-    private var searchBar: some View {
-        HStack(spacing: 10) {
-            HStack(spacing: 8) {
-                Image(systemName: "magnifyingglass").font(.system(size: 14, weight: .semibold)).foregroundStyle(Theme.Night.muted)
-                TextField("", text: $search, prompt: Text("Caută în \(name)").foregroundStyle(Theme.Night.muted))
-                    .font(.system(.body))
-                    .foregroundStyle(Theme.text)
-                    .submitLabel(.search)
+    static func searchPrompt(_ name: String) -> String { "Caută în \(name)" }
+
+    static func countLine(_ n: Int) -> String { n == 1 ? "1 poveste" : "\(n) povești" }
+
+    /// Under the large title: "4 povești" in handwriting and a "Partajat" chip.
+    private func subtitle(_ folder: StoryFolder?, _ items: [Story]) -> some View {
+        HStack(spacing: 8) {
+            Text(Self.countLine(items.count))
+                .font(.ktHand)
+                .foregroundStyle(Theme.Night.muted)
+            if let folder, folder.mine, folder.shared, !folder.builtin {
+                Label("Partajat", systemImage: "person.2")
+                    .font(.system(.caption, weight: .bold))
+                    .foregroundStyle(Theme.Night.moon)
+                    .padding(.horizontal, 9)
+                    .padding(.vertical, 3)
+                    .background(Capsule().fill(Theme.Night.moon.opacity(0.15)))
             }
-            .padding(.horizontal, 14)
-            .frame(height: 40)
-            .background(Capsule().fill(.white.opacity(0.08)))
-            Menu {
-                Picker("Vizualizare", selection: $look) {
-                    ForEach(Look.allCases, id: \.self) { l in Label(l.rawValue, systemImage: l.symbol).tag(l) }
-                }
-            } label: {
-                Image(systemName: look.symbol)
-                    .font(.system(size: 18, weight: .semibold))
-                    .foregroundStyle(Theme.text)
-                    .frame(width: 40, height: 40)
-                    .contentShape(Rectangle())
-            }
-            .accessibilityLabel("Vizualizare: \(look.rawValue)")
         }
         .padding(.horizontal, 16)
     }
@@ -473,10 +437,6 @@ struct FolderView: View {
             }
         } label: {
             Image(systemName: "ellipsis")
-                .font(.system(size: 20, weight: .bold))
-                .foregroundStyle(Theme.text)
-                .frame(width: 44, height: 44)
-                .contentShape(Rectangle())
         }
         .accessibilityLabel("Mai multe")
     }
@@ -703,18 +663,12 @@ struct FavoritesView: View {
             ScrollView {
                 let favorites = store.favorites
                 let child = profile.settings.childName
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Favorite")
-                        .font(.system(.largeTitle, design: .serif, weight: .semibold))
-                        .foregroundStyle(Theme.text)
-                        .accessibilityAddTraits(.isHeader)
-                    Text("Poveștile preferate\(child.isEmpty ? "" : " ale lui \(child)")")
-                        .font(.ktCallout).foregroundStyle(Theme.Night.muted)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 16)
-                .padding(.top, 8)
-                .padding(.bottom, 14)
+                Text(Self.subtitle(child))
+                    .font(.ktHand)
+                    .foregroundStyle(Theme.Night.muted)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 10)
                 if favorites.isEmpty {
                     EmptyStateView(symbol: "heart", title: "Nicio poveste favorită",
                                    message: "Apasă inima de pe o poveste și o găsești aici.")
@@ -753,9 +707,14 @@ struct FavoritesView: View {
             .scrollIndicators(.hidden)
             .ktNightBackground()
             .refreshable { await store.refresh() }
-            .toolbar(.hidden, for: .navigationBar)
+            .navigationTitle("Favorite")
+            .navigationBarTitleDisplayMode(.large)
             .storyDetailDestination()
         }
+    }
+
+    static func subtitle(_ child: String) -> String {
+        child.isEmpty ? "Poveștile preferate" : "Poveștile preferate ale lui \(child)"
     }
 }
 

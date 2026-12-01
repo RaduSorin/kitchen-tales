@@ -75,11 +75,12 @@ final class StoryDraft {
     }
 }
 
-/// The Adaugă tab, like the web: "MOD PĂRINTE", "Poveste nouă", and three plain rows with the
-/// small gold line drawings.
+/// Adaugă, as a sheet: the system bar with "Poveste nouă" and Renunță, a handwritten note, and
+/// three plain rows with the small gold line drawings.
 struct AddStoryView: View {
     var folder: String?
     var onAdded: () -> Void = {}
+    @Environment(\.dismiss) private var dismiss
     /// Screenshots: `-screen add-create`, `add-record`, `add-upload` or `add-finish` opens that step.
     @State private var mode: AddMode? = LaunchOptions.screen == "add-finish" ? .upload
         : LaunchOptions.screen.flatMap { AddMode(rawValue: $0.replacingOccurrences(of: "add-", with: "")) }
@@ -88,21 +89,10 @@ struct AddStoryView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("MOD PĂRINTE")
-                            .font(.system(.caption2, weight: .bold)).tracking(1.6)
-                            .foregroundStyle(Theme.accent)
-                        Text("Poveste nouă")
-                            .font(.system(.largeTitle, design: .serif, weight: .semibold))
-                            .foregroundStyle(Theme.text)
-                            .accessibilityAddTraits(.isHeader)
-                        Text("Apare pe raftul copilului imediat ce o salvezi.")
-                            .font(.ktCallout)
-                            .foregroundStyle(Theme.Night.muted)
-                            .padding(.top, 4)
-                    }
-                    .padding(.top, 8)
-                    .padding(.bottom, 18)
+                    Text("apare pe raftul copilului imediat ce o salvezi")
+                        .font(.ktHand)
+                        .foregroundStyle(Theme.Night.muted)
+                        .padding(.bottom, 14)
                     ForEach(Array(AddMode.allCases.enumerated()), id: \.element) { i, item in
                         if i > 0 { Rectangle().fill(.white.opacity(0.08)).frame(height: 0.5) }
                         Button { mode = item } label: { AddOptionRow(mode: item) }
@@ -113,7 +103,13 @@ struct AddStoryView: View {
                 .padding(.bottom, 24)
             }
             .ktNightBackground()
-            .toolbar(.hidden, for: .navigationBar)
+            .navigationTitle("Poveste nouă")
+            .navigationBarTitleDisplayMode(.large)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Renunță") { dismiss() }
+                }
+            }
         }
         .fullScreenCover(item: $mode) { item in
             AddFlow(mode: item, folder: folder, onAdded: onAdded)

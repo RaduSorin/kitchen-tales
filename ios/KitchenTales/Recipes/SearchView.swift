@@ -3,7 +3,7 @@ import SwiftUI
 /// "Caută", like the web: one search for everything, recipes by name, category or ingredient,
 /// and stories by title. Empty, it shows the categories and "Nu știi ce să gătești?".
 struct SearchView: View {
-    /// Shown as the search tab, not pushed from Acasă: no back arrow.
+    /// Shown as the search tab rather than pushed from Acasă.
     var inTab = false
     @Environment(RecipeStore.self) private var store
     @Environment(StoryStore.self) private var stories
@@ -19,8 +19,6 @@ struct SearchView: View {
         let found = words ? stories.allStories.filter { RecipeText.matches($0.title, query: query) } : []
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                KTPageHeader(title: "Caută", showsBack: !inTab)
-                field.padding(.top, 14)
                 if !words {
                     if !store.categoryNames.isEmpty {
                         heading("Categorii")
@@ -88,29 +86,14 @@ struct SearchView: View {
         }
         .scrollDismissesKeyboard(.immediately)
         .ktKitchenBackground()
-        .toolbar(.hidden, for: .navigationBar)
+        .navigationTitle("Caută")
+        .navigationBarTitleDisplayMode(.large)
+        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Rețetă, ingredient sau poveste")
+        .searchFocused($focused)
         .onAppear { if LaunchOptions.screen == nil { focused = true } }
         .fullScreenCover(isPresented: $fridge) {
             RecipeEditorScreen(recipe: nil, server: store.server, startMode: .ai) { _ in fridge = false }
         }
-    }
-
-    private var field: some View {
-        HStack(spacing: 8) {
-            Image(systemName: "magnifyingglass").font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.muted)
-            TextField("", text: $query, prompt: Text("Rețetă, ingredient sau poveste").foregroundStyle(Theme.muted))
-                .font(.ktCallout).foregroundStyle(Theme.text)
-                .focused($focused)
-                .submitLabel(.search)
-            if !query.isEmpty {
-                Button { query = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(Theme.muted) }
-                    .accessibilityLabel("Șterge căutarea")
-            }
-        }
-        .padding(.horizontal, 14)
-        .frame(height: 50)
-        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Theme.ink.opacity(0.06)))
-        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Theme.accent.opacity(focused ? 0.9 : 0.35), lineWidth: 1.5))
     }
 
     private func heading(_ title: String, count: Int? = nil) -> some View {

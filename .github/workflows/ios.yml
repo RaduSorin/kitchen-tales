@@ -118,7 +118,11 @@ jobs:
           # What the build did (a warm run compiles only the changed files) and where the time went.
           grep -oE "^[A-Z][A-Za-z]+ " build/xcodebuild.log | sort | uniq -c | sort -rn | head -12
           sed -n "/Build Timing Summary/,/^\*\*/p" build/xcodebuild.log | head -25
-          grep -q "\*\* TEST BUILD SUCCEEDED \*\*" build/xcodebuild.log
+          if ! grep -q "\*\* TEST BUILD SUCCEEDED \*\*" build/xcodebuild.log; then
+            # A failure without an "error:" line (a compiler crash, a killed job) still shows why.
+            grep -nE -B4 -A14 "error|Command SwiftCompile failed|exit code|Stack dump|signal" build/xcodebuild.log | cut -c1-400 | head -400
+            exit 1
+          fi
 
       - name: Run the unit tests
         run: |

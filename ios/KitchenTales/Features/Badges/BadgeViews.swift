@@ -151,7 +151,7 @@ struct BadgeSheet: View {
                 .frame(width: kid ? 170 : 220)
                 .padding(.top, 26)
             Text(hidden ? "Surpriză" : badge.name)
-                .font(kid ? .custom(AppFont.storyDisplay, size: 24, relativeTo: .title2) : .system(.title2, design: .serif, weight: .semibold))
+                .font(kid ? .system(.title2, design: .serif, weight: .semibold) : .system(.title2, design: .serif, weight: .semibold))
                 .foregroundStyle(Theme.text)
             Text(hidden ? "O descoperi făcând ce faci de obicei în aplicație, doar puțin altfel." : badge.how)
                 .font(.ktCallout).foregroundStyle(Theme.muted)

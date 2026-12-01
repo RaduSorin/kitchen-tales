@@ -68,7 +68,7 @@ struct BadgeBookFrame<Book: View>: View {
             Spacer(minLength: 0)
             VStack(spacing: 1) {
                 Text(title)
-                    .font(.custom(AppFont.storyDisplay, size: 20, relativeTo: .title3))
+                    .font(.system(.title3, design: .serif, weight: .semibold))
                     .foregroundStyle(Color(hex: 0xFFF6E4))
                 Text(count)
                     .font(.system(.footnote))

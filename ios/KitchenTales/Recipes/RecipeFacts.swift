@@ -133,7 +133,7 @@ struct RecipeFactsView: View {
 
     private func cell(_ value: String, _ label: String) -> some View {
         VStack(spacing: 2) {
-            Text(value).font(.custom(AppFont.storyDisplay, size: 19, relativeTo: .headline)).monospacedDigit()
+            Text(value).font(.system(.headline, design: .serif, weight: .semibold)).monospacedDigit()
                 .foregroundStyle(Theme.text)
             Text(label).font(.system(.caption, weight: .semibold)).foregroundStyle(Theme.muted)
                 .lineLimit(1).minimumScaleFactor(0.8)

@@ -119,7 +119,7 @@ struct PlayerView: View {
         return HStack(alignment: .center, spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(s.title)
-                    .font(.custom(AppFont.storyDisplay, size: 30, relativeTo: .title))
+                    .font(.system(.title, design: .serif, weight: .semibold))
                     .lineLimit(2)
                     .minimumScaleFactor(0.7)
                 Text(Self.subtitle(s))
@@ -272,7 +272,7 @@ struct PlayerView: View {
                 .frame(width: 120, height: 120)
                 .accessibilityHidden(true)
             Text(name.isEmpty ? "Noapte bună" : "Noapte bună, \(name)")
-                .font(.custom(AppFont.storyDisplay, size: 34, relativeTo: .largeTitle))
+                .font(.system(.largeTitle, design: .serif, weight: .semibold))
                 .multilineTextAlignment(.center)
             Text("Povestea s-a terminat.\nNe auzim data viitoare.")
                 .font(.ktBody)

@@ -253,7 +253,7 @@ struct ShareCardView: View {
             .frame(width: 76, height: 76)
             .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
             VStack(alignment: .leading, spacing: 4) {
-                Text(title).font(.custom(AppFont.storyDisplay, size: 21, relativeTo: .title3)).foregroundStyle(Theme.text).lineLimit(2)
+                Text(title).font(.system(.title3, design: .serif, weight: .semibold)).foregroundStyle(Theme.text).lineLimit(2)
                 if !detail.isEmpty { Text(detail).font(.footnote).foregroundStyle(Theme.muted).lineLimit(2) }
             }
             Spacer(minLength: 0)

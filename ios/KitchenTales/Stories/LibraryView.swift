@@ -1,11 +1,11 @@
 import SwiftUI
 
-/// Bibliotecă, redesign "Seară de lux, curățat": the big serif title with the gold + (new folder),
-/// "Caută în N povești" with the view button next to it, quick filters (Colecții, Toate, În curs,
-/// Pe telefon), then the folders as calm collection cards or the filtered stories. How stories look
+/// Bibliotecă, style B by night: the large title with + (new folder) and the view menu in the bar,
+/// the system search field, a segmented control (Colecții, Toate, În curs, Pe telefon), then the
+/// folders as a grouped list or the filtered stories. How stories look
 /// (Pătrate, Listă, Raft, Cover Flow) is the same choice as inside a folder.
 struct LibraryView: View {
-    enum Filter: String, CaseIterable { case collections = "Colecții", all = "Toate", started = "În curs", offline = "Pe telefon" }
+    enum Filter: String, CaseIterable { case collections = "Dosare", all = "Toate", started = "În curs", offline = "Pe telefon" }
 
     @Environment(StoryStore.self) private var store
     @Environment(StoryPlayer.self) private var player
@@ -45,7 +45,25 @@ struct LibraryView: View {
             .scrollDismissesKeyboard(.immediately)
             .ktNightBackground()
             .refreshable { await store.refresh() }
-            .toolbar(.hidden, for: .navigationBar)
+            .navigationTitle("Bibliotecă")
+            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: Self.prompt(store.stories.count))
+            .autocorrectionDisabled()
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Menu {
+                        Picker("Vizualizare", selection: $look) {
+                            ForEach(FolderView.Look.allCases, id: \.self) { l in Label(l.rawValue, systemImage: l.symbol).tag(l) }
+                        }
+                    } label: { Image(systemName: look.symbol) }
+                    .accessibilityLabel("Vizualizare: \(look.rawValue)")
+                }
+                if !kid.active {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button { creating = true } label: { Image(systemName: "plus") }
+                            .accessibilityLabel("Folder nou")
+                    }
+                }
+            }
             .navigationDestination(for: StoryFolder.self) { FolderView(folderName: $0.name) }
             .storyDetailDestination()
             .sheet(isPresented: $creating) { FolderSheet(folder: nil) }
@@ -61,84 +79,12 @@ struct LibraryView: View {
     // MARK: Header
 
     private var header: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .firstTextBaseline) {
-                Text("Bibliotecă")
-                    .font(.custom(AppFont.storyDisplay, size: 34, relativeTo: .largeTitle))
-                    .foregroundStyle(Theme.text)
-                    .accessibilityAddTraits(.isHeader)
-                Spacer()
-                if !kid.active {
-                    Button { creating = true } label: {
-                        Image(systemName: "plus")
-                            .font(.system(size: 22, weight: .medium))
-                            .foregroundStyle(Theme.Night.moon)
-                            .frame(width: 40, height: 40)
-                            .contentShape(Rectangle())
-                    }
-                    .accessibilityLabel("Folder nou")
-                }
-            }
-            .padding(.horizontal, 20)
-            HStack(spacing: 12) {
-                HStack(spacing: 8) {
-                    Image(systemName: "magnifyingglass").font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.Night.muted)
-                    TextField("", text: $query, prompt: Text(Self.prompt(store.stories.count)).foregroundStyle(Theme.Night.muted))
-                        .font(.system(.body))
-                        .foregroundStyle(Theme.text)
-                        .submitLabel(.search)
-                        .autocorrectionDisabled()
-                    if !query.isEmpty {
-                        Button { query = "" } label: {
-                            Image(systemName: "xmark.circle.fill").foregroundStyle(Theme.Night.muted)
-                        }
-                        .accessibilityLabel("Șterge căutarea")
-                    }
-                }
-                .padding(.horizontal, 12)
-                .frame(height: 40)
-                .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(.white.opacity(0.08)))
-                Menu {
-                    Picker("Vizualizare", selection: $look) {
-                        ForEach(FolderView.Look.allCases, id: \.self) { l in Label(l.rawValue, systemImage: l.symbol).tag(l) }
-                    }
-                } label: {
-                    Image(systemName: look.symbol)
-                        .font(.system(size: 20, weight: .medium))
-                        .foregroundStyle(Theme.text)
-                        .frame(width: 36, height: 40)
-                        .contentShape(Rectangle())
-                }
-                .accessibilityLabel("Vizualizare: \(look.rawValue)")
-            }
-            .padding(.horizontal, 16)
-            ScrollView(.horizontal) {
-                HStack(spacing: 8) {
-                    ForEach(Filter.allCases, id: \.self) { f in chip(f) }
-                }
-                .padding(.horizontal, 16)
-            }
-            .scrollIndicators(.hidden)
+        Picker("Arată", selection: Binding(get: { filter }, set: { f in withAnimation(.snappy) { filter = f } })) {
+            ForEach(Filter.allCases, id: \.self) { Text($0.rawValue).tag($0) }
         }
-        .padding(.top, 8)
-    }
-
-    private func chip(_ f: Filter) -> some View {
-        let on = f == filter
-        return Button {
-            Haptics.select()
-            withAnimation(.snappy) { filter = f }
-        } label: {
-            Text(f.rawValue)
-                .font(.system(.subheadline, weight: .semibold))
-                .foregroundStyle(on ? Theme.Night.ink : Theme.text.opacity(0.85))
-                .padding(.horizontal, 14)
-                .frame(height: 32)
-                .background(Capsule().fill(on ? Theme.Night.moon : .clear))
-                .overlay(Capsule().strokeBorder(on ? .clear : .white.opacity(0.16)))
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(on ? .isSelected : [])
+        .pickerStyle(.segmented)
+        .padding(.horizontal, 16)
+        .padding(.top, 4)
     }
 
     static func prompt(_ n: Int) -> String {
@@ -148,16 +94,29 @@ struct LibraryView: View {
     // MARK: Lists
 
     private var folderList: some View {
-        LazyVStack(spacing: 10) {
-            ForEach(store.folders) { folder in
-                NavigationLink(value: folder) { CollectionCard(folder: folder) }
-                    .buttonStyle(PressableStyle())
+        NotebookGroup(title: "Dosare") {
+            ForEach(Array(store.folders.enumerated()), id: \.element.id) { i, folder in
+                if i > 0 { NotebookDivider(inset: 68) }
+                NavigationLink(value: folder) { FolderRow(folder: folder) }
+                    .buttonStyle(.plain)
                     .contextMenu { FolderActions(folder: folder) }
             }
             if !kid.active {
-                Button { creating = true } label: { NewFolderCard() }
-                    .buttonStyle(PressableStyle())
-                    .accessibilityLabel("Folder nou")
+                if !store.folders.isEmpty { NotebookDivider(inset: 68) }
+                Button { creating = true } label: {
+                    HStack(spacing: 12) {
+                        Image(systemName: "folder.badge.plus")
+                            .font(.title3)
+                            .foregroundStyle(Theme.Night.moon)
+                            .frame(width: 40, height: 40)
+                        Text("Dosar nou").font(.ktBodyEmphasis).foregroundStyle(Theme.Night.moon)
+                        Spacer()
+                    }
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 8)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
             }
         }
         .padding(.horizontal, 16)
@@ -185,7 +144,7 @@ struct LibraryView: View {
             LazyVStack(spacing: 0) {
                 ForEach(list) { story in
                     StoryRow(story: story, queue: list, showsDownload: !kid.active)
-                    Divider().overlay(Color.white.opacity(0.06)).padding(.leading, 74)
+                    Divider().overlay(Theme.border).padding(.leading, 74)
                 }
             }
             .padding(.horizontal, 16)
@@ -384,7 +343,7 @@ struct FolderView: View {
             KTBackButton()
             VStack(alignment: .leading, spacing: 6) {
                 Text([folder?.icon, name].compactMap { $0 }.joined(separator: " "))
-                    .font(.custom(AppFont.storyDisplay, size: 28, relativeTo: .largeTitle))
+                    .font(.system(.largeTitle, design: .serif, weight: .semibold))
                     .foregroundStyle(Theme.text)
                     .lineLimit(2)
                     .minimumScaleFactor(0.8)
@@ -470,7 +429,7 @@ struct FolderView: View {
             LazyVStack(spacing: 0) {
                 ForEach(items) { story in
                     StoryRow(story: story, queue: items, showsDownload: !kid.active)
-                    Divider().overlay(Color.white.opacity(0.06)).padding(.leading, 74)
+                    Divider().overlay(Theme.border).padding(.leading, 74)
                 }
             }
             .padding(.horizontal, 16)

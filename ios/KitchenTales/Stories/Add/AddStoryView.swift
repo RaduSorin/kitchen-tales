@@ -93,7 +93,7 @@ struct AddStoryView: View {
                             .font(.system(.caption2, weight: .bold)).tracking(1.6)
                             .foregroundStyle(Theme.accent)
                         Text("Poveste nouă")
-                            .font(.custom(AppFont.storyDisplay, size: 32, relativeTo: .largeTitle))
+                            .font(.system(.largeTitle, design: .serif, weight: .semibold))
                             .foregroundStyle(Theme.text)
                             .accessibilityAddTraits(.isHeader)
                         Text("Apare pe raftul copilului imediat ce o salvezi.")
@@ -130,7 +130,7 @@ struct AddOptionRow: View {
             StoryAddArt(mode: mode).frame(width: 58, height: 58)
             VStack(alignment: .leading, spacing: 3) {
                 Text(mode.title)
-                    .font(.custom(AppFont.storyDisplay, size: 21, relativeTo: .title3))
+                    .font(.system(.title3, design: .serif, weight: .semibold))
                     .foregroundStyle(Theme.text)
                 Text(mode.detail)
                     .font(.system(.subheadline))

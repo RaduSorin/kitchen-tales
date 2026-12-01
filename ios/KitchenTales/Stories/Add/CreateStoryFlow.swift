@@ -284,7 +284,7 @@ private struct GeneratingView: View {
                 .font(.system(size: 72))
                 .scaleEffect(pulse ? 1.08 : 0.94)
                 .animation(.easeInOut(duration: 1.2).repeatForever(autoreverses: true), value: pulse)
-            Text("Scriem povestea").font(.custom(AppFont.storyDisplay, size: 28, relativeTo: .title))
+            Text("Scriem povestea").font(.system(.title, design: .serif, weight: .semibold))
             Text("„\(title)”").font(.ktCallout).foregroundStyle(Theme.Night.muted)
             Text("Durează cam un minut sau două: o scriem, apoi o citim cu vocea aleasă.")
                 .font(.ktFootnote).foregroundStyle(Theme.Night.muted).multilineTextAlignment(.center)
@@ -308,7 +308,7 @@ struct StoryQuestion: View {
                 .font(.system(.caption, weight: .bold)).tracking(1.4)
                 .foregroundStyle(Theme.accent)
             Text(title)
-                .font(.custom(AppFont.storyDisplay, size: 30, relativeTo: .largeTitle))
+                .font(.system(.largeTitle, design: .serif, weight: .semibold))
                 .foregroundStyle(Theme.text)
                 .fixedSize(horizontal: false, vertical: true)
             if let text {

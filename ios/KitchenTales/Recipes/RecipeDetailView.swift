@@ -1,10 +1,10 @@
 import SwiftUI
 
-/// A recipe, in the stories' style: the photo on top fading into the page (or, without a photo,
-/// the title right at the top on a warm glow in the category's colour and a line inviting a
-/// photo), the serif title, text tabs with a gold underline, ingredients that scale with − and +
-/// and tick off, the steps and the family's notes. At the bottom: the gold "Gătește pas cu pas"
-/// and two plain glyphs, În plan and Pe listă.
+/// A recipe, style B: the photo across the top under the system bar (back, heart, send, ⋯ in
+/// glass) with the family note on a sticky note, who it came from in handwriting, the serif
+/// title, time, servings and category, Gătește and Pune în listă, then a segmented control for
+/// Ingrediente, Pași and Note. Ingredients are a grouped list that ticks off, with the servings
+/// stepper as its last row.
 struct RecipeDetailView: View {
     let recipeId: String
     @Environment(RecipeStore.self) private var store
@@ -19,6 +19,8 @@ struct RecipeDetailView: View {
     @State private var planning = false
     @State private var writing = false
     @State private var noteText = ""
+    /// The page has scrolled past the title: the bar shows it.
+    @State private var scrolled = false
     @Environment(ProfileStore.self) private var profile
     @Environment(AuthModel.self) private var auth
     @Environment(\.dismiss) private var dismiss
@@ -39,20 +41,27 @@ struct RecipeDetailView: View {
             VStack(alignment: .leading, spacing: 0) {
                 if photo {
                     RecipePhoto(recipe: r, cornerRadius: 0)
-                        .frame(height: 330)
+                        .frame(height: 340)
                         .frame(maxWidth: .infinity)
                         .clipped()
-                        .overlay(alignment: .bottom) {
-                            LinearGradient(colors: [.clear, Theme.background], startPoint: .top, endPoint: .bottom)
-                                .frame(height: 330 * 0.55)
+                        .overlay(alignment: .bottomTrailing) {
+                            if let note = r.stickyNote {
+                                StickyNote(text: note, tilt: 4, width: 132)
+                                    .padding(.trailing, 20)
+                                    .offset(y: 30)
+                            }
                         }
                 } else {
-                    Color.clear.frame(height: 124)
+                    Color.clear.frame(height: 110)
                 }
                 VStack(alignment: .leading, spacing: 18) {
                     header(r, photo: photo)
-                    UnderlineTabs(selection: $tab) { $0.label }
-                        .padding(.top, 4)
+                    actions(r)
+                    Picker("Secțiune", selection: $tab) {
+                        ForEach(RecipeTab.allCases, id: \.self) { Text($0.label).tag($0) }
+                    }
+                    .pickerStyle(.segmented)
+                    .padding(.top, 4)
                     switch tab {
                     case .ingredients: ingredients(r)
                     case .steps: steps(r)
@@ -60,33 +69,24 @@ struct RecipeDetailView: View {
                     }
                 }
                 .padding(.horizontal, 20)
-                .padding(.top, photo ? -84 : 0)
+                .padding(.top, photo ? 18 : 0)
             }
-            .padding(.bottom, 120)
+            .padding(.bottom, 40)
         }
-        .ignoresSafeArea(edges: .top)
+        .ignoresSafeArea(edges: photo ? .top : [])
+        .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > (photo ? 380 : 90) } action: { _, now in scrolled = now }
         .scrollIndicators(.hidden)
-        .background {
-            ZStack(alignment: .top) {
-                Theme.background
-                if !photo {
-                    // No photo: a warm glow in the category's colour instead of a big drawing.
-                    let tint = RecipeLabel.tint(RecipeLabel.kind(r.category))
-                    RadialGradient(colors: [Color(hex: tint.0).opacity(0.9), Color(hex: tint.1).opacity(0.5), .clear],
-                                   center: UnitPoint(x: 0.3, y: 0), startRadius: 0, endRadius: 460)
-                        .frame(height: 520)
-                    RadialGradient(colors: [Theme.accent.opacity(0.12), .clear], center: UnitPoint(x: 0.2, y: 0.05),
-                                   startRadius: 0, endRadius: 300)
-                        .frame(height: 420)
-                }
+        .ktKitchenBackground()
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .principal) {
+                Text(r.title).font(.ktTitle3).lineLimit(1).opacity(scrolled ? 1 : 0)
             }
-            .ignoresSafeArea()
+            ToolbarItemGroup(placement: .topBarTrailing) { barButtons(r) }
         }
-        .overlay(alignment: .top) { topButtons(r) }
-        .safeAreaInset(edge: .bottom, spacing: 0) { foot(r).hiddenWhileTyping() }
+        .toolbarBackground(scrolled ? .automatic : .hidden, for: .navigationBar)
         .keyboardDoneButton()
         .hidesAppTabBar()
-        .toolbar(.hidden, for: .navigationBar)
         .confirmationDialog("Ștergi rețeta? Nu se mai poate recupera.", isPresented: $confirmDelete, titleVisibility: .visible) {
             Button("Da, șterge", role: .destructive) { remove(r) }
             Button("Nu", role: .cancel) {}
@@ -108,189 +108,100 @@ struct RecipeDetailView: View {
         }
     }
 
-    // MARK: Over the photo and at the bottom
+    // MARK: Bar and actions
 
-    /// Back on the left, the heart and ⋯ on the right: plain glyphs, no circles (with a soft
-    /// shadow so they read on a photo).
-    private func topButtons(_ r: Recipe) -> some View {
+    /// The heart, Trimite and ⋯ in the navigation bar (glass on iOS 26).
+    @ViewBuilder private func barButtons(_ r: Recipe) -> some View {
         let favorite = store.isFavorite(r.id)
-        return HStack(spacing: 4) {
-            Button { dismiss() } label: {
-                plainGlyph { Image(systemName: "chevron.left").font(.system(size: 21, weight: .semibold)).foregroundStyle(r.hasPhoto ? .white : Theme.accent) }
-            }
-            .accessibilityLabel("Înapoi")
-            Spacer()
-            Button {
-                Haptics.select()
-                Task { await store.toggleFavorite(r.id) }
-                kitchen.say(favorite ? "Scoasă din favorite" : "Pusă la favorite")
-            } label: {
-                plainGlyph {
-                    Image(systemName: favorite ? "heart.fill" : "heart").font(.system(size: 21, weight: .medium))
-                        .foregroundStyle(favorite ? Theme.accent : .white)
-                        .contentTransition(.symbolEffect(.replace))
-                }
-            }
-            .accessibilityLabel(favorite ? "Scoate din favorite" : "Pune la favorite")
-            moreMenu(r)
+        Button {
+            Haptics.select()
+            Task { await store.toggleFavorite(r.id) }
+            kitchen.say(favorite ? "Scoasă din favorite" : "Pusă la favorite")
+        } label: {
+            Image(systemName: favorite ? "heart.fill" : "heart")
+                .contentTransition(.symbolEffect(.replace))
         }
-        .buttonStyle(.plain)
-        .padding(.horizontal, 8)
-        .padding(.top, 2)
+        .accessibilityLabel(favorite ? "Scoate din favorite" : "Pune la favorite")
+        ShareLink(item: RecipeShare.text(r)) { Image(systemName: "square.and.arrow.up") }
+            .accessibilityLabel("Trimite")
+        moreMenu(r)
     }
 
-    private func plainGlyph<Icon: View>(@ViewBuilder _ icon: () -> Icon) -> some View {
-        icon()
-            .foregroundStyle(.white)
-            .frame(width: 44, height: 44)
-            .contentShape(Rectangle())
-            .shadow(color: .black.opacity(0.55), radius: 6, y: 1)
-    }
-
-    /// The bottom bar: the gold "Gătește pas cu pas", then În plan and Pe listă as plain glyphs
-    /// with their names under them.
-    private func foot(_ r: Recipe) -> some View {
+    /// Gătește and Pune în listă, under the title.
+    private func actions(_ r: Recipe) -> some View {
         let left = r.ingredients.enumerated().filter { !RecipeText.isHeading($0.element) && !ticked.contains($0.offset) }.count
         return HStack(spacing: 10) {
             if !r.steps.isEmpty {
                 Button { kitchen.cook(r, servings: servings) } label: {
-                    HStack(spacing: 10) {
-                        ChefHat().stroke(style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
-                            .frame(width: 22, height: 22)
-                        Text(cookLabel(r)).lineLimit(1).minimumScaleFactor(0.8)
-                    }
-                    .font(.system(.headline, weight: .heavy))
-                    .foregroundStyle(Theme.onAccent)
-                    .padding(.horizontal, 16)
-                    .frame(maxWidth: 420, minHeight: 54)
-                    .background(Capsule().fill(Theme.accent))
-                    .shadow(color: Theme.accent.opacity(0.25), radius: 12, y: 8)
+                    Label(cookLabel(r), systemImage: "play.fill").lineLimit(1).minimumScaleFactor(0.8)
                 }
-                .buttonStyle(PressScale())
+                .buttonStyle(.ktPrimaryWide)
             }
-            Button { planning = true } label: { footGlyph("calendar", label: "În plan") }
-                .buttonStyle(PressScale())
-                .accessibilityLabel("Pune în săptămână")
             if !r.ingredients.isEmpty {
                 Button { addToList(r) } label: {
-                    footGlyph("cart", label: "Pe listă")
-                        .overlay(alignment: .topTrailing) {
-                            if !ticked.isEmpty && left > 0 {
-                                Text("\(left)").font(.system(.caption2, weight: .heavy))
-                                    .foregroundStyle(Theme.onAccent)
-                                    .padding(.horizontal, 5).frame(minWidth: 20, minHeight: 20)
-                                    .background(Capsule().fill(Theme.accent))
-                                    .offset(x: 2, y: -2)
-                            }
-                        }
+                    Text(Self.listLabel(left: left, ticked: !ticked.isEmpty)).lineLimit(1).minimumScaleFactor(0.8)
                 }
-                .buttonStyle(PressScale())
-                .accessibilityLabel("Pune în listă")
+                .buttonStyle(.ktSecondary)
             }
         }
-        .padding(.horizontal, 16)
-        .padding(.top, 18)
-        .padding(.bottom, 6)
-        .frame(maxWidth: .infinity)
-        .background(LinearGradient(stops: [.init(color: Theme.background.opacity(0), location: 0), .init(color: Theme.background, location: 0.4)],
-                                   startPoint: .top, endPoint: .bottom).ignoresSafeArea())
-    }
-
-    private func footGlyph(_ symbol: String, label: String) -> some View {
-        VStack(spacing: 3) {
-            Image(systemName: symbol).font(.system(size: 20, weight: .regular))
-            Text(label).font(.system(.caption2, weight: .semibold))
-        }
-        .foregroundStyle(Theme.text)
-        .frame(width: 58, height: 54)
-        .contentShape(Rectangle())
     }
 
     // MARK: Header and tabs
 
     private func header(_ r: Recipe, photo: Bool) -> some View {
-        let kicker = [r.category.isEmpty ? nil : r.category,
-                      !r.mine ? "de la \(r.spaceName ?? "alt cont")" : r.shared ? "partajată" : nil].compactMap { $0 }.joined(separator: " · ")
-        return VStack(alignment: .leading, spacing: 6) {
-            if !kicker.isEmpty {
-                HStack(spacing: 6) {
-                    if r.mine && r.shared { Image(systemName: "person.2.fill").font(.system(size: 10, weight: .bold)) }
-                    Text(kicker.uppercased(with: Locale(identifier: "ro")))
-                }
-                .font(.system(.caption, weight: .heavy))
-                .tracking(1.5)
-                .foregroundStyle(Theme.accent)
-                .shadow(color: .black.opacity(0.5), radius: 3, y: 1)
+        VStack(alignment: .leading, spacing: 4) {
+            if let from = Self.from(r) {
+                Text(from).font(.ktHand).foregroundStyle(Theme.muted)
             }
             Text(r.title)
-                .font(.custom(AppFont.storyDisplay, size: photo ? 32 : 38, relativeTo: .largeTitle))
+                .font(.ktLargeTitle)
                 .foregroundStyle(Theme.text)
-                .lineSpacing(-2)
                 .fixedSize(horizontal: false, vertical: true)
-                .shadow(color: .black.opacity(0.45), radius: 7, y: 2)
-                .padding(.top, 2).padding(.bottom, 4)
-            meta(r)
+                .accessibilityAddTraits(.isHeader)
+            meta(r).padding(.top, 4)
             if let cooked = store.log(r.id)?.cooked, let last = cooked.max() {
                 Text("Gătită \(cooked.count == 1 ? "o dată" : cooked.count < 20 ? "de \(cooked.count) ori" : "de \(cooked.count) de ori") · \(cooked.count == 1 ? "" : "ultima dată ")\(RecipeText.since(last))")
-                    .font(.system(.subheadline))
+                    .font(.ktFootnote)
                     .foregroundStyle(Theme.muted)
+                    .padding(.top, 2)
             }
             if !photo && r.mine {
                 Button { editing = r } label: {
-                    HStack(spacing: 6) {
-                        Image(systemName: "camera").font(.system(size: 14, weight: .semibold))
-                        Text("Adaugă o poză").font(.system(.subheadline, weight: .bold))
-                        Text("sau").font(.system(.subheadline)).foregroundStyle(Theme.muted)
-                        Image(systemName: "sparkles").font(.system(size: 13, weight: .semibold))
-                        Text("fă una cu AI").font(.system(.subheadline, weight: .bold))
-                    }
-                    .foregroundStyle(Theme.accent)
-                    .frame(minHeight: 36)
-                    .contentShape(Rectangle())
+                    Label("Adaugă o poză sau fă una cu AI", systemImage: "camera")
+                        .font(.system(.subheadline, weight: .semibold))
+                        .foregroundStyle(Theme.accent)
+                        .frame(minHeight: 36)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("Adaugă o poză sau fă una cu AI")
                 .padding(.top, 2)
             }
         }
     }
 
-    /// "⏱ 1 h   4 porții − +   4 pași"
-    private func meta(_ r: Recipe) -> some View {
-        HStack(spacing: 18) {
-            if let m = r.minutes {
-                HStack(spacing: 5) {
-                    Image(systemName: "clock").font(.system(size: 13, weight: .bold))
-                    Text(RecipeText.formatMinutes(m))
-                }
-            }
-            if r.servings != nil, let s = servings {
-                HStack(spacing: 4) {
-                    servingsButton("−", label: "Mai puține porții", enabled: s > 1) { servings = s - 1; trackBadge(.servings) }
-                    Text(s == 1 ? "1 porție" : "\(s) porții").contentTransition(.numericText()).monospacedDigit()
-                    servingsButton("+", label: "Mai multe porții", enabled: s < 50) { servings = s + 1; trackBadge(.servings) }
-                }
-            }
-            if !r.steps.isEmpty { Text(r.steps.count == 1 ? "1 pas" : "\(r.steps.count) pași") }
-        }
-        .font(.system(.subheadline, weight: .semibold))
-        .foregroundStyle(Theme.text.opacity(0.85))
+    /// "Pune în listă", or "Pune 4 în listă" when some ingredients are ticked as already home.
+    static func listLabel(left: Int, ticked: Bool) -> String {
+        ticked && left > 0 ? "Pune \(left) în listă" : "Pune în listă"
     }
 
-    private func servingsButton(_ sign: String, label: String, enabled: Bool, action: @escaping () -> Void) -> some View {
-        Button {
-            Haptics.select()
-            withAnimation(.snappy) { action() }
-        } label: {
-            Text(sign).font(.system(.headline, weight: .heavy))
-                .foregroundStyle(Theme.accent.opacity(enabled ? 1 : 0.35))
-                .frame(width: 32, height: 32)
-                .contentShape(Circle())
+    static func portions(_ n: Int) -> String { n == 1 ? "1 porție" : "\(n) porții" }
+
+    /// "de la bunica", "din caietul nostru · partajată".
+    static func from(_ r: Recipe) -> String? {
+        if !r.mine { return "de la \(r.spaceName ?? "alt cont")" }
+        return r.shared ? "din caietul nostru · partajată" : nil
+    }
+
+    /// "⏱ 50 min   👥 6 porții   🏷 Supe"
+    private func meta(_ r: Recipe) -> some View {
+        HStack(spacing: 16) {
+            if let m = r.minutes { Label(RecipeText.formatMinutes(m), systemImage: "clock") }
+            if let s = servings ?? r.servings { Label(Self.portions(s), systemImage: "person.2").contentTransition(.numericText()) }
+            if !r.category.isEmpty { Label(r.category, systemImage: "tag").lineLimit(1) }
         }
-        .buttonStyle(.plain)
-        .disabled(!enabled)
-        .padding(.vertical, -6)
-        .accessibilityLabel(label)
+        .labelStyle(MetaLabelStyle())
+        .font(.ktFootnote)
+        .foregroundStyle(Theme.muted)
     }
 
     private func cookLabel(_ r: Recipe) -> String {
@@ -312,7 +223,7 @@ struct RecipeDetailView: View {
                 Section("De la \(r.spaceName ?? "alt cont"). O poți găti, planifica și pune pe listă, dar nu o poți modifica.") {}
             }
             Section {
-                ShareLink(item: RecipeShare.text(r)) { Label("Trimite", systemImage: "square.and.arrow.up") }
+                Button { planning = true } label: { Label("Pune în săptămână", systemImage: "calendar.badge.plus") }
                 if let source = r.sourceUrl, let url = URL(string: source) {
                     Link(destination: url) { Label("Deschide sursa", systemImage: "safari") }
                 }
@@ -323,7 +234,7 @@ struct RecipeDetailView: View {
                 }
             }
         } label: {
-            plainGlyph { Image(systemName: "ellipsis").font(.system(size: 20, weight: .semibold)).foregroundStyle(r.hasPhoto ? .white : Theme.text) }
+            Image(systemName: "ellipsis")
         }
         .disabled(deleting)
         .accessibilityLabel("Mai multe")
@@ -379,24 +290,36 @@ struct RecipeDetailView: View {
             RecipeFactsView(recipe: r)
             if r.ingredients.isEmpty {
                 Text("Rețeta nu are ingrediente.").font(.ktCallout).foregroundStyle(Theme.muted)
-            }
-            VStack(alignment: .leading, spacing: 2) {
-                ForEach(Array(r.ingredients.enumerated()), id: \.offset) { i, line in
-                    if RecipeText.isHeading(line) {
-                        Text(line.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: ":", with: "").uppercased(with: Locale(identifier: "ro")))
-                            .font(.system(.footnote, weight: .bold)).tracking(0.3)
-                            .foregroundStyle(Theme.muted)
-                            .padding(.top, 10).padding(.horizontal, 4)
-                    } else {
-                        IngredientRow(text: RecipeText.scaleIngredient(line, factor: factor), ticked: ticked.contains(i)) {
-                            Haptics.select()
-                            if ticked.contains(i) { ticked.remove(i) } else { ticked.insert(i) }
+            } else {
+                NotebookGroup {
+                    ForEach(Array(r.ingredients.enumerated()), id: \.offset) { i, line in
+                        if RecipeText.isHeading(line) {
+                            Text(line.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: ":", with: "").uppercased(with: Locale(identifier: "ro")))
+                                .font(.ktLabel).tracking(0.6)
+                                .foregroundStyle(Theme.muted)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(.horizontal, 16).padding(.top, 14).padding(.bottom, 4)
+                        } else {
+                            if i > 0, !RecipeText.isHeading(r.ingredients[i - 1]) { NotebookDivider(inset: 50) }
+                            IngredientRow(text: RecipeText.scaleIngredient(line, factor: factor), ticked: ticked.contains(i)) {
+                                Haptics.select()
+                                if ticked.contains(i) { ticked.remove(i) } else { ticked.insert(i) }
+                            }
+                            .padding(.horizontal, 14)
                         }
+                    }
+                    if r.servings != nil, let s = servings {
+                        NotebookDivider(inset: 0)
+                        Stepper(value: Binding(get: { s }, set: { servings = $0; Haptics.select(); trackBadge(.servings) }), in: 1...50) {
+                            Text("Porții · \(s)").font(.ktBody).foregroundStyle(Theme.text).monospacedDigit()
+                        }
+                        .padding(.horizontal, 16)
+                        .frame(minHeight: 50)
                     }
                 }
             }
             if !ticked.isEmpty {
-                Text("Ce ai bifat nu ajunge în lista de cumpărături.").font(.ktCallout).foregroundStyle(Theme.muted)
+                Text("Ce ai bifat nu ajunge în lista de cumpărături.").font(.ktFootnote).foregroundStyle(Theme.muted)
             }
         }
     }
@@ -414,7 +337,7 @@ struct RecipeDetailView: View {
                     } label: {
                         HStack(alignment: .top, spacing: 10) {
                             Text("\(i + 1)")
-                                .font(.custom(AppFont.storyDisplay, size: 20, relativeTo: .title3)).monospacedDigit()
+                                .font(.ktTitle3).monospacedDigit()
                                 .foregroundStyle(isDone ? Theme.muted : Theme.accent)
                                 .strikethrough(isDone, color: Theme.muted)
                                 .frame(width: 28, alignment: .leading)
@@ -447,7 +370,7 @@ struct RecipeDetailView: View {
                 Text(text).font(.ktBody).foregroundStyle(Theme.text).fixedSize(horizontal: false, vertical: true)
             }
             HStack {
-                Text("Notele noastre").font(.custom(AppFont.storyDisplay, size: 22, relativeTo: .title2)).foregroundStyle(Theme.text)
+                Text("Notele noastre").font(.ktTitle2).foregroundStyle(Theme.text)
                 Spacer()
                 if !writing {
                     Button("Adaugă o notă") { writing = true }
@@ -495,8 +418,9 @@ struct RecipeDetailView: View {
                 }
                 .padding(.horizontal, 14).padding(.vertical, 12)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Theme.surface))
-                .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Theme.border))
+                .background(Theme.sticky)
+                .environment(\.colorScheme, .light)
+                .shadow(color: .black.opacity(0.08), radius: 4, y: 2)
             }
             if let source = r.sourceUrl, let url = URL(string: source) {
                 Link("Sursa originală", destination: url).font(.ktBodyEmphasis).foregroundStyle(Theme.accent)
@@ -669,7 +593,7 @@ struct IngredientRow: View {
         Button(action: toggle) {
             HStack(spacing: 12) {
                 ZStack {
-                    Circle().strokeBorder(ticked ? Theme.accent : .white.opacity(0.35), lineWidth: 2)
+                    Circle().strokeBorder(ticked ? Theme.accent : Theme.muted.opacity(0.5), lineWidth: 1.5)
                     if ticked {
                         Circle().fill(Theme.accent)
                         Image(systemName: "checkmark").font(.system(size: 11, weight: .heavy)).foregroundStyle(Theme.onAccent)
@@ -683,11 +607,30 @@ struct IngredientRow: View {
                     .multilineTextAlignment(.leading)
                 Spacer(minLength: 0)
             }
-            .padding(.vertical, 9)
-            .padding(.horizontal, 2)
+            .padding(.vertical, 12)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(ticked ? .isSelected : [])
+    }
+}
+
+/// An icon and a word, close together, for the line under a title.
+struct MetaLabelStyle: LabelStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: 5) {
+            configuration.icon.imageScale(.small)
+            configuration.title
+        }
+    }
+}
+
+extension Recipe {
+    /// The family note for the sticky note: the first line of the notes, or who it came from.
+    var stickyNote: String? {
+        let first = (notes ?? "").split(whereSeparator: \.isNewline).map { $0.trimmingCharacters(in: .whitespaces) }.first { !$0.isEmpty }
+        if let first { return first.count > 70 ? String(first.prefix(68)) + "…" : first }
+        if !mine, let name = spaceName { return "de la \(name)" }
+        return nil
     }
 }

@@ -1,10 +1,11 @@
 import SwiftUI
 import UIKit
 
-// Shared building blocks for style A. Screens use these instead of styling controls one by one,
+// Shared building blocks for style B. Screens use these instead of styling controls one by one,
 // so the look stays the same across the app.
 
-/// Gold capsule button: the main action on a screen ("Salvează", "Gătește").
+/// The filled capsule: the main action on a screen ("Salvează", "Gătește"), olive by day and
+/// gold by night.
 struct PrimaryButtonStyle: ButtonStyle {
     var fullWidth = false
     func makeBody(configuration: Configuration) -> some View {
@@ -15,25 +16,23 @@ struct PrimaryButtonStyle: ButtonStyle {
             .frame(minHeight: 48)
             .frame(maxWidth: fullWidth ? .infinity : nil)
             .background(Capsule().fill(configuration.isPressed ? Theme.accentHi : Theme.accent))
-            .overlay(Capsule().strokeBorder(Theme.ink.opacity(0.25), lineWidth: 0.5).blendMode(.overlay))
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
             .animation(.snappy(duration: 0.15), value: configuration.isPressed)
             .contentShape(Capsule())
     }
 }
 
-/// Dark capsule button for secondary actions.
+/// The tinted capsule for the second action beside it ("Citește rețeta", "Pune în listă").
 struct SecondaryButtonStyle: ButtonStyle {
     var fullWidth = false
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.ktButton)
-            .foregroundStyle(Theme.text)
+            .foregroundStyle(Theme.accent)
             .padding(.horizontal, 20)
             .frame(minHeight: 48)
             .frame(maxWidth: fullWidth ? .infinity : nil)
-            .background(Capsule().fill(configuration.isPressed ? Theme.surface2 : Theme.surface))
-            .overlay(Capsule().strokeBorder(Theme.border))
+            .background(Capsule().fill(Theme.accent.opacity(configuration.isPressed ? 0.2 : 0.12)))
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
             .animation(.snappy(duration: 0.15), value: configuration.isPressed)
             .contentShape(Capsule())
@@ -78,10 +77,9 @@ struct CardModifier: ViewModifier {
 extension View {
     func ktCard(padding: CGFloat = 16) -> some View { modifier(CardModifier(padding: padding)) }
 
-    /// The recipes-side page background, behind lists and scroll views.
+    /// The page background, behind lists and scroll views: the notebook paper.
     func ktBackground() -> some View {
-        background(Theme.background.ignoresSafeArea())
-            .scrollContentBackground(.hidden)
+        paperBackground()
     }
 
     /// The stories-side night-sky background.

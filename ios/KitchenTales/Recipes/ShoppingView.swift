@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// "Cumpărături", the family shopping list as on the web: the big title with "7 de luat · 1 în
-/// coș" and ⋯, the list by shop aisle or by recipe (the same ingredient from several recipes is
+/// "Listă", the family shopping list, style B: the large title with "7 de luat · 1 în coș" under
+/// it, share and ⋯ in the bar, an inset grouped list the list by shop aisle or by recipe (the same ingredient from several recipes is
 /// one line, amounts added up), the circle ticks (ticked lines fold into "În coș"), a tap on the
 /// words edits them, swipe or long press to delete, and the add bar at the bottom, where the thumb is. It is the same list on every phone.
 struct ShoppingView: View {
@@ -48,12 +48,21 @@ struct ShoppingView: View {
                 if !doneRows.isEmpty { basketSection(doneRows) }
                 if store.shopping.isEmpty { empty }
             }
-            .listStyle(.plain)
-            .scrollContentBackground(.hidden)
+            .listStyle(.insetGrouped)
+            .listSectionSpacing(.compact)
             .scrollDismissesKeyboard(.interactively)
             .ktKitchenBackground()
             .refreshable { await store.refresh() }
-            .toolbar(.hidden, for: .navigationBar)
+            .navigationTitle("Listă")
+            .toolbar {
+                if !open.isEmpty {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        ShareLink(item: shareText) { Image(systemName: "square.and.arrow.up") }
+                            .accessibilityLabel("Trimite lista")
+                    }
+                }
+                if !store.shopping.isEmpty { ToolbarItem(placement: .topBarTrailing) { moreMenu } }
+            }
             .safeAreaInset(edge: .bottom, spacing: 0) { addBar }
             // Leaving the field (a tap elsewhere, the keyboard put away) keeps what was typed.
             // A short wait lets a tap on another line move the field there without saving it twice.
@@ -76,50 +85,35 @@ struct ShoppingView: View {
     // MARK: Parts
 
     private func top(_ toBuy: Int, _ inBasket: Int) -> some View {
-        HStack(alignment: .top) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Cumpărături")
-                    .font(.system(.largeTitle, design: .serif, weight: .semibold))
-                    .foregroundStyle(Theme.text)
-                    .accessibilityAddTraits(.isHeader)
-                if !store.shopping.isEmpty {
-                    Text(inBasket > 0 ? "\(toBuy) de luat · \(inBasket) în coș" : "\(toBuy) de luat")
-                        .font(.system(.footnote, weight: .semibold))
-                        .foregroundStyle(Theme.muted)
-                }
+        Group {
+            if !store.shopping.isEmpty {
+                Text(Self.count(toBuy, inBasket))
+                    .font(.ktLabel).tracking(0.8)
+                    .foregroundStyle(Theme.muted)
             }
-            Spacer()
-            if !store.shopping.isEmpty { moreMenu }
         }
-        .padding(.top, 8)
+        .padding(.top, -12)
         .listRowBackground(Color.clear)
         .listRowSeparator(.hidden)
+        .listRowInsets(EdgeInsets(top: 0, leading: 4, bottom: 4, trailing: 4))
     }
 
-    /// The web's dark segmented control: the chosen side a lighter dark.
+    /// "4 DE LUAT · 1 ÎN COȘ".
+    static func count(_ toBuy: Int, _ inBasket: Int) -> String {
+        let text = inBasket > 0 ? "\(toBuy) de luat · \(inBasket) în coș" : "\(toBuy) de luat"
+        return text.uppercased(with: Locale(identifier: "ro"))
+    }
+
+    /// Pe raioane or Pe rețete: the system segmented control.
     private var viewSwitch: some View {
-        HStack(spacing: 0) {
-            ForEach([false, true], id: \.self) { recipes in
-                let on = byRecipe == recipes
-                Button {
-                    Haptics.select()
-                    withAnimation(.snappy) { byRecipe = recipes }
-                } label: {
-                    Text(recipes ? "Pe rețete" : "Pe raioane")
-                        .font(.system(.subheadline, weight: on ? .semibold : .regular))
-                        .foregroundStyle(on ? Theme.text : Theme.text.opacity(0.75))
-                        .frame(maxWidth: .infinity).frame(height: 38)
-                        .background { if on { RoundedRectangle(cornerRadius: 10).fill(Theme.surface2) } }
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(on ? .isSelected : [])
-            }
+        Picker("Ordine", selection: Binding(get: { byRecipe }, set: { v in withAnimation(.snappy) { byRecipe = v } })) {
+            Text("Pe raioane").tag(false)
+            Text("Pe rețete").tag(true)
         }
-        .padding(4)
-        .background(RoundedRectangle(cornerRadius: 13).fill(.black.opacity(0.35)))
+        .pickerStyle(.segmented)
         .listRowBackground(Color.clear)
         .listRowSeparator(.hidden)
+        .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
     }
 
     /// At the bottom, where the thumb is; the gold arrow (or Done) adds.
@@ -144,8 +138,8 @@ struct ShoppingView: View {
         }
         .padding(.leading, 18).padding(.trailing, 7)
         .frame(height: 50)
-        .background(Capsule().fill(Theme.surface2))
-        .overlay(Capsule().strokeBorder(Theme.ink.opacity(0.06)))
+        .background(.regularMaterial, in: Capsule())
+        .overlay(Capsule().strokeBorder(Theme.border))
         .padding(.horizontal, 16)
         // Above the app's tab bar, which floats over the tab.
         .padding(.bottom, 8)
@@ -154,10 +148,9 @@ struct ShoppingView: View {
 
     private func header(_ title: String) -> some View {
         Text(title.uppercased(with: Locale(identifier: "ro")))
-            .font(.ktLabel).tracking(1.4)
-            .foregroundStyle(Theme.accent)
+            .font(.ktLabel).tracking(0.8)
+            .foregroundStyle(Theme.muted)
             .textCase(nil)
-            .padding(.top, 8)
     }
 
     private func basketSection(_ rows: [ShoppingRow]) -> some View {
@@ -165,10 +158,9 @@ struct ShoppingView: View {
             if basketOpen {
                 ForEach(rows) { row($0, showsSources: false) }
                 Button("Golește coșul") { confirm = .basket }
-                    .font(.system(.subheadline, weight: .semibold))
+                    .font(.ktBody)
                     .foregroundStyle(Theme.accent)
-                    .listRowBackground(Color.clear)
-                    .listRowSeparator(.hidden)
+                    .listRowBackground(Theme.surface)
             }
         } header: {
             Button { withAnimation(.snappy) { basketOpen.toggle() } } label: {
@@ -180,8 +172,7 @@ struct ShoppingView: View {
                         .font(.system(size: 13, weight: .semibold))
                         .rotationEffect(.degrees(basketOpen ? 180 : 0))
                 }
-                .foregroundStyle(Theme.accent)
-                .padding(.top, 8)
+                .foregroundStyle(Theme.muted)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -201,9 +192,10 @@ struct ShoppingView: View {
                 label(row, showsSources: showsSources)
             }
         }
-        .padding(.vertical, 4)
-        .listRowBackground(Color.clear)
-        .listRowSeparator(.hidden)
+        .listRowBackground(Theme.surface)
+        .listRowSeparatorTint(Theme.border)
+        .listRowInsets(EdgeInsets(top: 0, leading: 4, bottom: 0, trailing: 16))
+        .alignmentGuide(.listRowSeparatorLeading) { _ in 50 }
         .swipeActions(edge: .trailing) {
             Button(role: .destructive) { remove(row) } label: { Label("Șterge", systemImage: "trash") }
             Button { startEditing(row) } label: { Label("Editează", systemImage: "pencil") }
@@ -302,9 +294,6 @@ struct ShoppingView: View {
 
     private var moreMenu: some View {
         Menu {
-            if !open.isEmpty {
-                ShareLink(item: shareText) { Label("Trimite lista", systemImage: "square.and.arrow.up") }
-            }
             Button { addWeek() } label: { Label("Pune ce gătești în 7 zile", systemImage: "calendar.badge.plus") }
             if !basket.isEmpty {
                 Button { confirm = .basket } label: { Label("Golește coșul", systemImage: "cart") }
@@ -312,10 +301,6 @@ struct ShoppingView: View {
             Button(role: .destructive) { confirm = .all } label: { Label("Golește toată lista", systemImage: "trash") }
         } label: {
             Image(systemName: "ellipsis")
-                .font(.system(size: 17, weight: .bold))
-                .foregroundStyle(Theme.text)
-                .frame(width: 44, height: 44)
-                .background(Circle().fill(Theme.ink.opacity(0.1)))
         }
         .accessibilityLabel("Opțiuni listă")
     }

@@ -46,7 +46,7 @@ struct ProfileView: View {
                     // The whole row takes the tap, not only the words.
                     Button { confirmSignOut = true } label: {
                         Text("Ieși din cont")
-                            .font(.custom(AppFont.bodyBold, size: 16, relativeTo: .body))
+                            .font(.system(.body, weight: .bold))
                             .foregroundStyle(Color(hex: 0xFF8F7A))
                             .frame(maxWidth: .infinity, minHeight: 48)
                             .contentShape(Rectangle())
@@ -55,7 +55,7 @@ struct ProfileView: View {
                     .padding(.top, 22)
                 }
                 .padding(.horizontal, 20)
-                .padding(.bottom, KTTabBarMetrics.height + 28)
+                .padding(.bottom, 28)
             }
             .background { if night { NightBackdrop() } else { ProfileBackdrop() } }
             .toolbar(.hidden, for: .navigationBar)
@@ -106,17 +106,17 @@ struct ProfileView: View {
             } label: {
                 VStack(spacing: 4) {
                     Text(String(account.displayName.prefix(1)).uppercased())
-                        .font(.custom(AppFont.bodySemibold, size: 34, relativeTo: .largeTitle))
+                        .font(.system(.largeTitle, weight: .semibold))
                         .foregroundStyle(.white)
                         .frame(width: 84, height: 84)
                         .background(Circle().fill(LinearGradient(colors: [Color(hex: 0xE7A26B), Color(hex: 0xC4664A)], startPoint: .topLeading, endPoint: .bottomTrailing)))
                         .shadow(color: Color(hex: 0xF2A05A).opacity(0.35), radius: 25)
                         .padding(.bottom, 8)
                     Text(account.name?.isEmpty == false ? account.displayName : "Adaugă numele tău")
-                        .font(.custom(AppFont.displaySemibold, size: 28, relativeTo: .title))
+                        .font(.system(.title, design: .serif, weight: .semibold))
                         .foregroundStyle(Theme.text)
                     Text([account.email, spaceLine].compactMap { $0 }.joined(separator: " · "))
-                        .font(.custom(AppFont.body, size: 13, relativeTo: .footnote))
+                        .font(.system(.footnote))
                         .foregroundStyle(Theme.muted)
                         .lineLimit(1).truncationMode(.tail)
                     if auth.isOffline {
@@ -160,10 +160,10 @@ struct ProfileView: View {
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(title)
-                        .font(.custom(AppFont.bodySemibold, size: 17, relativeTo: .body))
+                        .font(.system(.body, weight: .semibold))
                         .foregroundStyle(Theme.text)
                     if !line.isEmpty {
-                        Text(line).font(.custom(AppFont.body, size: 13, relativeTo: .footnote))
+                        Text(line).font(.system(.footnote))
                             .foregroundStyle(Theme.muted).lineLimit(1)
                     }
                 }
@@ -175,7 +175,7 @@ struct ProfileView: View {
             .padding(.vertical, 16)
             .frame(minHeight: 64)
             .contentShape(Rectangle())
-            .overlay(alignment: .bottom) { Rectangle().fill(.white.opacity(0.08)).frame(height: 0.5) }
+            .overlay(alignment: .bottom) { Rectangle().fill(Theme.ink.opacity(0.08)).frame(height: 0.5) }
         }
         .buttonStyle(PressableStyle())
     }

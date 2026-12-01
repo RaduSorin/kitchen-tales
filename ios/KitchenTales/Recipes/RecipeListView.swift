@@ -29,9 +29,10 @@ enum RecipeSort: String, CaseIterable {
     var label: String { switch self { case .az: "Alfabetic"; case .new: "Cele mai noi"; case .fast: "Cele mai rapide"; case .cooked: "Gătite des" } }
 }
 
-/// "Rețete", in the stories' style: the big serif title with a plain gold +, the search box with
-/// the view glyph beside it (Listă, Grilă, Revistă, Categorii and the order), category chips,
-/// then the grid with each name under its photo, so cards with and without a photo look alike. Opened from a "Caietul meu" card it starts on that category.
+/// "Rețete", style B: the large title with + and the view menu (Listă, Grilă, Revistă,
+/// Categorii and the order) in the bar, the system search field, category chips, then the grid of
+/// photo cards with who the recipe came from in handwriting. Opened from a category of the
+/// notebook it starts on that category.
 struct RecipeListView: View {
     var category: String?
     @Environment(RecipeStore.self) private var store
@@ -41,10 +42,8 @@ struct RecipeListView: View {
     @State private var showsNew = false
     @State private var opened: String?
     @State private var editing: Recipe?
-    @State private var switchOpen = false
     @AppStorage("kt-recipes-view") private var mode: RecipeListMode = .grid
     @AppStorage("kt-recipes-sort") private var sort: RecipeSort = .az
-    @FocusState private var searching: Bool
 
     /// The "Favorite" tab's value (no real category can have it).
     static let favorites = "\u{0}fav"
@@ -85,9 +84,7 @@ struct RecipeListView: View {
         let rowsMode = mode == .rows && query.isEmpty && chosen == nil && category == nil
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                header
-                searchRow.padding(.top, 14)
-                if category == nil && mode != .rows { tabs.padding(.top, 10) }
+                if category == nil && mode != .rows { tabs }
                 if mode == .rows, chosen != nil, category == nil {
                     Button { withAnimation(.snappy) { chosen = nil } } label: {
                         Label("Toate categoriile", systemImage: "chevron.left").font(.ktBodyEmphasis).foregroundStyle(Theme.accent)
@@ -118,12 +115,15 @@ struct RecipeListView: View {
                 .padding(.top, 10)
             }
             .padding(.horizontal, 16)
-            .padding(.bottom, KTTabBarMetrics.height + 24)
+            .padding(.bottom, 24)
         }
         .scrollDismissesKeyboard(.immediately)
         .ktKitchenBackground()
         .refreshable { await store.refresh() }
-        .toolbar(.hidden, for: .navigationBar)
+        .navigationTitle(category ?? "Rețete")
+        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always),
+                    prompt: Self.searchPrompt(store.recipes.count))
+        .toolbar { toolbar }
         .fullScreenCover(isPresented: $showsNew) {
             RecipeEditorScreen(recipe: nil, server: store.server) { saved in
                 showsNew = false
@@ -149,100 +149,33 @@ struct RecipeListView: View {
             .recipeContextMenu(r)
     }
 
-    // MARK: Head
+    // MARK: Bar
 
-    @ViewBuilder private var header: some View {
-        if let category {
-            KTPageHeader(title: category)
-        } else {
-            HStack(alignment: .center) {
-                Text("Rețete")
-                    .font(.custom(AppFont.storyDisplay, size: 34, relativeTo: .largeTitle))
-                    .foregroundStyle(Theme.text)
-                    .accessibilityAddTraits(.isHeader)
-                Spacer()
-                Button { showsNew = true } label: {
-                    Image(systemName: "plus")
-                        .font(.system(size: 24, weight: .medium))
-                        .foregroundStyle(Theme.accent)
-                        .frame(width: 44, height: 44)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(PressableStyle())
-                .accessibilityLabel("Rețetă nouă")
-            }
-            .padding(.top, 8)
-        }
+    /// "Caută în 42 de rețete".
+    static func searchPrompt(_ n: Int) -> String {
+        n < 2 ? "Caută o rețetă" : n < 20 ? "Caută în \(n) rețete" : "Caută în \(n) de rețete"
     }
 
-    private var searchRow: some View {
-        HStack(spacing: 8) {
-            HStack(spacing: 8) {
-                Image(systemName: "magnifyingglass").font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.muted)
-                TextField("", text: $query, prompt: Text(switchOpen ? "Caută după" : "Caută după nume sau ingredient").foregroundStyle(Theme.muted))
-                    .font(.ktCallout).foregroundStyle(Theme.text)
-                    .focused($searching)
-                    .submitLabel(.search)
-                if !query.isEmpty {
-                    Button { query = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(Theme.muted) }
-                        .accessibilityLabel("Șterge căutarea")
+    @ToolbarContentBuilder private var toolbar: some ToolbarContent {
+        ToolbarItem(placement: .topBarTrailing) {
+            Menu {
+                Picker("Vizualizare", selection: $mode) {
+                    ForEach(RecipeListMode.allCases, id: \.self) { m in Label(m.label, systemImage: m.symbol).tag(m) }
                 }
-            }
-            .padding(.horizontal, 14)
-            .frame(height: 46)
-            .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(.white.opacity(0.07)))
-            viewSwitch
+                Picker("Ordine", selection: $sort) {
+                    ForEach(RecipeSort.allCases, id: \.self) { Text($0.label).tag($0) }
+                }
+                .pickerStyle(.menu)
+            } label: { Image(systemName: mode.symbol) }
+            .accessibilityLabel("Vizualizare: \(mode.label)")
+            .onChange(of: mode) { chosen = category }
         }
-        .animation(.snappy, value: switchOpen)
-    }
-
-    /// One round button with the current view; a tap widens it into the four views and the order.
-    private var viewSwitch: some View {
-        HStack(spacing: 2) {
-            if switchOpen {
-                ForEach(RecipeListMode.allCases, id: \.self) { m in
-                    Button {
-                        Haptics.select()
-                        mode = m
-                        chosen = category
-                    } label: {
-                        Image(systemName: m.symbol)
-                            .font(.system(size: 15, weight: .semibold))
-                            .foregroundStyle(m == mode ? Theme.onAccent : Theme.text)
-                            .frame(width: 38, height: 38)
-                            .background(Circle().fill(m == mode ? Theme.accent : .clear))
-                    }
-                    .accessibilityLabel(m.label)
-                    .accessibilityAddTraits(m == mode ? .isSelected : [])
-                }
-                Menu {
-                    Picker("Ordine", selection: $sort) {
-                        ForEach(RecipeSort.allCases, id: \.self) { Text($0.label).tag($0) }
-                    }
-                } label: {
-                    Image(systemName: "arrow.up.arrow.down")
-                        .font(.system(size: 15, weight: .semibold))
-                        .foregroundStyle(Theme.text)
-                        .frame(width: 38, height: 38)
-                }
-                .accessibilityLabel("Ordine")
-            } else {
-                Button { switchOpen = true } label: {
-                    Image(systemName: mode.symbol)
-                        .font(.system(size: 19, weight: .regular))
-                        .foregroundStyle(Theme.text)
-                        .frame(width: 40, height: 44)
-                        .contentShape(Rectangle())
-                }
-                .accessibilityLabel("Vizualizare: \(mode.label)")
+        if category == nil {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button { showsNew = true } label: { Image(systemName: "plus") }
+                    .accessibilityLabel("Rețetă nouă")
             }
-        }
-        .padding(switchOpen ? 4 : 0)
-        .background(Capsule().fill(.white.opacity(switchOpen ? 0.07 : 0)))
-        .task(id: switchOpen) {
-            guard switchOpen else { return }
-            try? await Task.sleep(for: .seconds(4))
-            switchOpen = false
+            ToolbarItem(placement: .topBarTrailing) { ProfileButton() }
         }
     }
 
@@ -266,12 +199,12 @@ struct RecipeListView: View {
             withAnimation(.snappy) { chosen = value }
         } label: {
             Text(title)
-                .font(.custom(AppFont.bodySemibold, size: 14, relativeTo: .subheadline))
-                .foregroundStyle(on ? Theme.onAccent : Theme.text.opacity(0.85))
+                .font(.system(.subheadline, weight: .semibold))
+                .foregroundStyle(on ? Theme.background : Theme.text)
                 .padding(.horizontal, 14)
                 .frame(height: 34)
-                .background(Capsule().fill(on ? Theme.accent : .clear))
-                .overlay(Capsule().strokeBorder(.white.opacity(on ? 0 : 0.16)))
+                .background(Capsule().fill(on ? Theme.text : Theme.surface))
+                .overlay(Capsule().strokeBorder(Theme.border.opacity(on ? 0 : 1)))
                 .frame(minHeight: 44)
                 .contentShape(Rectangle())
         }
@@ -299,7 +232,7 @@ struct RecipeListView: View {
     private func row(_ title: String, _ xs: [Recipe], more: String?) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text(title).font(.custom(AppFont.storyDisplay, size: 20, relativeTo: .title3)).foregroundStyle(Theme.text)
+                Text(title).font(.ktTitle3).foregroundStyle(Theme.text)
                 Spacer()
                 if let more {
                     Button("\(xs.count) ›") { withAnimation(.snappy) { chosen = more } }
@@ -312,7 +245,7 @@ struct RecipeListView: View {
                         link(r) {
                             VStack(alignment: .leading, spacing: 6) {
                                 RecipePhoto(recipe: r, cornerRadius: 14).frame(width: 130, height: 130)
-                                Text(r.title).font(.custom(AppFont.bodySemibold, size: 14, relativeTo: .footnote))
+                                Text(r.title).font(.system(.footnote, weight: .semibold))
                                     .foregroundStyle(Theme.text).lineLimit(2).frame(width: 130, alignment: .leading)
                             }
                         }
@@ -334,39 +267,48 @@ struct RecipeListView: View {
     }
 }
 
-/// A grid tile: the photo (or its label) in a 4:4.1 card, a gold heart on favourites, and the
-/// name with "45 min · 4 porții" under it.
+/// A grid tile, like a photo glued into the notebook: the photo on a white card, the name, and
+/// who it came from in handwriting ("de la bunica"), else "45 min · 4 porții".
 struct RecipeTile: View {
     let recipe: Recipe
     @Environment(RecipeStore.self) private var store
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 7) {
+        VStack(alignment: .leading, spacing: 6) {
             Color.clear
-                .aspectRatio(1, contentMode: .fit)
-                .overlay { RecipePhoto(recipe: recipe, cornerRadius: 14) }
-                .overlay(alignment: .topLeading) {
+                .aspectRatio(1.25, contentMode: .fit)
+                .overlay { RecipePhoto(recipe: recipe, cornerRadius: 3) }
+                .overlay(alignment: .topTrailing) {
                     if store.isFavorite(recipe.id) {
                         Image(systemName: "heart.fill")
                             .font(.system(size: 13))
-                            .foregroundStyle(Theme.accent)
-                            .shadow(color: .black.opacity(0.5), radius: 3)
-                            .padding(10)
+                            .foregroundStyle(.white)
+                            .shadow(color: .black.opacity(0.4), radius: 3)
+                            .padding(8)
+                            .accessibilityLabel("Favorită")
                     }
                 }
-                .shadow(color: .black.opacity(0.35), radius: 10, y: 8)
-            VStack(alignment: .leading, spacing: 1) {
+            VStack(alignment: .leading, spacing: 0) {
                 Text(recipe.title)
-                    .font(.custom(AppFont.bodySemibold, size: 15, relativeTo: .subheadline))
+                    .font(.system(.subheadline, weight: .semibold))
                     .foregroundStyle(Theme.text)
                     .lineLimit(2)
                     .multilineTextAlignment(.leading)
-                let meta = Self.meta(recipe)
-                if !meta.isEmpty {
-                    Text(meta).font(.custom(AppFont.body, size: 12.5, relativeTo: .caption)).foregroundStyle(Theme.muted).lineLimit(1)
+                if !recipe.mine, let name = recipe.spaceName {
+                    Text("de la \(name)").font(.ktHand).foregroundStyle(Theme.muted).lineLimit(1)
+                } else {
+                    let meta = Self.meta(recipe)
+                    if !meta.isEmpty {
+                        Text(meta).font(.ktCaption).foregroundStyle(Theme.muted).lineLimit(1).padding(.top, 2)
+                    }
                 }
             }
+            .padding(.horizontal, 2)
         }
+        .padding(6)
+        .padding(.bottom, 4)
+        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 4, style: .continuous))
+        .shadow(color: .black.opacity(0.08), radius: 4, y: 2)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
     }
@@ -397,7 +339,7 @@ struct RecipeMagazineCard: View {
                     .overlay(alignment: .topLeading) {
                         if !recipe.category.isEmpty {
                             Text(recipe.category)
-                                .font(.custom(AppFont.bodyBold, size: 12, relativeTo: .caption))
+                                .font(.system(.caption, weight: .bold))
                                 .foregroundStyle(.white)
                                 .padding(.horizontal, 11).padding(.vertical, 5)
                                 .background(Capsule().fill(.black.opacity(0.45)))
@@ -412,11 +354,11 @@ struct RecipeMagazineCard: View {
                 Button(action: open) {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(recipe.title)
-                            .font(.custom(AppFont.storyDisplay, size: 22, relativeTo: .title2))
+                            .font(.ktTitle2)
                             .foregroundStyle(Theme.text)
                             .multilineTextAlignment(.leading)
                         let meta = [recipe.minutes.map(RecipeText.formatMinutes), recipe.servings.map { "\($0) porții" }].compactMap { $0 }.joined(separator: " · ")
-                        if !meta.isEmpty { Text(meta).font(.custom(AppFont.bodySemibold, size: 14, relativeTo: .footnote)).foregroundStyle(Theme.muted) }
+                        if !meta.isEmpty { Text(meta).font(.system(.footnote, weight: .semibold)).foregroundStyle(Theme.muted) }
                     }
                 }
                 .buttonStyle(.plain)
@@ -458,7 +400,7 @@ struct RecipeRow: View {
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 6) {
                     Text(recipe.title)
-                        .font(.custom(AppFont.bodySemibold, size: 17, relativeTo: .body))
+                        .font(.system(.body, weight: .semibold))
                         .foregroundStyle(Theme.text)
                         .lineLimit(2)
                     if store.isFavorite(recipe.id) {

@@ -25,7 +25,7 @@ struct BedtimeSettingsView: View {
                                     if on { bedtime.settings.days.remove(day.weekday) } else { bedtime.settings.days.insert(day.weekday) }
                                     Haptics.select()
                                 } label: {
-                                    Text(day.letter).font(.custom(AppFont.bodyBold, size: 15, relativeTo: .body))
+                                    Text(day.letter).font(.system(.body, weight: .bold))
                                         .foregroundStyle(on ? Theme.onAccent : Theme.text)
                                         .frame(width: 36, height: 36)
                                         .background(Circle().fill(on ? Theme.accent : Color.white.opacity(0.1)))
@@ -146,7 +146,7 @@ struct BedtimeNightView: View {
                                     .foregroundStyle(on ? Theme.Night.ink : Theme.text)
                                     .frame(width: 50, height: 50)
                                     .background(Circle().fill(on ? Theme.Night.moon : Color.white.opacity(0.08)))
-                                Text(step.0).font(.custom(on ? AppFont.bodySemibold : AppFont.body, size: 13, relativeTo: .footnote))
+                                Text(step.0).font(.system(.footnote, weight: on ? .semibold : .regular))
                                     .foregroundStyle(on ? Theme.Night.moon : Theme.Night.muted)
                             }
                             .frame(maxWidth: .infinity)
@@ -162,7 +162,7 @@ struct BedtimeNightView: View {
                             HStack(spacing: 12) {
                                 StoryCover(story: story, cornerRadius: 12).frame(width: 58, height: 58)
                                 VStack(alignment: .leading, spacing: 2) {
-                                    Text(story.title).font(.custom(AppFont.bodySemibold, size: 16, relativeTo: .body)).foregroundStyle(Theme.text).lineLimit(1)
+                                    Text(story.title).font(.system(.body, weight: .semibold)).foregroundStyle(Theme.text).lineLimit(1)
                                     Text(detail(story)).font(.footnote).foregroundStyle(Theme.Night.muted)
                                 }
                                 Spacer()
@@ -181,7 +181,7 @@ struct BedtimeNightView: View {
                 }
                 Button { start(list) } label: {
                     Label("Pornește poveștile", systemImage: "play.fill")
-                        .font(.custom(AppFont.bodyBold, size: 17, relativeTo: .body)).foregroundStyle(Theme.Night.ink)
+                        .font(.system(.body, weight: .bold)).foregroundStyle(Theme.Night.ink)
                         .frame(maxWidth: .infinity).frame(height: 54)
                         .background(Capsule().fill(Theme.Night.moon))
                 }

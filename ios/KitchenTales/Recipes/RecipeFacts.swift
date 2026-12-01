@@ -90,7 +90,7 @@ struct RecipeFactsView: View {
                     .buttonStyle(.plain)
                     .accessibilityLabel("Valori nutriționale pe porție, deschide fișa")
                 allergenLine(facts.allergens, diet)
-                    .font(.custom(AppFont.body, size: 12.5, relativeTo: .caption))
+                    .font(.system(.caption))
                     .multilineTextAlignment(.center)
                     .frame(maxWidth: .infinity)
                     .padding(.top, -4)
@@ -129,13 +129,13 @@ struct RecipeFactsView: View {
         .padding(.vertical, 6)
     }
 
-    private var divider: some View { Rectangle().fill(.white.opacity(0.08)).frame(width: 1, height: 34) }
+    private var divider: some View { Rectangle().fill(Theme.ink.opacity(0.08)).frame(width: 1, height: 34) }
 
     private func cell(_ value: String, _ label: String) -> some View {
         VStack(spacing: 2) {
             Text(value).font(.custom(AppFont.storyDisplay, size: 19, relativeTo: .headline)).monospacedDigit()
                 .foregroundStyle(Theme.text)
-            Text(label).font(.custom(AppFont.bodySemibold, size: 12.5, relativeTo: .caption)).foregroundStyle(Theme.muted)
+            Text(label).font(.system(.caption, weight: .semibold)).foregroundStyle(Theme.muted)
                 .lineLimit(1).minimumScaleFactor(0.8)
         }
         .frame(maxWidth: .infinity)
@@ -186,7 +186,7 @@ struct RecipeFactsView: View {
             let hit = clash.contains { $0.rule.key == a.key || $0.from.contains { a.from.contains($0) } }
             if i > 0 { line = line + Text(", ").foregroundStyle(Theme.text) }
             line = line + Text(RecipeFactsText.label(a.key))
-                .font(.custom(AppFont.bodySemibold, size: 12.5, relativeTo: .caption))
+                .font(.system(.caption, weight: .semibold))
                 .foregroundStyle(hit ? Color(hex: 0xFFB08A) : Theme.text)
         }
         for r in diet.avoid where !clash.contains(where: { $0.rule.key == r.key }) {
@@ -231,8 +231,8 @@ private struct NutritionSheet: View {
                                     .rotationEffect(.degrees(-90))
                             }
                             VStack(spacing: 0) {
-                                Text("\(Int((n.kcal * k).rounded()))").font(.custom(AppFont.display, size: 28, relativeTo: .title))
-                                Text("kcal").font(.custom(AppFont.bodyBold, size: 12.5, relativeTo: .caption)).foregroundStyle(Theme.muted)
+                                Text("\(Int((n.kcal * k).rounded()))").font(.system(.title, design: .serif))
+                                Text("kcal").font(.system(.caption, weight: .bold)).foregroundStyle(Theme.muted)
                             }
                         }
                         .frame(width: 128, height: 128)
@@ -258,7 +258,7 @@ private struct NutritionSheet: View {
                                 "", "nu conține", clash: false, faint: true)
                         }
                     }
-                    .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(.white.opacity(0.05)))
+                    .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Theme.ink.opacity(0.05)))
                     Text("Estimate din ingrediente. La o alergie severă, verifică și eticheta produselor.")
                         .font(.ktFootnote).foregroundStyle(Theme.muted)
                 }
@@ -283,12 +283,12 @@ private struct NutritionSheet: View {
 
     private func more(_ name: String, _ value: Double?) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(name).font(.custom(AppFont.bodySemibold, size: 12.5, relativeTo: .caption)).foregroundStyle(Theme.muted)
+            Text(name).font(.system(.caption, weight: .semibold)).foregroundStyle(Theme.muted)
             Text(RecipeFactsText.grams(value)).font(.ktBodyEmphasis).foregroundStyle(Theme.text)
         }
         .padding(.horizontal, 12).padding(.vertical, 10)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(.white.opacity(0.05)))
+        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Theme.ink.opacity(0.05)))
     }
 
     private func row(_ title: String, _ detail: String, _ state: String, clash: Bool, faint: Bool = false) -> some View {
@@ -298,7 +298,7 @@ private struct NutritionSheet: View {
                 if !detail.isEmpty { Text(detail).font(.ktCaption).foregroundStyle(Theme.muted) }
             }
             Spacer()
-            Text(state).font(.custom(AppFont.bodyBold, size: 14, relativeTo: .subheadline))
+            Text(state).font(.system(.subheadline, weight: .bold))
                 .foregroundStyle(faint ? Theme.muted : clash ? Color(hex: 0xFFB08A) : Theme.text)
         }
         .padding(.horizontal, 14).padding(.vertical, 11)

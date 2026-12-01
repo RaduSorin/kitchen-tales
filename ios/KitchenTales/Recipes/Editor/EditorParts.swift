@@ -14,8 +14,7 @@ struct EditorBackButton: View {
                 .foregroundStyle(Theme.text)
                 .frame(width: 40, height: 40)
                 .background(.ultraThinMaterial, in: Circle())
-                .overlay(Circle().strokeBorder(.white.opacity(0.12)))
-                .environment(\.colorScheme, .dark)
+                .overlay(Circle().strokeBorder(Theme.ink.opacity(0.12)))
         }
         .buttonStyle(.plain)
         .accessibilityLabel(label)
@@ -33,7 +32,7 @@ struct EditorBigButtonStyle: ButtonStyle {
 
         var body: some View {
             configuration.label
-                .font(.custom(AppFont.bodyBold, size: 17, relativeTo: .body))
+                .font(.system(.body, weight: .bold))
                 .foregroundStyle(enabled ? Theme.onAccent : Theme.accent.opacity(0.55))
                 .frame(maxWidth: .infinity, minHeight: 54)
                 .background(Capsule().fill(enabled ? (configuration.isPressed ? Theme.accentHi : Theme.accent) : Theme.accent.opacity(0.16)))
@@ -57,7 +56,7 @@ struct EditorStepper: View {
         HStack(spacing: 0) {
             stepButton("minus", "Mai puține", enabled: (value ?? 0) > min) { change(Swift.max(min, (value ?? min) - 1)) }
             Text(value.map(String.init) ?? "–")
-                .font(.custom(AppFont.bodySemibold, size: 17, relativeTo: .body)).monospacedDigit()
+                .font(.system(.body, weight: .semibold)).monospacedDigit()
                 .foregroundStyle(Theme.text)
                 .frame(minWidth: 34)
             stepButton("plus", "Mai multe", enabled: (value ?? 0) < max) { change(Swift.min(max, (value ?? 0) + 1)) }

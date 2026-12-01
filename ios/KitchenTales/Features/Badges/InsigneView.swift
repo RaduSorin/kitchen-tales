@@ -20,7 +20,7 @@ struct InsigneView: View {
                 recent
             }
             .padding(.horizontal, 20)
-            .padding(.bottom, KTTabBarMetrics.height + 28)
+            .padding(.bottom, 28)
         }
         .scrollIndicators(.hidden)
         .background(NightBackdrop())
@@ -52,7 +52,7 @@ struct InsigneView: View {
                     .font(.custom(AppFont.storyDisplay, size: 34, relativeTo: .largeTitle))
                     .foregroundStyle(AlbumView.cream)
                 Text("\(have) din \(BadgeCatalog.all.count) adunate")
-                    .font(.custom(AppFont.body, size: 15, relativeTo: .subheadline))
+                    .font(.system(.subheadline))
                     .foregroundStyle(.white.opacity(0.6))
                     .monospacedDigit()
             }
@@ -123,11 +123,11 @@ struct InsigneView: View {
         return VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .firstTextBaseline) {
                 Text(b == .passport ? "Timbre" : "Abțibilduri")
-                    .font(.custom(AppFont.bodySemibold, size: 14, relativeTo: .subheadline))
+                    .font(.system(.subheadline, weight: .semibold))
                     .foregroundStyle(AlbumView.cream)
                 Spacer(minLength: 4)
                 Text("\(have) / \(list.count)")
-                    .font(.custom(AppFont.body, size: 13, relativeTo: .footnote)).monospacedDigit()
+                    .font(.system(.footnote)).monospacedDigit()
                     .foregroundStyle(.white.opacity(0.6))
             }
             BadgeBar(value: Double(have) / Double(max(list.count, 1)), tint: Color(hex: 0xF2C879), height: 5)
@@ -185,17 +185,17 @@ struct InsigneView: View {
                 .frame(width: 58, height: 58)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(b.name)
-                        .font(.custom(AppFont.bodySemibold, size: 16, relativeTo: .body))
+                        .font(.system(.body, weight: .semibold))
                         .foregroundStyle(AlbumView.cream)
                     Text(b.how)
-                        .font(.custom(AppFont.body, size: 13, relativeTo: .footnote))
+                        .font(.system(.footnote))
                         .foregroundStyle(.white.opacity(0.6))
                         .lineLimit(2)
                         .multilineTextAlignment(.leading)
                 }
                 Spacer(minLength: 4)
                 Text("\(have) din \(need)")
-                    .font(.custom(AppFont.bodySemibold, size: 13, relativeTo: .footnote)).monospacedDigit()
+                    .font(.system(.footnote, weight: .semibold)).monospacedDigit()
                     .foregroundStyle(Color(hex: 0xF2C879))
                     .fixedSize()
             }
@@ -222,11 +222,11 @@ struct InsigneView: View {
                                 BadgeArt(badge: b, earned: badges.earnedDate(b), plain: b.kind == .stamp)
                                     .frame(width: 64, height: 64)
                                 Text(b.name)
-                                    .font(.custom(AppFont.bodySemibold, size: 12, relativeTo: .caption))
+                                    .font(.system(.caption, weight: .semibold))
                                     .foregroundStyle(AlbumView.cream)
                                     .lineLimit(1)
                                 Text(Self.shortDay(badges.earnedDate(b)))
-                                    .font(.custom(AppFont.body, size: 11, relativeTo: .caption2))
+                                    .font(.system(.caption2))
                                     .foregroundStyle(.white.opacity(0.5))
                             }
                             .frame(width: 86)
@@ -358,7 +358,7 @@ struct InsigneCard: View {
                         }
                     }
                     Text("\(stamps) din \(BadgeCatalog.stamps.count) timbre · \(stickers) din \(BadgeCatalog.stickers.count) abțibilduri")
-                        .font(.custom(AppFont.body, size: 13, relativeTo: .footnote))
+                        .font(.system(.footnote))
                         .foregroundStyle(Theme.muted)
                         .monospacedDigit()
                         .multilineTextAlignment(.leading)

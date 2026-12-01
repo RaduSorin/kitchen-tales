@@ -24,14 +24,18 @@ struct DesignTests {
         }
     }
 
-    @Test func hexColorsMatchTheWebTokens() {
-        let gold = UIColor(Theme.accent)
-        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
-        gold.getRed(&r, green: &g, blue: &b, alpha: &a)
-        #expect(Int((r * 255).rounded()) == 0xF2)
-        #expect(Int((g * 255).rounded()) == 0xC8)
-        #expect(Int((b * 255).rounded()) == 0x79)
-        #expect(a == 1)
+    /// Style B: the accent is olive by day (recipes) and gold by night (stories).
+    @Test func accentFollowsTheSide() {
+        func hex(_ color: Color, _ style: UIUserInterfaceStyle) -> Int {
+            let ui = UIColor(color).resolvedColor(with: UITraitCollection(userInterfaceStyle: style))
+            var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+            ui.getRed(&r, green: &g, blue: &b, alpha: &a)
+            return Int((r * 255).rounded()) << 16 | Int((g * 255).rounded()) << 8 | Int((b * 255).rounded())
+        }
+        #expect(hex(Theme.accent, .light) == 0x4F5B2E)
+        #expect(hex(Theme.accent, .dark) == 0xE9C46A)
+        #expect(hex(Theme.background, .light) == 0xF3EEE3)
+        #expect(hex(Theme.background, .dark) == 0x2A2236)
     }
 
     @Test func launchTabParsesFromDefaults() {

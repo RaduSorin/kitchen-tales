@@ -84,7 +84,7 @@ struct LibraryView: View {
                 HStack(spacing: 8) {
                     Image(systemName: "magnifyingglass").font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.Night.muted)
                     TextField("", text: $query, prompt: Text(Self.prompt(store.stories.count)).foregroundStyle(Theme.Night.muted))
-                        .font(.custom(AppFont.body, size: 16, relativeTo: .body))
+                        .font(.system(.body))
                         .foregroundStyle(Theme.text)
                         .submitLabel(.search)
                         .autocorrectionDisabled()
@@ -130,7 +130,7 @@ struct LibraryView: View {
             withAnimation(.snappy) { filter = f }
         } label: {
             Text(f.rawValue)
-                .font(.custom(AppFont.bodySemibold, size: 14, relativeTo: .subheadline))
+                .font(.system(.subheadline, weight: .semibold))
                 .foregroundStyle(on ? Theme.Night.ink : Theme.text.opacity(0.85))
                 .padding(.horizontal, 14)
                 .frame(height: 32)
@@ -356,7 +356,7 @@ struct FolderView: View {
                 }
             }
             // Room to scroll the last shelf above the floating tab bar.
-            .padding(.bottom, KTTabBarMetrics.height + 24)
+            .padding(.bottom, 24)
             .animation(.snappy, value: look)
         }
         .scrollIndicators(.hidden)
@@ -390,11 +390,11 @@ struct FolderView: View {
                     .minimumScaleFactor(0.8)
                 HStack(spacing: 8) {
                     Text(items.count == 1 ? "1 poveste" : "\(items.count) povești")
-                        .font(.custom(AppFont.bodySemibold, size: 13, relativeTo: .footnote))
+                        .font(.system(.footnote, weight: .semibold))
                         .foregroundStyle(Theme.Night.muted)
                     if let folder, folder.mine, folder.shared, !folder.builtin {
                         Label("Partajat", systemImage: "person.2")
-                            .font(.custom(AppFont.bodyBold, size: 12, relativeTo: .caption))
+                            .font(.system(.caption, weight: .bold))
                             .foregroundStyle(Theme.Night.moon)
                             .padding(.horizontal, 9)
                             .padding(.vertical, 3)
@@ -430,7 +430,7 @@ struct FolderView: View {
             HStack(spacing: 8) {
                 Image(systemName: "magnifyingglass").font(.system(size: 14, weight: .semibold)).foregroundStyle(Theme.Night.muted)
                 TextField("", text: $search, prompt: Text("Caută în \(name)").foregroundStyle(Theme.Night.muted))
-                    .font(.custom(AppFont.body, size: 15, relativeTo: .body))
+                    .font(.system(.body))
                     .foregroundStyle(Theme.text)
                     .submitLabel(.search)
             }
@@ -594,7 +594,7 @@ fileprivate struct SquareTile: View {
                 .overlay(alignment: .bottomTrailing) {
                     if let time = story.minutesLabel {
                         Text(time)
-                            .font(.custom(AppFont.bodyBold, size: 11.5, relativeTo: .caption2))
+                            .font(.system(.caption2, weight: .bold))
                             .foregroundStyle(.white)
                             .padding(.horizontal, 7).padding(.vertical, 2)
                             .background(Capsule().fill(.black.opacity(0.5)))
@@ -605,10 +605,10 @@ fileprivate struct SquareTile: View {
             if let p = StoryProgress.of(story) {
                 StoryProgressLine(value: p).padding(.top, 6)
             }
-            Text(story.title).font(.custom(AppFont.bodyBold, size: 15, relativeTo: .subheadline)).foregroundStyle(Theme.text).lineLimit(1)
+            Text(story.title).font(.system(.subheadline, weight: .bold)).foregroundStyle(Theme.text).lineLimit(1)
                 .padding(.top, 4)
             if let time = StoryProgress.left(story) ?? story.minutesLabel {
-                Text(time).font(.custom(AppFont.body, size: 13, relativeTo: .footnote)).foregroundStyle(Theme.Night.muted)
+                Text(time).font(.system(.footnote)).foregroundStyle(Theme.Night.muted)
             }
         }
         .accessibilityElement(children: .combine)
@@ -746,7 +746,7 @@ struct FavoritesView: View {
                 let child = profile.settings.childName
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Favorite")
-                        .font(.custom(AppFont.displaySemibold, size: 34, relativeTo: .largeTitle))
+                        .font(.system(.largeTitle, design: .serif, weight: .semibold))
                         .foregroundStyle(Theme.text)
                         .accessibilityAddTraits(.isHeader)
                     Text("Poveștile preferate\(child.isEmpty ? "" : " ale lui \(child)")")
@@ -769,7 +769,7 @@ struct FavoritesView: View {
                                         .overlay(alignment: .bottomTrailing) {
                                             if let m = story.minutesLabel {
                                                 Text(m)
-                                                    .font(.custom(AppFont.bodyBold, size: 12, relativeTo: .caption))
+                                                    .font(.system(.caption, weight: .bold))
                                                     .foregroundStyle(.white)
                                                     .padding(.horizontal, 7).padding(.vertical, 3)
                                                     .background(Capsule().fill(.black.opacity(0.55)))
@@ -777,7 +777,7 @@ struct FavoritesView: View {
                                             }
                                         }
                                         .shadow(color: .black.opacity(0.35), radius: 8, y: 4)
-                                    Text(story.title).font(.custom(AppFont.bodySemibold, size: 15, relativeTo: .subheadline))
+                                    Text(story.title).font(.system(.subheadline, weight: .semibold))
                                         .foregroundStyle(Theme.text).lineLimit(1)
                                     Text(StoryLibrary.folderOf(story))
                                         .font(.ktCaption).foregroundStyle(Theme.Night.muted).lineLimit(1)
@@ -788,7 +788,7 @@ struct FavoritesView: View {
                         }
                     }
                     .padding(.horizontal, 16)
-                    .padding(.bottom, KTTabBarMetrics.height + 24)
+                    .padding(.bottom, 24)
                 }
             }
             .scrollIndicators(.hidden)

@@ -32,8 +32,8 @@ struct RecipeRedesignTests {
     }
 
     @Test func longStepsGetSmaller() {
-        #expect(CookModeView.stepSize("Toacă ceapa și morcovul mărunt.") == 34)
-        #expect(CookModeView.stepSize(String(repeating: "a", count: 400)) == 20)
+        #expect(CookModeView.stepStyle("Toacă ceapa și morcovul mărunt.") == .largeTitle)
+        #expect(CookModeView.stepStyle(String(repeating: "a", count: 400)) == .title3)
         #expect(CookModeView.needs(["2 cepe", "1 morcov"], factor: 1) == "2 cepe, 1 morcov")
     }
 }

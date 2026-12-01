@@ -90,7 +90,7 @@ struct AddStoryView: View {
                 VStack(alignment: .leading, spacing: 0) {
                     VStack(alignment: .leading, spacing: 4) {
                         Text("MOD PĂRINTE")
-                            .font(.custom(AppFont.bodyBold, size: 11, relativeTo: .caption2)).tracking(1.6)
+                            .font(.system(.caption2, weight: .bold)).tracking(1.6)
                             .foregroundStyle(Theme.accent)
                         Text("Poveste nouă")
                             .font(.custom(AppFont.storyDisplay, size: 32, relativeTo: .largeTitle))
@@ -133,7 +133,7 @@ struct AddOptionRow: View {
                     .font(.custom(AppFont.storyDisplay, size: 21, relativeTo: .title3))
                     .foregroundStyle(Theme.text)
                 Text(mode.detail)
-                    .font(.custom(AppFont.body, size: 14, relativeTo: .subheadline))
+                    .font(.system(.subheadline))
                     .foregroundStyle(Theme.Night.muted)
                     .multilineTextAlignment(.leading)
             }

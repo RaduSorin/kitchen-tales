@@ -82,7 +82,7 @@ struct StoryCoverSheet: View {
                         label("Poză")
                         PhotosPicker(selection: $photo, matching: .images) {
                             Label("Alege o poză", systemImage: "photo")
-                                .font(.custom(AppFont.bodyBold, size: 15, relativeTo: .subheadline))
+                                .font(.system(.subheadline, weight: .bold))
                                 .foregroundStyle(Theme.text)
                                 .padding(.horizontal, 16)
                                 .frame(minHeight: 40)
@@ -144,7 +144,7 @@ struct StoryCoverSheet: View {
                     if searching { ProgressView().controlSize(.small) } else { Image(systemName: "magnifyingglass") }
                     Text("Caută coperta după titlu")
                 }
-                .font(.custom(AppFont.bodyBold, size: 15, relativeTo: .subheadline))
+                .font(.system(.subheadline, weight: .bold))
                 .foregroundStyle(Theme.Night.moon)
             }
             .disabled(searching)

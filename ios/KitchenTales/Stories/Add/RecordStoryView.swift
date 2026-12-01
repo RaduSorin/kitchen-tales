@@ -195,7 +195,7 @@ struct RecordStoryView: View {
                 .buttonStyle(PressableStyle())
                 .accessibilityLabel("Începe înregistrarea")
                 Text("Începe")
-                    .font(.custom(AppFont.bodyBold, size: 15, relativeTo: .callout))
+                    .font(.system(.callout, weight: .bold))
                     .foregroundStyle(Theme.accent)
                     .accessibilityHidden(true)
                 if recorder.state == .denied || recorder.state == .failed {
@@ -239,7 +239,7 @@ struct RecordStoryView: View {
             VStack(spacing: 8) {
                 Text(clockTime(recorder.elapsed))
                     .font(.system(size: 64, weight: .light).monospacedDigit())
-                Text(status).font(.custom(AppFont.bodySemibold, size: 14, relativeTo: .footnote)).foregroundStyle(Theme.Night.muted)
+                Text(status).font(.system(.footnote, weight: .semibold)).foregroundStyle(Theme.Night.muted)
             }
             .padding(.top, 28)
             Spacer()

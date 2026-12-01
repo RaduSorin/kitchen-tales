@@ -93,7 +93,7 @@ private struct VolumeCapCapsule: View {
     var body: some View {
         HStack(spacing: 10) {
             Image(systemName: "headphones").font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.accent)
-            Text(Self.label(name)).font(.custom(AppFont.bodySemibold, size: 14, relativeTo: .subheadline)).foregroundStyle(Theme.text)
+            Text(Self.label(name)).font(.system(.subheadline, weight: .semibold)).foregroundStyle(Theme.text)
             Capsule().fill(Theme.accent).frame(width: 56, height: 5)
         }
         .padding(.horizontal, 16)
@@ -125,7 +125,7 @@ private struct KidBadge: View {
             .padding(.horizontal, 12)
             .frame(height: 32)
             .background(.ultraThinMaterial, in: Capsule())
-            .overlay(Capsule().strokeBorder(.white.opacity(0.14)))
+            .overlay(Capsule().strokeBorder(Theme.ink.opacity(0.14)))
             .environment(\.colorScheme, .dark)
         }
     }

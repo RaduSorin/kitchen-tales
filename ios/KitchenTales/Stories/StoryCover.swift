@@ -89,7 +89,7 @@ struct CoverTile: View {
                 .overlay(alignment: .bottomTrailing) {
                     if let minutes = story.minutesLabel {
                         Text(minutes)
-                            .font(.custom(AppFont.bodyBold, size: 11.5, relativeTo: .caption2))
+                            .font(.system(.caption2, weight: .bold))
                             .foregroundStyle(.white)
                             .padding(.horizontal, 7)
                             .padding(.vertical, 2)
@@ -100,7 +100,7 @@ struct CoverTile: View {
                 .overlay(alignment: .topLeading) {
                     if PlaybackMemory.isNew(story) {
                         Text("Nou")
-                            .font(.custom(AppFont.bodyHeavy, size: 11.5, relativeTo: .caption2))
+                            .font(.system(.caption2, weight: .heavy))
                             .foregroundStyle(Theme.Night.ink)
                             .padding(.horizontal, 8)
                             .padding(.vertical, 2)
@@ -113,12 +113,12 @@ struct CoverTile: View {
                 StoryProgressLine(value: p).padding(.top, 7)
             }
             Text(story.title)
-                .font(.custom(AppFont.bodyBold, size: 15, relativeTo: .subheadline))
+                .font(.system(.subheadline, weight: .bold))
                 .foregroundStyle(Theme.text)
                 .lineLimit(1)
                 .padding(.top, 6)
             if let line = Self.line(story, showsFolder: showsFolder) {
-                Text(line).font(.custom(AppFont.body, size: 14, relativeTo: .footnote)).foregroundStyle(Theme.Night.muted).lineLimit(1)
+                Text(line).font(.system(.footnote)).foregroundStyle(Theme.Night.muted).lineLimit(1)
             }
         }
         .frame(width: width, alignment: .leading)

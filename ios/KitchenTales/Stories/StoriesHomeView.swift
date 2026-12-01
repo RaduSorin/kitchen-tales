@@ -575,6 +575,9 @@ private struct StoryContextMenu: ViewModifier {
     let story: Story
     @Environment(StoryStore.self) private var store
     @Environment(StoryPlayer.self) private var player
+    @Environment(KidMode.self) private var kid: KidMode?
+    @State private var confirmDelete = false
+    @State private var failed = false
 
     func body(content: Content) -> some View {
         content.contextMenu {
@@ -593,9 +596,41 @@ private struct StoryContextMenu: ViewModifier {
                     Label("Descarcă pentru offline", systemImage: "arrow.down.circle")
                 }
             }
+            // Our own story can be deleted for good (audio, cover and the copy on the phone),
+            // not only from the phone.
+            if (store.story(story.id) ?? story).mine && kid?.active != true {
+                Section {
+                    Button(role: .destructive) { confirmDelete = true } label: {
+                        Label("Șterge povestea", systemImage: "trash.slash")
+                    }
+                }
+            }
         } preview: {
             StoryCover(story: story).frame(width: 260, height: 260)
                 .environment(store)
+        }
+        .confirmationDialog("Ștergi povestea „\(story.title)”?", isPresented: $confirmDelete, titleVisibility: .visible) {
+            Button("Da, șterge de tot", role: .destructive) { remove() }
+            Button("Nu", role: .cancel) {}
+        } message: {
+            Text("Dispare din aplicație și din cloud, pentru toată familia.")
+        }
+        .alert("Nu am putut șterge povestea", isPresented: $failed) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("Verifică internetul și încearcă din nou.")
+        }
+    }
+
+    private func remove() {
+        Task {
+            do {
+                if player.current?.id == story.id { player.close() }
+                try await store.delete(story.id)
+                Haptics.success()
+            } catch {
+                failed = true
+            }
         }
     }
 }

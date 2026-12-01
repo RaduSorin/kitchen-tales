@@ -102,20 +102,28 @@ through the rest by hand:
 
 `.github/workflows/testflight.yml` archives the app, signs it and uploads it to TestFlight
 whenever a change to `ios/` reaches `main` (or by hand: Actions › TestFlight › Run workflow).
-Signing is cloud-managed: Xcode uses the App Store Connect API key to get the distribution
-certificate and profile, so no certificates live in the repo. Without the four secrets the job
-skips with a warning.
+No certificates live in the repo: the archive is signed for development through the App Store
+Connect API key, then `scripts/appstore_signing.py` creates a distribution certificate and App
+Store profiles for that run, the export re-signs every bundle with codesign's own designated
+requirement, `altool` uploads the .ipa and the certificate is revoked at the end. Xcode's own
+(cloud-managed) export does not work for this team: the certificate name "CATÁLIN SORIN" ends up
+in the designated requirement with a differently encoded "Á" and App Store Connect rejects the
+signature. Without the four secrets the job skips with a warning.
 
-One-time setup in App Store Connect:
+One-time setup:
 
-1. Accept the agreements, then *Apps › + › New App*: platform iOS, name "Bucătăria cu povești",
-   bundle ID `app.kitchentales.ios` (register it first under developer.apple.com › Identifiers
-   if it is not offered), SKU e.g. `kitchentales`.
-2. *Users and Access › Integrations › App Store Connect API › Team Keys › +*, role **Admin**
+1. In developer.apple.com › Certificates, Identifiers & Profiles › Identifiers, register the App
+   Group `group.app.kitchentales`, then three App IDs, each with the App Groups capability set
+   to that group: `app.kitchentales.ios` (the app), `app.kitchentales.ios.share` (the Share
+   extension) and `app.kitchentales.ios.widgets` (widgets and Live Activity). The Keychain group
+   shared by the app and the Share extension needs no capability.
+2. In App Store Connect, accept the agreements, then *Apps › + › New App*: platform iOS, name
+   "Bucătăria cu povești", bundle ID `app.kitchentales.ios`, SKU e.g. `kitchentales`.
+3. *Users and Access › Integrations › App Store Connect API › Team Keys › +*, role **Admin**
    (needed for cloud-managed certificates). Download the `.p8` (only possible once).
-3. In GitHub, *Settings › Secrets and variables › Actions*: `ASC_KEY_ID`, `ASC_ISSUER_ID`,
+4. In GitHub, *Settings › Secrets and variables › Actions*: `ASC_KEY_ID`, `ASC_ISSUER_ID`,
    `ASC_KEY_P8` (the whole file), `APPLE_TEAM_ID`.
-4. *TestFlight › Internal Testing*: add a group with Sorin and Lori; both install TestFlight.
+5. *TestFlight › Internal Testing*: add a group with Sorin and Lori; both install TestFlight.
 
 ## Sign-in
 

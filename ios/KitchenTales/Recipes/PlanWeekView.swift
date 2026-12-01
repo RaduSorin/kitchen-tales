@@ -555,38 +555,33 @@ struct PlanPrefs: Codable {
     }
 }
 
-/// A small segmented control in the web's style: the chosen option gold.
+/// A choice between a few options: the system segmented control.
 private struct PlanSegment<T: Hashable>: View {
     let options: [(T, String)]
     let selection: T
     var compact = false
     let pick: (T) -> Void
+    @State private var value: T
+
+    init(options: [(T, String)], selection: T, compact: Bool = false, pick: @escaping (T) -> Void) {
+        self.options = options
+        self.selection = selection
+        self.compact = compact
+        self.pick = pick
+        _value = State(initialValue: selection)
+    }
 
     var body: some View {
-        HStack(spacing: 2) {
-            ForEach(options, id: \.0) { value, label in
-                let on = value == selection
-                Button { Haptics.select(); pick(value) } label: {
-                    Text(label)
-                        .font(.system(compact ? .footnote : .subheadline, weight: on ? .bold : .regular))
-                        .foregroundStyle(on ? (compact ? Theme.onAccent : Theme.text) : Theme.text.opacity(0.8))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: compact ? 34 : 44)
-                        .background {
-                            if on {
-                                RoundedRectangle(cornerRadius: compact ? 9 : 12)
-                                    .fill(compact ? Theme.accent : Color.white.opacity(0.1))
-                            }
-                        }
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(on ? .isSelected : [])
+        Picker("Alege", selection: $value) {
+            ForEach(options, id: \.0) { option in
+                Text(option.1).tag(option.0)
             }
         }
-        .padding(3)
-        .background(RoundedRectangle(cornerRadius: compact ? 11 : 14).fill(.black.opacity(0.3)))
+        .pickerStyle(.segmented)
+        .labelsHidden()
+        .controlSize(compact ? .small : .regular)
+        .sensoryFeedback(.selection, trigger: value)
+        .onChange(of: value) { _, new in if new != selection { pick(new) } }
+        .onChange(of: selection) { _, new in value = new }
     }
 }

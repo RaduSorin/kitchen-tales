@@ -225,37 +225,6 @@ enum StoryQuote {
     }
 }
 
-/// Text tabs with a thin gold line under the chosen one, on a faint rule.
-struct UnderlineTabs<T: Hashable & CaseIterable>: View where T.AllCases: RandomAccessCollection {
-    @Binding var selection: T
-    let label: (T) -> String
-
-    var body: some View {
-        HStack(spacing: 26) {
-            ForEach(Array(T.allCases), id: \.self) { t in
-                let on = t == selection
-                Button {
-                    Haptics.select()
-                    withAnimation(.easeOut(duration: 0.2)) { selection = t }
-                } label: {
-                    VStack(spacing: 9) {
-                        Text(label(t))
-                            .font(.system(.subheadline, weight: .semibold))
-                            .foregroundStyle(on ? Theme.text : Theme.Night.muted)
-                        Capsule().fill(on ? Theme.Night.moon : .clear).frame(height: 2)
-                    }
-                    .fixedSize(horizontal: true, vertical: false)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(on ? .isSelected : [])
-            }
-            Spacer(minLength: 0)
-        }
-        .overlay(alignment: .bottom) { Rectangle().fill(Theme.ink.opacity(0.1)).frame(height: 1) }
-    }
-}
-
 /// What the stories Acasă shows, by the web's rules (storiesOfTheDay and the slides in
 /// StoriesHome.tsx).
 enum StoryHomePlan {

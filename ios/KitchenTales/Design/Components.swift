@@ -4,47 +4,46 @@ import UIKit
 // Shared building blocks for style B. Screens use these instead of styling controls one by one,
 // so the look stays the same across the app.
 
-/// The filled capsule: the main action on a screen ("Salvează", "Gătește"), olive by day and
-/// gold by night.
-struct PrimaryButtonStyle: ButtonStyle {
+/// The main action on a screen ("Salvează", "Gătește"): the system prominent capsule button,
+/// olive by day and gold by night (with dark ink on gold).
+struct PrimaryButtonStyle: PrimitiveButtonStyle {
     var fullWidth = false
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.ktButton)
-            .foregroundStyle(Theme.onAccent)
-            .padding(.horizontal, 20)
-            .frame(minHeight: 48)
-            .frame(maxWidth: fullWidth ? .infinity : nil)
-            .background(Capsule().fill(configuration.isPressed ? Theme.accentHi : Theme.accent))
-            .scaleEffect(configuration.isPressed ? 0.97 : 1)
-            .animation(.snappy(duration: 0.15), value: configuration.isPressed)
-            .contentShape(Capsule())
+        Button(role: configuration.role, action: configuration.trigger) {
+            configuration.label
+                .font(.ktButton)
+                .foregroundStyle(Theme.onAccent)
+                .frame(maxWidth: fullWidth ? .infinity : nil)
+        }
+        .buttonStyle(.borderedProminent)
+        .buttonBorderShape(.capsule)
+        .controlSize(.large)
+        .tint(Theme.accent)
     }
 }
 
-/// The tinted capsule for the second action beside it ("Citește rețeta", "Pune în listă").
-struct SecondaryButtonStyle: ButtonStyle {
+/// The second action beside it ("Citește rețeta", "Pune în listă"): the system tinted capsule.
+struct SecondaryButtonStyle: PrimitiveButtonStyle {
     var fullWidth = false
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.ktButton)
-            .foregroundStyle(Theme.accent)
-            .padding(.horizontal, 20)
-            .frame(minHeight: 48)
-            .frame(maxWidth: fullWidth ? .infinity : nil)
-            .background(Capsule().fill(Theme.accent.opacity(configuration.isPressed ? 0.2 : 0.12)))
-            .scaleEffect(configuration.isPressed ? 0.97 : 1)
-            .animation(.snappy(duration: 0.15), value: configuration.isPressed)
-            .contentShape(Capsule())
+        Button(role: configuration.role, action: configuration.trigger) {
+            configuration.label
+                .font(.ktButton)
+                .frame(maxWidth: fullWidth ? .infinity : nil)
+        }
+        .buttonStyle(.bordered)
+        .buttonBorderShape(.capsule)
+        .controlSize(.large)
+        .tint(Theme.accent)
     }
 }
 
-extension ButtonStyle where Self == PrimaryButtonStyle {
+extension PrimitiveButtonStyle where Self == PrimaryButtonStyle {
     static var ktPrimary: PrimaryButtonStyle { PrimaryButtonStyle() }
     static var ktPrimaryWide: PrimaryButtonStyle { PrimaryButtonStyle(fullWidth: true) }
 }
 
-extension ButtonStyle where Self == SecondaryButtonStyle {
+extension PrimitiveButtonStyle where Self == SecondaryButtonStyle {
     static var ktSecondary: SecondaryButtonStyle { SecondaryButtonStyle() }
     static var ktSecondaryWide: SecondaryButtonStyle { SecondaryButtonStyle(fullWidth: true) }
 }

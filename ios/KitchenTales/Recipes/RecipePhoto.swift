@@ -118,7 +118,7 @@ struct RecipeLabel: View {
                                 .lineLimit(1)
                         }
                         Text(title.isEmpty ? "Rețetă nouă" : title)
-                            .font(.custom(AppFont.storyDisplay, size: max(14, min(40, w * 0.115))))
+                            .font(.system(size: max(14, min(40, w * 0.115)), weight: .semibold, design: .serif))
                             .foregroundStyle(Theme.text)
                             .multilineTextAlignment(.center)
                             .lineLimit(3)

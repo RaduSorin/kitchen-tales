@@ -10,6 +10,11 @@ name: iOS QA
 # not part of the normal build.
 on:
   workflow_dispatch:
+    inputs:
+      keys_only:
+        description: "Only the key screens on the Pro iPhone (about 15 minutes, for a quick look at a redesign)"
+        type: boolean
+        default: false
 
 concurrency:
   group: ios-qa-${{ github.ref }}
@@ -87,19 +92,24 @@ jobs:
           # Microphone for "Citește tu" (the simulator has no real microphone; this only skips the alert).
           xcrun simctl privacy "$UDID" grant microphone app.kitchentales.ios || true
           mkdir -p build/qa/pro
+          if [ "${{ inputs.keys_only }}" = "true" ]; then
+            PICK=-only-testing:KitchenTalesUITests/SystemQATests/testX07_KeyScreens
+          else
+            PICK=-skip-testing:KitchenTalesUITests/SystemQATests/testX07_KeyScreens
+          fi
           TEST_RUNNER_QA_OUT="$PWD/build/qa/pro" xcodebuild test-without-building \
             -project KitchenTales.xcodeproj -scheme KitchenTalesQA \
             -destination "id=$UDID,arch=arm64" \
             -derivedDataPath build/DerivedData \
             -resultBundlePath build/QA-pro.xcresult \
             -parallel-testing-enabled NO \
-            -skip-testing:KitchenTalesUITests/SystemQATests/testX07_KeyScreens \
+            "$PICK" \
             > build/qa/pro/xcodebuild.log 2>&1 || true
           tail -5 build/qa/pro/xcodebuild.log
           grep -c "FAIL" build/qa/pro/qa-log.txt || true
 
       - name: Key screens on a small iPhone and an iPad
-        if: always() && steps.build.outcome == 'success'
+        if: always() && steps.build.outcome == 'success' && !inputs.keys_only
         timeout-minutes: 25
         run: |
           for kind in small ipad; do

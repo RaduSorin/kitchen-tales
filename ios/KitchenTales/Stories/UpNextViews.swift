@@ -39,7 +39,7 @@ struct QueuePlaceBadge: View {
     var body: some View {
         if let place = player.upNext.place(of: id) {
             Text(place, format: .number)
-                .font(.custom(AppFont.bodyHeavy, size: 11, relativeTo: .caption2))
+                .font(.system(.caption2, weight: .heavy))
                 .foregroundStyle(Theme.Night.ink)
                 .frame(minWidth: 18, minHeight: 18)
                 .padding(.horizontal, 2)
@@ -68,17 +68,17 @@ struct UpNextLine: View {
                 }
                 VStack(alignment: .leading, spacing: 1) {
                     Text(Self.caption(player))
-                        .font(.custom(AppFont.bodyBold, size: 11, relativeTo: .caption2))
+                        .font(.system(.caption2, weight: .bold))
                         .tracking(0.6)
                         .foregroundStyle(Theme.text.opacity(0.6))
                     Text(player.following?.title ?? "Nimic după povestea asta")
-                        .font(.custom(AppFont.bodySemibold, size: 15, relativeTo: .subheadline))
+                        .font(.system(.subheadline, weight: .semibold))
                         .lineLimit(1)
                 }
                 Spacer(minLength: 4)
                 if !player.upNext.isEmpty {
                     Label("\(player.upNext.count)", systemImage: "list.bullet")
-                        .font(.custom(AppFont.bodyHeavy, size: 12, relativeTo: .caption))
+                        .font(.system(.caption, weight: .heavy))
                         .foregroundStyle(Theme.Night.moon)
                         .padding(.horizontal, 8).padding(.vertical, 4)
                         .background(Capsule().fill(Theme.Night.moon.opacity(0.16)))
@@ -132,12 +132,12 @@ struct PlayerNextLine: View {
                 (Text(Self.lead(next, left: left)).foregroundStyle(Theme.Night.muted)
                     + Text(Self.title(next, left: left)).foregroundStyle(Theme.text).bold()
                     + Text(Self.tail(next, left: left)).foregroundStyle(Theme.Night.muted))
-                    .font(.custom(AppFont.bodySemibold, size: 13, relativeTo: .footnote))
+                    .font(.system(.footnote, weight: .semibold))
                     .lineLimit(1)
                 Spacer(minLength: 0)
                 if !player.upNext.isEmpty {
                     Text("\(player.upNext.count)")
-                        .font(.custom(AppFont.bodyHeavy, size: 12, relativeTo: .caption))
+                        .font(.system(.caption, weight: .heavy))
                         .foregroundStyle(Theme.Night.moon)
                 }
             }
@@ -434,7 +434,7 @@ struct QueueTonightCard: View {
                         StoryCover(story: first, cornerRadius: 8).frame(width: 52, height: 52)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(Self.heading(list))
-                                .font(.custom(AppFont.bodyBold, size: 11, relativeTo: .caption2))
+                                .font(.system(.caption2, weight: .bold))
                                 .tracking(0.8)
                                 .foregroundStyle(Theme.Night.moon)
                             Text(Self.titles(list))

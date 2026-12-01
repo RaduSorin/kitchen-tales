@@ -51,6 +51,8 @@ private struct SignedInRoot: View {
             }
         }
         .animation(.easeInOut(duration: 0.3), value: area.current)
+        // Style B: the recipes side is the notebook by day, the stories side by night.
+        .preferredColorScheme(area.current == .recipes ? .light : .dark)
         .overlay { BadgeCelebration() }
         .environment(stories)
         .environment(recipes)
@@ -188,7 +190,6 @@ struct AreaPicker: View {
         }
         .accessibilityLabel(current.label)
         .accessibilityHint("Alege între Povești și Rețete")
-        .environment(\.colorScheme, .dark)
     }
 
     private func go(_ item: AppArea) {
@@ -220,7 +221,6 @@ struct AreaTopBar<Trailing: View>: View {
         .padding(.bottom, 6)
         .background { glass }
         .animation(.snappy(duration: 0.25), value: compact)
-        .environment(\.colorScheme, .dark)
     }
 
     /// A subtle blur that lets the page show through, fading out at its lower edge (no hard line).

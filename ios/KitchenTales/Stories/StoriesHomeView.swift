@@ -146,7 +146,7 @@ struct StoriesHomeView: View {
         let list = StoryProgress.started(store.stories)
         if list.isEmpty {
             Text("Nimic început. Poveștile oprite la jumătate apar aici, cu cât a mai rămas.")
-                .font(.custom(AppFont.body, size: 14, relativeTo: .subheadline))
+                .font(.system(.subheadline))
                 .foregroundStyle(Theme.Night.muted)
         } else {
             StoryCoverRow(title: "Începute", stories: list, openAll: openLibrary)
@@ -203,7 +203,7 @@ struct UnderlineTabs<T: Hashable & CaseIterable>: View where T.AllCases: RandomA
                 } label: {
                     VStack(spacing: 9) {
                         Text(label(t))
-                            .font(.custom(AppFont.bodySemibold, size: 16, relativeTo: .subheadline))
+                            .font(.system(.subheadline, weight: .semibold))
                             .foregroundStyle(on ? Theme.text : Theme.Night.muted)
                         Capsule().fill(on ? Theme.Night.moon : .clear).frame(height: 2)
                     }
@@ -320,7 +320,7 @@ struct StoryCoverRow: View {
                     Spacer()
                     if let openAll {
                         Button("Toate", action: openAll)
-                            .font(.custom(AppFont.bodySemibold, size: 16, relativeTo: .subheadline))
+                            .font(.system(.subheadline, weight: .semibold))
                             .foregroundStyle(Theme.Night.moon)
                     }
                 }
@@ -352,7 +352,7 @@ struct NoteLink: View {
     var body: some View {
         Button(action: action) {
             (Text(text + " ").foregroundStyle(Theme.Night.muted) + Text(link).foregroundStyle(Theme.Night.moon).bold())
-                .font(.custom(AppFont.body, size: 14, relativeTo: .subheadline))
+                .font(.system(.subheadline))
         }
         .buttonStyle(.plain)
     }
@@ -371,7 +371,7 @@ private struct FromTheKitchen: View {
                 Text("Din bucătărie").font(.ktStoryTitle).foregroundStyle(Theme.text)
                 Spacer()
                 Button("Săptămâna") { go(.week) }
-                    .font(.custom(AppFont.bodySemibold, size: 16, relativeTo: .subheadline))
+                    .font(.system(.subheadline, weight: .semibold))
                     .foregroundStyle(Theme.Night.moon)
             }
             if !today.isEmpty {
@@ -392,7 +392,7 @@ private struct FromTheKitchen: View {
             HStack(spacing: 12) {
                 RecipePhoto(recipe: r, cornerRadius: 14).frame(width: 52, height: 52)
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(label).font(.custom(AppFont.body, size: 12.5, relativeTo: .caption)).foregroundStyle(Theme.Night.muted)
+                    Text(label).font(.system(.caption)).foregroundStyle(Theme.Night.muted)
                     Text(r.title).font(.custom(AppFont.storyDisplay, size: 17, relativeTo: .headline)).foregroundStyle(Theme.text).lineLimit(1)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -423,7 +423,7 @@ struct CollectionCard: View {
                     .multilineTextAlignment(.leading)
                 (Text(folder.items.isEmpty ? "gol" : folder.subtitle).foregroundStyle(Theme.Night.muted)
                     + Text(Self.tags(folder)).foregroundStyle(Theme.Night.moon).bold())
-                    .font(.custom(AppFont.body, size: 13, relativeTo: .footnote))
+                    .font(.system(.footnote))
                     .lineLimit(1)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -489,7 +489,7 @@ private struct HeroCard: View {
             .buttonStyle(PressableStyle())
             .accessibilityLabel(story.title)
             Text(slide.kicker.uppercased(with: Locale(identifier: "ro")))
-                .font(.custom(AppFont.bodyBold, size: 11, relativeTo: .caption2)).tracking(1.5)
+                .font(.system(.caption2, weight: .bold)).tracking(1.5)
                 .foregroundStyle(Theme.Night.moon)
                 .lineLimit(1)
                 .padding(.top, 30)
@@ -500,7 +500,7 @@ private struct HeroCard: View {
                 .minimumScaleFactor(0.6)
                 .padding(.top, 6)
             Text(story.detailLine)
-                .font(.custom(AppFont.body, size: 14.5, relativeTo: .subheadline))
+                .font(.system(.subheadline))
                 .foregroundStyle(Theme.Night.muted)
                 .padding(.top, 3)
             HStack(spacing: 22) {

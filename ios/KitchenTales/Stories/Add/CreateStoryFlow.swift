@@ -305,7 +305,7 @@ struct StoryQuestion: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(kicker.uppercased(with: Locale(identifier: "ro")))
-                .font(.custom(AppFont.bodyBold, size: 12, relativeTo: .caption)).tracking(1.4)
+                .font(.system(.caption, weight: .bold)).tracking(1.4)
                 .foregroundStyle(Theme.accent)
             Text(title)
                 .font(.custom(AppFont.storyDisplay, size: 30, relativeTo: .largeTitle))
@@ -375,7 +375,7 @@ struct ChipRow: View {
                 let on = item.id == selected || selectedSet.contains(item.id)
                 Button { onTap(item.id); Haptics.select() } label: {
                     Text(item.label)
-                        .font(.custom(AppFont.bodySemibold, size: 15, relativeTo: .subheadline))
+                        .font(.system(.subheadline, weight: .semibold))
                         .foregroundStyle(on ? Theme.onAccent : Theme.text)
                         .padding(.horizontal, 14)
                         .frame(height: 38)

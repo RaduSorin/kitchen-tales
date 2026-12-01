@@ -85,7 +85,6 @@ struct PlanWeekView: View {
             footer
         }
         .ktKitchenBackground()
-        .environment(\.colorScheme, .dark)
         .task {
             if LaunchOptions.screen == "plan-week-result", items == nil { await propose() }
         }
@@ -101,7 +100,7 @@ struct PlanWeekView: View {
                     .foregroundStyle(Theme.text)
                     .frame(width: 44, height: 44)
                     .background(Circle().fill(.black.opacity(0.25)))
-                    .overlay(Circle().strokeBorder(.white.opacity(0.1)))
+                    .overlay(Circle().strokeBorder(Theme.ink.opacity(0.1)))
             }
             .accessibilityLabel(step > 0 ? "Pasul anterior" : "Înapoi la săptămână")
             Spacer()
@@ -124,10 +123,10 @@ struct PlanWeekView: View {
     private func question(_ kicker: String, _ title: String, _ text: String?) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(kicker.uppercased(with: Locale(identifier: "ro")))
-                .font(.custom(AppFont.bodyBold, size: 12, relativeTo: .caption)).tracking(1.4)
+                .font(.system(.caption, weight: .bold)).tracking(1.4)
                 .foregroundStyle(Theme.accent)
             Text(title)
-                .font(.custom(AppFont.displaySemibold, size: 32, relativeTo: .largeTitle))
+                .font(.system(.largeTitle, design: .serif, weight: .semibold))
                 .foregroundStyle(Theme.text)
                 .fixedSize(horizontal: false, vertical: true)
             if let text {
@@ -169,7 +168,7 @@ struct PlanWeekView: View {
     private func eveningRow(_ e: Evening) -> some View {
         HStack(spacing: 10) {
             VStack(alignment: .leading, spacing: 1) {
-                Text(e.label).font(.custom(AppFont.bodySemibold, size: 16, relativeTo: .callout)).foregroundStyle(Theme.text)
+                Text(e.label).font(.system(.callout, weight: .semibold)).foregroundStyle(Theme.text)
                 Text(e.planned.isEmpty ? Self.shortDate(e.date) : "deja: \(e.planned.joined(separator: ", "))")
                     .font(.ktCaption).foregroundStyle(Theme.muted).lineLimit(1)
             }
@@ -227,16 +226,16 @@ struct PlanWeekView: View {
             VStack(spacing: 0) {
                 Text(e?.label ?? RecipeText.dayName(date)).font(.ktCaption).foregroundStyle(Theme.muted).lineLimit(1)
                 Text("\(Calendar.current.component(.day, from: date))")
-                    .font(.custom(AppFont.display, size: 22, relativeTo: .title2)).foregroundStyle(Theme.text)
+                    .font(.system(.title2, design: .serif)).foregroundStyle(Theme.text)
             }
             .frame(width: 54)
             thumb(x, r)
             VStack(alignment: .leading, spacing: 3) {
-                Text(x.title).font(.custom(AppFont.bodySemibold, size: 16, relativeTo: .callout)).foregroundStyle(Theme.text).lineLimit(2)
+                Text(x.title).font(.system(.callout, weight: .semibold)).foregroundStyle(Theme.text).lineLimit(2)
                 if !meta.isEmpty { Text(meta).font(.ktCaption).foregroundStyle(Theme.muted).lineLimit(2) }
                 if x.kind == .new {
                     Text("rețetă nouă")
-                        .font(.custom(AppFont.bodyBold, size: 11, relativeTo: .caption2))
+                        .font(.system(.caption2, weight: .bold))
                         .foregroundStyle(Theme.accent)
                         .padding(.horizontal, 8).padding(.vertical, 2)
                         .background(Capsule().fill(Theme.accent.opacity(0.16)))
@@ -569,7 +568,7 @@ private struct PlanSegment<T: Hashable>: View {
                 let on = value == selection
                 Button { Haptics.select(); pick(value) } label: {
                     Text(label)
-                        .font(.custom(on ? AppFont.bodyBold : AppFont.body, size: compact ? 13 : 15, relativeTo: .footnote))
+                        .font(.system(compact ? .footnote : .subheadline, weight: on ? .bold : .regular))
                         .foregroundStyle(on ? (compact ? Theme.onAccent : Theme.text) : Theme.text.opacity(0.8))
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)

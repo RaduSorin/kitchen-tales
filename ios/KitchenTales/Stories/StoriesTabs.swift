@@ -97,7 +97,7 @@ struct KidSearchView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 Text("Caută")
-                    .font(.custom(AppFont.displaySemibold, size: 34, relativeTo: .largeTitle))
+                    .font(.system(.largeTitle, design: .serif, weight: .semibold))
                     .foregroundStyle(Theme.text)
                 HStack(spacing: 8) {
                     Image(systemName: "magnifyingglass").font(.system(size: 16, weight: .semibold)).foregroundStyle(Theme.Night.muted)
@@ -216,7 +216,7 @@ struct MiniPlayer: View {
                 .frame(width: compact ? 30 : 40, height: compact ? 30 : 40)
             VStack(alignment: .leading, spacing: 1) {
                 Text(story.title)
-                    .font(.custom(AppFont.bodySemibold, size: 15, relativeTo: .subheadline))
+                    .font(.system(.subheadline, weight: .semibold))
                     .foregroundStyle(Theme.text)
                     .lineLimit(1)
                 if !compact {

@@ -28,10 +28,10 @@ struct SearchView: View {
                             ForEach(store.categoryNames.sorted { $0.compare($1, locale: Locale(identifier: "ro")) == .orderedAscending }, id: \.self) { c in
                                 Button { query = c } label: {
                                     Text(c)
-                                        .font(.custom(AppFont.body, size: 16, relativeTo: .callout))
+                                        .font(.system(.callout))
                                         .foregroundStyle(Theme.text)
                                         .padding(.horizontal, 14).frame(height: 40)
-                                        .overlay(Capsule().strokeBorder(.white.opacity(0.14)))
+                                        .overlay(Capsule().strokeBorder(Theme.ink.opacity(0.14)))
                                 }
                                 .buttonStyle(PressableStyle())
                             }
@@ -47,7 +47,7 @@ struct SearchView: View {
                             Image(systemName: "chevron.right").font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.accent)
                         }
                         .padding(16)
-                        .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(.white.opacity(0.07)))
+                        .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Theme.ink.opacity(0.07)))
                     }
                     .buttonStyle(PressableStyle())
                     .padding(.top, 22)
@@ -73,7 +73,7 @@ struct SearchView: View {
                                 Button { Task { await player.play(s, queue: found, store: stories) } } label: {
                                     VStack(alignment: .leading, spacing: 6) {
                                         StoryCover(story: s, cornerRadius: 16).aspectRatio(1, contentMode: .fit)
-                                        Text(s.title).font(.custom(AppFont.bodySemibold, size: 15, relativeTo: .subheadline))
+                                        Text(s.title).font(.system(.subheadline, weight: .semibold))
                                             .foregroundStyle(Theme.text).lineLimit(2).multilineTextAlignment(.leading)
                                     }
                                 }
@@ -109,13 +109,13 @@ struct SearchView: View {
         }
         .padding(.horizontal, 14)
         .frame(height: 50)
-        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(.white.opacity(0.06)))
+        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Theme.ink.opacity(0.06)))
         .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Theme.accent.opacity(focused ? 0.9 : 0.35), lineWidth: 1.5))
     }
 
     private func heading(_ title: String, count: Int? = nil) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Text(title).font(.custom(AppFont.displaySemibold, size: 22, relativeTo: .title2)).foregroundStyle(Theme.text)
+            Text(title).font(.system(.title2, design: .serif, weight: .semibold)).foregroundStyle(Theme.text)
             if let count { Text("\(count)").font(.ktFootnote).foregroundStyle(Theme.muted) }
         }
         .padding(.top, 24).padding(.bottom, 10)

@@ -60,7 +60,7 @@ struct WeekView: View {
                 Text("SĂPTĂMÂNA MEA").font(.ktLabel).tracking(1.2).foregroundStyle(Theme.accent)
                 Button { jumpDate = shownDate; picksDate = true } label: {
                     HStack(spacing: 8) {
-                        Text(monthTitle).font(.custom(AppFont.display, size: 30, relativeTo: .largeTitle)).foregroundStyle(Theme.text)
+                        Text(monthTitle).font(.system(.largeTitle, design: .serif)).foregroundStyle(Theme.text)
                         Image(systemName: "chevron.down").font(.system(size: 15, weight: .bold)).foregroundStyle(Theme.accent)
                     }
                 }
@@ -91,7 +91,6 @@ struct WeekView: View {
                 .ignoresSafeArea(edges: .top)
                 .allowsHitTesting(false)
         }
-        .environment(\.colorScheme, .dark)
     }
 
     /// The gold ✦: "Propune cinele săptămânii".
@@ -150,16 +149,15 @@ struct WeekView: View {
                 withAnimation(.snappy) { self.visible = startKey }
             } label: {
                 Label("Azi", systemImage: shownDate > Date() ? "arrow.left" : "arrow.right")
-                    .font(.custom(AppFont.bodyBold, size: 15, relativeTo: .subheadline))
+                    .font(.system(.subheadline, weight: .bold))
                     .foregroundStyle(Theme.accent)
                     .padding(.horizontal, 16)
                     .frame(height: 40)
                     .background(.ultraThinMaterial, in: Capsule())
-                    .overlay(Capsule().strokeBorder(.white.opacity(0.12)))
+                    .overlay(Capsule().strokeBorder(Theme.ink.opacity(0.12)))
             }
             .padding(.bottom, 96)
             .transition(.scale.combined(with: .opacity))
-            .environment(\.colorScheme, .dark)
         }
     }
 
@@ -219,7 +217,7 @@ private struct DayColumn: View {
                     .foregroundStyle(today ? Theme.accent : Theme.muted)
                     .lineLimit(1)
                 Text(String(format: "%02d", Calendar.current.component(.day, from: day)))
-                    .font(.custom(AppFont.display, size: 24, relativeTo: .title))
+                    .font(.system(.title, design: .serif))
                     .foregroundStyle(today ? Theme.onAccent : Theme.text.opacity(0.8))
                     .frame(width: 46, height: 46)
                     .background(Circle().fill(today ? Theme.accent : .clear))
@@ -249,7 +247,7 @@ private struct DayColumn: View {
             .scrollIndicators(.hidden)
         }
         .padding(.horizontal, 10)
-        .overlay(alignment: .trailing) { Rectangle().fill(Color.white.opacity(0.07)).frame(width: 0.5) }
+        .overlay(alignment: .trailing) { Rectangle().fill(Theme.ink.opacity(0.07)).frame(width: 0.5) }
     }
 }
 
@@ -274,7 +272,7 @@ private struct PlannedCard: View {
                 Button(action: open) {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(recipe.title)
-                            .font(.custom(AppFont.display, size: 16, relativeTo: .headline))
+                            .font(.system(.headline, design: .serif))
                             .foregroundStyle(Theme.text)
                             .lineLimit(3)
                             .multilineTextAlignment(.leading)
@@ -389,7 +387,7 @@ struct PickRecipeSheet: View {
             }
             .listStyle(.plain)
             .scrollContentBackground(.hidden)
-            .background(Color(hex: 0x211B17))
+            .background(Theme.surface)
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Caută o rețetă")
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
@@ -397,7 +395,6 @@ struct PickRecipeSheet: View {
         }
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)
-        .environment(\.colorScheme, .dark)
     }
 
     private var title: String {
@@ -417,7 +414,7 @@ struct PickRecipeSheet: View {
                         filter = f
                     } label: {
                         Text(f.rawValue)
-                            .font(.custom(AppFont.bodySemibold, size: 14, relativeTo: .subheadline))
+                            .font(.system(.subheadline, weight: .semibold))
                             .foregroundStyle(filter == f ? Theme.onAccent : Theme.text)
                             .padding(.horizontal, 14)
                             .frame(height: 34)
@@ -434,7 +431,7 @@ struct PickRecipeSheet: View {
         HStack(spacing: 12) {
             RecipePhoto(recipe: r, cornerRadius: 12).frame(width: 60, height: 60)
             VStack(alignment: .leading, spacing: 3) {
-                Text(r.title).font(.custom(AppFont.bodySemibold, size: 16, relativeTo: .callout)).foregroundStyle(Theme.text).lineLimit(2)
+                Text(r.title).font(.system(.callout, weight: .semibold)).foregroundStyle(Theme.text).lineLimit(2)
                 Text(hint(r)).font(.ktFootnote).foregroundStyle(Theme.muted).lineLimit(1)
             }
             Spacer(minLength: 4)

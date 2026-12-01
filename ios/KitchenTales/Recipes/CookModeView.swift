@@ -70,7 +70,6 @@ struct CookModeView: View {
             CookProgress.set(recipe.id, step: asked)
         }
         .onChange(of: finished) { if handsFree.on, finished { handsFree.say("Poftă bună! Ai terminat \(recipe.title).") } }
-        .environment(\.colorScheme, .dark)
         .statusBarHidden()
     }
 
@@ -130,7 +129,7 @@ struct CookModeView: View {
                         .font(.custom(AppFont.storyDisplay, size: 18, relativeTo: .headline))
                         .lineLimit(1)
                     Text("\(step + 1) din \(recipe.steps.count)")
-                        .font(.custom(AppFont.body, size: 13.5, relativeTo: .subheadline))
+                        .font(.system(.subheadline))
                         .opacity(0.7)
                         .fixedSize()
                 }
@@ -145,7 +144,7 @@ struct CookModeView: View {
                         let left = timers.left(k)
                         Button { withAnimation(.snappy) { step = k }; CookProgress.set(recipe.id, step: k) } label: {
                             Text("Pasul \(k + 1) · \(left == 0 ? "gata!" : RecipeText.clock(left))")
-                                .font(.custom(AppFont.bodySemibold, size: 14, relativeTo: .footnote).monospacedDigit())
+                                .font(.system(.footnote, weight: .semibold).monospacedDigit())
                                 .padding(.horizontal, 14).frame(height: 36)
                                 .background(Capsule().fill(.white.opacity(0.2)))
                         }
@@ -195,7 +194,7 @@ struct CookModeView: View {
         VStack(alignment: .leading, spacing: 14) {
             if handsFree.on || handsFree.error != nil { listenBox }
             Text("Pasul \(step + 1)".uppercased(with: Locale(identifier: "ro")))
-                .font(.custom(AppFont.bodyBold, size: 12, relativeTo: .caption))
+                .font(.system(.caption, weight: .bold))
                 .tracking(1.6)
                 .foregroundStyle(Theme.accent)
             Text(recipe.steps[step])
@@ -210,8 +209,8 @@ struct CookModeView: View {
                 let needs = Self.needs(forStep, factor: factor)
                 (Text("Îți trebuie: ").foregroundStyle(Theme.text.opacity(0.75))
                  + Text(needs)
-                    .font(.custom(AppFont.bodySemibold, size: 15, relativeTo: .subheadline)).foregroundStyle(Theme.text))
-                    .font(.custom(AppFont.body, size: 15, relativeTo: .subheadline))
+                    .font(.system(.subheadline, weight: .semibold)).foregroundStyle(Theme.text))
+                    .font(.system(.subheadline))
                     .fixedSize(horizontal: false, vertical: true)
             }
             TimerBox(timers: timers, step: step)
@@ -246,7 +245,7 @@ struct CookModeView: View {
                         Image(systemName: "chevron.left").font(.system(size: 14, weight: .semibold))
                         Text("Înapoi")
                     }
-                    .font(.custom(AppFont.bodySemibold, size: 16, relativeTo: .callout))
+                    .font(.system(.callout, weight: .semibold))
                     .foregroundStyle(.white)
                     .frame(minHeight: 44)
                     .contentShape(Rectangle())
@@ -278,7 +277,7 @@ struct CookModeView: View {
                 Label("Ingrediente", systemImage: "line.3.horizontal.decrease")
             }
         }
-        .font(.custom(AppFont.bodySemibold, size: 14, relativeTo: .footnote))
+        .font(.system(.footnote, weight: .semibold))
         .foregroundStyle(.white.opacity(0.85))
         .buttonStyle(.plain)
         .frame(minHeight: 44)
@@ -292,14 +291,14 @@ struct CookModeView: View {
                 Text(error).foregroundStyle(Color(hex: 0xFF9F9F))
             } else {
                 Text(handsFree.listening ? "Te ascult" : "Pornesc microfonul…")
-                    .font(.custom(AppFont.bodyBold, size: 15, relativeTo: .subheadline))
+                    .font(.system(.subheadline, weight: .bold))
                     .foregroundStyle(Theme.accent)
                 Text(handsFree.heard.isEmpty ? "„următorul” · „înapoi” · „repetă” · „ingrediente” · „pornește timerul”" : "„\(handsFree.heard)”")
                     .foregroundStyle(Theme.muted)
                     .lineLimit(2)
             }
         }
-        .font(.custom(AppFont.body, size: 14, relativeTo: .footnote))
+        .font(.system(.footnote))
         .padding(.horizontal, 14).padding(.vertical, 10)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(RoundedRectangle(cornerRadius: 14).fill(Theme.accent.opacity(0.12)))
@@ -339,12 +338,11 @@ struct CookModeView: View {
         .background(Theme.background)
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
-        .environment(\.colorScheme, .dark)
     }
 
     private func sheetLabel(_ text: String) -> some View {
         Text(text.uppercased(with: Locale(identifier: "ro")))
-            .font(.custom(AppFont.bodyBold, size: 12, relativeTo: .caption))
+            .font(.system(.caption, weight: .bold))
             .tracking(1.1)
             .foregroundStyle(Theme.muted)
             .padding(.vertical, 4)
@@ -742,7 +740,7 @@ private struct TimerBox: View {
                         if running { timers.pause(step) } else if done { timers.reset(step) } else { timers.start(step) }
                     } label: {
                         Text(action)
-                            .font(.custom(AppFont.bodyBold, size: 15, relativeTo: .callout))
+                            .font(.system(.callout, weight: .bold))
                             .foregroundStyle(.white)
                             .frame(minHeight: 44)
                             .contentShape(Rectangle())
@@ -752,7 +750,7 @@ private struct TimerBox: View {
                 }
                 if running {
                     Text("Sună și cu telefonul blocat, chiar dacă ieși din aplicație.")
-                        .font(.custom(AppFont.body, size: 13, relativeTo: .caption))
+                        .font(.system(.caption))
                         .foregroundStyle(.white.opacity(0.6))
                 }
             }

@@ -234,9 +234,9 @@ struct ShareCardView: View {
 
     private func header(_ title: String, action: String, run: @escaping () -> Void) -> some View {
         HStack {
-            Text(title).font(.custom(AppFont.bodyBold, size: 16, relativeTo: .headline)).foregroundStyle(Theme.text)
+            Text(title).font(.system(.headline, weight: .bold)).foregroundStyle(Theme.text)
             Spacer()
-            Button(action, action: run).font(.custom(AppFont.bodySemibold, size: 16, relativeTo: .body)).foregroundStyle(Theme.accent)
+            Button(action, action: run).font(.system(.body, weight: .semibold)).foregroundStyle(Theme.accent)
         }
         .padding(.bottom, 14)
     }
@@ -296,7 +296,7 @@ struct ShareCardView: View {
                 ForEach(ShareCardModel.nextDays(), id: \.self) { day in
                     Button { Task { await model.plan(on: day) } } label: {
                         Text(ShareCardModel.dayName(day).capitalized(with: Locale(identifier: "ro")))
-                            .font(.custom(AppFont.bodySemibold, size: 15, relativeTo: .body))
+                            .font(.system(.body, weight: .semibold))
                             .foregroundStyle(Theme.onAccent)
                             .padding(.horizontal, 16).frame(height: 44)
                             .background(Capsule().fill(Theme.accent))
@@ -311,7 +311,7 @@ struct ShareCardView: View {
 
     private func primary(_ title: String, run: @escaping () -> Void) -> some View {
         Button(action: run) {
-            Text(title).font(.custom(AppFont.bodyBold, size: 16, relativeTo: .body)).foregroundStyle(Theme.onAccent)
+            Text(title).font(.system(.body, weight: .bold)).foregroundStyle(Theme.onAccent)
                 .frame(maxWidth: .infinity).frame(height: 50)
                 .background(Capsule().fill(Theme.accent))
                 .overlay { if model.busy { ProgressView().tint(Theme.onAccent) } }
@@ -323,7 +323,7 @@ struct ShareCardView: View {
 
     private func secondary(_ title: String, run: @escaping () -> Void) -> some View {
         Button(action: run) {
-            Text(title).font(.custom(AppFont.bodySemibold, size: 15, relativeTo: .body)).foregroundStyle(Theme.text)
+            Text(title).font(.system(.body, weight: .semibold)).foregroundStyle(Theme.text)
                 .frame(maxWidth: .infinity).frame(height: 46)
                 .background(Capsule().fill(Color.white.opacity(0.11)))
         }

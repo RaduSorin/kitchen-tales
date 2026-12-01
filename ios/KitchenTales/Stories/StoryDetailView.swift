@@ -121,7 +121,7 @@ struct StoryDetailView: View {
                     .padding(.top, 22)
                     .accessibilityAddTraits(.isHeader)
                 Text(Self.meta(story))
-                    .font(.custom(AppFont.body, size: 14.5, relativeTo: .subheadline))
+                    .font(.system(.subheadline))
                     .foregroundStyle(Theme.Night.muted)
                     .padding(.top, 4)
                 StoryDetailPlayButton(story: story, queue: siblings)
@@ -149,7 +149,7 @@ struct StoryDetailView: View {
             Button { dismiss() } label: {
                 HStack(spacing: 3) {
                     Image(systemName: "chevron.left").font(.system(size: 19, weight: .semibold))
-                    Text(folder).font(.custom(AppFont.bodySemibold, size: 16, relativeTo: .body)).lineLimit(1)
+                    Text(folder).font(.system(.body, weight: .semibold)).lineLimit(1)
                 }
                 .foregroundStyle(Theme.Night.moon)
                 .frame(minHeight: 44)
@@ -196,7 +196,7 @@ struct StoryDetailView: View {
                 .frame(height: 26)
                 .foregroundStyle(gold ? Theme.Night.moon : Theme.text)
                 Text(title)
-                    .font(.custom(AppFont.bodySemibold, size: 12, relativeTo: .caption))
+                    .font(.system(.caption, weight: .semibold))
                     .foregroundStyle(Theme.text.opacity(0.8))
             }
             .frame(maxWidth: .infinity, minHeight: 52)
@@ -214,7 +214,7 @@ struct StoryDetailView: View {
                 Button { reading = true } label: {
                     (Text(excerpt + " ").foregroundStyle(Theme.Night.muted)
                         + Text("mai mult").foregroundStyle(Theme.Night.moon).bold())
-                        .font(.custom(AppFont.body, size: 15, relativeTo: .body))
+                        .font(.system(.body))
                         .lineSpacing(3)
                         .multilineTextAlignment(.leading)
                 }
@@ -301,7 +301,7 @@ private struct StoryDetailPlayButton: View {
             }
         } label: {
             Label(Self.title(story, playing: playing), systemImage: playing ? "pause.fill" : "play.fill")
-                .font(.custom(AppFont.bodyBold, size: 16.5, relativeTo: .body))
+                .font(.system(.body, weight: .bold))
                 .foregroundStyle(Theme.Night.ink)
                 .frame(maxWidth: .infinity, minHeight: 50)
                 .background(Capsule().fill(Theme.Night.moon))

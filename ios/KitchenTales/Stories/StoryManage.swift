@@ -404,7 +404,7 @@ struct NewFolderCard: View {
         HStack {
             VStack(alignment: .leading, spacing: 3) {
                 Text("Folder nou").font(.custom(AppFont.storyDisplay, size: 19, relativeTo: .headline)).foregroundStyle(Theme.text)
-                Text("pentru povești sau muzică").font(.custom(AppFont.bodySemibold, size: 14, relativeTo: .footnote)).foregroundStyle(Theme.Night.muted)
+                Text("pentru povești sau muzică").font(.system(.footnote, weight: .semibold)).foregroundStyle(Theme.Night.muted)
             }
             Spacer()
             Image(systemName: "plus").font(.system(size: 28, weight: .light)).foregroundStyle(Theme.Night.muted)

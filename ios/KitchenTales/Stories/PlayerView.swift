@@ -95,7 +95,7 @@ struct PlayerView: View {
             .accessibilityLabel("Înapoi la \(StoryLibrary.folderOf(story))")
             VStack(spacing: 1) {
                 Text("Din \(StoryLibrary.folderOf(story))".uppercased())
-                    .font(.custom(AppFont.bodyBold, size: 11, relativeTo: .caption2))
+                    .font(.system(.caption2, weight: .bold))
                     .tracking(1.3)
                     .foregroundStyle(Theme.Night.muted)
             }
@@ -123,7 +123,7 @@ struct PlayerView: View {
                     .lineLimit(2)
                     .minimumScaleFactor(0.7)
                 Text(Self.subtitle(s))
-                    .font(.custom(AppFont.body, size: 15, relativeTo: .footnote))
+                    .font(.system(.footnote))
                     .foregroundStyle(Theme.Night.muted)
             }
             Spacer()
@@ -159,7 +159,7 @@ struct PlayerView: View {
                 .disabled(total == 0)
                 .accessibilityLabel(showsRemaining ? "Arată durata totală" : "Arată timpul rămas")
             }
-            .font(.custom(AppFont.bodySemibold, size: 13, relativeTo: .caption).monospacedDigit())
+            .font(.system(.caption, weight: .semibold).monospacedDigit())
             .foregroundStyle(Theme.text.opacity(0.7))
         }
     }
@@ -237,7 +237,7 @@ struct PlayerView: View {
                 AirPlayButton()
                     .frame(width: 40, height: 30)
                 Text("AirPlay")
-                    .font(.custom(AppFont.bodySemibold, size: 11.5, relativeTo: .caption))
+                    .font(.system(.caption, weight: .semibold))
                     .foregroundStyle(Theme.text.opacity(0.85))
             }
             .frame(maxWidth: .infinity)
@@ -284,7 +284,7 @@ struct PlayerView: View {
                     StoryCover(story: waiting, cornerRadius: 6).frame(width: 34, height: 34)
                     VStack(alignment: .leading, spacing: 1) {
                         Text("RĂMÂNE ÎN COADĂ PENTRU DATA VIITOARE")
-                            .font(.custom(AppFont.bodyBold, size: 10, relativeTo: .caption2))
+                            .font(.system(.caption2, weight: .bold))
                             .foregroundStyle(Theme.Night.muted)
                         Text(waiting.title).font(.ktCallout).lineLimit(1)
                     }
@@ -410,11 +410,11 @@ private struct OptionLabel: View {
         VStack(spacing: 6) {
             Group {
                 if let symbol { Image(systemName: symbol).font(.system(size: 20, weight: .medium)) }
-                else if let text { Text(text).font(.custom(AppFont.bodyBold, size: 17, relativeTo: .body)) }
+                else if let text { Text(text).font(.system(.body, weight: .bold)) }
             }
             .frame(width: 40, height: 30)
             Text(caption)
-                .font(.custom(AppFont.bodySemibold, size: 11.5, relativeTo: .caption))
+                .font(.system(.caption, weight: .semibold))
                 .multilineTextAlignment(.center).lineLimit(1)
                 .minimumScaleFactor(0.8)
         }

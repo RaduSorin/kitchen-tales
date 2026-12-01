@@ -190,7 +190,7 @@ struct RecipeListView: View {
             }
             .padding(.horizontal, 14)
             .frame(height: 46)
-            .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(.white.opacity(0.07)))
+            .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Theme.ink.opacity(0.07)))
             viewSwitch
         }
         .animation(.snappy, value: switchOpen)
@@ -238,7 +238,7 @@ struct RecipeListView: View {
             }
         }
         .padding(switchOpen ? 4 : 0)
-        .background(Capsule().fill(.white.opacity(switchOpen ? 0.07 : 0)))
+        .background(Capsule().fill(Theme.ink.opacity(switchOpen ? 0.07 : 0)))
         .task(id: switchOpen) {
             guard switchOpen else { return }
             try? await Task.sleep(for: .seconds(4))
@@ -266,12 +266,12 @@ struct RecipeListView: View {
             withAnimation(.snappy) { chosen = value }
         } label: {
             Text(title)
-                .font(.custom(AppFont.bodySemibold, size: 14, relativeTo: .subheadline))
+                .font(.system(.subheadline, weight: .semibold))
                 .foregroundStyle(on ? Theme.onAccent : Theme.text.opacity(0.85))
                 .padding(.horizontal, 14)
                 .frame(height: 34)
                 .background(Capsule().fill(on ? Theme.accent : .clear))
-                .overlay(Capsule().strokeBorder(.white.opacity(on ? 0 : 0.16)))
+                .overlay(Capsule().strokeBorder(Theme.ink.opacity(on ? 0 : 0.16)))
                 .frame(minHeight: 44)
                 .contentShape(Rectangle())
         }
@@ -312,7 +312,7 @@ struct RecipeListView: View {
                         link(r) {
                             VStack(alignment: .leading, spacing: 6) {
                                 RecipePhoto(recipe: r, cornerRadius: 14).frame(width: 130, height: 130)
-                                Text(r.title).font(.custom(AppFont.bodySemibold, size: 14, relativeTo: .footnote))
+                                Text(r.title).font(.system(.footnote, weight: .semibold))
                                     .foregroundStyle(Theme.text).lineLimit(2).frame(width: 130, alignment: .leading)
                             }
                         }
@@ -357,13 +357,13 @@ struct RecipeTile: View {
                 .shadow(color: .black.opacity(0.35), radius: 10, y: 8)
             VStack(alignment: .leading, spacing: 1) {
                 Text(recipe.title)
-                    .font(.custom(AppFont.bodySemibold, size: 15, relativeTo: .subheadline))
+                    .font(.system(.subheadline, weight: .semibold))
                     .foregroundStyle(Theme.text)
                     .lineLimit(2)
                     .multilineTextAlignment(.leading)
                 let meta = Self.meta(recipe)
                 if !meta.isEmpty {
-                    Text(meta).font(.custom(AppFont.body, size: 12.5, relativeTo: .caption)).foregroundStyle(Theme.muted).lineLimit(1)
+                    Text(meta).font(.system(.caption)).foregroundStyle(Theme.muted).lineLimit(1)
                 }
             }
         }
@@ -397,7 +397,7 @@ struct RecipeMagazineCard: View {
                     .overlay(alignment: .topLeading) {
                         if !recipe.category.isEmpty {
                             Text(recipe.category)
-                                .font(.custom(AppFont.bodyBold, size: 12, relativeTo: .caption))
+                                .font(.system(.caption, weight: .bold))
                                 .foregroundStyle(.white)
                                 .padding(.horizontal, 11).padding(.vertical, 5)
                                 .background(Capsule().fill(.black.opacity(0.45)))
@@ -416,7 +416,7 @@ struct RecipeMagazineCard: View {
                             .foregroundStyle(Theme.text)
                             .multilineTextAlignment(.leading)
                         let meta = [recipe.minutes.map(RecipeText.formatMinutes), recipe.servings.map { "\($0) porții" }].compactMap { $0 }.joined(separator: " · ")
-                        if !meta.isEmpty { Text(meta).font(.custom(AppFont.bodySemibold, size: 14, relativeTo: .footnote)).foregroundStyle(Theme.muted) }
+                        if !meta.isEmpty { Text(meta).font(.system(.footnote, weight: .semibold)).foregroundStyle(Theme.muted) }
                     }
                 }
                 .buttonStyle(.plain)
@@ -458,7 +458,7 @@ struct RecipeRow: View {
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 6) {
                     Text(recipe.title)
-                        .font(.custom(AppFont.bodySemibold, size: 17, relativeTo: .body))
+                        .font(.system(.body, weight: .semibold))
                         .foregroundStyle(Theme.text)
                         .lineLimit(2)
                     if store.isFavorite(recipe.id) {

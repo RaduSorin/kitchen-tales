@@ -159,7 +159,7 @@ struct RecipeDetailView: View {
                             .frame(width: 22, height: 22)
                         Text(cookLabel(r)).lineLimit(1).minimumScaleFactor(0.8)
                     }
-                    .font(.custom(AppFont.bodyHeavy, size: 17, relativeTo: .headline))
+                    .font(.system(.headline, weight: .heavy))
                     .foregroundStyle(Theme.onAccent)
                     .padding(.horizontal, 16)
                     .frame(maxWidth: 420, minHeight: 54)
@@ -176,7 +176,7 @@ struct RecipeDetailView: View {
                     footGlyph("cart", label: "Pe listă")
                         .overlay(alignment: .topTrailing) {
                             if !ticked.isEmpty && left > 0 {
-                                Text("\(left)").font(.custom(AppFont.bodyHeavy, size: 11, relativeTo: .caption2))
+                                Text("\(left)").font(.system(.caption2, weight: .heavy))
                                     .foregroundStyle(Theme.onAccent)
                                     .padding(.horizontal, 5).frame(minWidth: 20, minHeight: 20)
                                     .background(Capsule().fill(Theme.accent))
@@ -199,7 +199,7 @@ struct RecipeDetailView: View {
     private func footGlyph(_ symbol: String, label: String) -> some View {
         VStack(spacing: 3) {
             Image(systemName: symbol).font(.system(size: 20, weight: .regular))
-            Text(label).font(.custom(AppFont.bodySemibold, size: 11, relativeTo: .caption2))
+            Text(label).font(.system(.caption2, weight: .semibold))
         }
         .foregroundStyle(Theme.text)
         .frame(width: 58, height: 54)
@@ -217,7 +217,7 @@ struct RecipeDetailView: View {
                     if r.mine && r.shared { Image(systemName: "person.2.fill").font(.system(size: 10, weight: .bold)) }
                     Text(kicker.uppercased(with: Locale(identifier: "ro")))
                 }
-                .font(.custom(AppFont.bodyHeavy, size: 11.5, relativeTo: .caption))
+                .font(.system(.caption, weight: .heavy))
                 .tracking(1.5)
                 .foregroundStyle(Theme.accent)
                 .shadow(color: .black.opacity(0.5), radius: 3, y: 1)
@@ -232,17 +232,17 @@ struct RecipeDetailView: View {
             meta(r)
             if let cooked = store.log(r.id)?.cooked, let last = cooked.max() {
                 Text("Gătită \(cooked.count == 1 ? "o dată" : cooked.count < 20 ? "de \(cooked.count) ori" : "de \(cooked.count) de ori") · \(cooked.count == 1 ? "" : "ultima dată ")\(RecipeText.since(last))")
-                    .font(.custom(AppFont.body, size: 14, relativeTo: .subheadline))
+                    .font(.system(.subheadline))
                     .foregroundStyle(Theme.muted)
             }
             if !photo && r.mine {
                 Button { editing = r } label: {
                     HStack(spacing: 6) {
                         Image(systemName: "camera").font(.system(size: 14, weight: .semibold))
-                        Text("Adaugă o poză").font(.custom(AppFont.bodyBold, size: 14, relativeTo: .subheadline))
-                        Text("sau").font(.custom(AppFont.body, size: 14, relativeTo: .subheadline)).foregroundStyle(Theme.muted)
+                        Text("Adaugă o poză").font(.system(.subheadline, weight: .bold))
+                        Text("sau").font(.system(.subheadline)).foregroundStyle(Theme.muted)
                         Image(systemName: "sparkles").font(.system(size: 13, weight: .semibold))
-                        Text("fă una cu AI").font(.custom(AppFont.bodyBold, size: 14, relativeTo: .subheadline))
+                        Text("fă una cu AI").font(.system(.subheadline, weight: .bold))
                     }
                     .foregroundStyle(Theme.accent)
                     .frame(minHeight: 36)
@@ -273,7 +273,7 @@ struct RecipeDetailView: View {
             }
             if !r.steps.isEmpty { Text(r.steps.count == 1 ? "1 pas" : "\(r.steps.count) pași") }
         }
-        .font(.custom(AppFont.bodySemibold, size: 14, relativeTo: .subheadline))
+        .font(.system(.subheadline, weight: .semibold))
         .foregroundStyle(Theme.text.opacity(0.85))
     }
 
@@ -282,7 +282,7 @@ struct RecipeDetailView: View {
             Haptics.select()
             withAnimation(.snappy) { action() }
         } label: {
-            Text(sign).font(.custom(AppFont.bodyHeavy, size: 19, relativeTo: .headline))
+            Text(sign).font(.system(.headline, weight: .heavy))
                 .foregroundStyle(Theme.accent.opacity(enabled ? 1 : 0.35))
                 .frame(width: 32, height: 32)
                 .contentShape(Circle())
@@ -384,7 +384,7 @@ struct RecipeDetailView: View {
                 ForEach(Array(r.ingredients.enumerated()), id: \.offset) { i, line in
                     if RecipeText.isHeading(line) {
                         Text(line.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: ":", with: "").uppercased(with: Locale(identifier: "ro")))
-                            .font(.custom(AppFont.bodyBold, size: 13.5, relativeTo: .footnote)).tracking(0.3)
+                            .font(.system(.footnote, weight: .bold)).tracking(0.3)
                             .foregroundStyle(Theme.muted)
                             .padding(.top, 10).padding(.horizontal, 4)
                     } else {
@@ -451,7 +451,7 @@ struct RecipeDetailView: View {
                 Spacer()
                 if !writing {
                     Button("Adaugă o notă") { writing = true }
-                        .font(.custom(AppFont.bodyBold, size: 14, relativeTo: .subheadline))
+                        .font(.system(.subheadline, weight: .bold))
                         .foregroundStyle(Theme.accent)
                         .frame(minHeight: 44)
                         .buttonStyle(.plain)
@@ -567,7 +567,7 @@ struct DayPickerSheet: View {
                             Text(day.formatted(.dateTime.day().month(.abbreviated).locale(Locale(identifier: "ro"))))
                                 .font(.ktFootnote).foregroundStyle(Theme.muted)
                             Spacer()
-                            if planned { Text("deja în plan").font(.custom(AppFont.bodySemibold, size: 13, relativeTo: .footnote)).foregroundStyle(Theme.accent) }
+                            if planned { Text("deja în plan").font(.system(.footnote, weight: .semibold)).foregroundStyle(Theme.accent) }
                         }
                         .contentShape(Rectangle())
                     }
@@ -614,11 +614,11 @@ struct Pill: View {
             if let symbol { Image(systemName: symbol).font(.caption2.weight(.semibold)) }
             Text(text)
         }
-        .font(.custom(AppFont.bodySemibold, size: 13, relativeTo: .footnote))
+        .font(.system(.footnote, weight: .semibold))
         .foregroundStyle(Theme.text)
         .padding(.horizontal, 11)
         .frame(height: 30)
-        .background(Capsule().fill(Color.white.opacity(0.12)))
+        .background(Capsule().fill(Theme.ink.opacity(0.12)))
     }
 }
 
@@ -631,7 +631,7 @@ struct ServingsStepper: View {
         HStack(spacing: 2) {
             button("minus", label: "Mai puține porții", enabled: servings > 1) { change(servings - 1) }
             Text(servings == 1 ? "1 porție" : "\(servings) porții")
-                .font(.custom(AppFont.bodySemibold, size: 15, relativeTo: .subheadline))
+                .font(.system(.subheadline, weight: .semibold))
                 .foregroundStyle(Theme.text)
                 .monospacedDigit()
                 .contentTransition(.numericText())

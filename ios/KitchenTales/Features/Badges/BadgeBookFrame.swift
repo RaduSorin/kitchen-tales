@@ -27,7 +27,7 @@ struct BadgeBookFrame<Book: View>: View {
             }
             BookDots(pages: pages, page: $page, tint: glow)
             Text(caption(page))
-                .font(.custom(AppFont.bodySemibold, size: 13, relativeTo: .footnote))
+                .font(.system(.footnote, weight: .semibold))
                 .foregroundStyle(.white.opacity(0.62))
                 .contentTransition(.numericText())
                 .animation(.snappy, value: page)
@@ -71,7 +71,7 @@ struct BadgeBookFrame<Book: View>: View {
                     .font(.custom(AppFont.storyDisplay, size: 20, relativeTo: .title3))
                     .foregroundStyle(Color(hex: 0xFFF6E4))
                 Text(count)
-                    .font(.custom(AppFont.body, size: 13, relativeTo: .footnote))
+                    .font(.system(.footnote))
                     .foregroundStyle(.white.opacity(0.6))
                     .monospacedDigit()
             }

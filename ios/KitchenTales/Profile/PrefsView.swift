@@ -24,7 +24,7 @@ struct PrefsView: View {
                     Button { newTool = ""; addingTool = true } label: {
                         Text("+ Alt aparat").font(.system(.subheadline, weight: .semibold)).foregroundStyle(Theme.accent)
                             .padding(.horizontal, 13).frame(height: 34)
-                            .background(Capsule().fill(Color.white.opacity(0.08)))
+                            .background(Capsule().fill(Theme.ink.opacity(0.08)))
                     }
                     .buttonStyle(.plain)
                 }

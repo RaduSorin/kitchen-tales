@@ -97,7 +97,7 @@ struct PeopleView: View {
                 ForEach(people) { m in
                     HStack(spacing: 12) {
                         Text(String(m.email.prefix(1)).uppercased())
-                            .font(.custom(AppFont.bodySemibold, size: 15, relativeTo: .body))
+                            .font(.system(.body, weight: .semibold))
                             .foregroundStyle(.white)
                             .frame(width: 34, height: 34)
                             .background(Circle().fill(LinearGradient(colors: [Color(hex: 0xE7A26B), Color(hex: 0xC4664A)], startPoint: .topLeading, endPoint: .bottomTrailing)))
@@ -108,10 +108,10 @@ struct PeopleView: View {
                         Spacer()
                         if m.pending && m.email.lowercased() != me {
                             Button("Retrimite") { resend(m) }
-                                .font(.custom(AppFont.bodySemibold, size: 14, relativeTo: .footnote))
+                                .font(.system(.footnote, weight: .semibold))
                                 .foregroundStyle(Theme.text)
                                 .padding(.horizontal, 12).frame(height: 32)
-                                .background(Capsule().fill(.white.opacity(0.1)))
+                                .background(Capsule().fill(Theme.ink.opacity(0.1)))
                                 .buttonStyle(.plain)
                         }
                     }

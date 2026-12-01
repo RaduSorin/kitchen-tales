@@ -14,7 +14,6 @@ struct KitchenTalesApp: App {
         WindowGroup {
             AppRoot()
                 .environment(auth)
-                .preferredColorScheme(.dark)
                 .tint(Theme.accent)
                 // The largest accessibility sizes (AX3–AX5) cut most titles to "C…" on the cards
                 // and buttons; AX2 is still very big text and the layouts hold.
@@ -40,9 +39,11 @@ struct AppRoot: View {
         Group {
             switch auth.state {
             case .starting:
-                Theme.background.ignoresSafeArea()
+                PaperBackground()
+                    .preferredColorScheme(.light)
             case .signedOut:
                 LoginView()
+                    .preferredColorScheme(.light)
                     .transition(.opacity)
             case .signedIn:
                 if let screen = LaunchOptions.screen, screen.hasPrefix("share-") {

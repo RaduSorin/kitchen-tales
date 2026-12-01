@@ -174,13 +174,13 @@ private struct StampMoment: View {
         let next = badge.lvl.flatMap { lvl in BadgeCatalog.stamps.first { $0.art == badge.art && ($0.lvl ?? 0) > lvl } }
         return VStack(spacing: 10) {
             Text("TIMBRU NOU")
-                .font(.custom(AppFont.bodyBold, size: 13, relativeTo: .caption)).tracking(2)
+                .font(.system(.caption, weight: .bold)).tracking(2)
                 .foregroundStyle(Color(hex: 0xF2C879))
             Color.clear
                 .frame(width: Self.size, height: Self.size * 124 / 120)
                 .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(BadgeEarnSpace.name)) } action: { home = $0 }
             Text(badge.name)
-                .font(.custom(AppFont.displaySemibold, size: 28, relativeTo: .title))
+                .font(.system(.title, design: .serif, weight: .semibold))
                 .foregroundStyle(Theme.text)
                 .multilineTextAlignment(.center)
             Text(Self.howText(badge, next: next))
@@ -216,10 +216,10 @@ private struct StampMoment: View {
             Capsule().fill(.white.opacity(0.3)).frame(width: 40, height: 5).padding(.top, 10)
             VStack(spacing: 2) {
                 Text("Pașaportul culinar")
-                    .font(.custom(AppFont.displaySemibold, size: 20, relativeTo: .title3))
+                    .font(.system(.title3, design: .serif, weight: .semibold))
                     .foregroundStyle(Color(hex: 0xF4DFA2))
                 Text("Vize: \(have) din \(BadgeCatalog.stamps.count)")
-                    .font(.custom(AppFont.bodySemibold, size: 13, relativeTo: .footnote))
+                    .font(.system(.footnote, weight: .semibold))
                     .foregroundStyle(.white.opacity(0.7))
                     .monospacedDigit()
                     .contentTransition(.numericText(value: Double(have)))
@@ -426,7 +426,7 @@ private struct StickerMoment: View {
                 .font(.custom(AppFont.storyDisplay, size: 28, relativeTo: .title))
                 .foregroundStyle(Self.cream)
             Text(badge.how)
-                .font(.custom(AppFont.body, size: 17, relativeTo: .body))
+                .font(.system(.body))
                 .foregroundStyle(Self.cream.opacity(0.78))
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
@@ -436,7 +436,7 @@ private struct StickerMoment: View {
                 .accessibilityHidden(true)
             Button { stickByButton() } label: {
                 Text("Lipește în album")
-                    .font(.custom(AppFont.bodyBold, size: 18, relativeTo: .title3))
+                    .font(.system(.title3, weight: .bold))
                     .foregroundStyle(Color(hex: 0x171A45))
                     .frame(maxWidth: .infinity, minHeight: 54)
                     .background(Capsule().fill(Self.gold))
@@ -445,7 +445,7 @@ private struct StickerMoment: View {
             .padding(.top, 4)
             Button { later() } label: {
                 Text("Mai târziu")
-                    .font(.custom(AppFont.bodySemibold, size: 17, relativeTo: .body))
+                    .font(.system(.body, weight: .semibold))
                     .foregroundStyle(Self.cream)
                     .frame(maxWidth: .infinity, minHeight: 50)
                     .background(Capsule().fill(.white.opacity(0.12)))
@@ -518,7 +518,7 @@ private struct StickerMoment: View {
                     .font(.custom(AppFont.storyDisplay, size: 20, relativeTo: .title3))
                     .foregroundStyle(Self.cream)
                 Text("\(have) din \(BadgeCatalog.stickers.count) abțibilduri")
-                    .font(.custom(AppFont.bodySemibold, size: 13, relativeTo: .footnote))
+                    .font(.system(.footnote, weight: .semibold))
                     .foregroundStyle(.white.opacity(0.7))
                     .monospacedDigit()
                     .contentTransition(.numericText(value: Double(have)))

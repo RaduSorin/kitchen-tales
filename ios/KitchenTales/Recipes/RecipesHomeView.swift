@@ -203,7 +203,7 @@ struct HomeSecHead: View {
             Spacer()
             if let link {
                 Button(link, action: action)
-                    .font(.custom(AppFont.bodySemibold, size: 16, relativeTo: .subheadline))
+                    .font(.system(.subheadline, weight: .semibold))
                     .foregroundStyle(Theme.accent)
             }
         }
@@ -224,18 +224,18 @@ struct HomeDishRow<Trailing: View>: View {
             VStack(alignment: .leading, spacing: 2) {
                 if let kicker {
                     Text(kicker.text.uppercased(with: Locale(identifier: "ro")))
-                        .font(.custom(AppFont.bodyHeavy, size: 10.5, relativeTo: .caption2))
+                        .font(.system(.caption2, weight: .heavy))
                         .tracking(1)
                         .foregroundStyle(kicker.color)
                         .lineLimit(1)
                 }
                 Text(recipe.title)
-                    .font(.custom(AppFont.bodyBold, size: 16, relativeTo: .body))
+                    .font(.system(.body, weight: .bold))
                     .foregroundStyle(Theme.text)
                     .lineLimit(1)
                 if !line.isEmpty {
                     Text(line)
-                        .font(.custom(AppFont.bodySemibold, size: 12.5, relativeTo: .caption))
+                        .font(.system(.caption, weight: .semibold))
                         .foregroundStyle(Theme.muted)
                         .lineLimit(1)
                 }
@@ -250,7 +250,7 @@ struct HomeDishRow<Trailing: View>: View {
 
 /// The thin line between rows.
 struct HomeRowDivider: View {
-    var body: some View { Rectangle().fill(.white.opacity(0.07)).frame(height: 1) }
+    var body: some View { Rectangle().fill(Theme.ink.opacity(0.07)).frame(height: 1) }
 }
 
 /// "+ Azi": the gold outlined pill that plans an idea.
@@ -262,7 +262,7 @@ struct HomeAddPill: View {
     var body: some View {
         Button(action: action) {
             Text(title)
-                .font(.custom(AppFont.bodyHeavy, size: 14, relativeTo: .subheadline))
+                .font(.system(.subheadline, weight: .heavy))
                 .foregroundStyle(Theme.accent)
                 .padding(.horizontal, 14)
                 .frame(minHeight: 36)
@@ -326,14 +326,14 @@ private struct AziPanel: View {
         if list.isEmpty {
             Button { kitchen.tab = .week } label: {
                 (Text("Nimic în plan azi. ").foregroundStyle(Theme.muted) + Text("Săptămâna").foregroundStyle(Theme.accent).bold())
-                    .font(.custom(AppFont.body, size: 14, relativeTo: .subheadline))
+                    .font(.system(.subheadline))
             }
             .buttonStyle(.plain)
         } else {
             VStack(alignment: .leading, spacing: 0) {
                 HomeSecHead(title: "Nimic în plan azi", link: "Planifică") { kitchen.tab = .week }
                 Text("Dar am \(["", "o idee", "două idei", "trei idei"][list.count]) din caietul tău:")
-                    .font(.custom(AppFont.body, size: 14, relativeTo: .subheadline))
+                    .font(.system(.subheadline))
                     .foregroundStyle(Theme.muted)
                     .padding(.top, 4)
                 VStack(spacing: 0) {
@@ -355,13 +355,13 @@ private struct AziPanel: View {
                 .padding(.top, 6)
                 HStack {
                     Button("↻ Alte idei") { withAnimation(.snappy) { round += 1 } }
-                        .font(.custom(AppFont.bodyHeavy, size: 14, relativeTo: .subheadline))
+                        .font(.system(.subheadline, weight: .heavy))
                         .foregroundStyle(Theme.accent)
                         .frame(minHeight: 44)
                     Spacer()
                     Button { kitchen.tab = .recipes } label: {
                         (Text("sau alege din ").foregroundStyle(Theme.muted) + Text("Rețete").foregroundStyle(Theme.accent).bold())
-                            .font(.custom(AppFont.body, size: 14, relativeTo: .subheadline))
+                            .font(.system(.subheadline))
                     }
                     .buttonStyle(.plain)
                 }
@@ -408,7 +408,7 @@ private struct TonightStory: View {
                             .lineLimit(2)
                             .multilineTextAlignment(.leading)
                         Text([pick.resume ? "Continuă" : "Ascultă", pick.story.minutesLabel].compactMap { $0 }.joined(separator: " · "))
-                            .font(.custom(AppFont.bodySemibold, size: 14, relativeTo: .footnote))
+                            .font(.system(.footnote, weight: .semibold))
                             .foregroundStyle(Theme.muted)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -486,7 +486,7 @@ private struct WeekDayPanel: View {
                     .foregroundStyle(Theme.text)
                 Spacer()
                 Text(entries.isEmpty ? date : (entries.count == 1 ? "1 fel" : "\(entries.count) feluri"))
-                    .font(.custom(AppFont.bodySemibold, size: 14, relativeTo: .footnote))
+                    .font(.system(.footnote, weight: .semibold))
                     .foregroundStyle(Theme.muted)
             }
             .padding(.top, 20)
@@ -521,7 +521,7 @@ private struct WeekDayPanel: View {
                     }
                     Button { kitchen.tab = .week } label: {
                         Label("Adaugă încă un fel \(isToday ? "azi" : Self.abbr[i].lowercased())", systemImage: "plus")
-                            .font(.custom(AppFont.bodyBold, size: 16, relativeTo: .body))
+                            .font(.system(.body, weight: .bold))
                             .foregroundStyle(Theme.accent)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(.leading, 17)
@@ -537,7 +537,7 @@ private struct WeekDayPanel: View {
                 Spacer()
                 Button("Planifică") { kitchen.tab = .week }
             }
-            .font(.custom(AppFont.bodyBold, size: 14, relativeTo: .subheadline))
+            .font(.system(.subheadline, weight: .bold))
             .foregroundStyle(Theme.accent)
             .padding(.vertical, 6)
             .padding(.top, 14)
@@ -573,7 +573,7 @@ private struct WeekDayPanel: View {
                             if let first {
                                 RecipePhoto(recipe: first, cornerRadius: 0).clipShape(Circle())
                             } else {
-                                Text("+").font(.custom(AppFont.bodySemibold, size: 19, relativeTo: .body)).foregroundStyle(Theme.accent)
+                                Text("+").font(.system(.body, weight: .semibold)).foregroundStyle(Theme.accent)
                             }
                         }
                         .frame(width: 44, height: 44)
@@ -583,14 +583,14 @@ private struct WeekDayPanel: View {
                             } else if first == nil {
                                 Circle().strokeBorder(Theme.accent.opacity(0.45), style: StrokeStyle(lineWidth: 1.5, dash: [4, 3]))
                             } else {
-                                Circle().strokeBorder(.white.opacity(0.12), lineWidth: 1.5)
+                                Circle().strokeBorder(Theme.ink.opacity(0.12), lineWidth: 1.5)
                             }
                         }
                         .background {
                             if on { Circle().fill(Theme.accent.opacity(0.2)).padding(-3).shadow(color: Theme.accent.opacity(0.35), radius: 9) }
                         }
                         Text(today ? "Azi" : RecipeText.dayLetters[k])
-                            .font(.custom(AppFont.bodyBold, size: 12.5, relativeTo: .caption))
+                            .font(.system(.caption, weight: .bold))
                             .foregroundStyle(today ? Theme.accent : on ? Theme.text : Theme.muted)
                     }
                     .frame(maxWidth: .infinity)
@@ -621,7 +621,7 @@ private struct WeekDayPanel: View {
                     Button { kitchen.cook(r, servings: servings) } label: {
                         HStack(spacing: 6) {
                             ChefHat().stroke(style: StrokeStyle(lineWidth: 1.9, lineCap: .round, lineJoin: .round)).frame(width: 15, height: 15)
-                            Text("Gătește").font(.custom(AppFont.bodyHeavy, size: 14, relativeTo: .subheadline))
+                            Text("Gătește").font(.system(.subheadline, weight: .heavy))
                         }
                         .foregroundStyle(Theme.onAccent)
                         .padding(.horizontal, 14)
@@ -663,7 +663,7 @@ private struct WeekDayPanel: View {
                 } else {
                     Image(systemName: symbol).font(.system(size: 16, weight: .regular))
                 }
-                Text(title).font(.custom(AppFont.bodyBold, size: 11.5, relativeTo: .caption2))
+                Text(title).font(.system(.caption2, weight: .bold))
             }
             .foregroundStyle(danger ? Theme.danger : Theme.text.opacity(0.8))
             .frame(maxWidth: .infinity, minHeight: 48)
@@ -736,10 +736,10 @@ private struct MoveDaySheet: View {
                 let now = RecipeText.dayKey(d) == entry.day
                 Button { pick(d) } label: {
                     HStack {
-                        Text(Calendar.current.isDateInToday(d) ? "Azi" : RecipeText.dayName(d)).font(.custom(AppFont.bodyBold, size: 16, relativeTo: .body))
-                        Text(WeekDayPanelDate.short(d)).font(.custom(AppFont.body, size: 14, relativeTo: .footnote)).foregroundStyle(Theme.muted)
+                        Text(Calendar.current.isDateInToday(d) ? "Azi" : RecipeText.dayName(d)).font(.system(.body, weight: .bold))
+                        Text(WeekDayPanelDate.short(d)).font(.system(.footnote)).foregroundStyle(Theme.muted)
                         Spacer()
-                        if now { Text("acum").font(.custom(AppFont.bodySemibold, size: 13, relativeTo: .caption)).foregroundStyle(Theme.accent) }
+                        if now { Text("acum").font(.system(.caption, weight: .semibold)).foregroundStyle(Theme.accent) }
                     }
                     .foregroundStyle(Theme.text)
                     .padding(.vertical, 8)
@@ -789,7 +789,7 @@ private struct HeroDish: View {
             .buttonStyle(PressableStyle())
             .accessibilityLabel(r.title)
             Text(slide.eyebrow.uppercased(with: Locale(identifier: "ro")))
-                .font(.custom(AppFont.bodyBold, size: 11, relativeTo: .caption2)).tracking(1.5)
+                .font(.system(.caption2, weight: .bold)).tracking(1.5)
                 .foregroundStyle(Theme.accent)
                 .lineLimit(1)
                 .padding(.top, 30)
@@ -800,7 +800,7 @@ private struct HeroDish: View {
                 .minimumScaleFactor(0.6)
                 .padding(.top, 6)
             Text(Self.line(r))
-                .font(.custom(AppFont.body, size: 14.5, relativeTo: .subheadline))
+                .font(.system(.subheadline))
                 .foregroundStyle(Theme.muted)
                 .padding(.top, 3)
             HStack(spacing: 22) {
@@ -813,7 +813,7 @@ private struct HeroDish: View {
                 .buttonStyle(.ktPrimary)
                 Button(action: open) {
                     Text("Rețeta")
-                        .font(.custom(AppFont.bodyBold, size: 16, relativeTo: .body))
+                        .font(.system(.body, weight: .bold))
                         .foregroundStyle(Theme.accent)
                         .frame(minHeight: 44)
                         .contentShape(Rectangle())
@@ -864,10 +864,9 @@ struct GlassCapsuleStyle: ButtonStyle {
             .padding(.horizontal, 20)
             .frame(minHeight: 48)
             .background(.ultraThinMaterial, in: Capsule())
-            .overlay(Capsule().strokeBorder(.white.opacity(0.14)))
+            .overlay(Capsule().strokeBorder(Theme.ink.opacity(0.14)))
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
             .animation(.snappy(duration: 0.15), value: configuration.isPressed)
-            .environment(\.colorScheme, .dark)
     }
 }
 
@@ -879,7 +878,7 @@ struct RecipeCaption: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(recipe.title)
-                .font(.custom(AppFont.bodySemibold, size: 15, relativeTo: .subheadline))
+                .font(.system(.subheadline, weight: .semibold))
                 .foregroundStyle(Theme.text)
                 .lineLimit(2)
                 .multilineTextAlignment(.leading)
@@ -914,7 +913,7 @@ struct CategoryCard: View {
                     .foregroundStyle(Theme.text)
                     .multilineTextAlignment(.leading)
                 Text(count)
-                    .font(.custom(AppFont.bodySemibold, size: 13, relativeTo: .footnote))
+                    .font(.system(.footnote, weight: .semibold))
                     .foregroundStyle(Theme.accent)
             }
             Spacer(minLength: 8)
@@ -922,7 +921,7 @@ struct CategoryCard: View {
                 ForEach(Array(Array(recipes.prefix(3).enumerated()).reversed()), id: \.offset) { i, r in
                     RecipePhoto(recipe: r, cornerRadius: 12)
                         .frame(width: 64, height: 84)
-                        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(.white.opacity(0.15), lineWidth: 1.5))
+                        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Theme.ink.opacity(0.15), lineWidth: 1.5))
                         .shadow(color: .black.opacity(0.4), radius: 6, y: 3)
                         .offset(x: CGFloat(i) * -34)
                 }
@@ -931,8 +930,8 @@ struct CategoryCard: View {
         }
         .padding(18)
         .frame(maxWidth: .infinity, minHeight: 124, alignment: .topLeading)
-        .background(.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(.white.opacity(0.08)))
+        .background(Theme.ink.opacity(0.05), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Theme.ink.opacity(0.08)))
         .accessibilityElement(children: .combine)
     }
 

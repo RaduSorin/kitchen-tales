@@ -151,7 +151,7 @@ struct BadgeSheet: View {
                 .frame(width: kid ? 170 : 220)
                 .padding(.top, 26)
             Text(hidden ? "Surpriză" : badge.name)
-                .font(kid ? .custom(AppFont.storyDisplay, size: 24, relativeTo: .title2) : .custom(AppFont.displaySemibold, size: 24, relativeTo: .title2))
+                .font(kid ? .custom(AppFont.storyDisplay, size: 24, relativeTo: .title2) : .system(.title2, design: .serif, weight: .semibold))
                 .foregroundStyle(Theme.text)
             Text(hidden ? "O descoperi făcând ce faci de obicei în aplicație, doar puțin altfel." : badge.how)
                 .font(.ktCallout).foregroundStyle(Theme.muted)
@@ -168,13 +168,13 @@ struct BadgeSheet: View {
                     .background(RoundedRectangle(cornerRadius: 14).fill(.white.opacity(0.07)))
                 } else {
                     Button { spoiler = true } label: { Label("Arată ce trebuie să faci", systemImage: "eye") }
-                        .font(.custom(AppFont.bodySemibold, size: 15, relativeTo: .callout))
+                        .font(.system(.callout, weight: .semibold))
                         .foregroundStyle(Theme.accent)
                 }
             }
             if let earned {
                 Text("Primit pe \(Self.day.string(from: earned).replacingOccurrences(of: ".", with: ""))")
-                    .font(.custom(AppFont.bodySemibold, size: 14, relativeTo: .footnote)).foregroundStyle(Theme.accent)
+                    .font(.system(.footnote, weight: .semibold)).foregroundStyle(Theme.accent)
             } else if !badge.secret, p.need > 1, p.have > 0, badge.id != "an" {
                 VStack(spacing: 6) {
                     BadgeBar(value: Double(p.have) / Double(p.need))

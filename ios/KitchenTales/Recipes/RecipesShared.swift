@@ -63,12 +63,12 @@ private struct KitchenToast: ViewModifier {
         content.overlay(alignment: .bottom) {
             if let text = kitchen.toast {
                 Text(text)
-                    .font(.custom(AppFont.bodySemibold, size: 15, relativeTo: .subheadline))
+                    .font(.system(.subheadline, weight: .semibold))
                     .foregroundStyle(Theme.text)
                     .padding(.horizontal, 18)
                     .frame(minHeight: 44)
                     .background(.ultraThinMaterial, in: Capsule())
-                    .overlay(Capsule().strokeBorder(.white.opacity(0.12)))
+                    .overlay(Capsule().strokeBorder(Theme.ink.opacity(0.12)))
                     .padding(.bottom, 100)
                     .transition(.move(edge: .bottom).combined(with: .opacity))
                     .accessibilityAddTraits(.updatesFrequently)
@@ -183,7 +183,7 @@ struct ShelfHeader: View {
             Spacer()
             if let link {
                 Button(link, action: action)
-                    .font(.custom(AppFont.bodySemibold, size: 15, relativeTo: .subheadline))
+                    .font(.system(.subheadline, weight: .semibold))
                     .foregroundStyle(Theme.accent)
             }
         }

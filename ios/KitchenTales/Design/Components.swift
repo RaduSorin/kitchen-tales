@@ -15,7 +15,7 @@ struct PrimaryButtonStyle: ButtonStyle {
             .frame(minHeight: 48)
             .frame(maxWidth: fullWidth ? .infinity : nil)
             .background(Capsule().fill(configuration.isPressed ? Theme.accentHi : Theme.accent))
-            .overlay(Capsule().strokeBorder(.white.opacity(0.25), lineWidth: 0.5).blendMode(.overlay))
+            .overlay(Capsule().strokeBorder(Theme.ink.opacity(0.25), lineWidth: 0.5).blendMode(.overlay))
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
             .animation(.snappy(duration: 0.15), value: configuration.isPressed)
             .contentShape(Capsule())
@@ -170,7 +170,7 @@ struct KTPageHeader: View {
             if showsBack { KTBackButton(action: back) }
             VStack(alignment: .leading, spacing: 6) {
                 Text(title)
-                    .font(.custom(AppFont.displaySemibold, size: 32, relativeTo: .largeTitle))
+                    .font(.system(.largeTitle, design: .serif, weight: .semibold))
                     .foregroundStyle(Theme.text)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)

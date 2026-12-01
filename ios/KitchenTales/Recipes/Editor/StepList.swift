@@ -95,7 +95,7 @@ private struct StepRow<G: Gesture>: View {
                     .highPriorityGesture(grip)
                     .accessibilityLabel("Mută pasul \(number)")
                 Text("\(number)")
-                    .font(.custom(AppFont.bodyBold, size: 17, relativeTo: .body))
+                    .font(.system(.body, weight: .bold))
                     .foregroundStyle(Theme.accent)
                     .frame(minWidth: 18, alignment: .leading)
                     .padding(.top, 4)

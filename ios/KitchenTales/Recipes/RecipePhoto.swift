@@ -112,7 +112,7 @@ struct RecipeLabel: View {
                     VStack(spacing: s * 0.05) {
                         if !category.isEmpty {
                             Text(category.uppercased())
-                                .font(.custom(AppFont.bodyBold, size: max(8, min(13, w * 0.062))))
+                                .font(.system(size: max(8, min(13, w * 0.062)), weight: .bold))
                                 .tracking(1.6)
                                 .foregroundStyle(Theme.accent)
                                 .lineLimit(1)
@@ -217,16 +217,8 @@ struct PlateDrawing: View {
 }
 
 extension View {
-    /// The recipes background: warm near-black with a soft copper light at the top.
+    /// The recipes background: the notebook paper.
     func ktKitchenBackground() -> some View {
-        background {
-            ZStack {
-                Theme.background
-                RadialGradient(colors: [Color(hex: 0xBE7A3E).opacity(0.3), .clear], center: UnitPoint(x: 0.25, y: 0),
-                               startRadius: 0, endRadius: 420)
-            }
-            .ignoresSafeArea()
-        }
-        .scrollContentBackground(.hidden)
+        paperBackground()
     }
 }

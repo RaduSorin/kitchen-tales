@@ -101,13 +101,12 @@ struct RecipeEditorView: View {
                 }
             } label: {
                 Label("Poza", systemImage: "camera")
-                    .font(.custom(AppFont.bodySemibold, size: 15, relativeTo: .subheadline))
+                    .font(.system(.subheadline, weight: .semibold))
                     .foregroundStyle(Theme.text)
                     .padding(.horizontal, 14)
                     .frame(height: 40)
                     .background(.ultraThinMaterial, in: Capsule())
-                    .overlay(Capsule().strokeBorder(.white.opacity(0.12)))
-                    .environment(\.colorScheme, .dark)
+                    .overlay(Capsule().strokeBorder(Theme.ink.opacity(0.12)))
             }
         }
         .padding(.horizontal, 16)
@@ -146,7 +145,6 @@ struct RecipeEditorView: View {
                     }
                     .padding(.horizontal, 12).frame(height: 34)
                     .background(.ultraThinMaterial, in: Capsule())
-                    .environment(\.colorScheme, .dark)
                     .padding(.trailing, 16).padding(.bottom, 80)
                 }
             }
@@ -160,7 +158,7 @@ struct RecipeEditorView: View {
             EditorEyebrow(text: draft.isNew ? "Rețetă nouă" : "Editează")
             TextField("Numele rețetei", text: Binding(get: { draft.recipe.title }, set: { draft.recipe.title = $0.replacingOccurrences(of: #"\s*\n\s*"#, with: " ", options: .regularExpression) }),
                       axis: .vertical)
-                .font(.custom(AppFont.displaySemibold, size: 32, relativeTo: .largeTitle))
+                .font(.system(.largeTitle, design: .serif, weight: .semibold))
                 .foregroundStyle(Theme.text)
                 .focused($focus, equals: .title)
                 .submitLabel(.done)
@@ -180,10 +178,10 @@ struct RecipeEditorView: View {
                     withAnimation(.snappy(duration: 0.2)) { draft.tab = t }
                 } label: {
                     Text(t.rawValue)
-                        .font(.custom(on ? AppFont.bodyBold : AppFont.bodySemibold, size: 14, relativeTo: .subheadline))
+                        .font(.system(.subheadline, weight: on ? .bold : .semibold))
                         .foregroundStyle(on ? Theme.text : Theme.muted)
                         .frame(maxWidth: .infinity, minHeight: 36)
-                        .background { if on { RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color.white.opacity(0.16)) } }
+                        .background { if on { RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Theme.ink.opacity(0.16)) } }
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)

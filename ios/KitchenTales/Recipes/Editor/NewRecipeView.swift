@@ -47,7 +47,7 @@ struct NewRecipeWaysView: View {
                 .padding(.bottom, 26)
                 EditorEyebrow(text: "Rețetă nouă")
                 Text(title)
-                    .font(.custom(AppFont.displaySemibold, size: 30, relativeTo: .largeTitle))
+                    .font(.system(.largeTitle, design: .serif, weight: .semibold))
                     .foregroundStyle(Theme.text)
                     .padding(.top, 6)
                     .padding(.bottom, 22)
@@ -116,8 +116,8 @@ struct NewRecipeWaysView: View {
             HStack(spacing: 16) {
                 AddArt(kind: art).frame(width: 56, height: 56)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(title).font(.custom(AppFont.displaySemibold, size: 19, relativeTo: .title3)).foregroundStyle(Theme.text)
-                    Text(detail).font(.custom(AppFont.body, size: 14, relativeTo: .footnote)).foregroundStyle(Theme.muted)
+                    Text(title).font(.system(.title3, design: .serif, weight: .semibold)).foregroundStyle(Theme.text)
+                    Text(detail).font(.system(.footnote)).foregroundStyle(Theme.muted)
                         .multilineTextAlignment(.leading)
                 }
                 Spacer(minLength: 4)
@@ -264,7 +264,7 @@ struct NewRecipeWaysView: View {
                         Haptics.select()
                         if on { draft.skipTools.append(t) } else { draft.skipTools.removeAll { $0 == t } }
                     } label: {
-                        Text(t).font(.custom(AppFont.bodySemibold, size: 15, relativeTo: .subheadline))
+                        Text(t).font(.system(.subheadline, weight: .semibold))
                             .foregroundStyle(on ? Theme.onAccent : Theme.muted)
                             .padding(.horizontal, 14).frame(height: 34)
                             .background(Capsule().fill(on ? Theme.accent : Theme.surface2))
@@ -298,7 +298,7 @@ struct NewRecipeWaysView: View {
 
     private func idea(_ x: RecipeIdea) -> some View {
         VStack(alignment: .leading, spacing: 5) {
-            Text(x.title).font(.custom(AppFont.displaySemibold, size: 18, relativeTo: .title3)).foregroundStyle(Theme.text)
+            Text(x.title).font(.system(.title3, design: .serif, weight: .semibold)).foregroundStyle(Theme.text)
             if let d = x.description { Text(d).font(.ktCallout).foregroundStyle(Theme.text.opacity(0.85)) }
             let meta = ([x.minutes.map(RecipeText.formatMinutes)].compactMap { $0 } + x.tools).joined(separator: " · ")
             if !meta.isEmpty { Text(meta).font(.ktFootnote).foregroundStyle(Theme.muted) }

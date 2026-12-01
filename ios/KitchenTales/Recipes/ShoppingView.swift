@@ -79,12 +79,12 @@ struct ShoppingView: View {
         HStack(alignment: .top) {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Cumpărături")
-                    .font(.custom(AppFont.displaySemibold, size: 34, relativeTo: .largeTitle))
+                    .font(.system(.largeTitle, design: .serif, weight: .semibold))
                     .foregroundStyle(Theme.text)
                     .accessibilityAddTraits(.isHeader)
                 if !store.shopping.isEmpty {
                     Text(inBasket > 0 ? "\(toBuy) de luat · \(inBasket) în coș" : "\(toBuy) de luat")
-                        .font(.custom(AppFont.bodySemibold, size: 14, relativeTo: .footnote))
+                        .font(.system(.footnote, weight: .semibold))
                         .foregroundStyle(Theme.muted)
                 }
             }
@@ -106,10 +106,10 @@ struct ShoppingView: View {
                     withAnimation(.snappy) { byRecipe = recipes }
                 } label: {
                     Text(recipes ? "Pe rețete" : "Pe raioane")
-                        .font(.custom(on ? AppFont.bodySemibold : AppFont.body, size: 15, relativeTo: .subheadline))
+                        .font(.system(.subheadline, weight: on ? .semibold : .regular))
                         .foregroundStyle(on ? Theme.text : Theme.text.opacity(0.75))
                         .frame(maxWidth: .infinity).frame(height: 38)
-                        .background { if on { RoundedRectangle(cornerRadius: 10).fill(Color(hex: 0x241B16)) } }
+                        .background { if on { RoundedRectangle(cornerRadius: 10).fill(Theme.surface2) } }
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -144,8 +144,8 @@ struct ShoppingView: View {
         }
         .padding(.leading, 18).padding(.trailing, 7)
         .frame(height: 50)
-        .background(Capsule().fill(Color(hex: 0x241B16)))
-        .overlay(Capsule().strokeBorder(.white.opacity(0.06)))
+        .background(Capsule().fill(Theme.surface2))
+        .overlay(Capsule().strokeBorder(Theme.ink.opacity(0.06)))
         .padding(.horizontal, 16)
         // Above the app's tab bar, which floats over the tab.
         .padding(.bottom, 8)
@@ -165,7 +165,7 @@ struct ShoppingView: View {
             if basketOpen {
                 ForEach(rows) { row($0, showsSources: false) }
                 Button("Golește coșul") { confirm = .basket }
-                    .font(.custom(AppFont.bodySemibold, size: 15, relativeTo: .subheadline))
+                    .font(.system(.subheadline, weight: .semibold))
                     .foregroundStyle(Theme.accent)
                     .listRowBackground(Color.clear)
                     .listRowSeparator(.hidden)
@@ -315,7 +315,7 @@ struct ShoppingView: View {
                 .font(.system(size: 17, weight: .bold))
                 .foregroundStyle(Theme.text)
                 .frame(width: 44, height: 44)
-                .background(Circle().fill(.white.opacity(0.1)))
+                .background(Circle().fill(Theme.ink.opacity(0.1)))
         }
         .accessibilityLabel("Opțiuni listă")
     }

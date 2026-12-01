@@ -44,7 +44,7 @@ struct LoginView: View {
 
     private var sheet: some View {
         VStack(spacing: 12) {
-            Capsule().fill(.white.opacity(0.25)).frame(width: 38, height: 5).padding(.bottom, 6)
+            Capsule().fill(Theme.ink.opacity(0.25)).frame(width: 38, height: 5).padding(.bottom, 6)
             switch mode {
             case .signIn: signInForm
             case .newPassword(let session, let username): newPasswordForm(session: session, username: username)
@@ -371,7 +371,7 @@ struct CodeField: View {
         let edge: Color
         if i < chars.count { edge = Theme.accent } else if i == chars.count { edge = Theme.accent.opacity(0.5) } else { edge = Theme.border }
         return Text(digit)
-            .font(.custom(AppFont.bodySemibold, size: 24, relativeTo: .title2))
+            .font(.system(.title2, weight: .semibold))
             .foregroundStyle(Theme.text)
             .frame(maxWidth: .infinity, minHeight: 56)
             .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.surface2))

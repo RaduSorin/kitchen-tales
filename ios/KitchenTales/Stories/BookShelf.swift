@@ -90,7 +90,7 @@ struct BookShelfView: View {
                 .multilineTextAlignment(.center)
                 .lineLimit(2)
             Text(Self.meta(s))
-                .font(.custom(AppFont.body, size: 13, relativeTo: .footnote))
+                .font(.system(.footnote))
                 .foregroundStyle(Theme.Night.muted)
         }
         .animation(.snappy, value: s.id)
@@ -253,7 +253,7 @@ private struct Spine: View {
                 Image(systemName: "moon.fill").font(.system(size: 10))
                 if let d = story.durationSec, d > 0 {
                     Text("\(max(1, Int((d / 60).rounded())))′")
-                        .font(.custom(AppFont.bodyBold, size: 9, relativeTo: .caption2))
+                        .font(.system(.caption2, weight: .bold))
                         .opacity(0.8)
                 }
             }

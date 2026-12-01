@@ -355,7 +355,8 @@ struct FolderView: View {
                     stories(items)
                 }
             }
-            .padding(.bottom, 24)
+            // Room to scroll the last shelf above the floating tab bar.
+            .padding(.bottom, KTTabBarMetrics.height + 24)
             .animation(.snappy, value: look)
         }
         .scrollIndicators(.hidden)

@@ -76,17 +76,6 @@ jobs:
           chmod 600 "$KEY"
           echo "KEY_PATH=$KEY" >> "$GITHUB_ENV"
 
-      - name: Install Apple's intermediate certificates
-        if: env.SKIP != '1'
-        # codesign embeds the chain up to Apple's root. Without the WWDR intermediates in a keychain
-        # the signature is incomplete and App Store Connect answers "Invalid Signature. Code failed
-        # to satisfy specified code requirement(s)".
-        run: |
-          for c in AppleWWDRCAG3 AppleWWDRCAG4 AppleWWDRCAG5 AppleWWDRCAG6; do
-            curl -fsSL "https://www.apple.com/certificateauthority/$c.cer" -o "$RUNNER_TEMP/$c.cer"
-            sudo security add-certificates -k /Library/Keychains/System.keychain "$RUNNER_TEMP/$c.cer" || true
-          done
-
       - name: Archive
         if: env.SKIP != '1'
         run: |
@@ -109,11 +98,14 @@ jobs:
             | tee build/archive.log | grep -E "error:|warning: .*\.swift|\*\* ARCHIVE" || true
           grep -q "\*\* ARCHIVE SUCCEEDED \*\*" build/archive.log
 
-      - name: Sign and upload to TestFlight
+      - name: Sign for the App Store
         if: env.SKIP != '1'
+        # Signs into a local .ipa first (instead of uploading straight from xcodebuild), so the
+        # distribution signature can be checked and printed before anything goes to Apple.
         run: |
           set -o pipefail
           sed "s/TEAM_ID_PLACEHOLDER/$APPLE_TEAM_ID/" ExportOptions.plist > build/ExportOptions.plist
+          /usr/libexec/PlistBuddy -c "Set :destination export" build/ExportOptions.plist
           xcodebuild -exportArchive \
             -archivePath build/KitchenTales.xcarchive \
             -exportOptionsPlist build/ExportOptions.plist \
@@ -122,18 +114,34 @@ jobs:
             -authenticationKeyPath "$KEY_PATH" \
             -authenticationKeyID "$ASC_KEY_ID" \
             -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
-            | tee build/export.log | grep -E "error:|Upload|EXPORT" || true
+            | tee build/export.log | grep -E "error:|EXPORT" || true
           grep -q "\*\* EXPORT SUCCEEDED \*\*" build/export.log
-          echo "Uploaded. The build shows up in TestFlight after Apple processes it (usually 5 to 15 minutes)."
 
-      - name: Show the signature
-        if: failure()
+      - name: Check the signature
+        if: env.SKIP != '1'
         run: |
-          security find-identity -v -p codesigning || true
-          APP=$(ls -d "$GITHUB_WORKSPACE/ios/build/KitchenTales.xcarchive"/Products/Applications/*.app | head -1)
-          codesign -dvvv "$APP" 2>&1 | grep -vE '^(Hash|CandidateCDHash)' || true
-          codesign -d -r- "$APP" 2>&1 || true
-          codesign --verify --deep --strict -vvv "$APP" 2>&1 || true
+          IPA=$(ls build/export/*.ipa | head -1)
+          echo "IPA=$GITHUB_WORKSPACE/ios/$IPA" >> "$GITHUB_ENV"
+          rm -rf build/ipa && mkdir -p build/ipa && unzip -q "$IPA" -d build/ipa
+          for BIN in $(find build/ipa/Payload -name '*.app' -o -name '*.appex'); do
+            echo "== $BIN"
+            codesign -dvvv "$BIN" 2>&1 | grep -E '^(Identifier|Authority|TeamIdentifier|Format|CodeDirectory)' || true
+            codesign -d -r- "$BIN" 2>&1 | grep designated || true
+            codesign --verify --strict -vvv "$BIN" 2>&1 || true
+            codesign -d --entitlements - --xml "$BIN" 2>/dev/null | plutil -p - 2>/dev/null || true
+          done
+          LOGS=$(ls -d "$TMPDIR"/KitchenTales_*.xcdistributionlogs 2>/dev/null | tail -1)
+          if [ -n "$LOGS" ]; then
+            echo "== codesign calls from $LOGS"
+            grep -hE "codesign|Signing Identity|signingCertificate|Apple Distribution|cloud" "$LOGS"/*.log 2>/dev/null | cut -c1-400 | head -60 || true
+          fi
+
+      - name: Upload to TestFlight
+        if: env.SKIP != '1'
+        run: |
+          export API_PRIVATE_KEYS_DIR="$(dirname "$KEY_PATH")"
+          xcrun altool --upload-app -f "$IPA" -t ios --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID" --output-format normal
+          echo "Uploaded. The build shows up in TestFlight after Apple processes it (usually 5 to 15 minutes)."
 
       - name: Remove the API key
         if: always()

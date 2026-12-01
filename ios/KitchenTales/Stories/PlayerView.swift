@@ -160,7 +160,7 @@ struct PlayerView: View {
             Spacer()
             control("gobackward.15", size: 28, frame: 56, label: "Înapoi 15 secunde") { player.skip(-15) }
             Spacer()
-            Button { Haptics.tap(); player.togglePlay() } label: {
+            Button { player.togglePlay() } label: {
                 ZStack {
                     if player.isLoading {
                         ProgressView().tint(Theme.text)
@@ -188,7 +188,7 @@ struct PlayerView: View {
     }
 
     private func control(_ symbol: String, size: CGFloat, frame: CGFloat, label: String, action: @escaping () -> Void) -> some View {
-        Button { Haptics.tap(); action() } label: {
+        Button { action() } label: {
             Image(systemName: symbol).font(.system(size: size, weight: .semibold)).frame(width: frame, height: frame)
         }
         .accessibilityLabel(label)
@@ -211,7 +211,7 @@ struct PlayerView: View {
             }
             .frame(maxWidth: .infinity)
             .accessibilityLabel(Self.stopLabel(n))
-            Button { Haptics.tap(); reading = true } label: {
+            Button { reading = true } label: {
                 OptionLabel(symbol: "text.bubble", caption: "Text")
             }
             .frame(maxWidth: .infinity)
@@ -224,7 +224,7 @@ struct PlayerView: View {
                     .foregroundStyle(Theme.text.opacity(0.85))
             }
             .frame(maxWidth: .infinity)
-            Button { Haptics.tap(); queueOpen = true } label: {
+            Button { queueOpen = true } label: {
                 OptionLabel(symbol: "list.bullet", caption: player.shuffle ? "Amestecat" : "Coadă", active: player.shuffle)
             }
             .frame(maxWidth: .infinity)
@@ -320,7 +320,6 @@ private struct HeartButton: View {
     var body: some View {
         let on = story.favorite
         Button {
-            Haptics.tap()
             Task { await store.toggleFavorite(story.id) }
         } label: {
             Image(systemName: on ? "heart.fill" : "heart")
@@ -330,6 +329,7 @@ private struct HeartButton: View {
                 .contentTransition(.symbolEffect(.replace))
         }
         .disabled(locked)
+        .sensoryFeedback(.selection, trigger: on)
         .opacity(locked && !on ? 0 : 1)
         .accessibilityLabel(on ? "Scoate din favorite" : "Pune la favorite")
     }

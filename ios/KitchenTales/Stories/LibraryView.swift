@@ -542,7 +542,6 @@ private struct DownloadButton: View {
     var body: some View {
         let saved = store.offline.saved.contains(story.id)
         Button {
-            Haptics.tap()
             if saved { store.offline.remove([story.id]) } else { Task { await store.offline.download(story, links: store.links) } }
         } label: {
             Group {

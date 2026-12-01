@@ -260,7 +260,7 @@ private struct PreviewPlayer: View {
     var body: some View {
         let total = max(draft.duration ?? 0, 1)
         HStack(spacing: 12) {
-            Button { model.toggle(); Haptics.tap() } label: {
+            Button { model.toggle() } label: {
                 Image(systemName: model.playing ? "pause.fill" : "play.fill")
                     .font(.system(size: 18, weight: .bold))
                     .foregroundStyle(Theme.onAccent)

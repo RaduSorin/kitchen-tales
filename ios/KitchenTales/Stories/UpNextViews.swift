@@ -57,7 +57,7 @@ struct UpNextLine: View {
     @State private var open = false
 
     var body: some View {
-        Button { Haptics.tap(); open = true } label: {
+        Button { open = true } label: {
             HStack(spacing: 10) {
                 if let next = player.following {
                     StoryCover(story: next, cornerRadius: 6).frame(width: 34, height: 34)
@@ -121,7 +121,7 @@ struct PlayerNextLine: View {
     var body: some View {
         let next = player.following
         let left = UpNext.untilStop(stopAfter: player.stopAfter, played: player.playedInRun)
-        Button { Haptics.tap(); open() } label: {
+        Button { open() } label: {
             HStack(spacing: 10) {
                 if let next, left > 0 {
                     StoryCover(story: next, cornerRadius: 6).frame(width: 28, height: 28)
@@ -263,7 +263,7 @@ struct UpNextSheet: View {
                 Text(kid.active ? "Alese" : "Alese de tine")
                 Spacer()
                 if !chosen.isEmpty && !kid.active {
-                    Button("Golește") { Haptics.tap(); player.clearQueue() }
+                    Button("Golește") { player.clearQueue() }
                         .font(.footnote.bold())
                         .foregroundStyle(Theme.Night.moon)
                         .textCase(nil)
@@ -404,7 +404,7 @@ private struct KidChoiceCard: View {
     }
 
     private func big(_ symbol: String, _ title: String, fill: Color, action: @escaping () -> Void) -> some View {
-        Button { Haptics.tap(); action() } label: {
+        Button { action() } label: {
             VStack(spacing: 6) {
                 Image(systemName: symbol).font(.system(size: 30, weight: .bold))
                 Text(title).font(.custom(AppFont.kidsHeavy, size: 20, relativeTo: .title3))
@@ -447,7 +447,7 @@ struct QueueTonightCard: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                Button { Haptics.tap(); Task { await player.playQueue(store: store) } } label: {
+                Button { Task { await player.playQueue(store: store) } } label: {
                     Image(systemName: "play.fill")
                         .font(.system(size: 18, weight: .bold))
                         .foregroundStyle(Theme.Night.ink)

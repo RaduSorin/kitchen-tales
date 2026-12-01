@@ -45,7 +45,7 @@ struct WeekView: View {
             .navigationTitle("Săptămâna")
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button { Haptics.tap(); planning = true } label: { Image(systemName: "sparkles") }
+                    Button { planning = true } label: { Image(systemName: "sparkles") }
                         .accessibilityLabel("Propune cinele săptămânii")
                 }
                 ToolbarItem(placement: .topBarTrailing) {

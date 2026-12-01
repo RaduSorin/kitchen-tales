@@ -85,7 +85,6 @@ struct InsigneView: View {
     private func shelfBook(_ b: InsigneBook) -> some View {
         let waiting = b == .album && BadgeCatalog.stickers.contains(where: badges.waiting)
         return Button {
-            Haptics.tap()
             book = b
         } label: {
             Group {

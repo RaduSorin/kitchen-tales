@@ -14,6 +14,8 @@ struct StoriesHomeView: View {
     @State private var heroPage: String?
     /// Where the top bar (Povești Rețete and the buttons) ends on screen, so the hero starts below it.
     @State private var barBottom: CGFloat = 110
+    /// The page has moved under the top bar: the bar gets its glass and smaller words.
+    @State private var scrolled = false
     @SceneStorage("kt-shome-tab2") private var tab: HomeTab = Self.launchTab
 
     private static var launchTab: HomeTab {
@@ -56,9 +58,11 @@ struct StoriesHomeView: View {
                         .padding(.top, 4)
                     }
                 }
-                .padding(.bottom, 24)
+                // The tab bar floats over the end of the page: leave room to scroll past it.
+                .padding(.bottom, KTTabBarMetrics.height + 24)
             }
             .ignoresSafeArea(edges: .top)
+            .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > 16 } action: { _, now in scrolled = now }
             .scrollIndicators(.hidden)
             .ktNightBackground()
             .refreshable { await store.refresh() }
@@ -74,9 +78,7 @@ struct StoriesHomeView: View {
     }
 
     private var topBar: some View {
-        HStack(spacing: 14) {
-            AreaPicker(current: .stories)
-            Spacer()
+        AreaTopBar(current: .stories, compact: scrolled) {
             AlbumButton()
             Button(action: openLibrary) {
                 Image(systemName: "magnifyingglass")
@@ -87,10 +89,6 @@ struct StoriesHomeView: View {
             }
             .accessibilityLabel("Caută povești")
         }
-        .padding(.leading, 20)
-        .padding(.trailing, 12)
-        .padding(.top, 2)
-        .environment(\.colorScheme, .dark)
         .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { barBottom = $0 }
     }
 

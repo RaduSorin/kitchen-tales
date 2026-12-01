@@ -102,9 +102,13 @@ through the rest by hand:
 
 `.github/workflows/testflight.yml` archives the app, signs it and uploads it to TestFlight
 whenever a change to `ios/` reaches `main` (or by hand: Actions › TestFlight › Run workflow).
-Signing is cloud-managed: Xcode uses the App Store Connect API key to get the distribution
-certificate and profile, so no certificates live in the repo. Without the four secrets the job
-skips with a warning.
+No certificates live in the repo: the archive is signed for development through the App Store
+Connect API key, then `scripts/appstore_signing.py` creates a distribution certificate and App
+Store profiles for that run, the export re-signs every bundle with codesign's own designated
+requirement, `altool` uploads the .ipa and the certificate is revoked at the end. Xcode's own
+(cloud-managed) export does not work for this team: the certificate name "CATÁLIN SORIN" ends up
+in the designated requirement with a differently encoded "Á" and App Store Connect rejects the
+signature. Without the four secrets the job skips with a warning.
 
 One-time setup:
 

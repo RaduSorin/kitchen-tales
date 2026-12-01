@@ -202,7 +202,7 @@ struct AreaPicker: View {
 
 /// The top of Acasă on both sides, the same everywhere: "Povești  Rețete" on the left and the
 /// side's buttons on the right. At the top of the page it lies on the hero; once the page scrolls
-/// under it, it gets a dark glass background and the words shrink, so they never sit on content.
+/// under it, it gets a subtle blur behind it and the words shrink, so they never sit on content.
 /// It keeps one height, so the hero below does not move when it changes.
 struct AreaTopBar<Trailing: View>: View {
     let current: AppArea
@@ -225,12 +225,17 @@ struct AreaTopBar<Trailing: View>: View {
         .environment(\.colorScheme, .dark)
     }
 
+    /// A subtle blur that lets the page show through, fading out at its lower edge (no hard line).
     private var glass: some View {
         ZStack {
             Rectangle().fill(.ultraThinMaterial)
-            (current == .stories ? Theme.Night.top : Theme.background).opacity(0.72)
+            (current == .stories ? Theme.Night.top : Theme.background).opacity(0.2)
         }
-        .overlay(alignment: .bottom) { Rectangle().fill(.white.opacity(0.08)).frame(height: 0.5) }
+        .mask {
+            LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.7), .init(color: .clear, location: 1)],
+                           startPoint: .top, endPoint: .bottom)
+        }
+        .padding(.bottom, -18)
         .ignoresSafeArea(edges: .top)
         .opacity(compact ? 1 : 0)
         .allowsHitTesting(false)

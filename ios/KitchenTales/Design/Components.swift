@@ -162,10 +162,12 @@ struct KTPageHeader: View {
     let title: String
     var subtitle: String?
     var back: (() -> Void)? = nil
+    /// False at the root of a tab (Caută), where there is nothing to go back to.
+    var showsBack = true
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            KTBackButton(action: back)
+            if showsBack { KTBackButton(action: back) }
             VStack(alignment: .leading, spacing: 6) {
                 Text(title)
                     .font(.custom(AppFont.displaySemibold, size: 32, relativeTo: .largeTitle))

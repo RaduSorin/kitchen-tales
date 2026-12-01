@@ -1,9 +1,11 @@
 import SwiftUI
 
-/// The stories-side tabs from the concept: Acasă, Favorite, Bibliotecă, Adaugă, Profil.
+/// The stories-side tabs: Acasă, Favorite, Bibliotecă and search. Adaugă and Profil open as sheets
+/// from the + and your initial at the top of Acasă (the cases stay so `-tab add` / `-tab profile`
+/// still work).
 enum StoryTab: String, CaseIterable, Hashable {
     case home, favorites, library, add, profile
-    /// Kid mode, in place of Adaugă and Profil: a random story, and search.
+    /// Kid mode: a random story, and search.
     case surprise, search
 }
 
@@ -11,37 +13,46 @@ struct StoriesTabs: View {
     @State private var tab: StoryTab = LaunchOptions.tab.flatMap(StoryTab.init(rawValue:)) ?? .home
     @Environment(StoryStore.self) private var store
     @Environment(KidMode.self) private var kid
+    @Environment(AreaModel.self) private var area
 
     var body: some View {
+        @Bindable var area = area
         TabView(selection: $tab) {
-            Tab("Acasă", systemImage: "circle", value: StoryTab.home) {
-                StoriesHomeView(openLibrary: { tab = .library }).miniPlayerInset().toolbar(.hidden, for: .tabBar)
+            Tab("Acasă", systemImage: "house", value: StoryTab.home) {
+                StoriesHomeView(openLibrary: { tab = .library }).miniPlayerInset()
             }
-            Tab("Favorite", systemImage: "circle", value: StoryTab.favorites) { FavoritesView().miniPlayerInset().toolbar(.hidden, for: .tabBar) }
-            Tab("Bibliotecă", systemImage: "circle", value: StoryTab.library) { LibraryView().miniPlayerInset().toolbar(.hidden, for: .tabBar) }
-            // In kid mode the child sees only listening: Surpriză and Caută instead of Adaugă and Profil.
+            Tab("Favorite", systemImage: "heart", value: StoryTab.favorites) { FavoritesView().miniPlayerInset() }
+            Tab("Bibliotecă", systemImage: "books.vertical", value: StoryTab.library) { LibraryView().miniPlayerInset() }
+            // In kid mode the child sees only listening: Surpriză is a button that starts a story.
             if kid.active {
-                Tab("Caută", systemImage: "circle", value: StoryTab.search) { KidSearchView().miniPlayerInset().toolbar(.hidden, for: .tabBar) }
-            } else {
-                Tab("Adaugă", systemImage: "circle", value: StoryTab.add) {
-                    AddStoryView(onAdded: { tab = .home }).miniPlayerInset().toolbar(.hidden, for: .tabBar)
+                Tab("Surpriză", systemImage: "sparkles", value: StoryTab.surprise) { Color.clear }
+                Tab("Caută", systemImage: "magnifyingglass", value: StoryTab.search, role: .search) {
+                    KidSearchView().miniPlayerInset()
                 }
-                Tab("Profil", systemImage: "circle", value: StoryTab.profile) { ProfileView(night: true).miniPlayerInset().toolbar(.hidden, for: .tabBar) }
+            } else {
+                Tab("Caută", systemImage: "magnifyingglass", value: StoryTab.search, role: .search) {
+                    NavigationStack { SearchView(inTab: true).recipeDestinations() }.miniPlayerInset()
+                }
             }
         }
-        .appTabBar(tabItems, selection: $tab, night: true)
-        .onChange(of: tab) { old, new in
-            Haptics.select()
+        .appShell()
+        .onChange(of: tab, initial: true) { old, new in
+            switch new {
             // Surpriză is a button, not a page: a random story (not the last one) starts.
-            if new == .surprise {
-                tab = old
-                surprise()
+            case .surprise: tab = old == .surprise ? .home : old; surprise()
+            case .add: tab = .home; if !kid.active { area.addingStory = true }
+            case .profile: tab = .home; if !kid.active { area.profileOpen = true }
+            default: break
             }
         }
         .onChange(of: kid.active) {
-            if kid.active, [.add, .profile].contains(tab) { tab = .home }
-            if !kid.active, tab == .search { tab = .home }
+            if kid.active { area.addingStory = false; area.profileOpen = false }
         }
+        .sheet(isPresented: $area.addingStory) {
+            AddStoryView(onAdded: { area.addingStory = false; tab = .home })
+                .presentationDragIndicator(.visible)
+        }
+        .sheet(isPresented: $area.profileOpen) { ProfileView(night: true).presentationDragIndicator(.visible) }
         .kidModeChrome()
         .kitchenToast()
         .storyPlayerSheet()
@@ -62,20 +73,6 @@ struct StoriesTabs: View {
 }
 
 extension StoriesTabs {
-    private var tabItems: [KTTabItem<StoryTab>] {
-        var items = [KTTabItem(value: StoryTab.home, label: "Acasă", glyph: .home),
-                     KTTabItem(value: StoryTab.favorites, label: "Favorite", glyph: .favorites),
-                     KTTabItem(value: StoryTab.library, label: "Bibliotecă", glyph: .library)]
-        if kid.active {
-            items += [KTTabItem(value: StoryTab.surprise, label: "Surpriză", glyph: .surprise),
-                      KTTabItem(value: StoryTab.search, label: "Caută", glyph: .search)]
-        } else {
-            items += [KTTabItem(value: StoryTab.add, label: "Adaugă", glyph: .add),
-                      KTTabItem(value: StoryTab.profile, label: "Profil", glyph: .profile)]
-        }
-        return items
-    }
-
     private func surprise() {
         let all = store.stories
         let pool = all.count > 1 ? all.filter { $0.id != PlaybackMemory.lastStoryId } : all
@@ -130,7 +127,7 @@ struct KidSearchView: View {
             }
             .padding(.horizontal, 16)
             .padding(.top, 8)
-            .padding(.bottom, KTTabBarMetrics.height + 24)
+            .padding(.bottom, 24)
         }
         .scrollDismissesKeyboard(.immediately)
         .ktNightBackground()
@@ -147,20 +144,25 @@ extension View {
     func storyPlayerSheet() -> some View { modifier(PlayerSheet()) }
 }
 
+/// Before iOS 26.1 the mini player sits above the tab bar inside each tab; from 26.1 the tab view's
+/// bottom accessory shows it instead (see `appShell()`).
 private struct MiniPlayerInset: ViewModifier {
     @Environment(StoryPlayer.self) private var player
 
-    func body(content: Content) -> some View {
-        content.safeAreaInset(edge: .bottom, spacing: 0) {
-            if player.current != nil {
-                MiniPlayer()
-                    .padding(.horizontal, 14)
-                    .padding(.bottom, 6)
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
+    @ViewBuilder func body(content: Content) -> some View {
+        if #available(iOS 26.1, *) {
+            content
+        } else {
+            content.safeAreaInset(edge: .bottom, spacing: 0) {
+                if player.current != nil {
+                    MiniPlayer()
+                        .padding(.horizontal, 14)
+                        .padding(.bottom, 6)
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                }
             }
+            .animation(.snappy, value: player.current?.id)
         }
-        .animation(.snappy, value: player.current?.id)
-        .tabBarRoom()
     }
 }
 
@@ -179,6 +181,10 @@ private struct PlayerSheet: ViewModifier {
 }
 
 struct MiniPlayer: View {
+    /// Inside the tab view's bottom accessory: the system draws the glass, so no card of its own.
+    var inAccessory = false
+    /// The accessory sits beside a shrunk tab bar: only the cover, the title and play.
+    var compact = false
     @Environment(StoryPlayer.self) private var player
 
     /// "Se deschide…", "Urmează: Punguța cu doi bani" when something waits in the queue, or the time left.
@@ -191,27 +197,44 @@ struct MiniPlayer: View {
 
     var body: some View {
         if let story = player.current {
-            HStack(spacing: 12) {
-                StoryCover(story: story, cornerRadius: 9)
-                    .frame(width: 40, height: 40)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(story.title)
-                        .font(.custom(AppFont.bodySemibold, size: 15, relativeTo: .subheadline))
-                        .foregroundStyle(Theme.text)
-                        .lineLimit(1)
+            if inAccessory {
+                row(story)
+                    .padding(.horizontal, 6)
+                    .contentShape(Rectangle())
+                    .onTapGesture { player.showsPlayer = true }
+                    .accessibilityElement(children: .contain)
+                    .accessibilityAction(named: "Deschide playerul") { player.showsPlayer = true }
+            } else {
+                card(story)
+            }
+        }
+    }
+
+    private func row(_ story: Story) -> some View {
+        HStack(spacing: compact ? 8 : 12) {
+            StoryCover(story: story, cornerRadius: compact ? 6 : 9)
+                .frame(width: compact ? 30 : 40, height: compact ? 30 : 40)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(story.title)
+                    .font(.custom(AppFont.bodySemibold, size: 15, relativeTo: .subheadline))
+                    .foregroundStyle(Theme.text)
+                    .lineLimit(1)
+                if !compact {
                     Text(Self.subtitle(player, story))
                         .font(.ktCaption)
                         .foregroundStyle(player.queuedNext != nil && !player.isLoading ? Theme.Night.moon : Theme.Night.muted)
                         .monospacedDigit()
                         .lineLimit(1)
                 }
-                Spacer(minLength: 4)
-                Button { player.togglePlay(); Haptics.tap() } label: {
-                    Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
-                        .font(.title3)
-                        .frame(width: 40, height: 40)
-                }
-                .accessibilityLabel(player.isPlaying ? "Pauză" : "Redă")
+            }
+            Spacer(minLength: 4)
+            Button { player.togglePlay(); Haptics.tap() } label: {
+                Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
+                    .font(.title3)
+                    .frame(width: 40, height: 40)
+            }
+            .accessibilityLabel(player.isPlaying ? "Pauză" : "Redă")
+            if !compact {
                 Button { player.skip(-15); Haptics.tap() } label: {
                     Image(systemName: "gobackward.15")
                         .font(.title3)
@@ -227,7 +250,12 @@ struct MiniPlayer: View {
                 }
                 .accessibilityLabel("Închide playerul")
             }
-            .foregroundStyle(Theme.text)
+        }
+        .foregroundStyle(Theme.text)
+    }
+
+    private func card(_ story: Story) -> some View {
+        row(story)
             .padding(.leading, 8)
             .padding(.trailing, 8)
             .frame(height: 56)
@@ -255,6 +283,5 @@ struct MiniPlayer: View {
             .accessibilityElement(children: .contain)
             .accessibilityAction(named: "Deschide playerul") { player.showsPlayer = true }
             .environment(\.colorScheme, .dark)
-        }
     }
 }

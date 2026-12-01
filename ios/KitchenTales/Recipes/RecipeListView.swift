@@ -118,7 +118,7 @@ struct RecipeListView: View {
                 .padding(.top, 10)
             }
             .padding(.horizontal, 16)
-            .padding(.bottom, KTTabBarMetrics.height + 24)
+            .padding(.bottom, 24)
         }
         .scrollDismissesKeyboard(.immediately)
         .ktKitchenBackground()

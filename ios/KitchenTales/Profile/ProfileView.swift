@@ -55,7 +55,7 @@ struct ProfileView: View {
                     .padding(.top, 22)
                 }
                 .padding(.horizontal, 20)
-                .padding(.bottom, KTTabBarMetrics.height + 28)
+                .padding(.bottom, 28)
             }
             .background { if night { NightBackdrop() } else { ProfileBackdrop() } }
             .toolbar(.hidden, for: .navigationBar)

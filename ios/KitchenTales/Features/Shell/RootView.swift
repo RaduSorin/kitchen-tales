@@ -7,9 +7,10 @@ enum AppArea: String, CaseIterable, Hashable {
     var label: String { self == .recipes ? "Rețete" : "Povești" }
 }
 
-/// The recipes-side tabs, as in the plan: Acasă, Săptămâna, Rețete, Listă, Profil.
+/// The recipes-side tabs: Acasă, Săptămâna, Rețete, Listă and the search tab. Profil is not a tab
+/// any more: it opens from your initial at the top of Acasă (kept here so `-tab profile` still works).
 enum AppTab: String, CaseIterable, Hashable {
-    case home, week, recipes, list, profile
+    case home, week, recipes, list, search, profile
 }
 
 /// Signed in: the side last used (remembered on the phone), with the stories library and the
@@ -142,14 +143,18 @@ private struct SignedInRoot: View {
     }
 }
 
-/// Which side is showing; Acasă on either side switches it.
+/// Which side is showing (the menu in Acasă's title switches it), and the two sheets the top of
+/// Acasă opens on both sides: Profil and Poveste nouă.
 @MainActor @Observable
 final class AreaModel {
     var current: AppArea = LaunchOptions.area ?? .recipes
+    var profileOpen = false
+    var addingStory = false
 }
 
-/// The switch at the top of Acasă, as two big serif words: "Povești  Rețete". The side you are on
-/// is bright, the other one dimmed; tap it, or swipe across the words, to change sides.
+/// The title of Acasă: the side you are on in big serif letters with a small chevron. Tapping it
+/// opens the system menu with Povești and Rețete (a tick on the current one), like the album menu
+/// in Photos. Hidden in kid mode, where the child stays on the stories side.
 struct AreaPicker: View {
     let current: AppArea
     /// Smaller words, once the page has scrolled under the bar.
@@ -157,46 +162,38 @@ struct AreaPicker: View {
     @Environment(AreaModel.self) private var area
     @Environment(KidMode.self) private var kid
 
-    /// Always in the same order, so the words do not jump when you switch.
-    static let order: [AppArea] = [.stories, .recipes]
-
     var body: some View {
-        if !kid.active { picker }
+        if !kid.active { menu }
     }
 
-    private var picker: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 16) {
-            ForEach(Self.order, id: \.self) { item in
-                Button {
-                    go(item)
-                } label: {
-                    Text(item.label)
-                        .font(.custom(AppFont.storyDisplay, size: compact ? 22 : 30, relativeTo: .largeTitle))
-                        .foregroundStyle(item == current ? Theme.text : Theme.text.opacity(0.3))
-                        .lineLimit(1)
-                        .fixedSize()
-                        .shadow(color: .black.opacity(0.35), radius: 8, y: 2)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(item == current ? .isSelected : [])
+    private var menu: some View {
+        Menu {
+            Picker("Partea aplicației", selection: Binding(get: { current }, set: go)) {
+                Label("Povești", systemImage: "moon.stars").tag(AppArea.stories)
+                Label("Rețete", systemImage: "fork.knife").tag(AppArea.recipes)
             }
+        } label: {
+            HStack(alignment: .firstTextBaseline, spacing: 7) {
+                Text(current.label)
+                    .font(.custom(AppFont.storyDisplay, size: compact ? 22 : 30, relativeTo: .largeTitle))
+                    .foregroundStyle(Theme.text)
+                    .lineLimit(1)
+                    .fixedSize()
+                Image(systemName: "chevron.down")
+                    .font(.system(size: compact ? 13 : 16, weight: .bold))
+                    .foregroundStyle(Theme.accent)
+            }
+            .shadow(color: .black.opacity(0.35), radius: 8, y: 2)
+            .contentShape(Rectangle())
         }
-        .gesture(DragGesture(minimumDistance: 24).onEnded(swiped))
+        .accessibilityLabel(current.label)
+        .accessibilityHint("Alege între Povești și Rețete")
         .environment(\.colorScheme, .dark)
     }
 
     private func go(_ item: AppArea) {
         guard item != current else { return }
-        Haptics.select()
         area.current = item
-    }
-
-    /// Left goes to the word on the right (Rețete), right goes back to Povești.
-    private func swiped(_ value: DragGesture.Value) {
-        let dx = value.translation.width
-        guard abs(dx) > abs(value.translation.height) else { return }
-        go(dx < 0 ? Self.order[1] : Self.order[0])
     }
 }
 
@@ -214,6 +211,7 @@ struct AreaTopBar<Trailing: View>: View {
             AreaPicker(current: current, compact: compact)
             Spacer()
             trailing
+            ProfileButton()
         }
         .frame(height: 44)
         .padding(.leading, 20)
@@ -245,24 +243,29 @@ struct AreaTopBar<Trailing: View>: View {
 struct RecipesTabs: View {
     @Environment(KitchenModel.self) private var kitchen
     @Environment(RecipeStore.self) private var store
+    @Environment(AreaModel.self) private var area
 
     var body: some View {
         @Bindable var kitchen = kitchen
+        @Bindable var area = area
+        // The system tab bar: Liquid Glass on iOS 26, the finger can slide along it, and search is
+        // the round button on its own at the right, like in Music.
         TabView(selection: $kitchen.tab) {
-            Tab("Acasă", systemImage: "circle", value: AppTab.home) { RecipesHomeView().miniPlayerInset().toolbar(.hidden, for: .tabBar) }
-            Tab("Săptămâna", systemImage: "circle", value: AppTab.week) { WeekView().miniPlayerInset().toolbar(.hidden, for: .tabBar) }
-            Tab("Rețete", systemImage: "circle", value: AppTab.recipes) { RecipesTabRoot().miniPlayerInset().toolbar(.hidden, for: .tabBar) }
-            Tab("Listă", systemImage: "circle", value: AppTab.list) { ShoppingView().miniPlayerInset().toolbar(.hidden, for: .tabBar) }
-            Tab("Profil", systemImage: "circle", value: AppTab.profile) { ProfileView().miniPlayerInset().toolbar(.hidden, for: .tabBar) }
+            Tab("Acasă", systemImage: "house", value: AppTab.home) { RecipesHomeView().miniPlayerInset() }
+            Tab("Săptămâna", systemImage: "calendar", value: AppTab.week) { WeekView().miniPlayerInset() }
+            Tab("Rețete", systemImage: "book.closed", value: AppTab.recipes) { RecipesTabRoot().miniPlayerInset() }
+            Tab("Listă", systemImage: "checklist", value: AppTab.list) { ShoppingView().miniPlayerInset() }
+                .badge(store.toBuyCount)
+            Tab("Caută", systemImage: "magnifyingglass", value: AppTab.search, role: .search) {
+                NavigationStack { SearchView(inTab: true).recipeDestinations() }.miniPlayerInset()
+            }
         }
-        .appTabBar([
-            KTTabItem(value: AppTab.home, label: "Acasă", glyph: .home),
-            KTTabItem(value: AppTab.week, label: "Săptămâna", glyph: .week),
-            KTTabItem(value: AppTab.recipes, label: "Rețete", glyph: .recipes),
-            KTTabItem(value: AppTab.list, label: "Listă", glyph: .list, badge: store.toBuyCount),
-            KTTabItem(value: AppTab.profile, label: "Profil", glyph: .profile),
-        ], selection: $kitchen.tab)
-        .onChange(of: kitchen.tab) { Haptics.select() }
+        .appShell()
+        .onChange(of: kitchen.tab, initial: true) {
+            // Profil opens as a sheet from your initial; a `-tab profile` launch lands there too.
+            if kitchen.tab == .profile { kitchen.tab = .home; area.profileOpen = true }
+        }
+        .sheet(isPresented: $area.profileOpen) { ProfileView().presentationDragIndicator(.visible) }
         .kitchenToast()
         .storyPlayerSheet()
         .fullScreenCover(item: $kitchen.cooking) { session in

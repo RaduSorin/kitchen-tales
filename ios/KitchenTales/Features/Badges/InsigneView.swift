@@ -20,7 +20,7 @@ struct InsigneView: View {
                 recent
             }
             .padding(.horizontal, 20)
-            .padding(.bottom, KTTabBarMetrics.height + 28)
+            .padding(.bottom, 28)
         }
         .scrollIndicators(.hidden)
         .background(NightBackdrop())

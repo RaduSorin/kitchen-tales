@@ -356,7 +356,7 @@ struct FolderView: View {
                 }
             }
             // Room to scroll the last shelf above the floating tab bar.
-            .padding(.bottom, KTTabBarMetrics.height + 24)
+            .padding(.bottom, 24)
             .animation(.snappy, value: look)
         }
         .scrollIndicators(.hidden)
@@ -788,7 +788,7 @@ struct FavoritesView: View {
                         }
                     }
                     .padding(.horizontal, 16)
-                    .padding(.bottom, KTTabBarMetrics.height + 24)
+                    .padding(.bottom, 24)
                 }
             }
             .scrollIndicators(.hidden)

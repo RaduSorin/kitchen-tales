@@ -3,6 +3,8 @@ import SwiftUI
 /// "Caută", like the web: one search for everything, recipes by name, category or ingredient,
 /// and stories by title. Empty, it shows the categories and "Nu știi ce să gătești?".
 struct SearchView: View {
+    /// Shown as the search tab, not pushed from Acasă: no back arrow.
+    var inTab = false
     @Environment(RecipeStore.self) private var store
     @Environment(StoryStore.self) private var stories
     @Environment(StoryPlayer.self) private var player
@@ -17,7 +19,7 @@ struct SearchView: View {
         let found = words ? stories.allStories.filter { RecipeText.matches($0.title, query: query) } : []
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                KTPageHeader(title: "Caută")
+                KTPageHeader(title: "Caută", showsBack: !inTab)
                 field.padding(.top, 14)
                 if !words {
                     if !store.categoryNames.isEmpty {
@@ -82,7 +84,7 @@ struct SearchView: View {
                 }
             }
             .padding(.horizontal, 16)
-            .padding(.bottom, KTTabBarMetrics.height + 24)
+            .padding(.bottom, 24)
         }
         .scrollDismissesKeyboard(.immediately)
         .ktKitchenBackground()

@@ -53,7 +53,7 @@ struct RecipesHomeView: View {
                     }
                 }
                 // The tab bar floats over the end of the page: leave room to scroll past it.
-                .padding(.bottom, KTTabBarMetrics.height + 24)
+                .padding(.bottom, 24)
             }
             .ignoresSafeArea(edges: .top)
             .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > 16 } action: { _, now in scrolled = now }
@@ -77,16 +77,8 @@ struct RecipesHomeView: View {
     }
 
     private var topBar: some View {
-        AreaTopBar(current: .recipes, compact: scrolled) {
-            Button { path.append(.search) } label: {
-                Image(systemName: "magnifyingglass")
-                    .font(.system(size: 20, weight: .semibold))
-                    .foregroundStyle(Theme.text)
-                    .frame(width: 40, height: 40)
-                    .contentShape(Rectangle())
-            }
-            .accessibilityLabel("Caută rețete")
-        }
+        // Search is its own tab now; the bar adds your initial (Profil) on the right.
+        AreaTopBar(current: .recipes, compact: scrolled) { EmptyView() }
         .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { barBottom = $0 }
     }
 

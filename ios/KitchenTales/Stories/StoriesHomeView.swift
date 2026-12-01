@@ -59,7 +59,7 @@ struct StoriesHomeView: View {
                     }
                 }
                 // The tab bar floats over the end of the page: leave room to scroll past it.
-                .padding(.bottom, KTTabBarMetrics.height + 24)
+                .padding(.bottom, 24)
             }
             .ignoresSafeArea(edges: .top)
             .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > 16 } action: { _, now in scrolled = now }
@@ -80,14 +80,7 @@ struct StoriesHomeView: View {
     private var topBar: some View {
         AreaTopBar(current: .stories, compact: scrolled) {
             AlbumButton()
-            Button(action: openLibrary) {
-                Image(systemName: "magnifyingglass")
-                    .font(.system(size: 20, weight: .semibold))
-                    .foregroundStyle(Theme.text)
-                    .frame(width: 40, height: 40)
-                    .contentShape(Rectangle())
-            }
-            .accessibilityLabel("Caută povești")
+            AddStoryButton()
         }
         .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { barBottom = $0 }
     }

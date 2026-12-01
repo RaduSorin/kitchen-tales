@@ -98,50 +98,66 @@ jobs:
             | tee build/archive.log | grep -E "error:|warning: .*\.swift|\*\* ARCHIVE" || true
           grep -q "\*\* ARCHIVE SUCCEEDED \*\*" build/archive.log
 
+      - name: Create the distribution certificate and profiles
+        if: env.SKIP != '1'
+        env:
+          ASC_KEY_PATH: ${{ env.KEY_PATH }}
+          TESTFLIGHT_INTERNAL_ONLY: "1"
+        run: python3 scripts/appstore_signing.py setup app.kitchentales.ios app.kitchentales.ios.share app.kitchentales.ios.widgets
+
       - name: Sign for the App Store
         if: env.SKIP != '1'
-        # Signs into a local .ipa first (instead of uploading straight from xcodebuild), so the
-        # distribution signature can be checked and printed before anything goes to Apple.
         run: |
           set -o pipefail
-          sed "s/TEAM_ID_PLACEHOLDER/$APPLE_TEAM_ID/" ExportOptions.plist > build/ExportOptions.plist
-          /usr/libexec/PlistBuddy -c "Set :destination export" build/ExportOptions.plist
           xcodebuild -exportArchive \
             -archivePath build/KitchenTales.xcarchive \
-            -exportOptionsPlist build/ExportOptions.plist \
+            -exportOptionsPlist "$EXPORT_OPTIONS" \
             -exportPath build/export \
-            -allowProvisioningUpdates \
-            -authenticationKeyPath "$KEY_PATH" \
-            -authenticationKeyID "$ASC_KEY_ID" \
-            -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
             | tee build/export.log | grep -E "error:|EXPORT" || true
           grep -q "\*\* EXPORT SUCCEEDED \*\*" build/export.log
 
-      - name: Check the signature
+      - name: Re-sign with codesign's own designated requirement
         if: env.SKIP != '1'
+        # Xcode's export writes the designated requirement with the certificate name re-encoded
+        # (a composed "Á"), so it no longer matches the certificate and App Store Connect rejects
+        # it. Signing again lets codesign derive the requirement from the certificate itself.
         run: |
           IPA=$(ls build/export/*.ipa | head -1)
-          echo "IPA=$GITHUB_WORKSPACE/ios/$IPA" >> "$GITHUB_ENV"
           rm -rf build/ipa && mkdir -p build/ipa && unzip -q "$IPA" -d build/ipa
-          for BIN in $(find build/ipa/Payload -name '*.app' -o -name '*.appex'); do
-            echo "== $BIN"
-            codesign -dvvv "$BIN" 2>&1 | grep -E '^(Identifier|Authority|TeamIdentifier|Format|CodeDirectory)' || true
-            codesign -d -r- "$BIN" 2>&1 | grep designated || true
-            codesign --verify --strict -vvv "$BIN" 2>&1 || true
-            codesign -d --entitlements - --xml "$BIN" 2>/dev/null | plutil -p - 2>/dev/null || true
+          APP=$(ls -d build/ipa/Payload/*.app | head -1)
+          find "$APP" -depth \( -name '*.appex' -o -name '*.app' -o -name '*.framework' -o -name '*.dylib' \) | while read -r BIN; do
+            codesign --force --sign "$SIGN_IDENTITY" --keychain "$SIGN_KEYCHAIN" \
+              --preserve-metadata=identifier,entitlements,flags,runtime --generate-entitlement-der "$BIN"
           done
-          LOGS=$(ls -d "$TMPDIR"/KitchenTales_*.xcdistributionlogs 2>/dev/null | tail -1)
-          if [ -n "$LOGS" ]; then
-            echo "== codesign calls from $LOGS"
-            grep -hE "codesign|Signing Identity|signingCertificate|Apple Distribution|cloud" "$LOGS"/*.log 2>/dev/null | cut -c1-400 | head -60 || true
-          fi
+          find "$APP" -depth \( -name '*.appex' -o -name '*.app' \) | while read -r BIN; do
+            echo "== $BIN"
+            codesign -d -r- "$BIN" 2>&1 | grep designated
+            codesign --verify --strict -vvv "$BIN" 2>&1
+          done
+          codesign --verify --deep --strict "$APP"
+          (cd build/ipa && rm -f ../KitchenTales.ipa && zip -qry ../KitchenTales.ipa .)
+          echo "IPA=$GITHUB_WORKSPACE/ios/build/KitchenTales.ipa" >> "$GITHUB_ENV"
 
       - name: Upload to TestFlight
         if: env.SKIP != '1'
         run: |
           export API_PRIVATE_KEYS_DIR="$(dirname "$KEY_PATH")"
-          xcrun altool --upload-app -f "$IPA" -t ios --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID" --output-format normal
+          xcrun altool --upload-app -f "$IPA" -t ios --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID" \
+            --output-format normal 2>&1 | tee build/upload.log
+          # altool exits 0 even when Apple refuses the build.
+          if grep -qE "UPLOAD FAILED|ERROR:" build/upload.log || ! grep -qiE "UPLOAD SUCCEEDED|No errors uploading" build/upload.log; then
+            echo "::error::App Store Connect did not accept the build (see above)."
+            exit 1
+          fi
           echo "Uploaded. The build shows up in TestFlight after Apple processes it (usually 5 to 15 minutes)."
+
+      - name: Revoke the temporary certificate
+        if: always() && env.SKIP != '1'
+        env:
+          ASC_KEY_PATH: ${{ env.KEY_PATH }}
+        run: |
+          python3 scripts/appstore_signing.py cleanup || true
+          if [ -n "$SIGN_KEYCHAIN" ]; then security delete-keychain "$SIGN_KEYCHAIN" || true; fi
 
       - name: Remove the API key
         if: always()

@@ -5,8 +5,10 @@ import UIKit
 /// finger, can be held half way or let go, and shows its back (`back`) and its shadow on the page
 /// below. `index` follows the open page and turns the book when changed from outside.
 ///
-/// Double-sided with the spine on the left: UIKit asks for each sheet's front and back in turn
-/// (front 0, back 0, front 1, …), and always shows a front with its back.
+/// Single-sided with the spine on the left, Apple's own page-based setup: one page at a time,
+/// and UIKit draws the back of the turning sheet itself. (Double-sided, with our own backs, made
+/// `setViewControllers` throw on iOS 27 and the medal books crashed as they opened; `back` is
+/// kept for when that can be tried again on a device.)
 struct PageCurl<Page: View, Back: View>: UIViewControllerRepresentable {
     let count: Int
     @Binding var index: Int
@@ -18,13 +20,13 @@ struct PageCurl<Page: View, Back: View>: UIViewControllerRepresentable {
     func makeUIViewController(context: Context) -> UIPageViewController {
         let book = UIPageViewController(transitionStyle: .pageCurl, navigationOrientation: .horizontal,
                                         options: [.spineLocation: NSNumber(value: UIPageViewController.SpineLocation.min.rawValue)])
-        book.isDoubleSided = true
+        book.isDoubleSided = false
         book.dataSource = context.coordinator
         book.delegate = context.coordinator
         book.view.backgroundColor = .clear
         let c = context.coordinator
         let start = min(max(index, 0), max(count - 1, 0))
-        book.setViewControllers([c.controller(start, back: false), c.controller(start, back: true)], direction: .forward, animated: false)
+        book.setViewControllers([c.controller(start, back: false)], direction: .forward, animated: false)
         return book
     }
 
@@ -34,7 +36,7 @@ struct PageCurl<Page: View, Back: View>: UIViewControllerRepresentable {
         for host in c.hosts.values { host.rootView = c.content(host.index, back: host.isBack) }
         let target = min(max(index, 0), max(count - 1, 0))
         guard let shown = book.viewControllers?.first as? Host, shown.index != target, !c.turning else { return }
-        let pages = [c.controller(target, back: false), c.controller(target, back: true)]
+        let pages = [c.controller(target, back: false)]
         // A curl can only run on a book that is on screen; before that, open the page directly.
         guard book.view.window != nil else {
             book.setViewControllers(pages, direction: .forward, animated: false)
@@ -75,16 +77,12 @@ struct PageCurl<Page: View, Back: View>: UIViewControllerRepresentable {
         }
 
         func pageViewController(_ book: UIPageViewController, viewControllerBefore vc: UIViewController) -> UIViewController? {
-            guard let host = vc as? Host else { return nil }
-            if host.isBack { return controller(host.index, back: false) }
-            guard host.index > 0 else { return nil }
-            return controller(host.index - 1, back: true)
+            guard let host = vc as? Host, host.index > 0 else { return nil }
+            return controller(host.index - 1, back: false)
         }
 
         func pageViewController(_ book: UIPageViewController, viewControllerAfter vc: UIViewController) -> UIViewController? {
-            guard let host = vc as? Host else { return nil }
-            if !host.isBack { return controller(host.index, back: true) }
-            guard host.index + 1 < parent.count else { return nil }
+            guard let host = vc as? Host, host.index + 1 < parent.count else { return nil }
             return controller(host.index + 1, back: false)
         }
 

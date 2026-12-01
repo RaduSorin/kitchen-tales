@@ -50,10 +50,12 @@ jobs:
       - uses: actions/checkout@v5
         if: env.SKIP != '1'
 
-      - name: Use the newest Xcode on the runner
+      - name: Use the newest released Xcode on the runner
         if: env.SKIP != '1'
+        # App Store Connect refuses builds made with a beta or release-candidate Xcode.
         run: |
-          XCODE=$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)
+          XCODE=$(ls -d /Applications/Xcode_*.app | grep -viE 'beta|_rc|release_candidate' | sort -V | tail -1)
+          echo "Using $XCODE"
           sudo xcode-select -s "$XCODE"
           xcodebuild -version
 
@@ -65,7 +67,12 @@ jobs:
         if: env.SKIP != '1'
         run: |
           KEY="$RUNNER_TEMP/AuthKey_${ASC_KEY_ID}.p8"
-          printf '%s\n' "$ASC_KEY_P8" > "$KEY"
+          # The secret may be the whole .p8 file or its base64.
+          if printf '%s' "$ASC_KEY_P8" | grep -q 'BEGIN PRIVATE KEY'; then
+            printf '%s\n' "$ASC_KEY_P8" > "$KEY"
+          else
+            printf '%s' "$ASC_KEY_P8" | base64 --decode > "$KEY"
+          fi
           chmod 600 "$KEY"
           echo "KEY_PATH=$KEY" >> "$GITHUB_ENV"
 

@@ -82,28 +82,27 @@ extension View {
         paperBackground()
     }
 
-    /// The stories-side night-sky background.
+    /// The stories-side background: the notebook paper by night (plum, with the same grain).
     func ktNightBackground() -> some View {
         background { NightBackdrop() }
             .scrollContentBackground(.hidden)
     }
 }
 
-/// The stories background from the web: near-black with a violet light at the top left and a
-/// warm one at the top right (`.cover-glow::before` in src/stories-a.css).
+/// The stories background, style B: the plum night page with the paper grain and a faint warm
+/// light at the top, like a lamp over the notebook.
 struct NightBackdrop: View {
     var body: some View {
         GeometryReader { geo in
-            let w = max(geo.size.width, 1)
             ZStack {
                 Theme.Night.top
-                RadialGradient(colors: [Color(hex: 0x744296).opacity(0.5), .clear],
-                               center: UnitPoint(x: 0.12, y: 0), startRadius: 0, endRadius: w * 1.0)
-                RadialGradient(colors: [Color(hex: 0xBE7A3E).opacity(0.3), .clear],
-                               center: UnitPoint(x: 0.95, y: 0.1), startRadius: 0, endRadius: w * 0.85)
+                Image(uiImage: PaperGrain.tile(dark: true)).resizable(resizingMode: .tile)
+                RadialGradient(colors: [Theme.Night.gold.opacity(0.10), .clear],
+                               center: UnitPoint(x: 0.85, y: 0), startRadius: 0, endRadius: max(geo.size.width, 1) * 0.9)
             }
         }
         .ignoresSafeArea()
+        .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
 }

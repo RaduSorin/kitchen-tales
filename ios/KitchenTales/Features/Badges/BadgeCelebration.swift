@@ -400,7 +400,7 @@ private struct StickerMoment: View {
                     .offset(y: stage == .pop || stage == .shown || stage == .leaving ? h : 0)
                 if stage == .stuck {
                     Text("Lipit!")
-                        .font(.custom(AppFont.storyDisplay, size: 40, relativeTo: .largeTitle))
+                        .font(.system(.largeTitle, design: .serif, weight: .semibold))
                         .foregroundStyle(Self.gold)
                         .shadow(color: Self.gold.opacity(0.6), radius: 14)
                         .position(x: w / 2, y: max(90, h * 0.13))
@@ -418,12 +418,12 @@ private struct StickerMoment: View {
     private var card: some View {
         VStack(spacing: 12) {
             Text("Ura!")
-                .font(.custom(AppFont.storyDisplay, size: 52, relativeTo: .largeTitle))
+                .font(.system(.largeTitle, design: .serif, weight: .semibold))
                 .foregroundStyle(Self.gold)
                 .shadow(color: Self.gold.opacity(0.5), radius: 12)
             backingSheet
             Text(badge.name)
-                .font(.custom(AppFont.storyDisplay, size: 28, relativeTo: .title))
+                .font(.system(.title, design: .serif, weight: .semibold))
                 .foregroundStyle(Self.cream)
             Text(badge.how)
                 .font(.system(.body))
@@ -515,7 +515,7 @@ private struct StickerMoment: View {
             Capsule().fill(.white.opacity(0.3)).frame(width: 40, height: 5).padding(.top, 10)
             VStack(spacing: 2) {
                 Text("Albumul meu")
-                    .font(.custom(AppFont.storyDisplay, size: 20, relativeTo: .title3))
+                    .font(.system(.title3, design: .serif, weight: .semibold))
                     .foregroundStyle(Self.cream)
                 Text("\(have) din \(BadgeCatalog.stickers.count) abțibilduri")
                     .font(.system(.footnote, weight: .semibold))

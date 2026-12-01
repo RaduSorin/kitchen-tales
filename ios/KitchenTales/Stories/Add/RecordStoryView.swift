@@ -175,7 +175,7 @@ struct RecordStoryView: View {
             Spacer(minLength: 12)
             VStack(spacing: 14) {
                 Text(clockTime(0))
-                    .font(.custom(AppFont.storyDisplay, size: 54, relativeTo: .largeTitle).monospacedDigit())
+                    .font(.system(.largeTitle, design: .serif, weight: .semibold).monospacedDigit())
                     .foregroundStyle(Theme.Night.muted)
                 Button {
                     Haptics.tap()
@@ -226,7 +226,7 @@ struct RecordStoryView: View {
         VStack(spacing: 0) {
             VStack(alignment: .leading, spacing: 8) {
                 Text("Ia cartea și citește cu glas tare")
-                    .font(.custom(AppFont.storyDisplay, size: 28, relativeTo: .largeTitle))
+                    .font(.system(.largeTitle, design: .serif, weight: .semibold))
                 Text("Ține telefonul aproape, pe masă sau în mână.")
                     .font(.ktCallout).foregroundStyle(Theme.Night.muted)
             }

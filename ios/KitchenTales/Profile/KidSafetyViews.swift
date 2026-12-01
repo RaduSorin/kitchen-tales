@@ -131,7 +131,7 @@ private struct VolumeDial: View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .firstTextBaseline) {
                 Text(Self.percent(value))
-                    .font(.custom(AppFont.storyDisplay, size: 44, relativeTo: .largeTitle))
+                    .font(.system(.largeTitle, design: .serif, weight: .semibold))
                     .foregroundStyle(Theme.text)
                     .monospacedDigit()
                 Spacer()

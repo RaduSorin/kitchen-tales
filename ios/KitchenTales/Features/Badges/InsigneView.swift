@@ -49,7 +49,7 @@ struct InsigneView: View {
             KTBackButton()
             VStack(alignment: .leading, spacing: 4) {
                 Text("Insigne")
-                    .font(.custom(AppFont.storyDisplay, size: 34, relativeTo: .largeTitle))
+                    .font(.system(.largeTitle, design: .serif, weight: .semibold))
                     .foregroundStyle(AlbumView.cream)
                 Text("\(have) din \(BadgeCatalog.all.count) adunate")
                     .font(.system(.subheadline))
@@ -256,7 +256,7 @@ struct InsigneView: View {
 
     private func sectionTitle(_ s: String) -> some View {
         Text(s)
-            .font(.custom(AppFont.storyDisplay, size: 22, relativeTo: .title3))
+            .font(.system(.title3, design: .serif, weight: .semibold))
             .foregroundStyle(AlbumView.cream)
             .padding(.top, 30)
             .padding(.bottom, 12)
@@ -351,7 +351,7 @@ struct InsigneCard: View {
                 VStack(alignment: .leading, spacing: 8) {
                     HStack(spacing: 8) {
                         Text("Insigne")
-                            .font(.custom(AppFont.storyDisplay, size: 19, relativeTo: .headline))
+                            .font(.system(.headline, design: .serif, weight: .semibold))
                             .foregroundStyle(Theme.text)
                         if waiting {
                             Circle().fill(Color(hex: 0xFF5F6D)).frame(width: 8, height: 8)

@@ -132,7 +132,7 @@ struct BedtimeNightView: View {
                     .frame(width: 112, height: 112)
                     .shadow(color: Theme.Night.moon.opacity(0.45), radius: 40)
                     .padding(.top, 4)
-                Text(greeting).font(.custom(AppFont.storyDisplay, size: 30, relativeTo: .largeTitle)).foregroundStyle(Theme.text)
+                Text(greeting).font(.system(.largeTitle, design: .serif, weight: .semibold)).foregroundStyle(Theme.text)
                     .padding(.top, 22)
                 Text(subtitle(list)).font(.ktCallout).foregroundStyle(Theme.Night.muted).padding(.top, 4)
                 HStack(spacing: 0) {

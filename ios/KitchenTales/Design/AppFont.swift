@@ -61,5 +61,5 @@ extension Font {
     static let ktKidsTitle = Font.custom(AppFont.kidsHeavy, size: 30, relativeTo: .largeTitle)
     static let ktKidsHeadline = Font.custom(AppFont.kidsSemibold, size: 20, relativeTo: .title3)
     static let ktKidsBody = Font.custom(AppFont.kids, size: 17, relativeTo: .body)
-    static let ktStoryTitle = Font.custom(AppFont.storyDisplay, size: 24, relativeTo: .title)
+    static let ktStoryTitle = Font.system(.title2, design: .serif, weight: .semibold)
 }

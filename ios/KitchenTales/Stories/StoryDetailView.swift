@@ -68,7 +68,7 @@ struct StoryProgressLine: View {
     var height: CGFloat = 3
 
     var body: some View {
-        Capsule().fill(.white.opacity(0.15))
+        Capsule().fill(Theme.ink.opacity(0.15))
             .frame(height: height)
             .overlay(alignment: .leading) {
                 GeometryReader { geo in
@@ -79,9 +79,9 @@ struct StoryProgressLine: View {
     }
 }
 
-/// The page: the folder to go back to, the cover with its glow, the title, Continuă / Ascultă,
-/// four plain actions (Favorită, Pe telefon, La coadă, Text), "Despre poveste" and the other
-/// stories from the same folder.
+/// The page, style B by night: the system bar (back to the folder, heart and ⋯), the cover with
+/// its glow, the title, Ascultă / Continuă and Citește tu, the opening lines in the italic serif,
+/// the queue and the phone copy as a grouped list, and the other stories from the same folder.
 struct StoryDetailView: View {
     let storyId: String
     @Environment(StoryStore.self) private var store
@@ -107,13 +107,12 @@ struct StoryDetailView: View {
         let siblings = Self.folderStories(store.stories, of: story)
         return ScrollView {
             VStack(spacing: 0) {
-                topBar(story, folder: folder)
-                StoryCover(story: story, cornerRadius: 16)
-                    .frame(width: 240, height: 240)
-                    .shadow(color: .black.opacity(0.55), radius: 26, y: 22)
-                    .padding(.top, 14)
+                StoryCover(story: story, cornerRadius: 6)
+                    .frame(width: 220, height: 240)
+                    .shadow(color: .black.opacity(0.5), radius: 22, y: 18)
+                    .padding(.top, 8)
                 Text(story.title)
-                    .font(.custom(AppFont.storyDisplay, size: 32, relativeTo: .largeTitle))
+                    .font(.system(.largeTitle, design: .serif, weight: .semibold))
                     .foregroundStyle(Theme.text)
                     .multilineTextAlignment(.center)
                     .lineLimit(3)
@@ -124,14 +123,18 @@ struct StoryDetailView: View {
                     .font(.system(.subheadline))
                     .foregroundStyle(Theme.Night.muted)
                     .padding(.top, 4)
-                StoryDetailPlayButton(story: story, queue: siblings)
-                    .padding(.top, 20)
-                if let p = StoryProgress.of(story) {
-                    StoryProgressLine(value: p).padding(.horizontal, 24).padding(.top, 8)
+                HStack(spacing: 10) {
+                    StoryDetailPlayButton(story: story, queue: siblings)
+                    Button("Citește tu") { reading = true }
+                        .buttonStyle(.ktSecondary)
                 }
-                actions(story)
-                    .padding(.top, 20)
+                .padding(.top, 20)
+                if let p = StoryProgress.of(story) {
+                    StoryProgressLine(value: p).padding(.horizontal, 8).padding(.top, 10)
+                }
                 about
+                actions(story)
+                    .padding(.top, 22)
                 more(story, siblings: siblings, folder: folder)
             }
             .padding(.horizontal, 24)
@@ -139,89 +142,76 @@ struct StoryDetailView: View {
         }
         .scrollIndicators(.hidden)
         .background { StoryDetailGlow(story: story) }
-        .toolbar(.hidden, for: .navigationBar)
+        .navigationTitle(folder)
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) { favoriteButton(story) }
+            ToolbarItem(placement: .topBarTrailing) { StoryMoreMenu(story: story) }
+        }
         .sheet(isPresented: $reading) { StoryTextSheet(story: story) }
         .task(id: story.id) { text = await store.text(of: story.id) }
     }
 
-    private func topBar(_ story: Story, folder: String) -> some View {
-        HStack(spacing: 8) {
-            Button { dismiss() } label: {
-                HStack(spacing: 3) {
-                    Image(systemName: "chevron.left").font(.system(size: 19, weight: .semibold))
-                    Text(folder).font(.system(.body, weight: .semibold)).lineLimit(1)
-                }
-                .foregroundStyle(Theme.Night.moon)
-                .frame(minHeight: 44)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Înapoi la \(folder)")
-            Spacer(minLength: 8)
-            StoryMoreMenu(story: story)
+    private func favoriteButton(_ story: Story) -> some View {
+        Button {
+            Haptics.tap()
+            Task { await store.toggleFavorite(story.id) }
+        } label: {
+            Image(systemName: story.favorite ? "heart.fill" : "heart")
+                .contentTransition(.symbolEffect(.replace))
         }
-        .padding(.horizontal, -12)
-        .padding(.top, 4)
+        .accessibilityLabel(story.favorite ? "Scoate de la favorite" : "Adaugă la favorite")
     }
 
-    /// Favorită, Pe telefon, La coadă and Text: a symbol with a word under it, no circles.
+    /// La coadă and Pe telefon, as a grouped list.
     private func actions(_ story: Story) -> some View {
-        let favorite = story.favorite
         let saved = store.offline.saved.contains(story.id)
         let downloading = store.offline.downloading.contains(story.id)
-        return HStack(alignment: .top, spacing: 0) {
-            action(favorite ? "heart.fill" : "heart", "Favorită", gold: favorite) {
-                Task { await store.toggleFavorite(story.id) }
-            }
-            .accessibilityLabel(favorite ? "Scoate de la favorite" : "Adaugă la favorite")
-            action(saved ? "checkmark.circle.fill" : "arrow.down", "Pe telefon", gold: saved, busy: downloading) {
-                if saved { store.offline.remove([story.id]) } else { Task { await store.offline.download(story, links: store.links) } }
-            }
-            .accessibilityLabel(saved ? "Șterge de pe telefon" : "Salvează pe telefon")
-            action("text.line.last.and.arrowtriangle.forward", "La coadă", gold: false) {
+        return NotebookGroup {
+            row("text.line.last.and.arrowtriangle.forward", "Redă după cea curentă") {
                 kitchen.say(StoryPlayer.message(player.addToQueue(story, byKid: false), playing: player.current != nil))
             }
             .disabled(player.current?.id == story.id)
-            action("text.bubble", "Text", gold: false) { reading = true }
+            NotebookDivider(inset: 50)
+            row(saved ? "checkmark.circle.fill" : "arrow.down.circle", saved ? "Pe telefon · șterge copia" : "Salvează pe telefon", busy: downloading) {
+                if saved { store.offline.remove([story.id]) } else { Task { await store.offline.download(story, links: store.links) } }
+            }
         }
     }
 
-    private func action(_ symbol: String, _ title: String, gold: Bool, busy: Bool = false, run: @escaping () -> Void) -> some View {
+    private func row(_ symbol: String, _ title: String, busy: Bool = false, run: @escaping () -> Void) -> some View {
         Button { Haptics.tap(); run() } label: {
-            VStack(spacing: 6) {
+            HStack(spacing: 14) {
                 Group {
                     if busy { ProgressView().tint(Theme.Night.moon) }
-                    else { Image(systemName: symbol).font(.system(size: 21, weight: .medium)) }
+                    else { Image(systemName: symbol).font(.system(size: 17, weight: .medium)) }
                 }
-                .frame(height: 26)
-                .foregroundStyle(gold ? Theme.Night.moon : Theme.text)
-                Text(title)
-                    .font(.system(.caption, weight: .semibold))
-                    .foregroundStyle(Theme.text.opacity(0.8))
+                .foregroundStyle(Theme.Night.moon)
+                .frame(width: 22)
+                Text(title).font(.ktBody).foregroundStyle(Theme.text)
+                Spacer()
             }
-            .frame(maxWidth: .infinity, minHeight: 52)
+            .padding(.horizontal, 16)
+            .frame(minHeight: 50)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
     }
 
+    /// The opening lines in the italic serif; a tap opens the whole text.
     @ViewBuilder private var about: some View {
-        if let text, let excerpt = Self.excerpt(text) {
-            VStack(alignment: .leading, spacing: 6) {
-                Text("Despre poveste")
-                    .font(.custom(AppFont.storyDisplay, size: 19, relativeTo: .title3))
-                    .foregroundStyle(Theme.text)
-                Button { reading = true } label: {
-                    (Text(excerpt + " ").foregroundStyle(Theme.Night.muted)
-                        + Text("mai mult").foregroundStyle(Theme.Night.moon).bold())
-                        .font(.system(.body))
-                        .lineSpacing(3)
-                        .multilineTextAlignment(.leading)
-                }
-                .buttonStyle(.plain)
+        if let text, let excerpt = Self.excerpt(text, limit: 160) {
+            Button { reading = true } label: {
+                Text("„" + excerpt + "”")
+                    .font(.system(.title3, design: .serif).italic())
+                    .foregroundStyle(Theme.Night.muted)
+                    .lineSpacing(3)
+                    .multilineTextAlignment(.leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.top, 26)
+            .buttonStyle(.plain)
+            .accessibilityHint("Deschide textul poveștii")
+            .padding(.top, 22)
         }
     }
 
@@ -230,7 +220,7 @@ struct StoryDetailView: View {
         if !others.isEmpty {
             VStack(alignment: .leading, spacing: 12) {
                 Text("Tot din \(folder)")
-                    .font(.custom(AppFont.storyDisplay, size: 17, relativeTo: .headline))
+                    .font(.ktTitle3)
                     .foregroundStyle(Theme.text)
                 ScrollView(.horizontal) {
                     LazyHStack(spacing: 10) {
@@ -301,12 +291,10 @@ private struct StoryDetailPlayButton: View {
             }
         } label: {
             Label(Self.title(story, playing: playing), systemImage: playing ? "pause.fill" : "play.fill")
-                .font(.system(.body, weight: .bold))
-                .foregroundStyle(Theme.Night.ink)
-                .frame(maxWidth: .infinity, minHeight: 50)
-                .background(Capsule().fill(Theme.Night.moon))
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
         }
-        .buttonStyle(PressableStyle())
+        .buttonStyle(.ktPrimaryWide)
     }
 
     static func title(_ story: Story, playing: Bool) -> String {

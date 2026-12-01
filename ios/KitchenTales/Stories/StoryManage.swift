@@ -57,10 +57,6 @@ struct StoryMoreMenu: View {
             }
         } label: {
             Image(systemName: "ellipsis")
-                .font(.system(size: 20, weight: .bold))
-                .foregroundStyle(Theme.text)
-                .frame(width: 40, height: 40)
-                .contentShape(Rectangle())
         }
         .accessibilityLabel("Mai multe")
         .disabled(busy)
@@ -112,7 +108,7 @@ struct StoryTextSheet: View {
             ScrollView {
                 Group {
                     if let text {
-                        Text(text).font(.custom(AppFont.storyDisplay, size: 19, relativeTo: .body)).lineSpacing(6)
+                        Text(text).font(.system(.body, design: .serif, weight: .semibold)).lineSpacing(6)
                     } else if loading {
                         ProgressView().tint(Theme.Night.moon).frame(maxWidth: .infinity).padding(.top, 40)
                     } else {
@@ -403,7 +399,7 @@ struct NewFolderCard: View {
     var body: some View {
         HStack {
             VStack(alignment: .leading, spacing: 3) {
-                Text("Folder nou").font(.custom(AppFont.storyDisplay, size: 19, relativeTo: .headline)).foregroundStyle(Theme.text)
+                Text("Folder nou").font(.system(.headline, design: .serif, weight: .semibold)).foregroundStyle(Theme.text)
                 Text("pentru povești sau muzică").font(.system(.footnote, weight: .semibold)).foregroundStyle(Theme.Night.muted)
             }
             Spacer()

@@ -12,6 +12,10 @@ struct StoriesHomeView: View {
     @Environment(KidMode.self) private var kid
     @Environment(ProfileStore.self) private var profile
     @State private var heroPage: String?
+    /// Where the top bar (Povești Rețete and the buttons) ends on screen, so the hero starts below it.
+    @State private var barBottom: CGFloat = 110
+    /// The page has moved under the top bar: the bar gets its glass and smaller words.
+    @State private var scrolled = false
     @SceneStorage("kt-shome-tab2") private var tab: HomeTab = Self.launchTab
 
     private static var launchTab: HomeTab {
@@ -54,9 +58,11 @@ struct StoriesHomeView: View {
                         .padding(.top, 4)
                     }
                 }
-                .padding(.bottom, 24)
+                // The tab bar floats over the end of the page: leave room to scroll past it.
+                .padding(.bottom, KTTabBarMetrics.height + 24)
             }
             .ignoresSafeArea(edges: .top)
+            .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > 16 } action: { _, now in scrolled = now }
             .scrollIndicators(.hidden)
             .ktNightBackground()
             .refreshable { await store.refresh() }
@@ -72,9 +78,7 @@ struct StoriesHomeView: View {
     }
 
     private var topBar: some View {
-        HStack(spacing: 14) {
-            AreaPicker(current: .stories)
-            Spacer()
+        AreaTopBar(current: .stories, compact: scrolled) {
             AlbumButton()
             Button(action: openLibrary) {
                 Image(systemName: "magnifyingglass")
@@ -85,19 +89,19 @@ struct StoriesHomeView: View {
             }
             .accessibilityLabel("Caută povești")
         }
-        .padding(.leading, 20)
-        .padding(.trailing, 12)
-        .padding(.top, 2)
-        .environment(\.colorScheme, .dark)
+        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { barBottom = $0 }
     }
 
     // MARK: Hero
 
+    private var heroTop: CGFloat { max(60, barBottom + 14) }
+
     private func hero(_ slides: [StoryHomePlan.Slide]) -> some View {
         let queue = slides.map(\.story)
         let current = slides.first { $0.id == heroPage } ?? slides.first
-        return GeometryReader { geo in
-            let top = geo.safeAreaInsets.top + 58
+        return GeometryReader { _ in
+            // The scroll view runs under the status bar, so its safe area is 0 here: measure the bar.
+            let top = heroTop
             ZStack(alignment: .top) {
                 if let current { HomeCoverGlow(story: current.story).id(current.id) }
                 TabView(selection: $heroPage) {
@@ -111,7 +115,7 @@ struct StoriesHomeView: View {
                     .padding(.top, top + HeroCard.coverSide + 12)
             }
         }
-        .frame(height: 500)
+        .frame(height: max(500, heroTop + 390))
         .animation(.easeInOut(duration: 0.35), value: heroPage)
     }
 
@@ -571,6 +575,9 @@ private struct StoryContextMenu: ViewModifier {
     let story: Story
     @Environment(StoryStore.self) private var store
     @Environment(StoryPlayer.self) private var player
+    @Environment(KidMode.self) private var kid: KidMode?
+    @State private var confirmDelete = false
+    @State private var failed = false
 
     func body(content: Content) -> some View {
         content.contextMenu {
@@ -589,9 +596,41 @@ private struct StoryContextMenu: ViewModifier {
                     Label("Descarcă pentru offline", systemImage: "arrow.down.circle")
                 }
             }
+            // Our own story can be deleted for good (audio, cover and the copy on the phone),
+            // not only from the phone.
+            if (store.story(story.id) ?? story).mine && kid?.active != true {
+                Section {
+                    Button(role: .destructive) { confirmDelete = true } label: {
+                        Label("Șterge povestea", systemImage: "trash.slash")
+                    }
+                }
+            }
         } preview: {
             StoryCover(story: story).frame(width: 260, height: 260)
                 .environment(store)
+        }
+        .confirmationDialog("Ștergi povestea „\(story.title)”?", isPresented: $confirmDelete, titleVisibility: .visible) {
+            Button("Da, șterge de tot", role: .destructive) { remove() }
+            Button("Nu", role: .cancel) {}
+        } message: {
+            Text("Dispare din aplicație și din cloud, pentru toată familia.")
+        }
+        .alert("Nu am putut șterge povestea", isPresented: $failed) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("Verifică internetul și încearcă din nou.")
+        }
+    }
+
+    private func remove() {
+        Task {
+            do {
+                if player.current?.id == story.id { player.close() }
+                try await store.delete(story.id)
+                Haptics.success()
+            } catch {
+                failed = true
+            }
         }
     }
 }

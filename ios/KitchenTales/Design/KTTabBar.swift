@@ -19,22 +19,39 @@ struct KTTabBar<Value: Hashable>: View {
     @Binding var selection: Value
     var night = false
     @Namespace private var bubble
+    /// Where the finger is while it slides along the bar (in the row of tabs), or nil.
+    @State private var dragX: CGFloat?
+    @State private var rowWidth: CGFloat = 0
+
+    private static var spacing: CGFloat { 2 }
 
     var body: some View {
-        HStack(spacing: 2) {
+        HStack(spacing: Self.spacing) {
             ForEach(items) { item in
                 tab(item)
             }
         }
+        .background(alignment: .leading) { lens }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { rowWidth = $0 }
+        // Hold and slide along the bar: the bubble follows the finger, each tab it passes ticks,
+        // and the tab under the finger opens when it lifts (like the iOS tab bar).
+        .simultaneousGesture(
+            DragGesture(minimumDistance: 8, coordinateSpace: .local)
+                .onChanged { v in
+                    let before = dragX.map(index(at:))
+                    dragX = v.location.x
+                    if let before, before != index(at: v.location.x) { Haptics.select() }
+                }
+                .onEnded { v in
+                    let i = index(at: v.location.x)
+                    withAnimation(.spring(response: 0.38, dampingFraction: 0.8)) {
+                        dragX = nil
+                        if items.indices.contains(i), items[i].value != selection { selection = items[i].value }
+                    }
+                }
+        )
         .padding(7)
-        .background {
-            Capsule(style: .continuous)
-                .fill(night ? Color(red: 26 / 255, green: 24 / 255, blue: 30 / 255).opacity(0.94)
-                            : Color(red: 30 / 255, green: 26 / 255, blue: 23 / 255).opacity(0.94))
-                .background(.ultraThinMaterial, in: Capsule(style: .continuous))
-                .overlay(Capsule(style: .continuous).strokeBorder(.white.opacity(0.06)))
-                .shadow(color: .black.opacity(0.55), radius: 17, y: 12)
-        }
+        .background { barBackground }
         .padding(.horizontal, 12)
         .padding(.bottom, 4)
         .environment(\.colorScheme, .dark)
@@ -43,10 +60,70 @@ struct KTTabBar<Value: Hashable>: View {
         .dynamicTypeSize(...DynamicTypeSize.large)
     }
 
+    // MARK: Sliding along the bar
+
+    private var tabWidth: CGFloat {
+        let n = CGFloat(max(items.count, 1))
+        return max(0, (rowWidth - Self.spacing * (n - 1)) / n)
+    }
+
+    private func index(at x: CGFloat) -> Int {
+        guard rowWidth > 0, !items.isEmpty else { return 0 }
+        return min(items.count - 1, max(0, Int(x / (rowWidth / CGFloat(items.count)))))
+    }
+
+    /// The tab that shows as open: the one under the finger while sliding, else the selected one.
+    private var shownIndex: Int? {
+        if let dragX { return index(at: dragX) }
+        return items.firstIndex { $0.value == selection }
+    }
+
+    /// While the finger slides, the bubble is lifted off the bar and follows it exactly: a drop of
+    /// Liquid Glass on iOS 26, the gold capsule before.
+    @ViewBuilder private var lens: some View {
+        if let dragX, tabWidth > 0 {
+            let x = min(max(dragX - tabWidth / 2, -4), rowWidth - tabWidth + 4)
+            Group {
+                if #available(iOS 26, *) {
+                    Capsule(style: .continuous)
+                        .fill(Theme.accent.opacity(0.35))
+                        .glassEffect(.regular.tint(Theme.accent.opacity(0.45)).interactive(), in: Capsule(style: .continuous))
+                } else {
+                    Capsule(style: .continuous)
+                        .fill(Theme.accent.opacity(0.9))
+                        .shadow(color: Theme.accent.opacity(0.35), radius: 10, y: 4)
+                }
+            }
+            .frame(width: tabWidth, height: 50)
+            .scaleEffect(1.12)
+            .offset(x: x)
+            .allowsHitTesting(false)
+            .transition(.opacity.combined(with: .scale(scale: 0.9)))
+        }
+    }
+
+    @ViewBuilder private var barBackground: some View {
+        let tint = night ? Color(red: 26 / 255, green: 24 / 255, blue: 30 / 255) : Color(red: 30 / 255, green: 26 / 255, blue: 23 / 255)
+        if #available(iOS 26, *) {
+            // Liquid Glass, tinted dark enough that the labels stay readable over photos.
+            Capsule(style: .continuous)
+                .fill(tint.opacity(0.55))
+                .glassEffect(.regular.tint(tint.opacity(0.5)), in: Capsule(style: .continuous))
+                .shadow(color: .black.opacity(0.45), radius: 17, y: 12)
+        } else {
+            Capsule(style: .continuous)
+                .fill(tint.opacity(0.94))
+                .background(.ultraThinMaterial, in: Capsule(style: .continuous))
+                .overlay(Capsule(style: .continuous).strokeBorder(.white.opacity(0.06)))
+                .shadow(color: .black.opacity(0.55), radius: 17, y: 12)
+        }
+    }
+
     private func tab(_ item: KTTabItem<Value>) -> some View {
-        let on = item.value == selection
+        let on = items.firstIndex { $0.value == item.value } == shownIndex
+        let bubbleShown = on && dragX == nil
         return Button {
-            guard !on else { return }
+            guard item.value != selection else { return }
             withAnimation(.spring(response: 0.42, dampingFraction: 0.78)) { selection = item.value }
         } label: {
             VStack(spacing: 1) {
@@ -72,7 +149,7 @@ struct KTTabBar<Value: Hashable>: View {
             .frame(maxWidth: .infinity)
             .frame(height: 50)
             .background {
-                if on {
+                if bubbleShown {
                     Capsule(style: .continuous)
                         .fill(Theme.accent)
                         .shadow(color: Theme.accent.opacity(0.3), radius: 8, y: 4)

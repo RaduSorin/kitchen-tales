@@ -152,6 +152,8 @@ final class AreaModel {
 /// is bright, the other one dimmed; tap it, or swipe across the words, to change sides.
 struct AreaPicker: View {
     let current: AppArea
+    /// Smaller words, once the page has scrolled under the bar.
+    var compact = false
     @Environment(AreaModel.self) private var area
     @Environment(KidMode.self) private var kid
 
@@ -169,7 +171,7 @@ struct AreaPicker: View {
                     go(item)
                 } label: {
                     Text(item.label)
-                        .font(.custom(AppFont.storyDisplay, size: 30, relativeTo: .largeTitle))
+                        .font(.custom(AppFont.storyDisplay, size: compact ? 22 : 30, relativeTo: .largeTitle))
                         .foregroundStyle(item == current ? Theme.text : Theme.text.opacity(0.3))
                         .lineLimit(1)
                         .fixedSize()
@@ -195,6 +197,43 @@ struct AreaPicker: View {
         let dx = value.translation.width
         guard abs(dx) > abs(value.translation.height) else { return }
         go(dx < 0 ? Self.order[1] : Self.order[0])
+    }
+}
+
+/// The top of Acasă on both sides, the same everywhere: "Povești  Rețete" on the left and the
+/// side's buttons on the right. At the top of the page it lies on the hero; once the page scrolls
+/// under it, it gets a dark glass background and the words shrink, so they never sit on content.
+/// It keeps one height, so the hero below does not move when it changes.
+struct AreaTopBar<Trailing: View>: View {
+    let current: AppArea
+    var compact = false
+    @ViewBuilder let trailing: Trailing
+
+    var body: some View {
+        HStack(spacing: 14) {
+            AreaPicker(current: current, compact: compact)
+            Spacer()
+            trailing
+        }
+        .frame(height: 44)
+        .padding(.leading, 20)
+        .padding(.trailing, 12)
+        .padding(.top, 2)
+        .padding(.bottom, 6)
+        .background { glass }
+        .animation(.snappy(duration: 0.25), value: compact)
+        .environment(\.colorScheme, .dark)
+    }
+
+    private var glass: some View {
+        ZStack {
+            Rectangle().fill(.ultraThinMaterial)
+            (current == .stories ? Theme.Night.top : Theme.background).opacity(0.72)
+        }
+        .overlay(alignment: .bottom) { Rectangle().fill(.white.opacity(0.08)).frame(height: 0.5) }
+        .ignoresSafeArea(edges: .top)
+        .opacity(compact ? 1 : 0)
+        .allowsHitTesting(false)
     }
 }
 

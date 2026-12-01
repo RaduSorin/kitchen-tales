@@ -23,7 +23,8 @@ struct PageCurl<Page: View, Back: View>: UIViewControllerRepresentable {
         book.delegate = context.coordinator
         book.view.backgroundColor = .clear
         let c = context.coordinator
-        book.setViewControllers([c.controller(index, back: false), c.controller(index, back: true)], direction: .forward, animated: false)
+        let start = min(max(index, 0), max(count - 1, 0))
+        book.setViewControllers([c.controller(start, back: false), c.controller(start, back: true)], direction: .forward, animated: false)
         return book
     }
 
@@ -31,11 +32,17 @@ struct PageCurl<Page: View, Back: View>: UIViewControllerRepresentable {
         let c = context.coordinator
         c.parent = self
         for host in c.hosts.values { host.rootView = c.content(host.index, back: host.isBack) }
-        guard let shown = book.viewControllers?.first as? Host, shown.index != index, !c.turning else { return }
-        let forward = index > shown.index
+        let target = min(max(index, 0), max(count - 1, 0))
+        guard let shown = book.viewControllers?.first as? Host, shown.index != target, !c.turning else { return }
+        let pages = [c.controller(target, back: false), c.controller(target, back: true)]
+        // A curl can only run on a book that is on screen; before that, open the page directly.
+        guard book.view.window != nil else {
+            book.setViewControllers(pages, direction: .forward, animated: false)
+            return
+        }
+        let forward = target > shown.index
         c.turning = true
-        book.setViewControllers([c.controller(index, back: false), c.controller(index, back: true)],
-                                direction: forward ? .forward : .reverse, animated: true) { _ in
+        book.setViewControllers(pages, direction: forward ? .forward : .reverse, animated: true) { _ in
             MainActor.assumeIsolated { c.turning = false }
         }
     }

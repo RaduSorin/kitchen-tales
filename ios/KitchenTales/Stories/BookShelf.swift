@@ -15,24 +15,54 @@ struct BookShelfView: View {
     @State private var width: CGFloat = 0
     /// Where each spine stands, in the shelves' own space, so a slide knows which book is under the finger.
     @State private var frames: [String: CGRect] = [:]
+    /// The window is pinned at the top of the page (it gets its frosted background).
+    @State private var pinned = false
 
     private static let gap: CGFloat = 3
     private static let full: CGFloat = 180
 
     var body: some View {
         let sel = stories.first { $0.id == (chosen ?? Self.pick(folderName)) } ?? stories.first
-        VStack(spacing: 18) {
-            if let sel { window(sel) }
-            VStack(spacing: 0) {
-                ForEach(Array(rows().enumerated()), id: \.offset) { _, row in
-                    shelf(row, sel: sel)
+        // As on the web, the window with the chosen cover stays pinned at the top and the shelves
+        // scroll beneath it; once pinned it gets a frosted background so the books don't show through.
+        LazyVStack(spacing: 18, pinnedViews: [.sectionHeaders]) {
+            Section {
+                VStack(spacing: 0) {
+                    ForEach(Array(rows().enumerated()), id: \.offset) { _, row in
+                        shelf(row, sel: sel)
+                    }
                 }
+                .coordinateSpace(.named(Self.space))
+                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+                .gesture(SidewaysSlide { p in if let id = book(at: p) { choose(id) } })
+            } header: {
+                if let sel { pinnedWindow(sel) }
             }
-            .coordinateSpace(.named(Self.space))
-            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
-            .gesture(SidewaysSlide { p in if let id = book(at: p) { choose(id) } })
         }
         .padding(.horizontal, 16)
+    }
+
+    /// The window as the section's pinned header, with the frosted background once it is stuck.
+    private func pinnedWindow(_ s: Story) -> some View {
+        window(s)
+            .padding(.top, 6)
+            .padding(.bottom, 12)
+            .frame(maxWidth: .infinity)
+            .background {
+                // Reaches up under the status bar too, so nothing shows above the window.
+                ZStack {
+                    Rectangle().fill(.ultraThinMaterial)
+                    Theme.Night.top.opacity(0.72)
+                }
+                .clipShape(UnevenRoundedRectangle(bottomLeadingRadius: 26, bottomTrailingRadius: 26))
+                .shadow(color: .black.opacity(0.18), radius: 12, y: 10)
+                .padding(.horizontal, -16)
+                .padding(.top, -120)
+                .opacity(pinned ? 1 : 0)
+                .allowsHitTesting(false)
+            }
+            .onGeometryChange(for: Bool.self) { $0.frame(in: .scrollView).minY < 1 } action: { pinned = $0 }
+            .animation(.easeInOut(duration: 0.2), value: pinned)
     }
 
     // MARK: The window

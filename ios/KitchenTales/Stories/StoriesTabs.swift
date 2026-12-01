@@ -218,10 +218,18 @@ struct MiniPlayer: View {
                         .frame(width: 40, height: 40)
                 }
                 .accessibilityLabel("Înapoi 15 secunde")
+                // Stops the story and takes the mini player away (the place in the story is kept).
+                Button { Haptics.tap(); withAnimation(.snappy) { player.close() } } label: {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 15, weight: .bold))
+                        .foregroundStyle(Theme.text.opacity(0.75))
+                        .frame(width: 34, height: 40)
+                }
+                .accessibilityLabel("Închide playerul")
             }
             .foregroundStyle(Theme.text)
             .padding(.leading, 8)
-            .padding(.trailing, 12)
+            .padding(.trailing, 8)
             .frame(height: 56)
             .background {
                 ZStack(alignment: .bottomLeading) {

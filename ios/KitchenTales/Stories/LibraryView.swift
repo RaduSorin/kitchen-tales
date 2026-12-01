@@ -355,7 +355,8 @@ struct FolderView: View {
                     stories(items)
                 }
             }
-            .padding(.bottom, 24)
+            // Room to scroll the last shelf above the floating tab bar.
+            .padding(.bottom, KTTabBarMetrics.height + 24)
             .animation(.snappy, value: look)
         }
         .scrollIndicators(.hidden)
@@ -410,10 +411,10 @@ struct FolderView: View {
                     }
                 } label: {
                     Image(systemName: "plus")
-                        .font(.system(size: 18, weight: .bold))
-                        .foregroundStyle(Theme.Night.ink)
+                        .font(.system(size: 22, weight: .semibold))
+                        .foregroundStyle(Theme.accent)
                         .frame(width: 44, height: 44)
-                        .background(Circle().fill(Theme.accent))
+                        .contentShape(Rectangle())
                 }
                 .accessibilityLabel("Adaugă o poveste în folder")
             }
@@ -442,10 +443,10 @@ struct FolderView: View {
                 }
             } label: {
                 Image(systemName: look.symbol)
-                    .font(.system(size: 15, weight: .semibold))
+                    .font(.system(size: 18, weight: .semibold))
                     .foregroundStyle(Theme.text)
                     .frame(width: 40, height: 40)
-                    .background(Circle().fill(.white.opacity(0.08)))
+                    .contentShape(Rectangle())
             }
             .accessibilityLabel("Vizualizare: \(look.rawValue)")
         }
@@ -513,10 +514,10 @@ struct FolderView: View {
             }
         } label: {
             Image(systemName: "ellipsis")
-                .font(.system(size: 17, weight: .bold))
+                .font(.system(size: 20, weight: .bold))
                 .foregroundStyle(Theme.text)
                 .frame(width: 44, height: 44)
-                .background(Circle().fill(.white.opacity(0.08)))
+                .contentShape(Rectangle())
         }
         .accessibilityLabel("Mai multe")
     }

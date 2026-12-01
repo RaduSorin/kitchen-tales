@@ -74,6 +74,8 @@ struct ProfileView: View {
                     }
                 }
                 .environment(\.profileNight, night)
+                // The page's back arrow takes it off the path itself, if it is still the top one.
+                .environment(\.profileBack, ProfileBack { if path.last == route { path.removeLast() } })
             }
             .confirmationDialog("Ieși din cont?", isPresented: $confirmSignOut, titleVisibility: .visible) {
                 Button("Ieși din cont", role: .destructive) { Task { await auth.signOut() } }
@@ -235,7 +237,21 @@ struct ProfileView: View {
 
 private struct ProfileNightKey: EnvironmentKey { static let defaultValue = false }
 
+/// Takes a Profil page off Profil's navigation path.
+@MainActor final class ProfileBack {
+    let run: () -> Void
+    init(_ run: @escaping () -> Void) { self.run = run }
+}
+
+private struct ProfileBackKey: EnvironmentKey { static let defaultValue: ProfileBack? = nil }
+
 extension EnvironmentValues {
+    /// Set on the pages Profil pushes by its path, for their back arrow.
+    var profileBack: ProfileBack? {
+        get { self[ProfileBackKey.self] }
+        set { self[ProfileBackKey.self] = newValue }
+    }
+
     /// Profil on the stories side: the night background and surfaces.
     var profileNight: Bool {
         get { self[ProfileNightKey.self] }
@@ -269,14 +285,18 @@ struct ProfilePage<Content: View>: View {
     let title: String
     @ViewBuilder var content: Content
     @Environment(\.profileNight) private var night
+    @Environment(\.profileBack) private var profileBack
+    /// Read here, outside the List: from inside a row it did not take the page back.
+    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         List {
-            KTPageHeader(title: title)
+            KTPageHeader(title: title, back: { if let profileBack { profileBack.run() } else { dismiss() } })
                 .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 4, trailing: 16))
                 .listRowBackground(Color.clear)
                 .listRowSeparator(.hidden)
-            content
+            // Pages pushed from inside this one are not on Profil's path: they go back on their own.
+            content.environment(\.profileBack, nil)
         }
         .ktProfileList(night: night)
         .navigationTitle(title)

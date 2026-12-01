@@ -61,8 +61,7 @@ struct BadgeBookFrame<Book: View>: View {
                     .font(.system(size: 17, weight: .bold))
                     .foregroundStyle(.white.opacity(0.85))
                     .frame(width: 44, height: 44)
-                    .background(Circle().fill(.white.opacity(0.08)))
-                    .contentShape(Circle())
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Închide")

@@ -1,7 +1,7 @@
 import { BedrockRuntimeClient, ConverseCommand, type Message, type SystemContentBlock } from '@aws-sdk/client-bedrock-runtime'
 import { GetObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3'
 import { MODEL_ID } from '../../shared/model'
-import { MAX_MESSAGE, MAX_NOTE, MONTHLY_LIMIT, mindUsagePath, type CoachFrom, type CoachInput, type CoachMessage, type CoachOutput } from '../../shared/mindCoach'
+import { MAX_MESSAGE, MAX_MONTH, MAX_NOTE, MONTHLY_LIMIT, mindUsagePath, type CoachFrom, type CoachInput, type CoachMessage, type CoachOutput } from '../../shared/mindCoach'
 
 const bedrock = new BedrockRuntimeClient({})
 const s3 = new S3Client({})
@@ -115,6 +115,26 @@ async function run(input: CoachInput): Promise<CoachOutput> {
     const r = json<{ stone?: string[]; clay?: string[]; step?: string }>(text)
     const known = (x: string[] = []) => x.filter((i) => items.includes(i))
     return { kind: 'sort', stone: known(r.stone), clay: known(r.clay), step: r.step ? clip(r.step, 200) : undefined }
+  }
+  if (input.kind === 'summary') {
+    const month = clip(input.month, MAX_MONTH).trim()
+    if (!month) throw new Error(en ? 'Nothing to summarize yet.' : 'Nu e nimic de rezumat încă.')
+    const text = en
+      ? await ask([{ text: `${coach}\n\nNow you help the person look back on their own month in their private journal. Use only what is in the text; do not invent events. Write three or four sentences, speaking to them as "you": what came up, what seemed to help, and one gentle thing to notice. Plain text, no lists, no headings.` }],
+        [{ role: 'user', content: [{ text: `My month:\n${month}` }] }], 500, 0.5)
+      : await ask([{ text: `${coach}\n\nAcum o ajuți pe persoană să privească înapoi la propria lună, din jurnalul ei privat. Folosești doar ce e în text; nu inventezi întâmplări. Scrii trei sau patru propoziții, la persoana a doua singular („tu”): ce a apărut, ce a părut să ajute și un lucru blând de observat. Text simplu, fără liste, fără titluri.` }],
+        [{ role: 'user', content: [{ text: `Luna mea:\n${month}` }] }], 500, 0.5)
+    return { kind: 'summary', text }
+  }
+  if (input.kind === 'intentions') {
+    const month = clip(input.month, MAX_MONTH).trim()
+    const text = en
+      ? await ask([{ text: `${coach}\n\nYou suggest intentions for next month, from the person's month below. Answer only with JSON: {"ideas": ["...", "...", "..."]}: three different intentions, each one short first-person sentence, kind and concrete, under 12 words, in English.` }],
+        [{ role: 'user', content: [{ text: month ? `My month:\n${month}` : 'I have no notes this month yet.' }] }], 300, 0.7)
+      : await ask([{ text: `${coach}\n\nPropui intenții pentru luna următoare, pornind de la luna de mai jos. Răspunzi doar cu JSON: {"ideas": ["...", "...", "..."]}: trei intenții diferite, fiecare o propoziție scurtă la persoana întâi, blândă și concretă, sub 12 cuvinte, în română.` }],
+        [{ role: 'user', content: [{ text: month ? `Luna mea:\n${month}` : 'Nu am încă note luna asta.' }] }], 300, 0.7)
+    const ideas = (json<{ ideas?: unknown[] }>(text).ideas ?? []).map((i) => clip(i, 200).trim()).filter(Boolean).slice(0, 3)
+    return { kind: 'intentions', ideas }
   }
   throw new Error('Necunoscut.')
 }

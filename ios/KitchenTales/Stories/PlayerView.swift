@@ -2,10 +2,10 @@ import AVKit
 import MediaPlayer
 import SwiftUI
 
-/// The player as a full page, redesign "Seară de lux, curățat": ⌄ to close (or drag down), "Din
-/// <folder>" on top, the cover, the title with the gold heart, a thin gold timeline, the gold play
-/// button, then Viteză, După N, Text, AirPlay and Coadă as plain symbols (no circles), and what
-/// plays next at the very bottom. When the chosen number of stories has played, "Noapte bună".
+/// The player, style B by night: a system sheet (drag the handle down to close), "Din <folder>"
+/// and ⋯ on top, the cover, the serif title with the gold heart, a thin timeline, plain ±15 and
+/// play symbols, when the evening stops in handwriting, then Viteză, După N, Text, AirPlay and
+/// Coadă as plain symbols, and what plays next at the very bottom. When the chosen number of stories has played, "Noapte bună".
 struct PlayerView: View {
     @Environment(StoryStore.self) private var store
     @Environment(StoryPlayer.self) private var player
@@ -13,7 +13,6 @@ struct PlayerView: View {
     @Environment(ProfileStore.self) private var profile
     @AppStorage("kt-player-remaining") private var showsRemaining = true
     @State private var scrubbing: Double?
-    @State private var drag: CGFloat = 0
     @State private var reading = false
     @State private var queueOpen = false
 
@@ -24,7 +23,6 @@ struct PlayerView: View {
             }
             .foregroundStyle(Theme.text)
             .background { PlayerBackdrop(story: story) }
-            .offset(y: drag)
             .environment(\.colorScheme, .dark)
             .kidQueueChoice()
             .alert("Nu se poate reda", isPresented: .constant(player.failure != nil)) {
@@ -44,16 +42,18 @@ struct PlayerView: View {
                     Spacer(minLength: 12).frame(maxHeight: 44)
                     StoryCover(story: story, cornerRadius: 16)
                         .frame(width: side, height: side)
-                        .shadow(color: .black.opacity(0.55), radius: 27, y: 26)
+                        .shadow(color: .black.opacity(0.4), radius: 22, y: 18)
                 }
-                .contentShape(Rectangle())
-                .gesture(closeDrag)
                 // The cover and the controls sit higher, with air above the options at the bottom:
                 // the free height goes above the cover and above the options, not under the cover.
                 VStack(spacing: 14) {
                     titleRow(story)
                     timeline
                     controls
+                    Text(Self.stopNote(player.stopAfter))
+                        .font(.ktHand)
+                        .foregroundStyle(Theme.Night.moon)
+                        .accessibilityHidden(true)
                 }
                 .padding(.top, 36)
                 Spacer(minLength: 28)
@@ -69,30 +69,9 @@ struct PlayerView: View {
         .sheet(isPresented: $queueOpen) { UpNextSheet() }
     }
 
-    // MARK: Closing
-
-    /// Drag the top of the page down to close it, like a sheet.
-    private var closeDrag: some Gesture {
-        DragGesture(minimumDistance: 12)
-            .onChanged { drag = max(0, $0.translation.height) }
-            .onEnded { v in
-                if v.translation.height > 140 || v.predictedEndTranslation.height > 320 {
-                    player.showsPlayer = false
-                } else {
-                    withAnimation(.spring(duration: 0.3)) { drag = 0 }
-                }
-            }
-    }
-
     private func header(_ story: Story) -> some View {
         HStack(spacing: 8) {
-            Button { Haptics.tap(); player.showsPlayer = false } label: {
-                Image(systemName: "chevron.down")
-                    .font(.system(size: 20, weight: .semibold))
-                    .frame(width: 40, height: 40)
-                    .contentShape(Rectangle())
-            }
-            .accessibilityLabel("Înapoi la \(StoryLibrary.folderOf(story))")
+            Color.clear.frame(width: 40, height: 40)
             VStack(spacing: 1) {
                 Text("Din \(StoryLibrary.folderOf(story))".uppercased())
                     .font(.system(.caption2, weight: .bold))
@@ -109,7 +88,12 @@ struct PlayerView: View {
                 StoryMoreMenu(story: story)
             }
         }
-        .padding(.top, 8)
+        .padding(.top, 18)
+    }
+
+    /// "se oprește singură după 3 povești", in handwriting under the controls.
+    static func stopNote(_ n: Int) -> String {
+        n == 1 ? "se oprește singură după povestea asta" : "se oprește singură după \(n) povești"
     }
 
     // MARK: Title, timeline, controls
@@ -178,18 +162,17 @@ struct PlayerView: View {
             Spacer()
             Button { Haptics.tap(); player.togglePlay() } label: {
                 ZStack {
-                    Circle().fill(Theme.Night.moon).shadow(color: Theme.Night.moon.opacity(0.25), radius: 16, y: 8)
                     if player.isLoading {
-                        ProgressView().tint(Theme.Night.ink)
+                        ProgressView().tint(Theme.text)
                     } else {
                         Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
-                            .font(.system(size: 32, weight: .bold))
-                            .foregroundStyle(Theme.Night.ink)
-                            .offset(x: player.isPlaying ? 0 : 2)
+                            .font(.system(size: 46, weight: .regular))
+                            .foregroundStyle(Theme.text)
                             .contentTransition(.symbolEffect(.replace))
                     }
                 }
                 .frame(width: 76, height: 76)
+                .contentShape(Rectangle())
             }
             .accessibilityLabel(player.isPlaying ? "Pauză" : "Pornește")
             Spacer()
@@ -201,7 +184,7 @@ struct PlayerView: View {
             .disabled(!player.hasNext)
             .opacity(player.hasNext ? 0.6 : 0.2)
         }
-        .foregroundStyle(.white)
+        .foregroundStyle(Theme.text)
     }
 
     private func control(_ symbol: String, size: CGFloat, frame: CGFloat, label: String, action: @escaping () -> Void) -> some View {
@@ -291,13 +274,13 @@ struct PlayerView: View {
                     Spacer(minLength: 0)
                 }
                 .padding(10)
-                .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(.white.opacity(0.08)))
+                .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Theme.Night.surface))
             }
             VStack(spacing: 12) {
                 Button("Înapoi la povești") { player.showsPlayer = false }
                     .font(.ktBodyEmphasis)
                     .padding(.horizontal, 22).frame(height: 44)
-                    .background(Capsule().fill(.white.opacity(0.12)))
+                    .background(Capsule().fill(Theme.Night.moon.opacity(0.14)))
                 Button("Ascultă din nou") { player.restart() }
                     .font(.ktBodyEmphasis)
                     .foregroundStyle(Theme.accent)
@@ -308,27 +291,20 @@ struct PlayerView: View {
         }
         .padding(.horizontal, 32)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .contentShape(Rectangle())
-        .gesture(closeDrag)
     }
 }
 
-/// The cover, blurred and darkened, behind the whole page.
+/// The night page behind the player: a lighter plum at the top fading into the night, with a
+/// faint wash of the cover's colour.
 private struct PlayerBackdrop: View {
     let story: Story
 
     var body: some View {
         let scene = CoverScene.of(story)
         ZStack {
-            Theme.Night.ink
-            LinearGradient(colors: [Color(hex: scene.top), Color(hex: scene.bottom)], startPoint: .top, endPoint: .bottom)
-                .opacity(0.7)
-            StoryCover(story: story, cornerRadius: 0)
-                .scaledToFill()
-                .scaleEffect(1.6)
-                .blur(radius: 70)
-                .opacity(0.75)
-            LinearGradient(colors: [.black.opacity(0.25), .black.opacity(0.1), .black.opacity(0.55)], startPoint: .top, endPoint: .bottom)
+            LinearGradient(colors: [Color(hex: 0x4A3B5E), Theme.Night.top, Theme.Night.bottom], startPoint: .top, endPoint: .bottom)
+            LinearGradient(colors: [Color(hex: scene.top).opacity(0.22), .clear], startPoint: .top, endPoint: .center)
+            Image(uiImage: PaperGrain.tile(dark: true)).resizable(resizingMode: .tile)
         }
         .ignoresSafeArea()
         .allowsHitTesting(false)
@@ -375,9 +351,9 @@ private struct SeekBar: View {
             let w = max(1, g.size.width - 16)
             let p = total > 0 ? min(1, max(0, value / total)) : 0
             ZStack(alignment: .leading) {
-                Capsule().fill(.white.opacity(0.2)).frame(height: 4).padding(.horizontal, 8)
-                Capsule().fill(Theme.Night.moon).frame(width: 8 + w * p, height: 4)
-                Circle().fill(Theme.Night.moon).frame(width: 14, height: 14).offset(x: w * p + 1)
+                Capsule().fill(Theme.ink.opacity(0.2)).frame(height: 4).padding(.horizontal, 8)
+                Capsule().fill(Theme.text).frame(width: 8 + w * p, height: 4)
+                Circle().fill(Theme.text).frame(width: 12, height: 12).offset(x: w * p + 2)
             }
             .frame(maxHeight: .infinity)
             .contentShape(Rectangle())

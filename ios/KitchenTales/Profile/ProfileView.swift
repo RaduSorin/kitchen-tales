@@ -5,9 +5,9 @@ enum ProfileRoute: Hashable {
     case child, family, people, sharing, prefs, phone, catalog, insigne, bedtime
 }
 
-/// Profil, as on the web: you at the top, small cards of what the family made, then the child
-/// (with "Dă-i telefonul copilului" when kid mode has a PIN), Familie și partajare, Bucătărie și
-/// povești and Pe acest telefon. On the stories side it sits on the night background.
+/// Profil in style B: an inset grouped list on paper (plum paper on the stories side). You at the
+/// top, the medals, then FAMILIA (the child, family and sharing, bedtime) and APLICAȚIA (kitchen
+/// and stories, this phone). The system navigation bar, chevrons and back swipe throughout.
 struct ProfileView: View {
     var night = false
     @Environment(AuthModel.self) private var auth
@@ -16,6 +16,7 @@ struct ProfileView: View {
     @Environment(StoryStore.self) private var stories
     @Environment(KidMode.self) private var kid
     @Environment(AreaModel.self) private var area
+    @Environment(BadgeStore.self) private var badges
     @State private var path: [ProfileRoute] = ProfileView.startPath
     @State private var confirmSignOut = false
     @State private var renaming = false
@@ -37,147 +38,157 @@ struct ProfileView: View {
 
     var body: some View {
         NavigationStack(path: $path) {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
-                    hero
-                    InsigneCard { path.append(.insigne) }
-                        .padding(.top, 22)
-                    rows
-                    // The whole row takes the tap, not only the words.
-                    Button { confirmSignOut = true } label: {
-                        Text("Ieși din cont")
-                            .font(.system(.body, weight: .bold))
-                            .foregroundStyle(Color(hex: 0xFF8F7A))
-                            .frame(maxWidth: .infinity, minHeight: 48)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .padding(.top, 22)
-                }
-                .padding(.horizontal, 20)
-                .padding(.bottom, 28)
-            }
-            .background { if night { NightBackdrop() } else { ProfileBackdrop() } }
-            .toolbar(.hidden, for: .navigationBar)
-            .navigationDestination(for: ProfileRoute.self) { route in
-                Group {
-                    switch route {
-                    case .child: ChildView()
-                    case .bedtime: BedtimeSettingsView()
-                    case .family: FamilyView()
-                    case .people: PeopleView()
-                    case .sharing: SharingView()
-                    case .prefs: PrefsView()
-                    case .phone: PhoneView()
-                    case .catalog: DesignCatalogView()
-                    case .insigne: InsigneView()
+            list
+                .navigationTitle("Profil")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Gata") { area.profileOpen = false }
                     }
                 }
-                .environment(\.profileNight, night)
-                // The page's back arrow takes it off the path itself, if it is still the top one.
-                .environment(\.profileBack, ProfileBack { if path.last == route { path.removeLast() } })
-            }
-            .confirmationDialog("Ieși din cont?", isPresented: $confirmSignOut, titleVisibility: .visible) {
-                Button("Ieși din cont", role: .destructive) { Task { await auth.signOut() } }
-            } message: {
-                Text("Pe acest telefon va trebui să intri din nou cu e-mailul și parola.")
-            }
-            .alert("Numele tău", isPresented: $renaming) {
-                TextField("Prenume", text: $newName).textContentType(.givenName)
-                Button("Renunță", role: .cancel) {}
-                Button("Salvează") { rename() }
-            } message: {
-                Text("Așa te văd ceilalți în familie și pe caietul de rețete.")
-            }
-            .refreshable { await profile.refresh(isAdmin: auth.account?.isAdmin ?? false) }
+                .navigationDestination(for: ProfileRoute.self) { route in
+                    destination(route).environment(\.profileNight, night)
+                }
+                .confirmationDialog("Ieși din cont?", isPresented: $confirmSignOut, titleVisibility: .visible) {
+                    Button("Ieși din cont", role: .destructive) { Task { await auth.signOut() } }
+                } message: {
+                    Text("Pe acest telefon va trebui să intri din nou cu e-mailul și parola.")
+                }
+                .alert("Numele tău", isPresented: $renaming) {
+                    TextField("Prenume", text: $newName).textContentType(.givenName)
+                    Button("Renunță", role: .cancel) {}
+                    Button("Salvează") { rename() }
+                } message: {
+                    Text("Așa te văd ceilalți în familie și pe caietul de rețete.")
+                }
+                .refreshable { await profile.refresh(isAdmin: auth.account?.isAdmin ?? false) }
         }
         .environment(\.profileNight, night)
+        .preferredColorScheme(night ? .dark : .light)
         .task { await profile.refresh(isAdmin: auth.account?.isAdmin ?? false) }
+    }
+
+    @ViewBuilder private func destination(_ route: ProfileRoute) -> some View {
+        switch route {
+        case .child: ChildView()
+        case .bedtime: BedtimeSettingsView()
+        case .family: FamilyView()
+        case .people: PeopleView()
+        case .sharing: SharingView()
+        case .prefs: PrefsView()
+        case .phone: PhoneView()
+        case .catalog: DesignCatalogView()
+        case .insigne: InsigneView()
+        }
+    }
+
+    private var list: some View {
+        let s = profile.settings
+        return List {
+            Section { you }
+                .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets(top: 8, leading: 4, bottom: 8, trailing: 4))
+
+            Section {
+                NavigationLink(value: ProfileRoute.insigne) { InsigneRow() }
+            }
+            .profileRows(night)
+
+            Section("Familia") {
+                NavigationLink(value: ProfileRoute.child) {
+                    ProfileRowLabel(title: Self.childTitle(s.childName), line: childLine, symbol: "figure.child")
+                }
+                if s.hasPin {
+                    Button { giveToChild() } label: {
+                        Label("Dă-i telefonul copilului", systemImage: "lock.fill")
+                    }
+                    .foregroundStyle(Theme.accent)
+                }
+                NavigationLink(value: ProfileRoute.family) {
+                    ProfileRowLabel(title: familyTitle, line: familyLine, symbol: "person.2")
+                }
+                NavigationLink(value: ProfileRoute.bedtime) {
+                    ProfileRowLabel(title: "Ora de culcare", line: "", symbol: "moon.zzz")
+                }
+            }
+            .profileRows(night)
+
+            Section("Aplicația") {
+                NavigationLink(value: ProfileRoute.prefs) {
+                    ProfileRowLabel(title: "Bucătărie și povești", line: prefsLine, symbol: "fork.knife")
+                }
+                NavigationLink(value: ProfileRoute.phone) {
+                    ProfileRowLabel(title: "Pe acest telefon", line: phoneLine, symbol: "iphone")
+                }
+            }
+            .profileRows(night)
+
+            Section {
+                Button("Ieși din cont", role: .destructive) { confirmSignOut = true }
+                    .frame(maxWidth: .infinity)
+            }
+            .profileRows(night)
+        }
+        .listStyle(.insetGrouped)
+        .ktProfileList(night: night)
     }
 
     // MARK: Parts
 
-    /// You, centred: the terracotta initial, your name in serif (tap to change it), e-mail · space.
-    @ViewBuilder private var hero: some View {
+    /// You: the initial in a round olive (gold at night) badge, your name in serif (tap to change
+    /// it), then e-mail · space underneath.
+    @ViewBuilder private var you: some View {
         if let account = auth.account {
             Button {
                 newName = account.name ?? ""
                 renaming = true
             } label: {
-                VStack(spacing: 4) {
-                    Text(String(account.displayName.prefix(1)).uppercased())
-                        .font(.system(.largeTitle, weight: .semibold))
-                        .foregroundStyle(.white)
-                        .frame(width: 84, height: 84)
-                        .background(Circle().fill(LinearGradient(colors: [Color(hex: 0xE7A26B), Color(hex: 0xC4664A)], startPoint: .topLeading, endPoint: .bottomTrailing)))
-                        .shadow(color: Color(hex: 0xF2A05A).opacity(0.35), radius: 25)
-                        .padding(.bottom, 8)
-                    Text(account.name?.isEmpty == false ? account.displayName : "Adaugă numele tău")
+                HStack(spacing: 14) {
+                    Text(Self.initial(account.displayName))
                         .font(.system(.title, design: .serif, weight: .semibold))
-                        .foregroundStyle(Theme.text)
-                    Text([account.email, spaceLine].compactMap { $0 }.joined(separator: " · "))
-                        .font(.system(.footnote))
-                        .foregroundStyle(Theme.muted)
-                        .lineLimit(1).truncationMode(.tail)
-                    if auth.isOffline {
-                        Label("Fără internet: folosești copia de pe telefon.", systemImage: "wifi.slash")
-                            .font(.ktFootnote).foregroundStyle(Theme.muted).padding(.top, 4)
+                        .foregroundStyle(Theme.onAccent)
+                        .frame(width: 64, height: 64)
+                        .background(Circle().fill(Theme.accent))
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(Self.nameTitle(account))
+                            .font(.system(.title2, design: .serif, weight: .semibold))
+                            .foregroundStyle(Theme.text)
+                        Text(emailLine(account))
+                            .font(.system(.footnote))
+                            .foregroundStyle(Theme.muted)
+                            .lineLimit(1).truncationMode(.tail)
                     }
-                    if account.space == nil {
-                        Label("Contul nu are încă un spațiu. Ieși din cont și intră din nou.", systemImage: "exclamationmark.triangle")
-                            .font(.ktFootnote).foregroundStyle(Theme.danger).padding(.top, 4)
-                    }
+                    Spacer(minLength: 0)
                 }
-                .frame(maxWidth: .infinity)
-                .padding(.top, 28)
+                .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Schimbă-ți numele")
+            .accessibilityHint("Schimbă-ți numele")
+            if auth.isOffline {
+                Label("Fără internet: folosești copia de pe telefon.", systemImage: "wifi.slash")
+                    .font(.ktFootnote).foregroundStyle(Theme.muted)
+            }
+            if account.space == nil {
+                Label("Contul nu are încă un spațiu. Ieși din cont și intră din nou.", systemImage: "exclamationmark.triangle")
+                    .font(.ktFootnote).foregroundStyle(Theme.danger)
+            }
         }
     }
 
-    /// The web's plain rows: a title, one line of what is inside, a chevron, thin dividers.
-    private var rows: some View {
-        let s = profile.settings
-        return VStack(spacing: 0) {
-            groupRow(.child, s.childName.isEmpty ? "Adaugă copilul" : s.childName, childLine)
-            if s.hasPin {
-                Button { giveToChild() } label: {
-                    Label("Dă-i telefonul copilului", systemImage: "lock.fill")
-                }
-                .buttonStyle(.ktPrimaryWide)
-                .padding(.top, 4).padding(.bottom, 12)
-            }
-            groupRow(.family, auth.account?.isAdmin == true ? "Familie și partajare" : "Partajare", familyLine)
-            groupRow(.prefs, "Bucătărie și povești", prefsLine)
-            groupRow(.phone, "Pe acest telefon", phoneLine)
-        }
-        .padding(.top, 14)
+    static func initial(_ name: String) -> String { String(name.prefix(1)).uppercased() }
+
+    static func nameTitle(_ account: Account) -> String {
+        account.name?.isEmpty == false ? account.displayName : "Adaugă numele tău"
     }
 
-    private func groupRow(_ route: ProfileRoute, _ title: String, _ line: String) -> some View {
-        Button { path.append(route) } label: {
-            HStack(spacing: 12) {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(title)
-                        .font(.system(.body, weight: .semibold))
-                        .foregroundStyle(Theme.text)
-                    if !line.isEmpty {
-                        Text(line).font(.system(.footnote))
-                            .foregroundStyle(Theme.muted).lineLimit(1)
-                    }
-                }
-                Spacer(minLength: 0)
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(Theme.muted)
-            }
-            .padding(.vertical, 16)
-            .frame(minHeight: 64)
-            .contentShape(Rectangle())
-            .overlay(alignment: .bottom) { Rectangle().fill(Theme.ink.opacity(0.08)).frame(height: 0.5) }
-        }
-        .buttonStyle(PressableStyle())
+    static func childTitle(_ name: String) -> String { name.isEmpty ? "Adaugă copilul" : name }
+
+    private func emailLine(_ account: Account) -> String {
+        [account.email, spaceLine].compactMap { $0 }.joined(separator: " · ")
+    }
+
+    private var familyTitle: String {
+        auth.account?.isAdmin == true ? "Familie și partajare" : "Partajare"
     }
 
     // MARK: Lines
@@ -237,21 +248,7 @@ struct ProfileView: View {
 
 private struct ProfileNightKey: EnvironmentKey { static let defaultValue = false }
 
-/// Takes a Profil page off Profil's navigation path.
-@MainActor final class ProfileBack {
-    let run: () -> Void
-    init(_ run: @escaping () -> Void) { self.run = run }
-}
-
-private struct ProfileBackKey: EnvironmentKey { static let defaultValue: ProfileBack? = nil }
-
 extension EnvironmentValues {
-    /// Set on the pages Profil pushes by its path, for their back arrow.
-    var profileBack: ProfileBack? {
-        get { self[ProfileBackKey.self] }
-        set { self[ProfileBackKey.self] = newValue }
-    }
-
     /// Profil on the stories side: the night background and surfaces.
     var profileNight: Bool {
         get { self[ProfileNightKey.self] }
@@ -260,53 +257,56 @@ extension EnvironmentValues {
 }
 
 extension View {
-    /// The grouped list look of every Profil page.
+    /// The grouped list look of every Profil page: paper by day, plum paper at night (the
+    /// colours follow the colour scheme Profil sets).
     func ktProfileList(night: Bool) -> some View {
         self
             .scrollContentBackground(.hidden)
-            .background { if night { NightBackdrop() } else { ProfileBackdrop() } }
+            .background { PaperBackground().ignoresSafeArea() }
+    }
+
+    /// The row background of a Profil section.
+    func profileRows(_ night: Bool) -> some View {
+        listRowBackground(Theme.surface)
     }
 }
 
-/// The recipes side's warm background with a soft copper glow at the top, like the concept.
-struct ProfileBackdrop: View {
+/// A Profil row: a tinted symbol, the title and one line of what is inside.
+struct ProfileRowLabel: View {
+    let title: String
+    let line: String
+    let symbol: String
+
     var body: some View {
-        ZStack {
-            Theme.background
-            RadialGradient(colors: [Color(hex: 0xBE7A3E).opacity(0.28), .clear], center: UnitPoint(x: 0.25, y: 0), startRadius: 0, endRadius: 320)
+        HStack(spacing: 14) {
+            Image(systemName: symbol)
+                .font(.system(.body, weight: .medium))
+                .foregroundStyle(Theme.accent)
+                .frame(width: 28)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.system(.body)).foregroundStyle(Theme.text)
+                if !line.isEmpty {
+                    Text(line).font(.system(.footnote)).foregroundStyle(Theme.muted).lineLimit(1)
+                }
+            }
         }
-        .ignoresSafeArea()
+        .padding(.vertical, 3)
     }
 }
 
-/// A page under Profil, like the web: the round back button and the big title on the left, then a
-/// grouped list with the right background.
+/// A page under Profil: the system navigation bar with a large serif title and back button, then
+/// the grouped list on paper.
 struct ProfilePage<Content: View>: View {
     let title: String
     @ViewBuilder var content: Content
     @Environment(\.profileNight) private var night
-    @Environment(\.profileBack) private var profileBack
-    /// Read here, outside the List: from inside a row it did not take the page back.
-    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        List {
-            KTPageHeader(title: title, back: { if let profileBack { profileBack.run() } else { dismiss() } })
-                .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 4, trailing: 16))
-                .listRowBackground(Color.clear)
-                .listRowSeparator(.hidden)
-            // Pages pushed from inside this one are not on Profil's path: they go back on their own.
-            content.environment(\.profileBack, nil)
-        }
-        .ktProfileList(night: night)
-        .navigationTitle(title)
-        .toolbar(.hidden, for: .navigationBar)
-    }
-}
-
-extension View {
-    /// The row background of a Profil section.
-    func profileRows(_ night: Bool) -> some View {
-        listRowBackground(night ? Theme.Night.surface : Theme.surface)
+        List { content }
+            .listStyle(.insetGrouped)
+            .ktProfileList(night: night)
+            .navigationTitle(title)
+            .navigationBarTitleDisplayMode(.large)
     }
 }

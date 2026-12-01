@@ -24,7 +24,9 @@ struct InsigneView: View {
         }
         .scrollIndicators(.hidden)
         .background(NightBackdrop())
-        .toolbar(.hidden, for: .navigationBar)
+        .navigationTitle("Insigne")
+        .navigationBarTitleDisplayMode(.large)
+        .toolbarColorScheme(.dark, for: .navigationBar)
         .fullScreenCover(item: $book) { b in
             Group {
                 switch b {
@@ -45,18 +47,10 @@ struct InsigneView: View {
 
     private var header: some View {
         let have = badges.count(BadgeCatalog.all)
-        return VStack(alignment: .leading, spacing: 14) {
-            KTBackButton()
-            VStack(alignment: .leading, spacing: 4) {
-                Text("Insigne")
-                    .font(.system(.largeTitle, design: .serif, weight: .semibold))
-                    .foregroundStyle(AlbumView.cream)
-                Text("\(have) din \(BadgeCatalog.all.count) adunate")
-                    .font(.system(.subheadline))
-                    .foregroundStyle(.white.opacity(0.6))
-                    .monospacedDigit()
-            }
-        }
+        return Text("\(have) din \(BadgeCatalog.all.count) adunate")
+            .font(.ktHand)
+            .foregroundStyle(.white.opacity(0.65))
+            .monospacedDigit()
     }
 
     // MARK: Shelf
@@ -336,51 +330,54 @@ private struct AlbumShelfCover: View {
     }
 }
 
-/// Profil: one card for the medals, both books' counts and the newest three; opens "Insigne".
-struct InsigneCard: View {
-    let open: () -> Void
+/// Profil: one row for the medals, both books' counts and the newest three; opens "Insigne".
+struct InsigneRow: View {
     @Environment(BadgeStore.self) private var badges
 
     var body: some View {
-        let stamps = badges.count(BadgeCatalog.stamps)
-        let stickers = badges.count(BadgeCatalog.stickers)
         let latest = badges.latest(BadgeCatalog.all, 3)
         let waiting = BadgeCatalog.stickers.contains(where: badges.waiting)
-        Button(action: open) {
-            HStack(spacing: 14) {
-                VStack(alignment: .leading, spacing: 8) {
-                    HStack(spacing: 8) {
-                        Text("Insigne")
-                            .font(.system(.headline, design: .serif, weight: .semibold))
-                            .foregroundStyle(Theme.text)
-                        if waiting {
-                            Circle().fill(Color(hex: 0xFF5F6D)).frame(width: 8, height: 8)
-                        }
-                    }
-                    Text("\(stamps) din \(BadgeCatalog.stamps.count) timbre · \(stickers) din \(BadgeCatalog.stickers.count) abțibilduri")
-                        .font(.system(.footnote))
-                        .foregroundStyle(Theme.muted)
-                        .monospacedDigit()
-                        .multilineTextAlignment(.leading)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                Spacer(minLength: 4)
-                HStack(spacing: -10) {
-                    ForEach(latest) { b in
-                        BadgeArt(badge: b, earned: badges.earnedDate(b), plain: true)
-                            .frame(width: 42, height: 42)
+        HStack(spacing: 14) {
+            Image(systemName: "book.closed")
+                .font(.system(.body, weight: .medium))
+                .foregroundStyle(Theme.accent)
+                .frame(width: 28)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 6) {
+                    Text("Pașaportul meu").font(.system(.body)).foregroundStyle(Theme.text)
+                    if waiting {
+                        Circle().fill(Theme.danger).frame(width: 7, height: 7)
                     }
                 }
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 14, weight: .semibold))
+                Text(countLine)
+                    .font(.system(.footnote))
                     .foregroundStyle(Theme.muted)
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
             }
-            .padding(16)
-            .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(.white.opacity(0.06)))
-            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(.white.opacity(0.08)))
+            Spacer(minLength: 4)
+            HStack(spacing: -10) {
+                ForEach(latest) { b in
+                    BadgeArt(badge: b, earned: badges.earnedDate(b), plain: true)
+                        .frame(width: 34, height: 34)
+                }
+            }
+            .accessibilityHidden(true)
         }
-        .buttonStyle(PressableStyle())
-        .accessibilityLabel(waiting ? "Insigne: ai un abțibild de lipit" : "Insigne")
-        .accessibilityValue("\(stamps) din \(BadgeCatalog.stamps.count) timbre, \(stickers) din \(BadgeCatalog.stickers.count) abțibilduri")
+        .padding(.vertical, 3)
+        .accessibilityElement(children: .combine)
+        .accessibilityHint(Self.hint(waiting))
+    }
+
+    private var countLine: String {
+        let stamps = badges.count(BadgeCatalog.stamps)
+        let stickers = badges.count(BadgeCatalog.stickers)
+        return "\(stamps) din \(BadgeCatalog.stamps.count) timbre · \(stickers) din \(BadgeCatalog.stickers.count) abțibilduri"
+    }
+
+    static func hint(_ waiting: Bool) -> String {
+        waiting ? "Ai un abțibild de lipit" : ""
     }
 }

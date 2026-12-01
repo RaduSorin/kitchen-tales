@@ -36,7 +36,9 @@ struct StoriesHomeView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .principal) {
-                    Text("Cartea de seară").font(.system(.headline, design: .serif).italic()).opacity(scrolled ? 1 : 0)
+                    AreaSwitchTitle(title: "Cartea de seară", italic: true, large: false)
+                        .opacity(scrolled ? 1 : 0)
+                        .allowsHitTesting(scrolled)
                 }
                 ToolbarItem(placement: .topBarTrailing) { AlbumButton() }
                 ToolbarItem(placement: .topBarTrailing) { AddStoryButton() }
@@ -51,32 +53,11 @@ struct StoriesHomeView: View {
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 2) {
-            if kid.active {
-                titleText
-            } else {
-                Menu { AreaTitleMenu() } label: {
-                    HStack(alignment: .firstTextBaseline, spacing: 6) {
-                        titleText
-                        Image(systemName: "chevron.down")
-                            .font(.system(.footnote, weight: .bold))
-                            .foregroundStyle(Theme.Night.moon)
-                    }
-                    .contentShape(Rectangle())
-                }
-                .accessibilityLabel("Cartea de seară")
-                .accessibilityHint("Alege între Povești și Rețete")
-            }
+            AreaSwitchTitle(title: "Cartea de seară", italic: true)
             Text(Self.subtitle(Bedtime.shared.settings))
                 .font(.ktHand)
                 .foregroundStyle(Theme.Night.muted)
         }
-    }
-
-    private var titleText: some View {
-        Text("Cartea de seară")
-            .font(.system(.largeTitle, design: .serif, weight: .semibold).italic())
-            .foregroundStyle(Theme.text)
-            .accessibilityAddTraits(.isHeader)
     }
 
     /// "diseară la 20:30, culcarea", or today's date when no bedtime is set.

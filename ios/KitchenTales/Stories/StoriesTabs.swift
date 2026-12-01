@@ -171,11 +171,12 @@ private struct PlayerSheet: ViewModifier {
 
     func body(content: Content) -> some View {
         @Bindable var player = player
-        // A full page, like the web; the page itself handles drag-down to close.
-        content.fullScreenCover(isPresented: $player.showsPlayer) {
+        // Style B: a system sheet with its handle, dragged down to close like Music's player.
+        content.sheet(isPresented: $player.showsPlayer) {
             PlayerView()
                 .volumeCapNotice()
-                .presentationBackground(.clear)
+                .presentationDragIndicator(.visible)
+                .presentationCornerRadius(32)
         }
     }
 }

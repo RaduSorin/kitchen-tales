@@ -165,6 +165,9 @@ def setup(bundle_ids: list[str]) -> None:
     with open(os.environ["GITHUB_ENV"], "a") as env:
         env.write(f"SIGN_IDENTITY={sha1}\nSIGN_KEYCHAIN={keychain}\n"
                   f"EXPORT_OPTIONS={os.path.join(tmp, 'ExportOptions.plist')}\n")
+        # Each profile's UUID, for archiving with manual signing (PROFILE_APP_KITCHENTALES_IOS…).
+        for bid, profile_uuid in mapping.items():
+            env.write(f"PROFILE_{bid.replace('.', '_').upper()}={profile_uuid}\n")
 
 
 def cleanup() -> None:

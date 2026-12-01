@@ -41,6 +41,8 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.kitchentales.ios
+        # The TestFlight workflow archives with its own App Store profile (empty elsewhere).
+        PROVISIONING_PROFILE_SPECIFIER: "$(KT_PROFILE_APP)"
         PRODUCT_NAME: KitchenTales
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
@@ -135,6 +137,8 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.kitchentales.ios.share
+        # The TestFlight workflow archives with its own App Store profile (empty elsewhere).
+        PROVISIONING_PROFILE_SPECIFIER: "$(KT_PROFILE_SHARE)"
         PRODUCT_NAME: KitchenTalesShare
         GENERATE_INFOPLIST_FILE: NO
         INFOPLIST_FILE: ShareExtension/Info.plist
@@ -190,6 +194,8 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.kitchentales.ios.widgets
+        # The TestFlight workflow archives with its own App Store profile (empty elsewhere).
+        PROVISIONING_PROFILE_SPECIFIER: "$(KT_PROFILE_WIDGETS)"
         PRODUCT_NAME: KitchenTalesWidgets
         GENERATE_INFOPLIST_FILE: NO
         INFOPLIST_FILE: Widgets/Info.plist

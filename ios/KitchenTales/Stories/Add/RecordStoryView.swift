@@ -178,7 +178,6 @@ struct RecordStoryView: View {
                     .font(.system(.largeTitle, design: .serif, weight: .semibold).monospacedDigit())
                     .foregroundStyle(Theme.Night.muted)
                 Button {
-                    Haptics.tap()
                     Task { await recorder.start() }
                 } label: {
                     ZStack {

@@ -112,7 +112,7 @@ struct NewRecipeWaysView: View {
     private var divider: some View { Rectangle().fill(Theme.accent.opacity(0.14)).frame(height: 1) }
 
     private func way(_ art: AddArt.Kind, _ title: String, _ detail: String, action: @escaping () -> Void) -> some View {
-        Button { Haptics.tap(); withAnimation(.snappy) { action() } } label: {
+        Button { withAnimation(.snappy) { action() } } label: {
             HStack(spacing: 16) {
                 AddArt(kind: art).frame(width: 56, height: 56)
                 VStack(alignment: .leading, spacing: 3) {

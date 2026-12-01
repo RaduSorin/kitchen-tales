@@ -229,21 +229,21 @@ struct MiniPlayer: View {
                 }
             }
             Spacer(minLength: 4)
-            Button { player.togglePlay(); Haptics.tap() } label: {
+            Button { player.togglePlay() } label: {
                 Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
                     .font(.title3)
                     .frame(width: 40, height: 40)
             }
             .accessibilityLabel(player.isPlaying ? "Pauză" : "Redă")
             if !compact {
-                Button { player.skip(-15); Haptics.tap() } label: {
+                Button { player.skip(-15) } label: {
                     Image(systemName: "gobackward.15")
                         .font(.title3)
                         .frame(width: 40, height: 40)
                 }
                 .accessibilityLabel("Înapoi 15 secunde")
                 // Stops the story and takes the mini player away (the place in the story is kept).
-                Button { Haptics.tap(); withAnimation(.snappy) { player.close() } } label: {
+                Button { withAnimation(.snappy) { player.close() } } label: {
                     Image(systemName: "xmark")
                         .font(.system(size: 15, weight: .bold))
                         .foregroundStyle(Theme.text.opacity(0.75))

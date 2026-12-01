@@ -154,12 +154,12 @@ struct StoryDetailView: View {
 
     private func favoriteButton(_ story: Story) -> some View {
         Button {
-            Haptics.tap()
             Task { await store.toggleFavorite(story.id) }
         } label: {
             Image(systemName: story.favorite ? "heart.fill" : "heart")
                 .contentTransition(.symbolEffect(.replace))
         }
+        .sensoryFeedback(.selection, trigger: story.favorite)
         .accessibilityLabel(story.favorite ? "Scoate de la favorite" : "Adaugă la favorite")
     }
 
@@ -180,7 +180,7 @@ struct StoryDetailView: View {
     }
 
     private func row(_ symbol: String, _ title: String, busy: Bool = false, run: @escaping () -> Void) -> some View {
-        Button { Haptics.tap(); run() } label: {
+        Button { run() } label: {
             HStack(spacing: 14) {
                 Group {
                     if busy { ProgressView().tint(Theme.Night.moon) }
@@ -282,7 +282,6 @@ private struct StoryDetailPlayButton: View {
         let isCurrent = player.current?.id == story.id
         let playing = isCurrent && player.isPlaying
         Button {
-            Haptics.tap()
             if isCurrent {
                 player.togglePlay()
             } else {

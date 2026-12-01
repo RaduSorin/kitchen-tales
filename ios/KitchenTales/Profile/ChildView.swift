@@ -280,7 +280,7 @@ struct PinPad: View {
             LazyVGrid(columns: Array(repeating: GridItem(.fixed(84), spacing: 22), count: 3), spacing: 16) {
                 ForEach(["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "⌫"], id: \.self) { key in
                     if key.isEmpty, let faceAction {
-                        Button { Haptics.tap(); faceAction() } label: {
+                        Button { faceAction() } label: {
                             Image(systemName: ParentCheck.symbol)
                                 .font(.system(size: 30, weight: .regular))
                                 .foregroundStyle(Theme.accent)

@@ -188,7 +188,7 @@ private struct StepRow<G: Gesture>: View {
     }
 
     private func tool(_ title: String, _ symbol: String, tint: Color = Theme.text, _ action: @escaping () -> Void) -> some View {
-        Button { Haptics.tap(); action() } label: { toolLabel(title, symbol, tint: tint) }
+        Button { action() } label: { toolLabel(title, symbol, tint: tint) }
             .buttonStyle(.plain)
     }
 

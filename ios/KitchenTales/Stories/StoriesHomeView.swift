@@ -187,7 +187,6 @@ private struct ContinueCard: View {
             }
             HStack(spacing: 10) {
                 Button {
-                    Haptics.tap()
                     if isCurrent { player.togglePlay() } else {
                         Task { await player.play(story, queue: queue, store: store) }
                         player.showsPlayer = true
@@ -459,7 +458,6 @@ struct FavoriteButton: View {
     var body: some View {
         let favorite = store.story(story.id)?.favorite ?? story.favorite
         Button {
-            Haptics.tap()
             Task { await store.toggleFavorite(story.id) }
         } label: {
             Image(systemName: favorite ? "heart.fill" : "heart")
@@ -470,6 +468,7 @@ struct FavoriteButton: View {
                 .contentTransition(.symbolEffect(.replace))
         }
         .buttonStyle(.plain)
+        .sensoryFeedback(.selection, trigger: favorite)
         .accessibilityLabel(favorite ? "Scoate de la favorite" : "Adaugă la favorite")
     }
 }

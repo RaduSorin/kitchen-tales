@@ -103,11 +103,11 @@ struct StickyNote: View {
 /// The side switch in the navigation title of Acasă ("Caietul de rețete ⌄"): the system title
 /// menu with Povești and Rețete.
 struct AreaTitleMenu: View {
-    let current: AppArea
     @Environment(AreaModel.self) private var area
 
     var body: some View {
-        Picker("Partea aplicației", selection: Binding(get: { current }, set: { area.current = $0 })) {
+        @Bindable var area = area
+        Picker("Partea aplicației", selection: $area.current) {
             Label("Rețete", systemImage: "fork.knife").tag(AppArea.recipes)
             Label("Povești", systemImage: "moon.stars").tag(AppArea.stories)
         }

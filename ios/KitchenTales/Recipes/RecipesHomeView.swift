@@ -39,7 +39,7 @@ struct RecipesHomeView: View {
             .ktKitchenBackground()
             .refreshable { await store.refresh() }
             .navigationTitle("Caietul de rețete")
-            .toolbarTitleMenu { AreaTitleMenu(current: .recipes) }
+            .toolbarTitleMenu { AreaTitleMenu() }
             .toolbar { ToolbarItem(placement: .topBarTrailing) { ProfileButton() } }
             .recipeDestinations()
         }

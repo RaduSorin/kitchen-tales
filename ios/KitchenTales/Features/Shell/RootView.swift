@@ -169,8 +169,11 @@ struct AreaPicker: View {
     }
 
     private var menu: some View {
-        Menu {
-            Picker("Partea aplicației", selection: Binding(get: { current }, set: go)) {
+        // A plain @Bindable binding: `Binding(get:set: go)` with a method reference crashed the
+        // Swift 6.2 compiler (IRGen of the reabstraction thunk).
+        @Bindable var area = area
+        return Menu {
+            Picker("Partea aplicației", selection: $area.current) {
                 Label("Povești", systemImage: "moon.stars").tag(AppArea.stories)
                 Label("Rețete", systemImage: "fork.knife").tag(AppArea.recipes)
             }
@@ -190,11 +193,6 @@ struct AreaPicker: View {
         }
         .accessibilityLabel(current.label)
         .accessibilityHint("Alege între Povești și Rețete")
-    }
-
-    private func go(_ item: AppArea) {
-        guard item != current else { return }
-        area.current = item
     }
 }
 

@@ -41,24 +41,26 @@ struct PlayerView: View {
             VStack(spacing: 0) {
                 VStack(spacing: 0) {
                     header(story)
-                    Spacer(minLength: 12)
+                    Spacer(minLength: 12).frame(maxHeight: 44)
                     StoryCover(story: story, cornerRadius: 16)
                         .frame(width: side, height: side)
                         .shadow(color: .black.opacity(0.55), radius: 27, y: 26)
-                    Spacer(minLength: 12)
                 }
                 .contentShape(Rectangle())
                 .gesture(closeDrag)
+                // The cover and the controls sit higher, with air above the options at the bottom:
+                // the free height goes above the cover and above the options, not under the cover.
                 VStack(spacing: 14) {
                     titleRow(story)
                     timeline
                     controls
                 }
-                Spacer(minLength: 16)
+                .padding(.top, 36)
+                Spacer(minLength: 28)
                 options
                 PlayerNextLine { queueOpen = true }
-                    .padding(.top, 16)
-                    .padding(.bottom, 6)
+                    .padding(.top, 22)
+                    .padding(.bottom, 14)
             }
             .padding(.horizontal, 28)
             .frame(maxWidth: .infinity)

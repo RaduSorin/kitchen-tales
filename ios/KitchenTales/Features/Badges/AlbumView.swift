@@ -43,39 +43,45 @@ struct AlbumView: View {
         BadgeBookFrame(title: "Albumul meu", count: "\(have) din \(BadgeCatalog.stickers.count) abțibilduri", glow: Color(hex: 0x4A56B8),
                        pages: count, page: $page, caption: { Self.caption($0, sheets: sheets) }) { w in
             let h = w * 470 / 282
-            HStack(spacing: 0) {
-                PageCurl(count: count, index: $page) { i in
-                    pageView(i, sheets: sheets)
-                        .frame(width: w, height: h)
-                        .clipShape(UnevenRoundedRectangle(topLeadingRadius: w * 0.012, bottomLeadingRadius: w * 0.012, bottomTrailingRadius: w * 0.04, topTrailingRadius: w * 0.04))
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                } back: { i in
-                    backView(i, sheets: sheets)
-                        .frame(width: w, height: h)
-                        .clipShape(UnevenRoundedRectangle(topLeadingRadius: w * 0.04, bottomLeadingRadius: w * 0.04, bottomTrailingRadius: w * 0.012, topTrailingRadius: w * 0.012))
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+            // The book is made only once the first page is chosen, so it opens there instead of
+            // turning pages while the album is still coming up (that crashed on the phone).
+            if started {
+                HStack(spacing: 0) {
+                    PageCurl(count: count, index: $page) { i in
+                        pageView(i, sheets: sheets)
+                            .frame(width: w, height: h)
+                            .clipShape(UnevenRoundedRectangle(topLeadingRadius: w * 0.012, bottomLeadingRadius: w * 0.012, bottomTrailingRadius: w * 0.04, topTrailingRadius: w * 0.04))
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    } back: { i in
+                        backView(i, sheets: sheets)
+                            .frame(width: w, height: h)
+                            .clipShape(UnevenRoundedRectangle(topLeadingRadius: w * 0.04, bottomLeadingRadius: w * 0.04, bottomTrailingRadius: w * 0.012, topTrailingRadius: w * 0.012))
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    }
+                    .frame(width: w, height: h)
+                    .background(alignment: .topLeading) {
+                        PageStackEdge(paper: Self.chapters[sheets[min(max(page - 1, 0), sheets.count - 1)].group]?.paper ?? Self.coverPaper, corner: w * 0.04)
+                            .frame(width: w, height: h)
+                            .shadow(color: .black.opacity(0.55), radius: 20, y: 12)
+                    }
+                    .overlay(alignment: .leading) {
+                        WireSpiral(page: CGSize(width: w, height: h))
+                            .offset(x: -w * 0.06)
+                    }
+                    AlbumTabs(sheets: sheets, page: $page, width: w)
                 }
-                .frame(width: w, height: h)
-                .background(alignment: .topLeading) {
-                    PageStackEdge(paper: Self.chapters[sheets[min(max(page - 1, 0), sheets.count - 1)].group]?.paper ?? Self.coverPaper, corner: w * 0.04)
-                        .frame(width: w, height: h)
-                        .shadow(color: .black.opacity(0.55), radius: 20, y: 12)
-                }
-                .overlay(alignment: .leading) {
-                    WireSpiral(page: CGSize(width: w, height: h))
-                        .offset(x: -w * 0.06)
-                }
-                AlbumTabs(sheets: sheets, page: $page, width: w)
+                .padding(.leading, w * 0.05)
+            } else {
+                Color.clear.frame(width: w, height: h)
             }
-            .padding(.leading, w * 0.05)
         }
         .sheet(item: $open) { BadgeSheet(badge: $0) }
         .onAppear {
             // Open where a sticker waits to be stuck.
             guard !started else { return }
-            started = true
             if let first = sheets.firstIndex(where: { $0.badges.contains(where: badges.waiting) }) { page = first + 1 }
             if LaunchOptions.screen == "album" { page = 1 }
+            started = true
         }
     }
 

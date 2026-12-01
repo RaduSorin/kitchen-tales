@@ -15,6 +15,8 @@ struct RecipesHomeView: View {
     @Environment(KitchenModel.self) private var kitchen
     @State private var path: [RecipeRoute] = []
     @State private var heroPage: String?
+    /// Where the top bar (Povești Rețete and the buttons) ends on screen, so the hero starts below it.
+    @State private var barBottom: CGFloat = 110
     @SceneStorage("kt-home-tab") private var tab: HomeTab = Self.launchTab
 
     private static var launchTab: HomeTab {
@@ -87,15 +89,19 @@ struct RecipesHomeView: View {
         .padding(.trailing, 12)
         .padding(.top, 2)
         .environment(\.colorScheme, .dark)
+        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { barBottom = $0 }
     }
 
     // MARK: Hero
 
+    private var heroTop: CGFloat { max(60, barBottom + 14) }
+
     private var hero: some View {
         let slides = store.heroSlides
         let current = slides.first { $0.id == heroPage } ?? slides.first
-        return GeometryReader { geo in
-            let top = geo.safeAreaInsets.top + 58
+        return GeometryReader { _ in
+            // The scroll view runs under the status bar, so its safe area is 0 here: measure the bar.
+            let top = heroTop
             ZStack(alignment: .top) {
                 if let current { DishGlow(recipe: current.recipe).id(current.id) }
                 TabView(selection: $heroPage) {
@@ -109,7 +115,7 @@ struct RecipesHomeView: View {
                     .padding(.top, top + HeroDish.photoSize.height + 12)
             }
         }
-        .frame(height: 500)
+        .frame(height: max(500, heroTop + 390))
         .animation(.easeInOut(duration: 0.35), value: heroPage)
     }
 

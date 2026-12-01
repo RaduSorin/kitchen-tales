@@ -138,10 +138,13 @@ struct EmptyStateView: View {
 
 /// The web's round back button (`.back-btn` on a sub-page): a gold chevron in a faint glass circle.
 struct KTBackButton: View {
+    /// What going back does, when the page itself knows better than this button's surroundings
+    /// (inside a List row, `dismiss` read here may not reach the navigation stack).
+    var action: (() -> Void)? = nil
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        Button { dismiss() } label: {
+        Button { if let action { action() } else { dismiss() } } label: {
             Image(systemName: "chevron.left")
                 .font(.system(size: 18, weight: .bold))
                 .foregroundStyle(Theme.accent)
@@ -159,10 +162,11 @@ struct KTBackButton: View {
 struct KTPageHeader: View {
     let title: String
     var subtitle: String?
+    var back: (() -> Void)? = nil
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            KTBackButton()
+            KTBackButton(action: back)
             VStack(alignment: .leading, spacing: 6) {
                 Text(title)
                     .font(.custom(AppFont.displaySemibold, size: 32, relativeTo: .largeTitle))
@@ -176,5 +180,19 @@ struct KTPageHeader: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.top, 2)
+    }
+}
+
+/// Swipe from the left edge to go back on every pushed page. The app hides the navigation bar
+/// everywhere (each page draws its own round back button), and a hidden bar also turns off
+/// UIKit's back swipe; this keeps the swipe working whenever there is a page to go back to.
+extension UINavigationController: @retroactive UIGestureRecognizerDelegate {
+    override open func viewDidLoad() {
+        super.viewDidLoad()
+        interactivePopGestureRecognizer?.delegate = self
+    }
+
+    public func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
+        gestureRecognizer === interactivePopGestureRecognizer ? viewControllers.count > 1 : true
     }
 }

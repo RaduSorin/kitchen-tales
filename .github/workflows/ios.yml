@@ -74,7 +74,7 @@ jobs:
 
       # The key includes this file, so a change to the build flags saves a fresh cache.
       - name: Restore the build cache
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: ios/build/DerivedData
           key: ios-dd-${{ runner.os }}-${{ hashFiles('ios/**/*.swift', 'ios/project.yml', '.github/workflows/ios.yml') }}

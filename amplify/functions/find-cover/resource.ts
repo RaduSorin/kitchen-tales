@@ -5,6 +5,7 @@ import { defineFunction } from '@aws-amplify/backend'
 export const findCover = defineFunction({
   name: 'find-cover',
   entry: './handler.ts',
+  runtime: 24,
   timeoutSeconds: 30,
   memoryMB: 256,
 })

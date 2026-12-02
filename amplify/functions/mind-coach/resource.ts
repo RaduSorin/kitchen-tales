@@ -6,6 +6,7 @@ import { defineFunction } from '@aws-amplify/backend'
 export const mindCoach = defineFunction({
   name: 'mind-coach',
   entry: './handler.ts',
+  runtime: 24,
   timeoutSeconds: 30,
   memoryMB: 512,
   resourceGroupName: 'data',

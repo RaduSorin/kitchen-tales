@@ -7,6 +7,7 @@ import { defineFunction } from '@aws-amplify/backend'
 export const mindCoachStream = defineFunction({
   name: 'mind-coach-stream',
   entry: './handler.ts',
+  runtime: 24,
   timeoutSeconds: 60,
   memoryMB: 512,
   resourceGroupName: 'data',

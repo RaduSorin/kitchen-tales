@@ -6,6 +6,7 @@ import { IMAGE_MODEL_ID, IMAGE_MODEL_REGION, MODEL_ID } from '../../shared/model
 export const importRecipe = defineFunction({
   name: 'import-recipe',
   entry: './handler.ts',
+  runtime: 24,
   timeoutSeconds: 120,
   memoryMB: 512,
   environment: { MODEL_ID, IMAGE_MODEL_ID, IMAGE_MODEL_REGION },

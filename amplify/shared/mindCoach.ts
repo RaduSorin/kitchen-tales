@@ -17,6 +17,13 @@ export type CoachInput = CoachFrom & (
   | { kind: 'themes'; intention: string; fridays: string[]; bank: { title: string; category?: string }[] }
   /** The worry list: which items are stone and which clay, and a first small step. */
   | { kind: 'sort'; items: string[] }
+  /**
+   * Fallow's reflection: the month (intention, sign, notes) as plain text, sent only after the
+   * person confirmed it. Three or four sentences back, in the app's language.
+   */
+  | { kind: 'summary'; month: string }
+  /** Fallow's planner: three ideas for next month's intention, from the month that is ending. */
+  | { kind: 'intentions'; month: string }
 )
 
 export type CoachOutput =
@@ -24,8 +31,12 @@ export type CoachOutput =
   | { kind: 'remember'; text: string }
   | { kind: 'themes'; picks: string[] }
   | { kind: 'sort'; stone: string[]; clay: string[]; step?: string }
+  | { kind: 'summary'; text: string }
+  | { kind: 'intentions'; ideas: string[] }
 
 export const MONTHLY_LIMIT = 200
 export const MAX_MESSAGE = 4000
 export const MAX_NOTE = 6000
+/** The longest month text Fallow sends for a summary or intention ideas. */
+export const MAX_MONTH = 12000
 export const mindUsagePath = (sub: string) => `mind/${sub}/usage.json`

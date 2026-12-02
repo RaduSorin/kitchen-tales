@@ -9,6 +9,7 @@ import { VAPID_PUBLIC_KEY } from '../../shared/push'
 export const mindPush = defineFunction({
   name: 'mind-push',
   entry: './handler.ts',
+  runtime: 24,
   timeoutSeconds: 30,
   resourceGroupName: 'data',
   environment: {

@@ -6,6 +6,7 @@ import { defineFunction } from '@aws-amplify/backend'
 export const files = defineFunction({
   name: 'files',
   entry: './handler.ts',
+  runtime: 24,
   timeoutSeconds: 15,
   resourceGroupName: 'data',
 })

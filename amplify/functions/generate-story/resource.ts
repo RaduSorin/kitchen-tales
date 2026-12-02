@@ -8,6 +8,7 @@ import { MODEL_ID } from '../../shared/model'
 export const generateStory = defineFunction({
   name: 'generate-story',
   entry: './handler.ts',
+  runtime: 24,
   timeoutSeconds: 180,
   memoryMB: 512,
   environment: {

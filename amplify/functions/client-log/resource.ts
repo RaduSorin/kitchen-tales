@@ -6,6 +6,7 @@ import { defineFunction } from '@aws-amplify/backend'
 export const clientLog = defineFunction({
   name: 'client-log',
   entry: './handler.ts',
+  runtime: 24,
   timeoutSeconds: 5,
   memoryMB: 128,
   logging: { retention: '3 months' },

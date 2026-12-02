@@ -5,6 +5,7 @@ import { defineFunction } from '@aws-amplify/backend'
 export const family = defineFunction({
   name: 'family',
   entry: './handler.ts',
+  runtime: 24,
   timeoutSeconds: 20,
   resourceGroupName: 'auth',
 })

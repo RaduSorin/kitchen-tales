@@ -6,6 +6,7 @@ import { VAPID_PUBLIC_KEY } from '../../shared/push'
 export const timerAlarm = defineFunction({
   name: 'timer-alarm',
   entry: './handler.ts',
+  runtime: 24,
   timeoutSeconds: 20,
   environment: {
     VAPID_PUBLIC_KEY,

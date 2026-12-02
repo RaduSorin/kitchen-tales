@@ -33,7 +33,7 @@ function coachFor(input: CoachFrom) {
 const clip = (s: unknown, n: number) => String(s ?? '').slice(0, n)
 
 /** Counts the call against the person's monthly limit; throws when it is used up. */
-async function count(sub: string, english = false) {
+export async function count(sub: string, english = false) {
   const month = new Date().toISOString().slice(0, 7)
   let used = 0
   try {
@@ -56,7 +56,7 @@ async function ask(system: SystemContentBlock[], messages: Message[], maxTokens:
 }
 
 /** The conversation for Bedrock: alternating turns, starting and ending with the person. */
-function turns(list: CoachMessage[]): Message[] {
+export function turns(list: CoachMessage[]): Message[] {
   const out: Message[] = []
   for (const m of list.slice(-30)) {
     const text = clip(m.text, MAX_MESSAGE).trim()
@@ -77,18 +77,30 @@ function json<T>(text: string): T {
   return JSON.parse(m[0]) as T
 }
 
+/** Whether the answer should be in English (Fallow in English). */
+export const inEnglish = (input: CoachFrom) => input.app === 'fallow' && input.lang !== 'ro'
+
+/** The system prompt for a chat message: the coach, then the note and the allowed context,
+ * cached, since they repeat on every message. Used here and by mind-coach-stream. */
+export function chatSystem(input: Extract<CoachInput, { kind: 'chat' }>): SystemContentBlock[] {
+  const en = inEnglish(input)
+  const system: SystemContentBlock[] = [{ text: coachFor(input) }]
+  const note = clip(input.note, MAX_NOTE).trim()
+  if (note) system.push({ text: en ? `What Claude knows about the person (a note they wrote and approved):\n${note}` : `Ce știe Claude despre persoană (notiță scrisă și aprobată de ea):\n${note}` })
+  const context = clip(input.context, 3000).trim()
+  if (context) system.push({ text: en ? `From the app, with their consent:\n${context}` : `Din aplicație, cu acordul ei:\n${context}` })
+  system.push({ cachePoint: { type: 'default' } })
+  return system
+}
+
+/** Longest chat answer, in tokens. */
+export const CHAT_MAX_TOKENS = 700
+
 async function run(input: CoachInput): Promise<CoachOutput> {
-  const en = input.app === 'fallow' && input.lang !== 'ro'
+  const en = inEnglish(input)
   const coach = coachFor(input)
   if (input.kind === 'chat') {
-    // The note and the allowed context first, cached: they repeat on every message.
-    const system: SystemContentBlock[] = [{ text: coach }]
-    const note = clip(input.note, MAX_NOTE).trim()
-    if (note) system.push({ text: en ? `What Claude knows about the person (a note they wrote and approved):\n${note}` : `Ce știe Claude despre persoană (notiță scrisă și aprobată de ea):\n${note}` })
-    const context = clip(input.context, 3000).trim()
-    if (context) system.push({ text: en ? `From the app, with their consent:\n${context}` : `Din aplicație, cu acordul ei:\n${context}` })
-    system.push({ cachePoint: { type: 'default' } })
-    return { kind: 'chat', text: await ask(system, turns(input.messages), 700) }
+    return { kind: 'chat', text: await ask(chatSystem(input), turns(input.messages), CHAT_MAX_TOKENS) }
   }
   if (input.kind === 'remember') {
     const convo = turns(input.messages).map((m) => `${m.role === 'user' ? (en ? 'Them' : 'Ea') : 'Claude'}: ${m.content!.map((c) => c.text).join(' ')}`).join('\n')
@@ -143,6 +155,6 @@ export const handler = async (event: Event) => {
   const sub = event.identity?.sub
   if (event.fieldName !== 'mindCoach' || !sub) throw new Error('Necunoscut.')
   const input = JSON.parse(event.arguments?.input ?? '{}') as CoachInput
-  await count(sub, input.app === 'fallow' && input.lang !== 'ro')
+  await count(sub, inEnglish(input))
   return JSON.stringify(await run(input))
 }

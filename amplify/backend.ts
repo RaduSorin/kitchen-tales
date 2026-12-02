@@ -1,6 +1,7 @@
 import { defineBackend } from '@aws-amplify/backend'
 import { Stack } from 'aws-cdk-lib'
 import { Policy, PolicyStatement, Role, ServicePrincipal } from 'aws-cdk-lib/aws-iam'
+import { FunctionUrlAuthType, InvokeMode } from 'aws-cdk-lib/aws-lambda'
 import { importRecipe } from './functions/import-recipe/resource'
 import { generateStory } from './functions/generate-story/resource'
 import { findCover } from './functions/find-cover/resource'
@@ -9,6 +10,7 @@ import { timerAlarm } from './functions/timer-alarm/resource'
 import { files } from './functions/files/resource'
 import { mindPush } from './functions/mind-push/resource'
 import { mindCoach } from './functions/mind-coach/resource'
+import { mindCoachStream } from './functions/mind-coach-stream/resource'
 import { clientLog } from './functions/client-log/resource'
 import { FILE_PREFIXES, MIND_PREFIX } from './shared/files'
 import { IMAGE_MODEL_ID, IMAGE_MODEL_REGION, MODEL_ID } from './shared/model'
@@ -17,7 +19,7 @@ import { auth } from './auth/resource'
 import { data } from './data/resource'
 import { storage } from './storage/resource'
 
-const backend = defineBackend({ auth, data, storage, importRecipe, generateStory, findCover, family, timerAlarm, files, mindPush, mindCoach, clientLog })
+const backend = defineBackend({ auth, data, storage, importRecipe, generateStory, findCover, family, timerAlarm, files, mindPush, mindCoach, mindCoachStream, clientLog })
 
 // Invite-only: nobody can create an account from the app.
 // Family members invite each other from Settings (see functions/family).
@@ -131,6 +133,23 @@ coachFn.addToRolePolicy(invokeClaude)
 backend.mindCoach.addEnvironment('BUCKET_NAME', bucket.bucketName)
 coachFn.addToRolePolicy(new PolicyStatement({ actions: ['s3:GetObject', 's3:PutObject'], resources: [`${bucket.bucketArn}/${MIND_PREFIX}/*`] }))
 coachFn.addToRolePolicy(new PolicyStatement({ actions: ['s3:ListBucket'], resources: [bucket.bucketArn], conditions: { StringLike: { 's3:prefix': [`${MIND_PREFIX}/*`] } } }))
+
+// Fallow's chat, word by word: the same model and monthly count, reached through a function URL
+// with response streaming (AppSync cannot stream). The URL is public; the function itself checks
+// the Kitchen Tales ID token (functions/mind-coach-stream/jwt.ts). Fallow has the URL in
+// CoachConfig; it is also in amplify_outputs.json under custom.mindCoachStreamUrl.
+const streamFn = backend.mindCoachStream.resources.lambda
+streamFn.addToRolePolicy(new PolicyStatement({
+  actions: ['bedrock:InvokeModelWithResponseStream'],
+  resources: invokeClaude.resources,
+}))
+backend.mindCoachStream.addEnvironment('BUCKET_NAME', bucket.bucketName)
+backend.mindCoachStream.addEnvironment('USER_POOL_ID', backend.auth.resources.userPool.userPoolId)
+backend.mindCoachStream.addEnvironment('USER_POOL_CLIENT_ID', backend.auth.resources.userPoolClient.userPoolClientId)
+streamFn.addToRolePolicy(new PolicyStatement({ actions: ['s3:GetObject', 's3:PutObject'], resources: [`${bucket.bucketArn}/${MIND_PREFIX}/*`] }))
+streamFn.addToRolePolicy(new PolicyStatement({ actions: ['s3:ListBucket'], resources: [bucket.bucketArn], conditions: { StringLike: { 's3:prefix': [`${MIND_PREFIX}/*`] } } }))
+const streamUrl = streamFn.addFunctionUrl({ authType: FunctionUrlAuthType.NONE, invokeMode: InvokeMode.RESPONSE_STREAM })
+backend.addOutput({ custom: { mindCoachStreamUrl: streamUrl.url } })
 
 // Long AI work runs in the background (async mutations, see amplify/shared/jobs.ts). A failed run
 // already tells the app why (it writes the error), so Lambda must not run it again: that would

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { checkColourful, knownColourful, useGlowStory } from '../lib/glow'
 import { useNowPlaying } from '../lib/nowPlaying'
 import CoverScene from './CoverScene'
+import PaperForest from './PaperForest'
 import { useCoverUrl } from '../lib/useCoverUrl'
 import { useFileUrl } from '../lib/useFileUrl'
 
@@ -10,6 +11,7 @@ import { useFileUrl } from '../lib/useFileUrl'
  * top that fades into the dark background (full height on the player). A story without a picture
  * glows from its illustrated cover (sky, hills and emoji), blurred just like a picture; a black-and-white drawing, or nothing in focus, gets the warm default.
  * A new cover fades in over the old one once it has loaded.
+ * On the stories side the paper forest stands below the glow (design "Pădure de hârtie").
  */
 export default function CoverGlow({ recipes }: { recipes?: boolean }) {
   const chosen = useGlowStory()
@@ -44,6 +46,7 @@ export default function CoverGlow({ recipes }: { recipes?: boolean }) {
           }} />
       )}
       <span className="glow-fade" />
+      {!recipes && <PaperForest />}
     </div>
   )
 }

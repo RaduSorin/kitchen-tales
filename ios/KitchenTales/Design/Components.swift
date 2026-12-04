@@ -81,28 +81,22 @@ extension View {
         paperBackground()
     }
 
-    /// The stories-side background: the notebook paper by night (plum, with the same grain).
+    /// The stories-side background: the paper forest at night (plum, with the same grain).
     func ktNightBackground() -> some View {
         background { NightBackdrop() }
             .scrollContentBackground(.hidden)
     }
 }
 
-/// The stories background, style B: the plum night page with the paper grain and a faint warm
-/// light at the top, like a lamp over the notebook.
+/// The stories background, "Pădure de hârtie": a night sky over cut-paper hills with fir trees
+/// (see PaperForest). Screens that scroll can make the hills move at different speeds by putting a
+/// `NightParallax` in the environment.
 struct NightBackdrop: View {
     var body: some View {
-        GeometryReader { geo in
-            ZStack {
-                Theme.Night.top
-                Image(uiImage: PaperGrain.tile(dark: true)).resizable(resizingMode: .tile)
-                RadialGradient(colors: [Theme.Night.gold.opacity(0.10), .clear],
-                               center: UnitPoint(x: 0.85, y: 0), startRadius: 0, endRadius: max(geo.size.width, 1) * 0.9)
-            }
-        }
-        .ignoresSafeArea()
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
+        PaperForest()
+            .ignoresSafeArea()
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
     }
 }
 

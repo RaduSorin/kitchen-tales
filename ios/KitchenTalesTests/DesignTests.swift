@@ -44,4 +44,18 @@ struct DesignTests {
         #expect(LaunchOptions.tab.flatMap(AppTab.init(rawValue:)) == .profile)
         #expect(LaunchOptions.tab.flatMap(StoryTab.init(rawValue:)) == .profile)
     }
+
+    /// "Pădure de hârtie": the hills sit in the middle band of the screen, far ones higher, and
+    /// the trees stand on the ridge they belong to.
+    @Test func forestHillsStayInTheirBand() {
+        let ridges = ForestPlan.layers.map(\.ridge)
+        for ridge in ridges {
+            #expect(ridge.allSatisfy { $0 > 0.5 && $0 < 0.75 })
+            #expect(abs(ForestPlan.ridgeY(ridge, at: 0) - ridge[0]) < 0.0001)
+            #expect(abs(ForestPlan.ridgeY(ridge, at: 1) - ridge[ridge.count - 1]) < 0.0001)
+        }
+        let average = ridges.map { $0.reduce(0, +) / CGFloat($0.count) }
+        #expect(average == average.sorted())
+        #expect(ForestPlan.layers.map(\.depth) == ForestPlan.layers.map(\.depth).sorted())
+    }
 }

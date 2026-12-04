@@ -10,6 +10,7 @@ struct StoriesHomeView: View {
     @Environment(KidMode.self) private var kid
     @Environment(ProfileStore.self) private var profile
     @State private var scrolled = false
+    @State private var parallax = NightParallax()
 
     var body: some View {
         NavigationStack {
@@ -30,8 +31,10 @@ struct StoriesHomeView: View {
                 .padding(.bottom, 24)
             }
             .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > 60 } action: { _, now in scrolled = now }
+            .onScrollGeometryChange(for: CGFloat.self) { Self.parallaxOffset($0) } action: { _, now in parallax.offset = now }
             .scrollIndicators(.hidden)
             .ktNightBackground()
+            .environment(parallax)
             .refreshable { await store.refresh() }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -58,6 +61,12 @@ struct StoriesHomeView: View {
                 .font(.ktHand)
                 .foregroundStyle(Theme.Night.muted)
         }
+    }
+
+    /// The scroll offset the forest follows, in whole points and capped, so scrolling past the
+    /// first screen stops updating the background.
+    static func parallaxOffset(_ geometry: ScrollGeometry) -> CGFloat {
+        min(max((geometry.contentOffset.y + geometry.contentInsets.top).rounded(), 0), 320)
     }
 
     /// "diseară la 20:30, culcarea", or today's date when no bedtime is set.

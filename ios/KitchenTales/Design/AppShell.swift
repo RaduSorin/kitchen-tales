@@ -42,7 +42,7 @@ private struct AccessoryMiniPlayer: View {
     }
 }
 
-/// Your initial in a round glass button at the top right of Acasă: opens Profil.
+/// Your initial in a round glass button at the top right of the first page: opens Profil.
 struct ProfileButton: View {
     @Environment(AuthModel.self) private var auth
     @Environment(AreaModel.self) private var area
@@ -53,13 +53,12 @@ struct ProfileButton: View {
             Button { area.profileOpen = true } label: {
                 Text(Self.initial(auth.account?.displayName))
                     .font(.system(size: 16, weight: .semibold))
-                    .foregroundStyle(.white)
-                    .frame(width: 32, height: 32)
-                    .background(Circle().fill(LinearGradient(colors: [Color(hex: 0xE7A26B), Color(hex: 0xC4664A)],
-                                                             startPoint: .topLeading, endPoint: .bottomTrailing)))
-                    .frame(width: 40, height: 40)
+                    .foregroundStyle(Theme.Art.text)
+                    .frame(width: 36, height: 36)
+                    .background(Circle().fill(Theme.Art.ink))
+                    .frame(width: 44, height: 44)
                     .background(.ultraThinMaterial, in: Circle())
-                    .overlay(Circle().strokeBorder(.white.opacity(0.12)))
+                    .overlay(Circle().strokeBorder(Theme.ink.opacity(0.08)))
             }
             .buttonStyle(PressableStyle())
             .accessibilityLabel("Profil")
@@ -71,7 +70,7 @@ struct ProfileButton: View {
     }
 }
 
-/// "+" at the top of Acasă on the stories side: opens Poveste nouă (not in kid mode).
+/// "+" at the top of Ascultă: opens Poveste nouă (not in kid mode).
 struct AddStoryButton: View {
     @Environment(AreaModel.self) private var area
     @Environment(KidMode.self) private var kid
@@ -82,9 +81,9 @@ struct AddStoryButton: View {
                 Image(systemName: "plus")
                     .font(.system(size: 18, weight: .semibold))
                     .foregroundStyle(Theme.text)
-                    .frame(width: 40, height: 40)
+                    .frame(width: 44, height: 44)
                     .background(.ultraThinMaterial, in: Circle())
-                    .overlay(Circle().strokeBorder(.white.opacity(0.12)))
+                    .overlay(Circle().strokeBorder(Theme.ink.opacity(0.08)))
             }
             .buttonStyle(PressableStyle())
             .accessibilityLabel("Poveste nouă")

@@ -1,7 +1,8 @@
 import SwiftUI
 
-/// The stories-side tabs: Acasă, Favorite, Bibliotecă and search. Adaugă and Profil open as sheets
-/// from the + and your initial at the top of Acasă (the cases stay so `-tab add` / `-tab profile`
+/// The stories-side tabs: Ascultă, Bibliotecă and search. Favorite is a filter in Bibliotecă; in kid
+/// mode, where the child has no filters, it stays a tab. Adaugă and Profil open as sheets
+/// from the + and your initial at the top of Ascultă (the cases stay so `-tab add` / `-tab profile`
 /// still work).
 enum StoryTab: String, CaseIterable, Hashable {
     case home, favorites, library, add, profile
@@ -18,10 +19,12 @@ struct StoriesTabs: View {
     var body: some View {
         @Bindable var area = area
         TabView(selection: $tab) {
-            Tab("Acasă", systemImage: "house", value: StoryTab.home) {
+            Tab("Ascultă", systemImage: "headphones", value: StoryTab.home) {
                 StoriesHomeView(openLibrary: { tab = .library }).miniPlayerInset()
             }
-            Tab("Favorite", systemImage: "heart", value: StoryTab.favorites) { FavoritesView().miniPlayerInset() }
+            if kid.active {
+                Tab("Favorite", systemImage: "heart", value: StoryTab.favorites) { FavoritesView().miniPlayerInset() }
+            }
             Tab("Bibliotecă", systemImage: "books.vertical", value: StoryTab.library) { LibraryView().miniPlayerInset() }
             // In kid mode the child sees only listening: Surpriză is a button that starts a story.
             if kid.active {
@@ -31,7 +34,7 @@ struct StoriesTabs: View {
                 }
             } else {
                 Tab("Caută", systemImage: "magnifyingglass", value: StoryTab.search, role: .search) {
-                    NavigationStack { SearchView(inTab: true).recipeDestinations() }.miniPlayerInset()
+                    StorySearchView().miniPlayerInset()
                 }
             }
         }
@@ -40,19 +43,21 @@ struct StoriesTabs: View {
             switch new {
             // Surpriză is a button, not a page: a random story (not the last one) starts.
             case .surprise: tab = old == .surprise ? .home : old; surprise()
+            // `-tab favorites` outside kid mode: Bibliotecă opens on the filter.
+            case .favorites: if !kid.active { tab = .library }
             case .add: tab = .home; if !kid.active { area.addingStory = true }
             case .profile: tab = .home; if !kid.active { area.profileOpen = true }
             default: break
             }
         }
         .onChange(of: kid.active) {
-            if kid.active { area.addingStory = false; area.profileOpen = false }
+            if kid.active { area.addingStory = false; area.profileOpen = false } else if [.favorites, .surprise].contains(tab) { tab = .home }
         }
         .sheet(isPresented: $area.addingStory) {
             AddStoryView(onAdded: { area.addingStory = false; tab = .home })
                 .presentationDragIndicator(.visible)
         }
-        .sheet(isPresented: $area.profileOpen) { ProfileView(night: true).presentationDragIndicator(.visible) }
+        .sheet(isPresented: $area.profileOpen) { ProfileView().presentationDragIndicator(.visible) }
         .kidModeChrome()
         .kitchenToast()
         .storyPlayerSheet()
@@ -106,7 +111,7 @@ struct KidSearchView: View {
                         .focused($focused)
                 }
                 .padding(.horizontal, 14).frame(height: 52)
-                .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(.white.opacity(0.08)))
+                .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Theme.ink.opacity(0.08)))
                 if found.isEmpty {
                     Text("Nicio poveste găsită pentru „\(query)”.").font(.ktCallout).foregroundStyle(Theme.Night.muted)
                         .frame(maxWidth: .infinity).padding(.top, 30)
@@ -279,7 +284,7 @@ struct MiniPlayer: View {
                     }
                 }
             }
-            .overlay(Capsule(style: .continuous).strokeBorder(.white.opacity(0.12)))
+            .overlay(Capsule(style: .continuous).strokeBorder(Theme.ink.opacity(0.12)))
             .shadow(color: .black.opacity(0.35), radius: 12, y: 4)
             .contentShape(Capsule())
             .onTapGesture { player.showsPlayer = true }

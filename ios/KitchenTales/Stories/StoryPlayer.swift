@@ -398,7 +398,8 @@ final class StoryPlayer {
     }
 
     /// A story tapped in "Urmează": it plays now, and the folder still goes on after the list.
-    func playFromQueue(_ story: Story) async {
+    func playFromQueue(_ story: Story, store library: StoryStore? = nil) async {
+        if let library { store = library }
         guard let store else { return }
         await start(story, queue: nil, store: store, origin: .upNext, continued: false)
     }
@@ -417,8 +418,8 @@ final class StoryPlayer {
     /// The short message after adding a story ("Urmează după povestea asta").
     nonisolated static func message(_ result: QueueResult, playing: Bool) -> String {
         switch result {
-        case .first: playing ? "Urmează după povestea asta" : "Prima în coadă. O găsești pe Acasă."
-        case .added: playing ? "Adăugată la coadă" : "Adăugată la coadă. O găsești pe Acasă."
+        case .first: playing ? "Urmează după povestea asta" : "Prima în coadă. O găsești la Ascultă."
+        case .added: playing ? "Adăugată la coadă" : "Adăugată la coadă. O găsești la Ascultă."
         case .alreadyThere: "E deja în coadă"
         case .playingNow: "Se ascultă acum"
         case .kidFull: "Ai ales deja \(UpNext.kidLimit) povești"

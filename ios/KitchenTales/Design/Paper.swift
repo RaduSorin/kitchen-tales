@@ -1,17 +1,19 @@
 import SwiftUI
 import UIKit
 
-/// The paper of the family notebook (style B): the page color with a faint grain, drawn once
-/// into a small tile and repeated.
+/// The page: plain warm white by day (the "Revista" style), and at night the plum with a faint
+/// grain, drawn once into a small tile and repeated.
 struct PaperBackground: View {
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         Theme.background
             .overlay {
-                Image(uiImage: PaperGrain.tile(dark: scheme == .dark))
-                    .resizable(resizingMode: .tile)
-                    .allowsHitTesting(false)
+                if scheme == .dark {
+                    Image(uiImage: PaperGrain.tile(dark: true))
+                        .resizable(resizingMode: .tile)
+                        .allowsHitTesting(false)
+                }
             }
             .ignoresSafeArea()
     }

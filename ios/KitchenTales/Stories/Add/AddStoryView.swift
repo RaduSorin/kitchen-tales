@@ -94,7 +94,7 @@ struct AddStoryView: View {
                         .foregroundStyle(Theme.Night.muted)
                         .padding(.bottom, 14)
                     ForEach(Array(AddMode.allCases.enumerated()), id: \.element) { i, item in
-                        if i > 0 { Rectangle().fill(.white.opacity(0.08)).frame(height: 0.5) }
+                        if i > 0 { Rectangle().fill(Theme.ink.opacity(0.08)).frame(height: 0.5) }
                         Button { mode = item } label: { AddOptionRow(mode: item) }
                             .buttonStyle(PressableStyle())
                     }
@@ -161,7 +161,6 @@ struct AddFlow: View {
                     FinishStoryView(draft: draft, onDone: { dismiss(); onAdded() })
                 }
         }
-        .environment(\.colorScheme, .dark)
         .onAppear {
             if LaunchOptions.screen == "add-finish", draft == nil {
                 let demo = StoryDraft(source: .recording, collection: folder)
@@ -206,7 +205,7 @@ struct AddFlow: View {
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 34).padding(.horizontal, 16)
                 .background(RoundedRectangle(cornerRadius: 24).fill(Theme.Night.surface))
-                .overlay(RoundedRectangle(cornerRadius: 24).strokeBorder(.white.opacity(0.18), style: StrokeStyle(lineWidth: 2, dash: [7, 5])))
+                .overlay(RoundedRectangle(cornerRadius: 24).strokeBorder(Theme.ink.opacity(0.18), style: StrokeStyle(lineWidth: 2, dash: [7, 5])))
             }
             .buttonStyle(PressableStyle())
             if let pickError {

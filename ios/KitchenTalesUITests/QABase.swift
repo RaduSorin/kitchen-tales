@@ -200,10 +200,10 @@ class QABase: XCTestCase {
     // MARK: Doing things
 
     /// Switches between Rețete and Povești through the title menu on Acasă ("Caietul de rețete ⌄",
-    /// "Cartea de seară ⌄"); the five-tab navigation has no Rețete / Povești buttons any more.
+    /// "Povești ⌄"); the five-tab navigation has no Rețete / Povești buttons any more.
     @discardableResult
     func switchArea(to side: String) -> Bool {
-        let title = side == "Povești" ? "Caietul de rețete" : "Cartea de seară"
+        let title = side == "Povești" ? "Caietul de rețete" : "Povești"
         guard tap(title, .button, pick: .highest, note: "the title menu") else { return false }
         settle(0.5)
         return tap(side, .any, pick: .lowest)

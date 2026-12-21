@@ -51,8 +51,8 @@ final class StoriesQATests: QABase {
         dumpTree("stories-home")
         unlabeledButtons("stories-home")
         log("texts: " + screenTexts())
-        expect("Cartea de seară", .button, "the Rețete / Povești title menu shows")
-        _ = expect("Pentru diseară", .staticText, exact: false, timeout: 2) || expect("Pentru azi", .staticText, exact: false)
+        expect("Povești", .button, "the Rețete / Povești title menu shows")
+        _ = expect("Pentru azi", .staticText, exact: false, timeout: 2) || expect("Urmează", .staticText, exact: false)
         shot("stories-tonight")
 
         // Switch sides and back, through the title menu.
@@ -62,7 +62,7 @@ final class StoriesQATests: QABase {
         expect("Caietul de rețete", .button, "recipes Acasă after the switch")
         switchArea(to: "Povești")
         settle(1)
-        expect("Cartea de seară", .button, "stories Acasă after switching back")
+        expect("Povești", .button, "stories Acasă after switching back")
 
         tap("Caută", .button, pick: .lowest)
         settle(1)
@@ -176,8 +176,8 @@ final class StoriesQATests: QABase {
             check(!el("Viteză", .button, exact: false).exists || !el("Viteză", .button, exact: false).isHittable, "drag down closes the player")
         }
         // The mini-player stays on the recipes side too.
-        tab("Acasă")
-        tap("Rețete", .button, pick: .highest)
+        tab("Ascultă")
+        switchArea(to: "Rețete")
         settle(1)
         shot("mini-player-on-recipes")
         expect("Înapoi 15 secunde", .button, "mini-player stays when switching to recipes")

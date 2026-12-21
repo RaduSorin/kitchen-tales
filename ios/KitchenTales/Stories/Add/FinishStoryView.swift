@@ -92,7 +92,7 @@ struct FinishStoryView: View {
                         .foregroundStyle(Theme.Night.muted)
                         .frame(width: 76, height: 76)
                         .background(RoundedRectangle(cornerRadius: 14).fill(Theme.Night.surface))
-                        .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(style: StrokeStyle(lineWidth: 1, dash: [4])).foregroundStyle(.white.opacity(0.3)))
+                        .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(style: StrokeStyle(lineWidth: 1, dash: [4])).foregroundStyle(Theme.ink.opacity(0.3)))
                     }
                 }
                 .padding(4)
@@ -132,9 +132,9 @@ struct FinishStoryView: View {
             VStack(spacing: 0) {
                 if !names.isEmpty {
                     HStack {
-                        Text("Dosar")
+                        Text("Folder")
                         Spacer()
-                        Picker("Dosar", selection: $draft.collection) {
+                        Picker("Folder", selection: $draft.collection) {
                             Text("Automat").tag(String?.none)
                             ForEach(names, id: \.self) { Text($0).tag(Optional($0)) }
                         }
@@ -142,7 +142,7 @@ struct FinishStoryView: View {
                     }
                     .padding(.horizontal, 14)
                     .frame(minHeight: 50)
-                    Divider().overlay(Color.white.opacity(0.08))
+                    Divider().overlay(Theme.ink.opacity(0.08))
                 }
                 Toggle(isOn: $draft.shared) {
                     VStack(alignment: .leading, spacing: 2) {
@@ -155,7 +155,7 @@ struct FinishStoryView: View {
                 .frame(minHeight: 60)
             }
             .background(Theme.Night.surface, in: RoundedRectangle(cornerRadius: 14))
-            .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(.white.opacity(0.1)))
+            .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Theme.ink.opacity(0.1)))
         }
     }
 
@@ -282,7 +282,7 @@ private struct PreviewPlayer: View {
         }
         .padding(12)
         .background(Theme.Night.surface, in: RoundedRectangle(cornerRadius: 20))
-        .overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(.white.opacity(0.1)))
+        .overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(Theme.ink.opacity(0.1)))
         .task { await prepare() }
         .onDisappear { model.stop() }
     }

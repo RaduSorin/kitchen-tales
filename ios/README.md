@@ -28,7 +28,7 @@ The native iPhone app, built next to the web app in the same repo and on the sam
 | `project.yml` | XcodeGen spec; the `.xcodeproj` and `Info.plist` are generated, not committed |
 | `KitchenTales/App` | App entry point and launch options |
 | `KitchenTales/Auth` | Cognito sign-in without an SDK: SRP math (`BigUInt`, `CognitoSRP`), the user pool API, Keychain session, device cache |
-| `KitchenTales/Design` | Style A "Seară iOS": colors (`Theme`), fonts (`AppFont`), shared components |
+| `KitchenTales/Design` | Style "Revista": colors (`Theme`), fonts (`AppFont`), shared components |
 | `KitchenTales/Features` | Screens, one folder per area |
 | `KitchenTales/Resources` | Asset catalog (icon, accent color) and the bundled fonts |
 | `ShareExtension` | "Salvează în Bucătăria" in the Share sheet |
@@ -36,13 +36,17 @@ The native iPhone app, built next to the web app in the same repo and on the sam
 | `KitchenTalesTests` | Unit tests (Swift Testing) |
 | `scripts` | Simulator picking and the Linux precheck for CI |
 
-## Style A "Seară iOS"
+## Style "Revista"
 
-The web app's colors and fonts (`src/index.css`) with Apple's patterns: large titles that
-shrink on scroll, iOS search and segmented controls, grouped lists, the glass tab bar, bottom
-sheets and haptics. Titles use Fraunces (recipes) and Baloo 2 / Young Serif (stories), body text
-Figtree, and small print the system font. All text scales with Dynamic Type. The app is always
-dark. Profil › Componente de design shows every component on one screen.
+A magazine page on both sides of the app: warm white paper, ink, paprika for links, serif titles
+(New York, italic for story titles and quotes) and system body text; the main button is an ink
+capsule. The stories side opens with a story's picture from edge to edge; the panel under it takes
+its colour from the bottom of the picture (`ArtColor`, which darkens it until cream text reads
+well). A story without a picture uses the drawn cover (`DrawnCover`) the same way.
+
+Every token in `Theme` also has a night value (plum, cream, gold). The night look stays in the
+player, the bedtime screen and kid mode. All text scales with Dynamic Type. Profil › Componente de
+design shows every component on one screen.
 
 Fonts are Google Fonts static instances (SIL Open Font License), subset to Latin and Latin
 Extended so they include ă â î ș ț.

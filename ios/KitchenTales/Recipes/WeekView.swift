@@ -139,6 +139,10 @@ struct WeekView: View {
     }
 
     private func addWeekToList() {
+        guard store.hasPlanToShop() else {
+            kitchen.say("Nu ai nimic planificat în următoarele 7 zile")
+            return
+        }
         Task {
             if let added = await store.addPlanToShopping() {
                 Haptics.success()

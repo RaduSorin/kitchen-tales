@@ -59,9 +59,12 @@ enum ForestPlan {
               ridge: [0.729, 0.717, 0.734, 0.720, 0.731], trees: 7, treeHeight: 28, depth: 0.16),
     ]
 
-    /// The house stands on the far hills, at this share of the width.
-    static let houseX: CGFloat = 0.72
-    static let moon = UnitPoint(x: 0.38, y: 0.1)
+    /// The house stands on the far hills, at this share of the width: near the right edge, away
+    /// from the labels and titles that start on the left.
+    static let houseX: CGFloat = 0.9
+    /// Top right, below the bar's buttons and past where a large title ends, so it never sits on
+    /// a word ("Cartea de seară", "Textul poveștii").
+    static let moon = UnitPoint(x: 0.82, y: 0.135)
     static let gold = Color(hex: 0xE9C46A)
     static let moonLight = Color(hex: 0xF6E3A6)
     static let star = Color(hex: 0xFFF7E0)

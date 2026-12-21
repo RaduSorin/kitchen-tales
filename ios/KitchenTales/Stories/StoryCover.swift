@@ -9,6 +9,14 @@ struct StoryCover: View {
     @Environment(StoryStore.self) private var store
     @State private var image: UIImage?
 
+    init(story: Story, cornerRadius: CGFloat = 12, showsEmoji: Bool = true) {
+        self.story = story
+        self.cornerRadius = cornerRadius
+        self.showsEmoji = showsEmoji
+        // A cover seen before in this run shows at once, without the drawn one flashing first.
+        _image = State(initialValue: story.coverKey.flatMap { CoverImages.shared.image($0) })
+    }
+
     var body: some View {
         ZStack {
             DrawnCover(scene: CoverScene.of(story), emoji: showsEmoji ? story.emoji : nil)
@@ -31,19 +39,58 @@ struct StoryCover: View {
         guard let key = story.coverKey else { image = nil; return }
         if let hit = CoverImages.shared.image(key) { image = hit; return }
         if let demo = DemoPhotos.cover(key) { image = demo; return }
-        guard let links = store.links, let url = await links.url(for: key, ref: story.fileRef),
-              let loaded = try? await URLSession.shared.data(from: url), let picture = UIImage(data: loaded.0) else { return }
-        CoverImages.shared.keep(picture, key)
-        withAnimation(.easeOut(duration: 0.2)) { image = picture }
+        if let saved = await CoverImages.shared.saved(key) { image = saved; return }
+        // One more try a moment later: with a shelf of covers asking at once, a link can fail,
+        // and the story would keep its drawn cover here while the player shows the picture.
+        for attempt in 0..<2 {
+            if attempt > 0 { try? await Task.sleep(for: .seconds(1.5)) }
+            guard !Task.isCancelled else { return }
+            if let links = store.links, let url = await links.url(for: key, ref: story.fileRef),
+               let loaded = try? await URLSession.shared.data(from: url), let picture = UIImage(data: loaded.0) {
+                CoverImages.shared.keep(picture, key, data: loaded.0)
+                withAnimation(.easeOut(duration: 0.2)) { image = picture }
+                return
+            }
+        }
     }
 }
 
-/// Covers already downloaded in this run, so scrolling back does not ask again.
+/// Covers already downloaded: in memory for this run, and on disk (in Caches) so the next start
+/// shows them at once instead of the drawn covers. A new cover gets a new key, so a kept file
+/// never goes stale.
 @MainActor final class CoverImages {
     static let shared = CoverImages()
     private let cache = NSCache<NSString, UIImage>()
+    private nonisolated static let folder: URL = {
+        let base = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+        return base.appendingPathComponent("story-covers", isDirectory: true)
+    }()
+
     func image(_ key: String) -> UIImage? { cache.object(forKey: key as NSString) }
-    func keep(_ image: UIImage, _ key: String) { cache.setObject(image, forKey: key as NSString) }
+
+    func keep(_ image: UIImage, _ key: String, data: Data? = nil) {
+        cache.setObject(image, forKey: key as NSString)
+        guard let data else { return }
+        let file = Self.file(key)
+        Task.detached(priority: .utility) {
+            try? FileManager.default.createDirectory(at: Self.folder, withIntermediateDirectories: true)
+            try? data.write(to: file, options: .atomic)
+        }
+    }
+
+    /// The copy kept on disk from an earlier run, read off the main thread.
+    func saved(_ key: String) async -> UIImage? {
+        let file = Self.file(key)
+        let data = await Task.detached(priority: .userInitiated) { try? Data(contentsOf: file) }.value
+        guard let data, let picture = UIImage(data: data) else { return nil }
+        cache.setObject(picture, forKey: key as NSString)
+        return picture
+    }
+
+    private nonisolated static func file(_ key: String) -> URL {
+        let name = key.map { $0.isLetter || $0.isNumber || $0 == "." || $0 == "-" ? String($0) : "_" }.joined()
+        return folder.appendingPathComponent(name)
+    }
 }
 
 /// The illustrated cover from src/components/StoryCover.tsx, drawn natively.
@@ -77,6 +124,7 @@ struct DrawnCover: View {
 
 /// A square cover with the title under it, for the shelves on Acasă and in Favorite.
 struct CoverTile: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
     let story: Story
     var width: CGFloat = 132
     /// The folder under the title (Acasă), or the length (inside a folder).
@@ -115,7 +163,8 @@ struct CoverTile: View {
             Text(story.title)
                 .font(.system(.subheadline, weight: .bold))
                 .foregroundStyle(Theme.text)
-                .lineLimit(1)
+                // More lines once the text is large, so a title is read and not just its start.
+                .lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
                 .padding(.top, 6)
             if let line = Self.line(story, showsFolder: showsFolder) {
                 Text(line).font(.system(.footnote)).foregroundStyle(Theme.Night.muted).lineLimit(1)

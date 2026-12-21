@@ -327,6 +327,8 @@ struct LoginField: View {
             if kind != .email {
                 Button { reveal.toggle() } label: {
                     Image(systemName: reveal ? "eye.slash" : "eye").foregroundStyle(Theme.muted)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
                 }
                 .accessibilityLabel(reveal ? "Ascunde parola" : "Arată parola")
             }

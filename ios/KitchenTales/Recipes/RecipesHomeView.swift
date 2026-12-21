@@ -49,6 +49,8 @@ struct RecipesHomeView: View {
                     AreaSwitchTitle(title: "Caietul de rețete", large: false)
                         .opacity(scrolled ? 1 : 0)
                         .allowsHitTesting(scrolled)
+                        // Invisible until the page scrolls: not a second, unseen button for VoiceOver.
+                        .accessibilityHidden(!scrolled)
                 }
                 ToolbarItem(placement: .topBarTrailing) { ProfileButton() }
             }

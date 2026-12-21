@@ -70,6 +70,8 @@ private struct KitchenToast: ViewModifier {
                     .background(.ultraThinMaterial, in: Capsule())
                     .overlay(Capsule().strokeBorder(Theme.ink.opacity(0.12)))
                     .padding(.bottom, 100)
+                    // Only a message: taps go through to the button under it.
+                    .allowsHitTesting(false)
                     .transition(.move(edge: .bottom).combined(with: .opacity))
                     .accessibilityAddTraits(.updatesFrequently)
             }

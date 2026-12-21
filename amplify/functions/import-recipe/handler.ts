@@ -54,7 +54,7 @@ const FACT_PROPS = {
 }
 const FACT_RULES = `
 - nutrition: estimează realist valorile pentru o porție (folosește cantitățile și numărul de porții; dacă porțiile lipsesc, presupune 4).
-- allergens: marchează tot ce conține rețeta din aceste chei: ${Object.entries(ALLERGENS).map(([k, v]) => `${k} = ${v}`).join('; ')}. Fii atent la ingrediente ascunse (pesmet = gluten, unt = lactoză, maioneză = ouă, sos de soia = soia și gluten).`
+- allergens: marchează tot ce conține rețeta din aceste chei: ${Object.entries(ALLERGENS).map(([k, v]) => `${k} = ${v}`).join('; ')}. Fii atent la ingrediente ascunse (pesmet = gluten, unt = lactoză, maioneză = ouă, sos de soia = soia și gluten). Ia în calcul doar lista de ingrediente a rețetei: nu marca ce apare numai în note, variante, sugestii de servire sau înlocuiri opționale.`
 
 type Facts = { nutrition?: Record<string, number>; allergens?: { key: string; from?: string[] }[] }
 /** The facts as the JSON strings stored on the recipe row. */
@@ -201,6 +201,10 @@ async function fromVideo(raw: string): Promise<Imported | undefined> {
   const recipe = await askModel([{ text: videoSource(v) }], SYSTEM + '\n' + VIDEO_RULES)
   if (!recipe.title || !recipe.ingredients.length) {
     throw new Error('Nu am găsit rețeta în textul videoclipului. Dacă e doar spusă în video, dictează-o sau lipește-o aici.')
+  }
+  // The note may promise estimated quantities that never came: then it would mislead.
+  if (!recipe.ingredients.some((i) => /\d/.test(i)) && recipe.notes) {
+    recipe.notes = recipe.notes.replace(/\s*Cantitățile sunt estimate, videoclipul nu le spune\.?/u, '').trim() || undefined
   }
   // The video's still: YouTube's big one when there is one, else the one the platform gave.
   const stills = v.platform === 'youtube' && v.thumbnail ? [v.thumbnail.replace('hqdefault', 'maxresdefault'), v.thumbnail] : v.thumbnail ? [v.thumbnail] : []

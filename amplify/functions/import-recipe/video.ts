@@ -196,5 +196,5 @@ export const VIDEO_RULES = `
 Sursa e un videoclip scurt (YouTube, TikTok sau Instagram): ai titlul, descrierea și uneori ce se spune în video.
 - Ignoră hashtagurile, emoji-urile, linkurile, „urmărește-mă”, codurile de reducere și reclamele.
 - Dacă rețeta e doar spusă, ia-o din subtitrare; dacă e și scrisă, combină-le.
-- Dacă lipsesc cantitățile, dar felul e clar, poți estima cantități obișnuite pentru o familie; atunci scrie în notes: „Cantitățile sunt estimate, videoclipul nu le spune.”
+- Dacă lipsesc cantitățile, dar felul e clar, estimează cantități obișnuite pentru o familie la fiecare ingredient care se măsoară (de forma „800 g cartofi”, „2 linguri ulei”), potrivite cu porțiile; aici ai voie să completezi. Atunci scrie în notes: „Cantitățile sunt estimate, videoclipul nu le spune.” Nu scrie nota dacă n-ai pus cantități.
 - Dacă ai doar numele preparatului și nicio indicație, pune title = "" și listele goale.`

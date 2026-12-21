@@ -159,11 +159,19 @@ struct ProfileView: View {
                             .lineLimit(1).truncationMode(.tail)
                     }
                     Spacer(minLength: 0)
+                    // A visible sign that the name can be changed here.
+                    Image(systemName: "pencil")
+                        .font(.system(.body, weight: .semibold))
+                        .foregroundStyle(Theme.accent)
+                        .frame(width: 32, height: 32)
+                        .background(Circle().fill(Theme.accent.opacity(0.12)))
+                        .accessibilityHidden(true)
                 }
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityHint("Schimbă-ți numele")
+            .accessibilityIdentifier("Schimbă-ți numele")
             if auth.isOffline {
                 Label("Fără internet: folosești copia de pe telefon.", systemImage: "wifi.slash")
                     .font(.ktFootnote).foregroundStyle(Theme.muted)

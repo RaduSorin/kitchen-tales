@@ -53,7 +53,17 @@ I18n.putVocabulariesForLanguage('ro', {
   Username: 'Email',
   'Enter your Username': 'Email',
   Password: 'Parolă',
-  'Enter your Password': 'Parola',
+  'Enter your Password': 'Parolă',
+  'Enter your email': 'Email',
+  'Enter your code': 'Codul din email',
+  'Show password': 'Arată parola',
+  'Hide password': 'Ascunde parola',
+  'Resend Code': 'Trimite din nou codul',
+  Sending: 'Se trimite',
+  Submitting: 'Se trimite',
+  Confirm: 'Confirmă',
+  'Your code is on the way. To log in, enter the code we emailed to': 'Codul e pe drum. Ca să intri, scrie codul trimis pe email la',
+  'Your code is on the way. To log in, enter the code we sent you': 'Codul e pe drum. Ca să intri, scrie codul primit',
   'Forgot your password?': 'Ai uitat parola?',
   'Reset Password': 'Resetează parola',
   'Reset your password': 'Resetează parola',
@@ -73,6 +83,29 @@ I18n.putVocabulariesForLanguage('ro', {
 })
 I18n.setLanguage('ro')
 
+// The show-password button's words come from the primitives, which I18n does not reach.
+const passwordWords = {
+  showPasswordButtonLabel: 'Arată parola',
+  passwordIsHiddenLabel: 'Parola e ascunsă',
+  passwordIsShownLabel: 'Parola se vede',
+}
+const formFields = {
+  signIn: {
+    username: { label: 'Email', placeholder: 'Email' },
+    password: { label: 'Parolă', placeholder: 'Parolă', ...passwordWords },
+  },
+  forgotPassword: { username: { label: 'Email', placeholder: 'Email' } },
+  confirmResetPassword: {
+    confirmation_code: { label: 'Cod', placeholder: 'Codul din email' },
+    password: { label: 'Parolă nouă', placeholder: 'Parolă nouă', ...passwordWords },
+    confirm_password: { label: 'Confirmă parola', placeholder: 'Confirmă parola', ...passwordWords },
+  },
+  forceNewPassword: {
+    password: { label: 'Parolă nouă', placeholder: 'Parolă nouă', ...passwordWords },
+    confirm_password: { label: 'Confirmă parola', placeholder: 'Confirmă parola', ...passwordWords },
+  },
+}
+
 const theme = createTheme({
   name: 'kitchen-tales',
   tokens: {
@@ -90,7 +123,7 @@ const theme = createTheme({
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ThemeProvider theme={theme}>
-      <Authenticator hideSignUp components={{ Header: AuthHeader, Footer: AuthFooter }}>
+      <Authenticator hideSignUp formFields={formFields} components={{ Header: AuthHeader, Footer: AuthFooter }}>
         <ErrorBoundary>
           <App />
         </ErrorBoundary>

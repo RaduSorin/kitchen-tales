@@ -104,6 +104,7 @@ struct BookShelfView: View {
                 .frame(width: 36, height: 44)
         }
         .disabled(!enabled)
+        .accessibilityLabel(symbol == "chevron.left" ? "Povestea dinainte" : "Povestea următoare")
     }
 
     // MARK: The shelves

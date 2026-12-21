@@ -20,8 +20,7 @@ final class RecipesQATests: QABase {
         audit("home-azi")
         dumpTree("home-azi")
         unlabeledButtons("home-azi")
-        expect("Rețete", .button, "Rețete / Povești switch shows")
-        expect("Povești", .button)
+        expect("Caietul de rețete", .button, "the Rețete / Povești title menu shows")
         log("texts: " + screenTexts())
 
         // Hero: swipe between today's dishes.
@@ -32,7 +31,7 @@ final class RecipesQATests: QABase {
 
         tap("Săptămâna", .button, pick: .highest)
         shot("home-saptamana")
-        tap("Caiet", .button, pick: .highest)
+        tap("Rețete", .button, pick: .lowest)
         shot("home-caiet")
         expect("Recente", .staticText, exact: false)
         app.swipeUp()
@@ -47,7 +46,7 @@ final class RecipesQATests: QABase {
 
         // Search from the glass button.
         app.swipeDown(); app.swipeDown()
-        tap("Caută rețete", .button)
+        tap("Caută", .button, pick: .lowest)
         shot("search-empty")
         dumpTree("search")
         enter("cartofi")
@@ -234,6 +233,8 @@ final class RecipesQATests: QABase {
         expect("2 din 6", .staticText, exact: false, "previous step works")
         // Close in the middle, then the recipe offers to continue.
         tap("Închide modul de gătit", .button)
+        // A running timer asks first, since leaving stops it.
+        tap("Ieși și oprește timerul", .button, optional: true)
         settle(1)
         shot("cook-closed-midway")
         expect("Continuă să gătești", .any, exact: false, "recipe offers 'Continuă să gătești' after leaving cook mode midway")
@@ -265,7 +266,7 @@ final class RecipesQATests: QABase {
         dumpTree("week")
         unlabeledButtons("week")
         log("texts: " + screenTexts())
-        expect("SĂPTĂMÂNA MEA", .staticText, exact: false)
+        expect("Săptămâna", .staticText)
 
         // Add to today.
         if tap("Adaugă o rețetă azi", .button, exact: false) {
@@ -331,7 +332,7 @@ final class RecipesQATests: QABase {
         dumpTree("list")
         unlabeledButtons("list")
         log("texts: " + screenTexts())
-        expect("Cumpărături", .staticText)
+        expect("Listă", .staticText)
         expect("de luat", .staticText, exact: false)
         expect("Listă, ", .button, exact: false, "Listă tab shows a count")
 

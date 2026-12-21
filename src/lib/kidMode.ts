@@ -7,6 +7,8 @@ import { useSyncExternalStore } from 'react'
 import { getSettings, updateSettings } from './settings'
 import { onAccountChange } from './space'
 import { folderOf } from './stories'
+// The badge store reads kid mode too: the two import each other, and use each other only in calls.
+import { track } from './badges/store'
 import type { Story, StoryFolder } from './types'
 
 export interface KidState {
@@ -61,8 +63,7 @@ export function useKid() {
 /** Turns kid mode on for `minutes` (0 = no limit). */
 export function startKid(minutes: number) {
   set({ active: true, locked: false, endsAt: minutes > 0 ? Date.now() + minutes * 60_000 : null, total: minutes * 60_000 })
-  // Loaded here, not at the top: the badge store reads kid mode too.
-  void import('./badges/store').then((m) => m.track({ t: 'kid-mode' }))
+  track({ t: 'kid-mode' })
 }
 
 /** More time: counted from now when the time already ran out, otherwise added to what is left. */

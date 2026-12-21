@@ -13,6 +13,7 @@ struct CookModeView: View {
     let session: CookSession
     @Environment(RecipeStore.self) private var store
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.scenePhase) private var scenePhase
     @State private var step: Int
     @State private var finished = false
     @State private var showsIngredients = false
@@ -20,6 +21,7 @@ struct CookModeView: View {
     @State private var note = ""
     @State private var timers: CookTimers
     @State private var handsFree = HandsFree()
+    @State private var confirmsClose = false
 
     init(session: CookSession) {
         self.session = session
@@ -58,7 +60,18 @@ struct CookModeView: View {
         .onDisappear {
             UIApplication.shared.isIdleTimerDisabled = false
             handsFree.stop()
+            // Nothing can stop a timer once the screen is gone: no notification or Lock Screen
+            // clock may outlive it.
+            timers.cancelAll()
         }
+        .confirmationDialog(closeQuestion, isPresented: $confirmsClose, titleVisibility: .visible) {
+            Button(closeAction, role: .destructive) { leave() }
+            Button("Rămân", role: .cancel) {}
+        } message: {
+            Text("Dacă ieși din modul de gătit, nu mai sună.")
+        }
+        // Back from Settings with notifications turned on: the running timers get theirs.
+        .onChange(of: scenePhase) { if scenePhase == .active, timers.notificationsDenied { timers.recheckNotifications() } }
         .onChange(of: step) { if handsFree.on { handsFree.say(stepSpeech(step)) } }
         // "Pasul 4" on the Lock Screen when a timer has rung.
         .onChange(of: timers.requestedStep) {
@@ -421,8 +434,28 @@ struct CookModeView: View {
         CookProgress.set(recipe.id, step: next)
     }
 
+    private var closeQuestion: String {
+        let n = timers.activeCount
+        return n > 1 ? "Ai \(n) timere pornite" : "Ai un timer pornit"
+    }
+
+    private var closeAction: String {
+        timers.activeCount > 1 ? "Ieși și oprește timerele" : "Ieși și oprește timerul"
+    }
+
+    /// The close button: asks first while a timer still counts, since leaving stops it.
     private func close() {
+        if timers.activeCount > 0 {
+            Haptics.warning()
+            confirmsClose = true
+        } else {
+            leave()
+        }
+    }
+
+    private func leave() {
         if !finished { CookProgress.set(recipe.id, step: step > 0 ? step : nil) }
+        timers.cancelAll()
         dismiss()
     }
 
@@ -519,6 +552,8 @@ final class CookTimers {
 
     private(set) var timers: [Int: Running] = [:]
     private(set) var now = Date()
+    /// Notifications were refused: a timer then rings only while the app is open.
+    private(set) var notificationsDenied = false
     @ObservationIgnored private let recipe: Recipe
     @ObservationIgnored private var ticker: Timer?
 
@@ -542,6 +577,9 @@ final class CookTimers {
     }
 
     func isRunning(_ step: Int) -> Bool { timers[step]?.endsAt != nil }
+
+    /// Timers still counting or paused part way (not the ones that have rung).
+    var activeCount: Int { timers.values.filter { $0.endsAt != nil || $0.left > 0 }.count }
 
     func start(_ step: Int) {
         let total = duration(step)
@@ -590,6 +628,18 @@ final class CookTimers {
         timers[step] = nil
         cancel(step)
         syncActivity()
+    }
+
+    /// Notifications may have been turned on in Settings: schedule the running timers' rings.
+    func recheckNotifications() {
+        Task { [weak self] in
+            let status = await withCheckedContinuation { (done: CheckedContinuation<UNAuthorizationStatus, Never>) in
+                UNUserNotificationCenter.current().getNotificationSettings { done.resume(returning: $0.authorizationStatus) }
+            }
+            guard let self, status == .authorized || status == .provisional else { return }
+            self.notificationsDenied = false
+            for (step, t) in self.timers { if let end = t.endsAt { self.schedule(step, at: end) } }
+        }
     }
 
     func cancelAll() {
@@ -646,8 +696,9 @@ final class CookTimers {
         let id = id(step)
         let title = recipe.title
         let interval = max(1, end.timeIntervalSinceNow)
-        Task {
+        Task { [weak self] in
             let granted = (try? await center.requestAuthorization(options: [.alert, .sound])) ?? false
+            self?.notificationsDenied = !granted
             guard granted else { return }
             let content = UNMutableNotificationContent()
             content.title = "Gata timerul"
@@ -710,7 +761,9 @@ private struct TimerBox: View {
                     .buttonStyle(.plain)
                     .accessibilityLabel(running ? "Timer, mai sunt \(RecipeText.clock(left)). \(action)" : "Timer de \(RecipeText.clock(total)). \(action)")
                 }
-                if running {
+                if running, timers.notificationsDenied {
+                    NotificationsOffNote().padding(.leading, 54)
+                } else if running {
                     Text("Sună și cu telefonul blocat, chiar dacă ieși din aplicație.")
                         .font(.system(.caption))
                         .foregroundStyle(Theme.muted)
@@ -720,6 +773,27 @@ private struct TimerBox: View {
             .padding(14)
             .background(Theme.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
             .animation(.snappy, value: left)
+        }
+    }
+}
+
+/// Under a running timer when notifications are refused: it rings only while the app is open.
+private struct NotificationsOffNote: View {
+    @Environment(\.openURL) private var openURL
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Label("Notificările sunt oprite, așa că timerul sună doar cât ții aplicația deschisă.",
+                  systemImage: "bell.slash")
+                .font(.system(.caption))
+                .foregroundStyle(Theme.text)
+            Button("Pornește notificările în Setări") {
+                if let url = URL(string: UIApplication.openNotificationSettingsURLString) { openURL(url) }
+            }
+            .font(.system(.caption, weight: .semibold))
+            .foregroundStyle(Theme.accent)
+            .buttonStyle(.plain)
+            .frame(minHeight: 44, alignment: .leading)
         }
     }
 }

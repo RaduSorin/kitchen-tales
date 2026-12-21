@@ -24,8 +24,11 @@ struct InsigneView: View {
         }
         .scrollIndicators(.hidden)
         .background(NightBackdrop())
+        // The title is drawn in the page, white on the night sky: a large navigation title takes
+        // its colour from the stack, which is light when Insigne opens from Rețete (black on violet).
         .navigationTitle("Insigne")
-        .navigationBarTitleDisplayMode(.large)
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar { ToolbarItem(placement: .principal) { Text(verbatim: "").accessibilityHidden(true) } }
         .toolbarColorScheme(.dark, for: .navigationBar)
         .fullScreenCover(item: $book) { b in
             Group {
@@ -47,10 +50,17 @@ struct InsigneView: View {
 
     private var header: some View {
         let have = badges.count(BadgeCatalog.all)
-        return Text("\(have) din \(BadgeCatalog.all.count) adunate")
-            .font(.ktHand)
-            .foregroundStyle(.white.opacity(0.65))
-            .monospacedDigit()
+        return VStack(alignment: .leading, spacing: 2) {
+            Text("Insigne")
+                .font(.ktLargeTitle)
+                .foregroundStyle(.white)
+                .accessibilityAddTraits(.isHeader)
+            Text("\(have) din \(BadgeCatalog.all.count) adunate")
+                .font(.ktHand)
+                .foregroundStyle(.white.opacity(0.65))
+                .monospacedDigit()
+        }
+        .padding(.top, 8)
     }
 
     // MARK: Shelf
@@ -332,6 +342,7 @@ private struct AlbumShelfCover: View {
 /// Profil: one row for the medals, both books' counts and the newest three; opens "Insigne".
 struct InsigneRow: View {
     @Environment(BadgeStore.self) private var badges
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         let latest = badges.latest(BadgeCatalog.all, 3)
@@ -353,17 +364,20 @@ struct InsigneRow: View {
                     .font(.system(.footnote))
                     .foregroundStyle(Theme.muted)
                     .monospacedDigit()
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
+                    .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
+                    .minimumScaleFactor(typeSize.isAccessibilitySize ? 1 : 0.8)
             }
             Spacer(minLength: 4)
-            HStack(spacing: -10) {
-                ForEach(latest) { b in
-                    BadgeArt(badge: b, earned: badges.earnedDate(b), plain: true)
-                        .frame(width: 34, height: 34)
+            // With the largest text the words need the whole row: the stamps step aside.
+            if !typeSize.isAccessibilitySize {
+                HStack(spacing: -10) {
+                    ForEach(latest) { b in
+                        BadgeArt(badge: b, earned: badges.earnedDate(b), plain: true)
+                            .frame(width: 34, height: 34)
+                    }
                 }
+                .accessibilityHidden(true)
             }
-            .accessibilityHidden(true)
         }
         .padding(.vertical, 3)
         .accessibilityElement(children: .combine)

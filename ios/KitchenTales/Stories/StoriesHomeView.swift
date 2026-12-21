@@ -42,6 +42,7 @@ struct StoriesHomeView: View {
                     AreaSwitchTitle(title: "Cartea de seară", italic: true, large: false)
                         .opacity(scrolled ? 1 : 0)
                         .allowsHitTesting(scrolled)
+                        .accessibilityHidden(!scrolled)
                 }
                 ToolbarItem(placement: .topBarTrailing) { AlbumButton() }
                 ToolbarItem(placement: .topBarTrailing) { AddStoryButton() }
@@ -156,6 +157,7 @@ private struct ContinueCard: View {
     let queue: [Story]
     @Environment(StoryStore.self) private var store
     @Environment(StoryPlayer.self) private var player
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         let story = slide.story
@@ -194,7 +196,9 @@ private struct ContinueCard: View {
             if let p = slide.progress {
                 ProgressView(value: p).tint(Theme.Night.moon)
             }
-            HStack(spacing: 10) {
+            // With the largest text the button gets a row of its own, so its word stays whole.
+            let actions = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10)) : AnyLayout(HStackLayout(spacing: 10))
+            actions {
                 Button {
                     if isCurrent { player.togglePlay() } else {
                         Task { await player.play(story, queue: queue, store: store) }
@@ -202,6 +206,8 @@ private struct ContinueCard: View {
                     }
                 } label: {
                     Label(playing ? "Pauză" : slide.action, systemImage: playing ? "pause.fill" : "play.fill")
+                        .lineLimit(1)
+                        .fixedSize(horizontal: true, vertical: false)
                 }
                 .buttonStyle(.ktPrimary)
                 FavoriteButton(story: story, size: 44)
@@ -264,7 +270,10 @@ enum StoryHomePlan {
     /// A different set each day, starting with the story of the day, without the one to continue.
     static func tonight(_ stories: [Story], n: Int = 8) -> [Story] {
         let skip = continuing(stories)?.id
-        let pool = stories.count > 1 ? stories.filter { $0.id != skip } : stories
+        // In a fixed order (not the order the list arrived in, which differs between the saved
+        // copy and the server), so the day's pick stays the same all day.
+        let sorted = stories.sorted { $0.id < $1.id }
+        let pool = sorted.count > 1 ? sorted.filter { $0.id != skip } : sorted
         guard !pool.isEmpty else { return [] }
         let start = day % pool.count
         return Array((pool[start...] + pool[..<start]).prefix(n))

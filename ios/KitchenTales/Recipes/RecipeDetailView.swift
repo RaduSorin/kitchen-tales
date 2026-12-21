@@ -310,7 +310,7 @@ struct RecipeDetailView: View {
                     }
                     if r.servings != nil, let s = servings {
                         NotebookDivider(inset: 0)
-                        Stepper(value: Binding(get: { s }, set: { servings = $0; Haptics.select(); trackBadge(.servings) }), in: 1...50) {
+                        Stepper(value: Binding(get: { s }, set: { servings = $0; Haptics.select(); if let base = r.servings, $0 >= 2 * base { trackBadge(.servings) } }), in: 1...50) {
                             Text("Porții · \(s)").font(.ktBody).foregroundStyle(Theme.text).monospacedDigit()
                         }
                         .padding(.horizontal, 16)

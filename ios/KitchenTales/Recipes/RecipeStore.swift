@@ -434,6 +434,13 @@ final class RecipeStore {
     /// What the next 7 days need, on the list: each planned cooking counts (twice planned, twice
     /// the amounts), scaled to its servings; a recipe's open lines are replaced by the new totals.
     /// Returns the lines added, or nil when the server refused.
+    /// Whether the seven days from `start` have a dish to shop for (leftovers need nothing).
+    func hasPlanToShop(from start: Date = Date()) -> Bool {
+        let first = Calendar.current.startOfDay(for: start)
+        let days = Set((0..<7).compactMap { Calendar.current.date(byAdding: .day, value: $0, to: first) }.map { RecipeText.dayKey($0) })
+        return plan.contains { days.contains($0.day) && !$0.leftovers && recipe($0.recipeId) != nil }
+    }
+
     func addPlanToShopping(from start: Date = Date()) async -> Int? {
         let first = Calendar.current.startOfDay(for: start)
         let days = Set((0..<7).compactMap { Calendar.current.date(byAdding: .day, value: $0, to: first) }.map { RecipeText.dayKey($0) })
@@ -560,12 +567,24 @@ final class RecipeStore {
             logs = logRows.compactMap(RecipeLog.init(row:))
             shopping = shopRows.compactMap(ShoppingLine.init(row:))
             save()
+            trackOwnedRecipes()
             showingCopy = false
             phase = .loaded
         } catch {
             showingCopy = !recipes.isEmpty
             phase = .failed((error as? LocalizedError)?.errorDescription ?? "Nu am putut încărca rețetele.")
         }
+    }
+
+    /// The adding stamps count the recipes already in the notebook, not only the ones added
+    /// since badges began.
+    private func trackOwnedRecipes() {
+        let own = recipes.filter(\.mine)
+        guard !own.isEmpty else { return }
+        trackBadge(.recipesOwned(count: own.count,
+                                 categories: own.map(\.category).filter { !$0.isEmpty },
+                                 desserts: own.filter { BadgeEngine.isDessert($0.category) }.count,
+                                 photos: own.filter(\.hasPhoto).count))
     }
 
     private func save() {

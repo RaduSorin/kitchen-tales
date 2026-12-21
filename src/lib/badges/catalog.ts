@@ -76,7 +76,7 @@ export const BADGES: Badge[] = [
     { id: 'maini', art: 'bubble', cap: 'CU VOCEA', name: 'Fără mâini', how: 'Un pas schimbat cu vocea, în modul mâini libere.', goal: count('handsfree') },
     { id: 'jongler', art: 'timer', lvl: 3, cap: 'CRONOMETRE', name: 'Jongler', how: '3 cronometre pornite în același timp.', goal: count('timers', 3) },
     { id: 'nota', art: 'notepad', cap: 'NOTIȚĂ', name: 'Nota bucătarului', how: 'Prima notiță lăsată după ce ai gătit.', goal: count('notes') },
-    { id: 'dubla', art: 'cup', cap: 'PORȚII', name: 'Porție dublă', how: 'Numărul de porții schimbat la o rețetă.', goal: count('servings') },
+    { id: 'dubla', art: 'cup', cap: 'PORȚII', name: 'Porție dublă', how: 'Porțiile unei rețete dublate.', goal: count('servings') },
     { id: 'siri', art: 'spoon', cap: 'CU SIRI', name: 'Hei, Siri', how: 'O rețetă deschisă cu Siri.', goal: count('siri') },
     { id: 'ceas', art: 'phone', cap: 'PE ECRAN', name: 'Cu ochii pe ceas', how: 'Un cronometru urmărit de pe ecranul blocat, până a sunat.', goal: count('lockTimer') },
   ]),

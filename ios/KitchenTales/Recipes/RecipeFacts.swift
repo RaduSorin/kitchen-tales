@@ -110,7 +110,7 @@ struct RecipeFactsView: View {
         }
         .sheet(isPresented: $open) {
             if let n = facts.nutrition {
-                NutritionSheet(recipe: recipe, nutrition: n, allergens: facts.allergens ?? [],
+                NutritionSheet(recipe: recipe, nutrition: n, allergens: (facts.allergens ?? []).filter { RecipeFactsText.euAllergens.contains($0.key) },
                                clashKeys: Set(RecipeFactsText.conflicts(facts.allergens, diet).map { $0.rule.key }))
             }
         }
@@ -173,7 +173,8 @@ struct RecipeFactsView: View {
     /// "pe porție · Alergeni: ouă, țelină" as one quiet line: allergens that clash with the
     /// family's rules in orange, the rules the recipe keeps ("fără lactoză") in green.
     private func allergenLine(_ allergens: [AllergenHit]?, _ diet: Diet) -> Text {
-        let list = allergens ?? []
+        // Pork and meat are kept for the family's rules, but they are not allergens: the 14 only.
+        let list = (allergens ?? []).filter { RecipeFactsText.euAllergens.contains($0.key) }
         let clash = RecipeFactsText.conflicts(allergens, diet)
         let lead = "pe porție" + (recipe.servings.map { ", din \($0)" } ?? "")
         var line = Text(lead).foregroundStyle(Theme.muted)

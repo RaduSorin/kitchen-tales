@@ -200,6 +200,8 @@ struct MiniPlayer: View {
         if let story = player.current {
             if inAccessory {
                 row(story)
+                    // The accessory has the tab bar's fixed height: bigger text would be cut.
+                    .dynamicTypeSize(...DynamicTypeSize.xxLarge)
                     .padding(.horizontal, 6)
                     .contentShape(Rectangle())
                     .onTapGesture { player.showsPlayer = true }

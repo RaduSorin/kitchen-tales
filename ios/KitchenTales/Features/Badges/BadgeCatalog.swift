@@ -71,7 +71,7 @@ enum BadgeCatalog {
         Badge(id: "maini", kind: .stamp, group: "La gătit", name: "Fără mâini", how: "Un pas schimbat cu vocea, în modul mâini libere.", art: "bubble", ink: .cook, goal: .count("handsfree", 1)),
         Badge(id: "jongler", kind: .stamp, group: "La gătit", name: "Jongler", how: "3 cronometre pornite în același timp.", art: "timer", ink: .cook, lvl: 3, goal: .count("timers", 3)),
         Badge(id: "nota", kind: .stamp, group: "La gătit", name: "Nota bucătarului", how: "Prima notiță lăsată după ce ai gătit.", art: "notepad", ink: .cook, goal: .count("notes", 1)),
-        Badge(id: "dubla", kind: .stamp, group: "La gătit", name: "Porție dublă", how: "Numărul de porții schimbat la o rețetă.", art: "cup", ink: .cook, goal: .count("servings", 1)),
+        Badge(id: "dubla", kind: .stamp, group: "La gătit", name: "Porție dublă", how: "Porțiile unei rețete dublate.", art: "cup", ink: .cook, goal: .count("servings", 1)),
         Badge(id: "siri", kind: .stamp, group: "La gătit", name: "Hei, Siri", how: "O rețetă deschisă cu Siri.", art: "spoon", ink: .cook, goal: .count("siri", 1)),
         Badge(id: "ceas", kind: .stamp, group: "La gătit", name: "Cu ochii pe ceas", how: "Un cronometru urmărit de pe ecranul blocat, până a sunat.", art: "phone", ink: .cook, goal: .count("lockTimer", 1)),
         Badge(id: "saptamana", kind: .stamp, group: "Plan și caiet", name: "Săptămâna e gata", how: "Cina planificată pentru toate cele 7 zile ale unei săptămâni.", art: "calendar", ink: .plan, lvl: 7, goal: .count("week", 1)),

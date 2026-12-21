@@ -132,6 +132,7 @@ struct AreaSwitchTitle: View {
     var italic = false
     var large = true
     @Environment(KidMode.self) private var kid
+    @Environment(AreaModel.self) private var area
 
     var body: some View {
         if kid.active {
@@ -140,6 +141,8 @@ struct AreaSwitchTitle: View {
             Menu { AreaTitleMenu() } label: { label(chevron: true) }
                 .accessibilityLabel(title)
                 .accessibilityHint("Alege între Povești și Rețete")
+                // The other side takes a moment to appear: the tap is felt at once.
+                .sensoryFeedback(.selection, trigger: area.current)
         }
     }
 
@@ -152,9 +155,13 @@ struct AreaSwitchTitle: View {
                 .minimumScaleFactor(0.75)
                 .accessibilityAddTraits(.isHeader)
             if chevron {
+                // In a tinted circle, so it reads as a control and not as part of the title.
                 Image(systemName: "chevron.down")
                     .font(Self.chevronFont(large: large))
                     .foregroundStyle(Theme.accent)
+                    .frame(width: large ? 28 : 20, height: large ? 28 : 20)
+                    .background(Circle().fill(Theme.accent.opacity(0.14)))
+                    .alignmentGuide(.firstTextBaseline) { d in d[VerticalAlignment.center] + (large ? 11 : 5) }
             }
         }
         .contentShape(Rectangle())

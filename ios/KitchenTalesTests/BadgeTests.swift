@@ -139,4 +139,18 @@ struct BadgeTests {
     @Test func passportLinesHaveNoDiacritics() {
         #expect(PassportView.mrz("Ștefan Iliescu") == "STEFAN<ILIESCU")
     }
+
+    @Test func recipesAlreadyInTheNotebookCount() {
+        var s = BadgeState()
+        s = BadgeEngine.apply(.recipeAdded(way: .written, category: "Supe", photo: false), to: s, now: at(2026, 12, 1, 12), calendar: cal)
+        s = BadgeEngine.apply(.recipesOwned(count: 21, categories: ["Supe", "Deserturi"], desserts: 3, photos: 9), to: s, now: at(2026, 12, 2, 12), calendar: cal)
+        #expect(s.counts["recipes"] == 21)
+        #expect(s.counts["desserts"] == 3)
+        #expect(s.counts["photos"] == 9)
+        #expect(s.sets["categories"] == ["supe", "deserturi"])
+        #expect(BadgeEngine.progress(BadgeCatalog.byId["c10"]!, s).done)
+        // Counts never fall: fewer recipes later (one deleted) keep the higher number.
+        s = BadgeEngine.apply(.recipesOwned(count: 20, categories: [], desserts: 0, photos: 0), to: s, now: at(2026, 12, 3, 12), calendar: cal)
+        #expect(s.counts["recipes"] == 21)
+    }
 }

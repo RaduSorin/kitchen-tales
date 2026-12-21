@@ -52,6 +52,8 @@ export default function RecipeFacts({ r, onFacts }: { r: Recipe; onFacts: (f: Pi
   }, [r.id, !!nutrition, online]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const clashes = conflicts(allergens, diet)
+  // Pork and meat are kept for the family's rules, but they are not allergens: the lists show the 14.
+  const labelled = allergens?.filter((a) => EU_ALLERGENS.includes(a.key))
   const adapt = async () => {
     setAdapting(true)
     try {
@@ -109,7 +111,7 @@ export default function RecipeFacts({ r, onFacts }: { r: Recipe; onFacts: (f: Pi
       {(allergens?.length || hasDiet(diet)) ? (
         <div className="facts-allergens">
           <span className="facts-allergens-label">Alergeni:</span>
-          {allergens?.length ? allergens.map((a) => (
+          {labelled?.length ? labelled.map((a) => (
             <span key={a.key} className={`facts-chip${clashes.some((c) => c.rule.key === a.key || c.from.some((f) => a.from.includes(f))) ? ' clash' : ''}`}>{allergenLabel(a.key)}</span>
           )) : <span className="facts-chip ok">niciunul din cei 14</span>}
           {diet.avoid.filter((d) => !clashes.some((c) => c.rule.key === d.key)).map((d) => (
@@ -153,7 +155,7 @@ export default function RecipeFacts({ r, onFacts }: { r: Recipe; onFacts: (f: Pi
             </div>
             <h3 className="fin-label">Alergeni</h3>
             <ul className="facts-list">
-              {(allergens ?? []).map((a) => (
+              {(labelled ?? []).map((a) => (
                 <li key={a.key} className={clashes.some((c) => c.rule.key === a.key) ? 'clash' : undefined}>
                   <span>{allergenLabel(a.key)}{a.from.length ? <small> {a.from.join(', ')}</small> : null}</span><b>conține</b>
                 </li>

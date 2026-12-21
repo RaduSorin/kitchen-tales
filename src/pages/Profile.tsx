@@ -22,6 +22,7 @@ import { myEmail, mySpaceName } from '../lib/space'
 import type { Recipe } from '../lib/types'
 import type { Folder } from '../lib/stories'
 import type { ComponentType, FormEvent } from 'react'
+import { profileTitle } from './profileTitle'
 import { loadVault, useVault } from '../lib/mind/vault'
 import { BadgeCards, Clasor } from '../components/Badges'
 
@@ -634,39 +635,30 @@ function PhoneGroup() {
   )
 }
 
-const PAGES: Record<string, [string, ComponentType]> = {
-  familie: ['Familie și partajare', FamilyGroup],
-  preferinte: ['Bucătărie și povești', PrefsGroup],
-  telefon: ['Pe acest telefon', PhoneGroup],
-  copil: ['Copilul', ChildSettings],
-  persoane: ['Persoane', () => <Members me={myEmail()?.toLowerCase()} />],
-  invita: ['Invită pe cineva', InviteForm],
-  partajare: ['Ce partajez', SharedSettings],
-  spatiu: ['Numele spațiului', SpaceNameSettings],
-  bucatarie: ['Bucătăria mea', KitchenTools],
-  mancare: ['Ce mâncăm', DietSettings],
-  voce: ['Vocea poveștilor', NarratorSettings],
-  offline: ['Povești fără internet', OfflineStorage],
-  raft: ['Raftul cu povești', ShelfSettings],
-  ragaz: ['Răgaz', RagazSettings],
-  clasor: ['Pașaportul meu', Clasor],
-}
-
-/** The Profile page's title, shown in the top bar instead of the Rețete / Povești switch. */
-export function profileTitle(pathname: string, childName?: string) {
-  const page = pathname.split('/')[2]
-  if (!page) return 'Profil'
-  if (page === 'copil' && childName) return childName
-  return PAGES[page]?.[0] ?? 'Profil'
+const PAGES: Record<string, ComponentType> = {
+  familie: FamilyGroup,
+  preferinte: PrefsGroup,
+  telefon: PhoneGroup,
+  copil: ChildSettings,
+  persoane: () => <Members me={myEmail()?.toLowerCase()} />,
+  invita: InviteForm,
+  partajare: SharedSettings,
+  spatiu: SpaceNameSettings,
+  bucatarie: KitchenTools,
+  mancare: DietSettings,
+  voce: NarratorSettings,
+  offline: OfflineStorage,
+  raft: ShelfSettings,
+  ragaz: RagazSettings,
+  clasor: Clasor,
 }
 
 export default function Profile() {
   const { page } = useParams()
   const { child } = useSettings()
   if (!page) return <ProfileHome />
-  const entry = PAGES[page]
-  if (!entry) return <Navigate to="/profil" replace />
-  const [, Page] = entry
+  const Page = PAGES[page]
+  if (!Page) return <Navigate to="/profil" replace />
   return (
     <section className="settings">
       <h1 className="profile-h1">{profileTitle(`/profil/${page}`, child.name)}</h1>

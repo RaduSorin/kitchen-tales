@@ -21,11 +21,11 @@ final class SystemQATests: QABase {
         launch(area: "recipes", tab: "home")
         openLink("kitchentales://list")
         shot("link-list")
-        expect("Cumpărături", .staticText, "kitchentales://list opens the shopping list")
+        expect("Listă", .staticText, "kitchentales://list opens the shopping list")
 
         openLink("kitchentales://week")
         shot("link-week")
-        expect("SĂPTĂMÂNA MEA", .staticText, exact: false, "kitchentales://week opens the week")
+        expect("Săptămâna", .staticText, "kitchentales://week opens the week")
 
         openLink("kitchentales://recipe/r3")
         settle(1)
@@ -70,7 +70,7 @@ final class SystemQATests: QABase {
         check(el("Surpriză", .button, exact: false).exists, "still in kid mode after a recipe link")
         openLink("kitchentales://list")
         shot("kid-link-list")
-        check(!el("Cumpărături", .staticText).exists, "a list link does not leave kid mode")
+        check(!el("Listă", .staticText).exists, "a list link does not leave kid mode")
         openLink("kitchentales://story/d1")
         shot("kid-link-story")
         log("kid mode + story link (Aladdin is outside the kid folders): " + screenTexts(limit: 10))
@@ -225,7 +225,7 @@ final class SystemQATests: QABase {
     func testX06_LaunchTime() {
         let start = Date()
         launch(area: "recipes", tab: "home")
-        let ready = el("Caută rețete", .button).waitForExistence(timeout: 20)
+        let ready = el("Caietul de rețete", .button).waitForExistence(timeout: 20)
         let seconds = Date().timeIntervalSince(start)
         log(String(format: "launch to Acasă ready: %.1f s (demo data, simulator)", seconds))
         check(ready, "Acasă is ready after launch")

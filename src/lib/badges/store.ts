@@ -7,6 +7,8 @@ import { BADGE } from './catalog'
 import { applyEvent, emptyState, EPOCH, evaluate, mergeStates, type BadgeEvent, type BadgeState } from './engine'
 import { onAccountChange, myUserId, spaceReady } from '../space'
 import { isKidLocked } from '../kidMode'
+// db imports this store too; each uses the other only inside calls.
+import { badgeBookApi } from '../db'
 
 const KEY = 'kt-badges' // a "kt-" key: dropped when another account signs in on this device
 const SAVE_MS = 1500
@@ -63,7 +65,6 @@ async function saveNow() {
       await spaceReady()
       const id = myUserId()
       if (!id || !navigator.onLine) return
-      const { badgeBookApi } = await import('../db')
       // Another phone may have saved since: merge with the cloud's copy first.
       const row = await badgeBookApi.get(id)
       cloudExists = !!row
@@ -90,7 +91,6 @@ export function startBadges() {
     const id = myUserId()
     if (!id) return
     try {
-      const { badgeBookApi } = await import('../db')
       const row = await badgeBookApi.get(id)
       cloudExists = !!row
       if (row) set(mergeStates(state, parse(row.state)), false)

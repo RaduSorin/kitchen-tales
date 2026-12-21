@@ -342,6 +342,7 @@ private struct AlbumShelfCover: View {
 /// Profil: one row for the medals, both books' counts and the newest three; opens "Insigne".
 struct InsigneRow: View {
     @Environment(BadgeStore.self) private var badges
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         let latest = badges.latest(BadgeCatalog.all, 3)
@@ -363,17 +364,20 @@ struct InsigneRow: View {
                     .font(.system(.footnote))
                     .foregroundStyle(Theme.muted)
                     .monospacedDigit()
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
+                    .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
+                    .minimumScaleFactor(typeSize.isAccessibilitySize ? 1 : 0.8)
             }
             Spacer(minLength: 4)
-            HStack(spacing: -10) {
-                ForEach(latest) { b in
-                    BadgeArt(badge: b, earned: badges.earnedDate(b), plain: true)
-                        .frame(width: 34, height: 34)
+            // With the largest text the words need the whole row: the stamps step aside.
+            if !typeSize.isAccessibilitySize {
+                HStack(spacing: -10) {
+                    ForEach(latest) { b in
+                        BadgeArt(badge: b, earned: badges.earnedDate(b), plain: true)
+                            .frame(width: 34, height: 34)
+                    }
                 }
+                .accessibilityHidden(true)
             }
-            .accessibilityHidden(true)
         }
         .padding(.vertical, 3)
         .accessibilityElement(children: .combine)

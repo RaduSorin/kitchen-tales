@@ -35,7 +35,8 @@ const RecipeEdit = page(() => import('./pages/RecipeEdit'))
 const StoryList = page(() => import('./pages/StoryList'))
 const StoryPlayer = page(() => import('./pages/StoryPlayer'))
 const StoryAdd = page(() => import('./pages/StoryAdd'))
-import Profile, { profileTitle } from './pages/Profile'
+import { profileTitle } from './pages/profileTitle'
+const Profile = page(() => import('./pages/Profile'))
 const CookMode = page(() => import('./pages/CookMode'))
 import MiniPlayer from './components/MiniPlayer'
 import { PickBar, QueueMenuHost } from './components/UpNext'

@@ -49,6 +49,9 @@ enum BadgeEvent: Sendable {
     /// A recipe saved from the Share sheet, opened with Siri, a timer followed on the lock screen,
     /// a story started by Siri, the Ora de culcare story started.
     case fromShare, siri, siriStory, lockTimer, bedtime
+    /// The recipes already in the notebook, so the adding stamps start from what is there
+    /// (counts only rise to these numbers, never fall).
+    case recipesOwned(count: Int, categories: [String], desserts: Int, photos: Int)
 }
 
 enum BadgeEngine {
@@ -142,6 +145,9 @@ enum BadgeEngine {
     }
 
     private static func bump(_ s: inout BadgeState, _ key: String, by n: Int = 1) { s.counts[key, default: 0] += n }
+    private static func atLeast(_ s: inout BadgeState, _ key: String, _ n: Int) {
+        if n > (s.counts[key] ?? 0) { s.counts[key] = n }
+    }
     private static func add(_ s: inout BadgeState, _ key: String, _ values: [String]) {
         var cur = s.sets[key] ?? []
         for v in values where !v.isEmpty && !cur.contains(v) { cur.append(v) }
@@ -210,6 +216,11 @@ enum BadgeEngine {
         case .siri: bump(&x, "siri")
         case .siriStory: bump(&x, "siriStory")
         case .lockTimer: bump(&x, "lockTimer")
+        case let .recipesOwned(count, categories, desserts, photos):
+            atLeast(&x, "recipes", count)
+            atLeast(&x, "desserts", desserts)
+            atLeast(&x, "photos", photos)
+            add(&x, "categories", categories.map { $0.trimmingCharacters(in: .whitespaces).lowercased() })
         case .bedtime: add(&x, "bedtime", [dayOf(hour < 4 ? now.addingTimeInterval(-5 * 3600) : now, calendar: calendar)])
         }
         return x

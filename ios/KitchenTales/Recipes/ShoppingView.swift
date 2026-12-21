@@ -395,6 +395,10 @@ struct ShoppingView: View {
     static func removedText(_ text: String) -> String { "Am șters " + text }
 
     private func addWeek() {
+        guard store.hasPlanToShop() else {
+            kitchen.say("Nu ai nimic planificat în următoarele 7 zile")
+            return
+        }
         Task {
             if let added = await store.addPlanToShopping() {
                 kitchen.say(added == 0 ? "Ingredientele sunt deja în listă" : "Am pus \(added) ingrediente în listă")

@@ -227,8 +227,8 @@ function RecipePage() {
             {r.servings && servings ? (
               <span className="rv-servings" role="group" aria-label="Porții">
                 <output>{servings} {servings === 1 ? 'porție' : 'porții'}</output>
-                <button type="button" aria-label="Mai puține porții" disabled={servings <= 1} onClick={() => { setServings(servings - 1); track({ t: 'servings' }) }}>−</button>
-                <button type="button" aria-label="Mai multe porții" onClick={() => { setServings(servings + 1); track({ t: 'servings' }) }}>+</button>
+                <button type="button" aria-label="Mai puține porții" disabled={servings <= 1} onClick={() => setServings(servings - 1)}>−</button>
+                <button type="button" aria-label="Mai multe porții" onClick={() => { setServings(servings + 1); if (r.servings && servings + 1 >= 2 * r.servings) track({ t: 'servings' }) }}>+</button>
               </span>
             ) : null}
             {r.steps.length > 0 && <span>{r.steps.length} {r.steps.length === 1 ? 'pas' : 'pași'}</span>}

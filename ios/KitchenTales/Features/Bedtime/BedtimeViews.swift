@@ -54,7 +54,7 @@ struct BedtimeSettingsView: View {
                     Picker("Povești la rând", selection: $bedtime.settings.stories) {
                         ForEach(Bedtime.storyChoices, id: \.self) { n in Text("\(n)").tag(n) }
                     }
-                    Picker("Din dosarul", selection: $bedtime.settings.folder) {
+                    Picker("Din folderul", selection: $bedtime.settings.folder) {
                         Text("Favorite").tag(String?.none)
                         ForEach(stories.allFolders, id: \.self) { folder in Text(folder).tag(String?.some(folder)) }
                     }

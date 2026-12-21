@@ -46,7 +46,7 @@ struct RecipesHomeView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .principal) {
-                    AreaSwitchTitle(title: "Caietul de rețete", large: false)
+                    AreaSwitchTitle(title: "Caietul de rețete", size: .small)
                         .opacity(scrolled ? 1 : 0)
                         .allowsHitTesting(scrolled)
                         // Invisible until the page scrolls: not a second, unseen button for VoiceOver.

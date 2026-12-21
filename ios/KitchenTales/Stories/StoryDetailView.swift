@@ -1,18 +1,35 @@
 import SwiftUI
 
-// The story's own page (redesign "Seară de lux, curățat", design-polish/ios-stories-redesign/):
-// tapping a cover opens it, like a book in a bookstore app, instead of starting the story.
-// In kid mode a tap still plays straight away.
+// The story's own page ("Revista"): tapping a cover opens it, like a book in a bookstore app,
+// instead of starting the story. In kid mode a tap still plays straight away.
 
 /// A story to push onto a NavigationStack.
 struct StoryRoute: Hashable {
     let id: String
+    /// The cover the page grows from (its `StoryZoomSource`), nil for the usual push.
+    var zoom: String?
 }
 
 extension View {
     /// Lets a NavigationStack open a story's page (`NavigationLink(value: StoryRoute(...))`).
-    func storyDetailDestination() -> some View {
-        navigationDestination(for: StoryRoute.self) { StoryDetailView(storyId: $0.id) }
+    func storyDetailDestination() -> some View { modifier(StoryDetailDestination()) }
+}
+
+private struct StoryDetailDestination: ViewModifier {
+    @Namespace private var zoom
+
+    func body(content: Content) -> some View {
+        content
+            .environment(\.storyZoom, zoom)
+            .navigationDestination(for: StoryRoute.self) { route in page(route) }
+    }
+
+    @ViewBuilder private func page(_ route: StoryRoute) -> some View {
+        if let source = route.zoom {
+            StoryDetailView(storyId: route.id).navigationTransition(.zoom(sourceID: source, in: zoom))
+        } else {
+            StoryDetailView(storyId: route.id)
+        }
     }
 }
 
@@ -20,6 +37,8 @@ extension View {
 struct StoryOpenLink<Label: View>: View {
     let story: Story
     let queue: [Story]
+    /// A name unique on the page: the story's page grows from this cover.
+    var zoom: String?
     @ViewBuilder var label: () -> Label
     @Environment(StoryStore.self) private var store
     @Environment(StoryPlayer.self) private var player
@@ -32,7 +51,8 @@ struct StoryOpenLink<Label: View>: View {
                 player.showsPlayer = true
             } label: { label() }
         } else {
-            NavigationLink(value: StoryRoute(id: story.id)) { label() }
+            NavigationLink(value: StoryRoute(id: story.id, zoom: zoom)) { label() }
+                .modifier(StoryZoomSource(id: zoom))
         }
     }
 }
@@ -62,7 +82,7 @@ enum StoryProgress {
     }
 }
 
-/// A thin gold line on a faint track: how much of a story was heard.
+/// A thin accent line on a faint track: how much of a story was heard.
 struct StoryProgressLine: View {
     let value: Double
     var height: CGFloat = 3
@@ -79,75 +99,65 @@ struct StoryProgressLine: View {
     }
 }
 
-/// The page, style B by night: the system bar (back to the folder, heart and ⋯), the cover with
-/// its glow, the title, Ascultă / Continuă and Citește tu, the opening lines in the italic serif,
-/// the queue and the phone copy as a grouped list, and the other stories from the same folder.
+/// The page: the story's picture from edge to edge, the title in the italic serif with where it
+/// comes from and its length, the opening lines, two plain rows (queue, download) and the other
+/// stories of the folder. Ascultă / Continuă and Text stay at the bottom, under the thumb.
 struct StoryDetailView: View {
     let storyId: String
     @Environment(StoryStore.self) private var store
     @Environment(StoryPlayer.self) private var player
     @Environment(KitchenModel.self) private var kitchen
-    @Environment(\.dismiss) private var dismiss
     @State private var text: String?
     @State private var reading = false
+    @State private var scrolled = false
 
     var body: some View {
         if let story = store.story(storyId) {
             page(story)
         } else {
             Text("Povestea nu mai este în bibliotecă.")
-                .font(.ktCallout).foregroundStyle(Theme.Night.muted)
+                .font(.ktCallout).foregroundStyle(Theme.muted)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .ktNightBackground()
         }
     }
 
     private func page(_ story: Story) -> some View {
-        let folder = StoryLibrary.folderOf(story)
         let siblings = Self.folderStories(store.stories, of: story)
         return ScrollView {
-            VStack(spacing: 0) {
-                StoryCover(story: story, cornerRadius: 6)
-                    .frame(width: 220, height: 240)
-                    .shadow(color: .black.opacity(0.5), radius: 22, y: 18)
-                    .padding(.top, 8)
-                Text(story.title)
-                    .font(.system(.largeTitle, design: .serif, weight: .semibold))
-                    .foregroundStyle(Theme.text)
-                    .multilineTextAlignment(.center)
-                    .lineLimit(3)
-                    .minimumScaleFactor(0.7)
-                    .padding(.top, 22)
-                    .accessibilityAddTraits(.isHeader)
-                Text(Self.meta(story))
-                    .font(.system(.subheadline))
-                    .foregroundStyle(Theme.Night.muted)
-                    .padding(.top, 4)
-                HStack(spacing: 10) {
-                    StoryDetailPlayButton(story: story, queue: siblings)
-                    Button("Citește tu") { reading = true }
-                        .buttonStyle(.ktSecondary)
+            VStack(alignment: .leading, spacing: 0) {
+                StoryHeroArt(story: story, height: 410)
+                VStack(alignment: .leading, spacing: 0) {
+                    heading(story)
+                    about
+                    actions(story)
+                    more(story, siblings: siblings)
                 }
-                .padding(.top, 20)
-                if let p = StoryProgress.of(story) {
-                    StoryProgressLine(value: p).padding(.horizontal, 8).padding(.top, 10)
-                }
-                about
-                actions(story)
-                    .padding(.top, 22)
-                more(story, siblings: siblings, folder: folder)
+                .padding(.horizontal, 20)
+                .padding(.top, 22)
             }
-            .padding(.horizontal, 24)
             .padding(.bottom, 32)
         }
+        .ignoresSafeArea(edges: .top)
+        .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > 340 } action: { _, now in scrolled = now }
         .scrollIndicators(.hidden)
-        .background { StoryDetailGlow(story: story) }
-        .navigationTitle(folder)
+        .ktNightBackground()
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            StoryDetailBar(story: story, queue: siblings) { reading = true }
+        }
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
+            ToolbarItem(placement: .principal) {
+                Text(story.title).font(.ktTitle3).foregroundStyle(Theme.text).lineLimit(1)
+                    .opacity(scrolled ? 1 : 0)
+                    .accessibilityHidden(!scrolled)
+            }
             ToolbarItem(placement: .topBarTrailing) { favoriteButton(story) }
             ToolbarItem(placement: .topBarTrailing) { StoryMoreMenu(story: story) }
         }
+        .toolbarBackground(scrolled ? .automatic : .hidden, for: .navigationBar)
+        .toolbarColorScheme(scrolled ? nil : .dark, for: .navigationBar)
+        .hidesAppTabBar()
         .sheet(isPresented: $reading) { StoryTextSheet(story: story) }
         .task(id: story.id) { text = await store.text(of: story.id) }
     }
@@ -163,19 +173,45 @@ struct StoryDetailView: View {
         .accessibilityLabel(story.favorite ? "Scoate de la favorite" : "Adaugă la favorite")
     }
 
-    /// La coadă and Pe telefon, as a grouped list.
+    private func heading(_ story: Story) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(story.title)
+                .font(.system(.largeTitle, design: .serif, weight: .semibold).italic())
+                .foregroundStyle(Theme.text)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
+            Text(Self.meta(story))
+                .font(.system(.body))
+                .foregroundStyle(Theme.muted)
+            if let value = StoryProgress.of(story), let left = StoryProgress.left(story) {
+                HStack(spacing: 12) {
+                    StoryProgressLine(value: value, height: 4)
+                    Text(left).font(.system(.footnote, weight: .semibold)).foregroundStyle(Theme.accent)
+                }
+                .padding(.top, 6)
+            }
+            Rectangle().fill(Theme.text).frame(height: 1)
+                .padding(.top, 10)
+                .accessibilityHidden(true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// Adaugă la coadă and Descarcă, as plain rows with a hairline under each.
     private func actions(_ story: Story) -> some View {
         let saved = store.offline.saved.contains(story.id)
         let downloading = store.offline.downloading.contains(story.id)
-        return NotebookGroup {
-            row("text.line.last.and.arrowtriangle.forward", "Redă după cea curentă") {
+        return VStack(spacing: 0) {
+            row("text.line.last.and.arrowtriangle.forward", "Adaugă la coadă") {
                 kitchen.say(StoryPlayer.message(player.addToQueue(story, byKid: false), playing: player.current != nil))
             }
             .disabled(player.current?.id == story.id)
-            NotebookDivider(inset: 50)
-            row(saved ? "checkmark.circle.fill" : "arrow.down.circle", saved ? "Pe telefon · șterge copia" : "Salvează pe telefon", busy: downloading) {
+            PageRule()
+            row(saved ? "checkmark.circle.fill" : "arrow.down.circle", Self.downloadTitle(saved: saved, busy: downloading), busy: downloading) {
                 if saved { store.offline.remove([story.id]) } else { Task { await store.offline.download(story, links: store.links) } }
             }
+            .disabled(downloading)
+            PageRule()
         }
     }
 
@@ -183,16 +219,16 @@ struct StoryDetailView: View {
         Button { run() } label: {
             HStack(spacing: 14) {
                 Group {
-                    if busy { ProgressView().tint(Theme.Night.moon) }
-                    else { Image(systemName: symbol).font(.system(size: 17, weight: .medium)) }
+                    if busy { ProgressView().tint(Theme.accent) }
+                    else { Image(systemName: symbol).font(.system(size: 18, weight: .medium)) }
                 }
-                .foregroundStyle(Theme.Night.moon)
-                .frame(width: 22)
+                .foregroundStyle(Theme.accent)
+                .frame(width: 26)
                 Text(title).font(.ktBody).foregroundStyle(Theme.text)
-                Spacer()
+                    .multilineTextAlignment(.leading)
+                Spacer(minLength: 0)
             }
-            .padding(.horizontal, 16)
-            .frame(minHeight: 50)
+            .frame(minHeight: 56)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -204,42 +240,22 @@ struct StoryDetailView: View {
             Button { reading = true } label: {
                 Text("„" + excerpt + "”")
                     .font(.system(.title3, design: .serif).italic())
-                    .foregroundStyle(Theme.Night.muted)
-                    .lineSpacing(3)
+                    .foregroundStyle(Theme.muted)
+                    .lineSpacing(4)
                     .multilineTextAlignment(.leading)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             .buttonStyle(.plain)
             .accessibilityHint("Deschide textul poveștii")
-            .padding(.top, 22)
+            .padding(.top, 18)
+            .padding(.bottom, 10)
         }
     }
 
-    @ViewBuilder private func more(_ story: Story, siblings: [Story], folder: String) -> some View {
+    @ViewBuilder private func more(_ story: Story, siblings: [Story]) -> some View {
         let others = siblings.filter { $0.id != story.id }
-        if !others.isEmpty {
-            VStack(alignment: .leading, spacing: 12) {
-                Text("Tot din \(folder)")
-                    .font(.ktTitle3)
-                    .foregroundStyle(Theme.text)
-                ScrollView(.horizontal) {
-                    LazyHStack(spacing: 10) {
-                        ForEach(others.prefix(12)) { s in
-                            NavigationLink(value: StoryRoute(id: s.id)) {
-                                StoryCover(story: s, cornerRadius: 10).frame(width: 84, height: 84)
-                            }
-                            .buttonStyle(PressableStyle())
-                            .accessibilityLabel(s.title)
-                        }
-                    }
-                    .padding(.horizontal, 24)
-                }
-                .scrollIndicators(.hidden)
-                .padding(.horizontal, -24)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.top, 26)
-        }
+        StoryCoverRow(title: "Tot din " + StoryLibrary.folderOf(story), stories: Array(others.prefix(12)))
+            .padding(.top, 28)
     }
 
     // MARK: Text
@@ -252,6 +268,11 @@ struct StoryDetailView: View {
         case .upload: nil
         }
         return [source, s.minutesLabel].compactMap { $0 }.joined(separator: " · ")
+    }
+
+    static func downloadTitle(saved: Bool, busy: Bool) -> String {
+        if busy { return "Se descarcă…" }
+        return saved ? "Descărcată · șterge de pe telefon" : "Descarcă"
     }
 
     /// The first ~200 characters of the story, cut at a word, with "…".
@@ -271,17 +292,47 @@ struct StoryDetailView: View {
     }
 }
 
-/// The wide gold button: "Continuă · mai sunt 6 min", "Ascultă", or "Pauză" while it plays.
-private struct StoryDetailPlayButton: View {
+/// The bar at the bottom of the page: Ascultă / Continuă and Text. The tab bar is hidden here, so
+/// while another story plays the mini player shows above the buttons.
+private struct StoryDetailBar: View {
     let story: Story
     let queue: [Story]
+    let read: () -> Void
     @Environment(StoryStore.self) private var store
     @Environment(StoryPlayer.self) private var player
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
+        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(spacing: 10))
+        VStack(spacing: 12) {
+            miniPlayer
+            layout {
+                playButton
+                Button(action: read) { Text("Text").padding(.horizontal, 8) }
+                    .buttonStyle(.ktSecondary)
+                    .accessibilityLabel("Textul poveștii „\(story.title)”")
+            }
+        }
+        .padding(.horizontal, 20)
+        .padding(.top, 12)
+        .padding(.bottom, 8)
+        .background {
+            Theme.background
+                .overlay(alignment: .top) { PageRule() }
+                .ignoresSafeArea(edges: .bottom)
+        }
+    }
+
+    /// Before iOS 26.1 the mini player already sits above this bar (`miniPlayerInset`).
+    @ViewBuilder private var miniPlayer: some View {
+        if #available(iOS 26.1, *), player.current != nil { MiniPlayer() }
+    }
+
+    private var playButton: some View {
         let isCurrent = player.current?.id == story.id
         let playing = isCurrent && player.isPlaying
-        Button {
+        let word = StoryPlayWord.of(story, playing: playing)
+        return Button {
             if isCurrent {
                 player.togglePlay()
             } else {
@@ -289,39 +340,9 @@ private struct StoryDetailPlayButton: View {
                 player.showsPlayer = true
             }
         } label: {
-            Label(Self.title(story, playing: playing), systemImage: playing ? "pause.fill" : "play.fill")
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
+            Label(word, systemImage: playing ? "pause.fill" : "play.fill").lineLimit(1)
         }
         .buttonStyle(.ktPrimaryWide)
-    }
-
-    static func title(_ story: Story, playing: Bool) -> String {
-        if playing { return "Pauză" }
-        if let left = StoryProgress.left(story) { return "Continuă · " + left }
-        return "Ascultă"
-    }
-}
-
-/// The cover, blurred, as a glow at the top of the page, fading into the night.
-private struct StoryDetailGlow: View {
-    let story: Story
-
-    var body: some View {
-        ZStack(alignment: .top) {
-            Theme.Night.top
-            StoryCover(story: story, cornerRadius: 0, showsEmoji: false)
-                .frame(height: 420)
-                .scaleEffect(1.5)
-                .blur(radius: 60)
-                .saturation(1.3)
-                .opacity(0.55)
-                .mask(LinearGradient(colors: [.black, .black.opacity(0.6), .clear], startPoint: .top, endPoint: .bottom))
-                .frame(height: 560, alignment: .top)
-                .clipped()
-        }
-        .ignoresSafeArea()
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
+        .accessibilityLabel("\(word) „\(story.title)”")
     }
 }

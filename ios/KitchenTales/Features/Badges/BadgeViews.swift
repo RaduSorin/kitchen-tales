@@ -194,6 +194,7 @@ struct BadgeSheet: View {
         .frame(maxWidth: .infinity)
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
-        .presentationBackground(Theme.Night.ink)
+        .presentationBackground(Theme.Night.top)
+        .environment(\.colorScheme, .dark)
     }
 }

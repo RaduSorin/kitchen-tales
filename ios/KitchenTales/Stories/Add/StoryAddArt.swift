@@ -58,8 +58,8 @@ struct StoryAddArt: View {
         ctx.stroke(Path { p in p.move(to: CGPoint(x: 50, y: 40)); p.addLine(to: CGPoint(x: 50, y: 72)) }, with: .color(gold), style: line)
         ctx.fill(star(66, 23, 9, 2.5), with: .color(light))
         ctx.fill(star(38, 25.5, 5.5, 1.5), with: .color(light.opacity(0.8)))
-        ctx.fill(dot(82, 44, 1.8), with: .color(.white))
-        ctx.fill(dot(26, 34, 1.4), with: .color(.white.opacity(0.7)))
+        ctx.fill(dot(82, 44, 1.8), with: .color(Theme.ink))
+        ctx.fill(dot(26, 34, 1.4), with: .color(Theme.ink.opacity(0.7)))
     }
 
     private static func record(_ ctx: inout GraphicsContext) {
@@ -101,7 +101,7 @@ struct StoryAddArt: View {
             p.move(to: CGPoint(x: 42, y: 52)); p.addLine(to: CGPoint(x: 50, y: 44)); p.addLine(to: CGPoint(x: 58, y: 52))
         }
         ctx.stroke(arrow, with: .color(light), style: StrokeStyle(lineWidth: 2.6, lineCap: .round, lineJoin: .round))
-        ctx.fill(dot(80, 24, 1.8), with: .color(.white))
-        ctx.fill(dot(20, 28, 1.4), with: .color(.white.opacity(0.7)))
+        ctx.fill(dot(80, 24, 1.8), with: .color(Theme.ink))
+        ctx.fill(dot(20, 28, 1.4), with: .color(Theme.ink.opacity(0.7)))
     }
 }

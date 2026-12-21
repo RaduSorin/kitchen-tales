@@ -24,6 +24,8 @@ struct PlayerView: View {
             .foregroundStyle(Theme.text)
             .background { PlayerBackdrop(story: story) }
             .environment(\.colorScheme, .dark)
+            // The sheets it opens and the bars in them follow.
+            .preferredColorScheme(.dark)
             .kidQueueChoice()
             .alert("Nu se poate reda", isPresented: .constant(player.failure != nil)) {
                 Button("OK") { player.close() }
@@ -66,7 +68,7 @@ struct PlayerView: View {
             .frame(maxWidth: .infinity)
         }
         .sheet(isPresented: $reading) { StoryTextSheet(story: story) }
-        .sheet(isPresented: $queueOpen) { UpNextSheet() }
+        .sheet(isPresented: $queueOpen) { UpNextSheet(night: true) }
     }
 
     private func header(_ story: Story) -> some View {

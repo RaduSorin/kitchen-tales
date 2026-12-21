@@ -171,7 +171,7 @@ struct RecordStoryView: View {
             .padding(18)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(RoundedRectangle(cornerRadius: 20).fill(Theme.Night.surface))
-            .overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(.white.opacity(0.08)))
+            .overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(Theme.ink.opacity(0.08)))
             Spacer(minLength: 12)
             VStack(spacing: 14) {
                 Text(clockTime(0))
@@ -280,7 +280,7 @@ struct RecordStoryView: View {
                 Haptics.tap()
             } label: {
                 ZStack {
-                    Circle().strokeBorder(.white, lineWidth: 4)
+                    Circle().strokeBorder(Theme.ink, lineWidth: 4)
                     RoundedRectangle(cornerRadius: started ? 8 : 30, style: .continuous)
                         .fill(Color(hex: 0xFF5A5A))
                         .frame(width: started ? 32 : 60, height: started ? 32 : 60)
@@ -316,7 +316,7 @@ private struct RoundControl: View {
                     .font(.system(size: 20, weight: .bold))
                     .foregroundStyle(tint)
                     .frame(width: 56, height: 56)
-                    .background(Circle().fill(.white.opacity(0.12)))
+                    .background(Circle().fill(Theme.ink.opacity(0.12)))
                 Text(caption).font(.ktCaption).foregroundStyle(Theme.Night.muted)
             }
         }
@@ -336,7 +336,7 @@ private struct Wave: View {
             HStack(alignment: .center, spacing: gap) {
                 ForEach(levels.indices, id: \.self) { i in
                     Capsule()
-                        .fill(Color.white.opacity(active ? 0.9 : 0.4))
+                        .fill(Theme.ink.opacity(active ? 0.9 : 0.4))
                         .frame(width: 5, height: max(6, geo.size.height * CGFloat(levels[i])))
                 }
             }

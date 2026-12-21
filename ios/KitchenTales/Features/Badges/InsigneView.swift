@@ -24,8 +24,11 @@ struct InsigneView: View {
         }
         .scrollIndicators(.hidden)
         .background(NightBackdrop())
+        // The title is drawn in the page, white on the night sky: a large navigation title takes
+        // its colour from the stack, which is light when Insigne opens from Rețete (black on violet).
         .navigationTitle("Insigne")
-        .navigationBarTitleDisplayMode(.large)
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar { ToolbarItem(placement: .principal) { Text(verbatim: "").accessibilityHidden(true) } }
         .toolbarColorScheme(.dark, for: .navigationBar)
         .fullScreenCover(item: $book) { b in
             Group {
@@ -47,10 +50,17 @@ struct InsigneView: View {
 
     private var header: some View {
         let have = badges.count(BadgeCatalog.all)
-        return Text("\(have) din \(BadgeCatalog.all.count) adunate")
-            .font(.ktHand)
-            .foregroundStyle(.white.opacity(0.65))
-            .monospacedDigit()
+        return VStack(alignment: .leading, spacing: 2) {
+            Text("Insigne")
+                .font(.ktLargeTitle)
+                .foregroundStyle(.white)
+                .accessibilityAddTraits(.isHeader)
+            Text("\(have) din \(BadgeCatalog.all.count) adunate")
+                .font(.ktHand)
+                .foregroundStyle(.white.opacity(0.65))
+                .monospacedDigit()
+        }
+        .padding(.top, 8)
     }
 
     // MARK: Shelf

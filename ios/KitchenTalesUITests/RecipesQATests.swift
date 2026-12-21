@@ -234,6 +234,8 @@ final class RecipesQATests: QABase {
         expect("2 din 6", .staticText, exact: false, "previous step works")
         // Close in the middle, then the recipe offers to continue.
         tap("Închide modul de gătit", .button)
+        // A running timer asks first, since leaving stops it.
+        tap("Ieși și oprește timerul", .button, optional: true)
         settle(1)
         shot("cook-closed-midway")
         expect("Continuă să gătești", .any, exact: false, "recipe offers 'Continuă să gătești' after leaving cook mode midway")

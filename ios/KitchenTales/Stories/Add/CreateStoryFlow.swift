@@ -223,7 +223,7 @@ struct CreateStoryFlow: View {
                     }
                     .labelsHidden().pickerStyle(.menu).frame(minHeight: 44)
                 }
-                .frame(minHeight: 54)
+                .frame(maxWidth: .infinity, minHeight: 54, alignment: .leading)
                 Divider()
             }
             FamilyLayout.row(size) {
@@ -231,7 +231,7 @@ struct CreateStoryFlow: View {
                 Spacer(minLength: 0)
                 Text(loaded ? voice : "…").font(.ktBodyEmphasis)
             }
-            .frame(minHeight: 54)
+            .frame(maxWidth: .infinity, minHeight: 54, alignment: .leading)
         }
         .font(.ktBody)
         .padding(.horizontal, 14)

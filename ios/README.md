@@ -45,8 +45,9 @@ its colour from the bottom of the picture (`ArtColor`, which darkens it until cr
 well). A story without a picture uses the drawn cover (`DrawnCover`) the same way.
 
 Every token in `Theme` also has a night value (plum, cream, gold). The night look stays in the
-bedtime screen and kid mode; the player takes its colour from the story's picture (`ArtColor`). All text scales with Dynamic Type. Profil › Componente de
-design shows every component on one screen.
+bedtime screen and kid mode; the player takes its colour from the story's picture (`ArtColor`).
+All text scales with Dynamic Type. Profil › Componente de design shows every component on one
+screen.
 
 Fonts are Google Fonts static instances (SIL Open Font License), subset to Latin and Latin
 Extended so they include ă â î ș ț.

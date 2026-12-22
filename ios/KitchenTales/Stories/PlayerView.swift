@@ -44,7 +44,7 @@ struct PlayerView: View {
 
     /// The picture gets what the controls leave free, within reason.
     static func artHeight(_ size: CGSize, controls: CGFloat) -> CGFloat {
-        min(max(170, size.height - controls), size.width * 1.12)
+        min(max(170, size.height - controls), size.width * 1.12).rounded()
     }
 
     /// "Din Povești Disney · vocea noastră" (where it came from; "fișier audio" says nothing to the family).

@@ -190,7 +190,7 @@ private struct FamilyTabs: View {
             Tab("Acasă", systemImage: "house", value: FamilyTab.home) {
                 RecipesHomeView().miniPlayerInset()
             }
-            Tab("Rețete", systemImage: "book.open", value: FamilyTab.recipes) {
+            Tab("Rețete", systemImage: "book", value: FamilyTab.recipes) {
                 RecipesTabRoot().miniPlayerInset()
             }
             Tab("Povești", systemImage: "headphones", value: FamilyTab.stories) {

@@ -85,25 +85,39 @@ struct PinStatus {
 struct EnamelPin: View {
     let key: String
     var medallion = false
+    var saturation = 1.0
+    var opacity = 1.0
     @Environment(\.colorScheme) private var scheme
 
+    /// On paper the picture blends straight into the page, so nothing may group it first: its white
+    /// square would show. On the ivory disk it is flattened and cut round before it is dimmed.
     var body: some View {
-        let disk = medallion || scheme == .dark
-        ZStack {
-            if disk {
-                Circle().fill(FamilyPalette.coverIvory)
-                    .overlay(Circle().strokeBorder(FamilyPalette.coverGold, lineWidth: medallion ? 4 : 1))
-            }
-            if let image = PinAtlas.image(key) {
-                Image(uiImage: image).resizable().scaledToFit()
-                    .contrast(1.055).scaleEffect(disk ? 0.78 : 1)
-                    .blendMode(.multiply)
+        Group {
+            if medallion || scheme == .dark {
+                ZStack {
+                    Circle().fill(FamilyPalette.coverIvory)
+                        .overlay(Circle().strokeBorder(FamilyPalette.coverGold, lineWidth: medallion ? 4 : 1))
+                    art(saturation: 1).scaleEffect(0.78).blendMode(.multiply)
+                }
+                .compositingGroup().clipShape(Circle())
+                .saturation(saturation).opacity(opacity)
             } else {
-                Image(systemName: "rosette").resizable().scaledToFit().foregroundStyle(Theme.accent)
+                art(saturation: saturation).opacity(opacity).blendMode(.multiply)
             }
         }
         .aspectRatio(1, contentMode: .fit)
         .accessibilityHidden(true)
+    }
+
+    @ViewBuilder private func art(saturation: Double) -> some View {
+        if let image = PinAtlas.image(key) {
+            Image(uiImage: image).resizable().scaledToFit()
+                .contrast(1.055).saturation(saturation)
+                // Clamps the white background to 1: contrast pushes it higher, which lightens the paper.
+                .drawingGroup()
+        } else {
+            Image(systemName: "rosette").resizable().scaledToFit().foregroundStyle(Theme.accent)
+        }
     }
 }
 
@@ -139,10 +153,10 @@ struct PinGrid: View {
                 let palette = badge.book.palette
                 Button { select(badge) } label: {
                     VStack(spacing: 7) {
-                        EnamelPin(key: status.picture)
+                        EnamelPin(key: status.picture,
+                                  saturation: status.earned || status.hidden ? 1 : status.counting ? 0.62 : 0.12,
+                                  opacity: !status.earned && !status.hidden && !status.counting ? 0.42 : 1)
                             .frame(maxWidth: 84)
-                            .saturation(status.earned || status.hidden ? 1 : status.counting ? 0.62 : 0.12)
-                            .opacity(!status.earned && !status.hidden && !status.counting ? 0.42 : 1)
                         Text(status.name).font(.subheadline.bold()).foregroundStyle(palette.ink)
                         if status.counting {
                             ProgressView(value: status.fraction).tint(palette.accent).frame(maxWidth: 82)

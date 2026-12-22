@@ -93,7 +93,7 @@ private struct VolumeCapCapsule: View {
     var body: some View {
         HStack(spacing: 10) {
             Image(systemName: "headphones").font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.accent)
-            Text(Self.label(name)).font(.system(.subheadline, weight: .semibold)).foregroundStyle(Theme.text)
+            Text(Self.label(name)).font(.kt(.subheadline, .semibold)).foregroundStyle(Theme.text)
             Capsule().fill(Theme.accent).frame(width: 56, height: 5)
         }
         .padding(.horizontal, 16)
@@ -118,7 +118,7 @@ private struct KidBadge: View {
             HStack(spacing: 6) {
                 Image(systemName: "lock.fill").font(.system(size: 12, weight: .bold))
                 if let left = kid.left(now: context.date) {
-                    Text("\(Int((left / 60).rounded(.up))) min").font(.system(.footnote, weight: .semibold)).monospacedDigit()
+                    Text("\(Int((left / 60).rounded(.up))) min").font(.kt(.footnote, .semibold)).monospacedDigit()
                 }
             }
             .foregroundStyle(Theme.Night.moon)

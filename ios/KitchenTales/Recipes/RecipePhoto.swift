@@ -122,7 +122,7 @@ struct RecipeLabel: View {
                                 .lineLimit(1)
                         }
                         Text(title.isEmpty ? "Rețetă nouă" : title)
-                            .font(.system(size: max(14, min(40, w * 0.115)), weight: .semibold, design: .serif))
+                            .font(.custom(AppFont.displaySemibold, fixedSize: max(14, min(40, w * 0.115))))
                             .foregroundStyle(Theme.text)
                             .multilineTextAlignment(.center)
                             .lineLimit(3)
@@ -223,7 +223,7 @@ struct PlateDrawing: View {
 }
 
 extension View {
-    /// The recipes background: the notebook paper.
+    /// The recipes background: the linen page.
     func ktKitchenBackground() -> some View {
         paperBackground()
     }

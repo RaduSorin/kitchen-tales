@@ -87,6 +87,7 @@ targets:
           - UIInterfaceOrientationLandscapeRight
         UIAppFonts:
           - Fraunces-400.ttf
+          - Fraunces-400-Italic.ttf
           - Fraunces-600.ttf
           - Fraunces-600-Italic.ttf
           - Figtree-400.ttf
@@ -127,7 +128,15 @@ targets:
         buildPhase: resources
       - path: KitchenTales/Resources/Fonts/YoungSerif-400.ttf
         buildPhase: resources
+      - path: KitchenTales/Resources/Fonts/Figtree-800.ttf
+        buildPhase: resources
       - path: KitchenTales/Resources/Fonts/Fraunces-400.ttf
+        buildPhase: resources
+      - path: KitchenTales/Resources/Fonts/Fraunces-400-Italic.ttf
+        buildPhase: resources
+      - path: KitchenTales/Resources/Fonts/Fraunces-600.ttf
+        buildPhase: resources
+      - path: KitchenTales/Resources/Fonts/Fraunces-600-Italic.ttf
         buildPhase: resources
     entitlements:
       path: ShareExtension/Share.entitlements
@@ -156,7 +165,11 @@ targets:
           - Figtree-600.ttf
           - Figtree-700.ttf
           - YoungSerif-400.ttf
+          - Figtree-800.ttf
           - Fraunces-400.ttf
+          - Fraunces-400-Italic.ttf
+          - Fraunces-600.ttf
+          - Fraunces-600-Italic.ttf
         NSExtension:
           NSExtensionPointIdentifier: com.apple.share-services
           NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ShareViewController
@@ -186,6 +199,16 @@ targets:
         buildPhase: resources
       - path: KitchenTales/Resources/Fonts/YoungSerif-400.ttf
         buildPhase: resources
+      - path: KitchenTales/Resources/Fonts/Figtree-800.ttf
+        buildPhase: resources
+      - path: KitchenTales/Resources/Fonts/Fraunces-400.ttf
+        buildPhase: resources
+      - path: KitchenTales/Resources/Fonts/Fraunces-400-Italic.ttf
+        buildPhase: resources
+      - path: KitchenTales/Resources/Fonts/Fraunces-600.ttf
+        buildPhase: resources
+      - path: KitchenTales/Resources/Fonts/Fraunces-600-Italic.ttf
+        buildPhase: resources
     entitlements:
       path: Widgets/Widgets.entitlements
       properties:
@@ -213,6 +236,11 @@ targets:
           - Figtree-600.ttf
           - Figtree-700.ttf
           - YoungSerif-400.ttf
+          - Figtree-800.ttf
+          - Fraunces-400.ttf
+          - Fraunces-400-Italic.ttf
+          - Fraunces-600.ttf
+          - Fraunces-600-Italic.ttf
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
   KitchenTalesTests:

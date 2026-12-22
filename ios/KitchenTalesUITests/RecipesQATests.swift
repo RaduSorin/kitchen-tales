@@ -252,7 +252,7 @@ final class RecipesQATests: QABase {
         dumpTree("week")
         unlabeledButtons("week")
         log("texts: " + screenTexts())
-        expect("Săptămâna", .staticText)
+        expect("Săptămâna mea", .staticText)
 
         // Add to today.
         if tap("Adaugă o rețetă azi", .button, exact: false) {
@@ -286,10 +286,8 @@ final class RecipesQATests: QABase {
         }
 
         launch(area: "recipes", tab: "week")
-        for _ in 0..<6 { app.swipeUp() }
-        settle()
-        let put = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Pune ' AND label ENDSWITH ' în listă'")).firstMatch
-        if check(put.waitForExistence(timeout: 3), "one button puts the days on screen on the list") { put.tap() }
+        tap("Cumpărături", .button)
+        tap("Pune în listă ce gătești în 7 zile", .button)
         check(toast(containing: "în listă"), "toast after putting the week on the list")
         shot("week-put-week-on-list")
 

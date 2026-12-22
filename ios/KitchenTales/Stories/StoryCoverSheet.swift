@@ -93,7 +93,7 @@ struct StoryCoverSheet: View {
                 }
                 .padding(20)
             }
-            .background(Theme.background.ignoresSafeArea())
+            .background { PaperBackground() }
             .navigationTitle("Coperta")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Renunță") { dismiss() } } }
@@ -137,7 +137,7 @@ struct StoryCoverSheet: View {
                     if searching { ProgressView().controlSize(.small) } else { Image(systemName: "magnifyingglass") }
                     Text("Caută coperta după titlu")
                 }
-                .font(.system(.subheadline, weight: .semibold))
+                .font(.kt(.subheadline, .semibold))
                 .foregroundStyle(Theme.accent)
                 .frame(minHeight: 44)
             }
@@ -241,7 +241,7 @@ struct RenarrateSheet: View {
                 }
             }
             .scrollContentBackground(.hidden)
-            .background(Theme.background.ignoresSafeArea())
+            .background { PaperBackground() }
             .navigationTitle("Recitește cu altă voce")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Renunță") { dismiss() }.disabled(working) } }

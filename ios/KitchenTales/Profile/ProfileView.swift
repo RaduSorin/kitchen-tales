@@ -146,7 +146,7 @@ struct ProfileView: View {
             } label: {
                 HStack(spacing: 16) {
                     Text(Self.initial(account.displayName))
-                        .font(.system(.title, design: .serif, weight: .semibold))
+                        .font(.ktSerif(.title))
                         .foregroundStyle(Theme.onAccent)
                         .frame(width: 64, height: 64)
                         .background(Circle().fill(Theme.action))
@@ -157,7 +157,7 @@ struct ProfileView: View {
                             .foregroundStyle(Theme.text)
                             .minimumScaleFactor(0.7)
                         Text(emailLine(account))
-                            .font(.system(.footnote))
+                            .font(.kt(.footnote))
                             .foregroundStyle(Theme.muted)
                     }
                     Spacer(minLength: 0)
@@ -300,9 +300,9 @@ struct ProfileRowLabel: View {
                 .frame(width: 28)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.system(.body)).foregroundStyle(Theme.text)
+                Text(title).font(.kt(.body)).foregroundStyle(Theme.text)
                 if !line.isEmpty {
-                    Text(line).font(.system(.footnote)).foregroundStyle(Theme.muted)
+                    Text(line).font(.kt(.footnote)).foregroundStyle(Theme.muted)
                 }
             }
         }

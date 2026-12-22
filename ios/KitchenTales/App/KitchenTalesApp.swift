@@ -50,6 +50,7 @@ struct AppRoot: View {
                     ShareCardDemo(screen: screen)
                 } else {
                     RootView()
+                        .font(.ktBody)
                         .transition(.opacity)
                 }
             }

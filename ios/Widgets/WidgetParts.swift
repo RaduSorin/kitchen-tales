@@ -5,7 +5,7 @@ import WidgetKit
 /// Fonts and pieces of the widgets, in the app's "Revista" style: paper (plum in dark mode),
 /// paprika, Young Serif titles and Figtree text, no boxes around symbols.
 enum WFont {
-    static func serif(_ size: CGFloat) -> Font { .custom(AppFont.storyDisplay, size: size) }
+    static func serif(_ size: CGFloat) -> Font { .custom(AppFont.displaySemibold, size: size) }
     static func text(_ size: CGFloat) -> Font { .custom(AppFont.body, size: size) }
     static func semibold(_ size: CGFloat) -> Font { .custom(AppFont.bodySemibold, size: size) }
     static func bold(_ size: CGFloat) -> Font { .custom(AppFont.bodyBold, size: size) }

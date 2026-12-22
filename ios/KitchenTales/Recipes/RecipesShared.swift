@@ -89,7 +89,7 @@ private struct KitchenToast: ViewModifier {
         content.overlay(alignment: .bottom) {
             if let text = kitchen.toast {
                 Text(text)
-                    .font(.system(.subheadline, weight: .semibold))
+                    .font(.kt(.subheadline, .semibold))
                     .foregroundStyle(Theme.text)
                     .padding(.horizontal, 18)
                     .frame(minHeight: 44)

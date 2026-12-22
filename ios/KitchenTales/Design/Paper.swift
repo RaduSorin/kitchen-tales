@@ -1,8 +1,8 @@
 import SwiftUI
 import UIKit
 
-/// The page: plain warm white by day (the "Revista" style), and at night the plum with a faint
-/// grain, drawn once into a small tile and repeated.
+/// The page: woven linen by day (a seamless 256 pt picture, repeated), and at night the plum with
+/// a faint grain, drawn once into a small tile and repeated.
 struct PaperBackground: View {
     @Environment(\.colorScheme) private var scheme
 
@@ -12,10 +12,14 @@ struct PaperBackground: View {
                 if scheme == .dark {
                     Image(uiImage: PaperGrain.tile(dark: true))
                         .resizable(resizingMode: .tile)
-                        .allowsHitTesting(false)
+                } else {
+                    Image("PaperLinen")
+                        .resizable(resizingMode: .tile)
                 }
             }
             .ignoresSafeArea()
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
     }
 }
 
@@ -51,7 +55,7 @@ enum PaperGrain {
 }
 
 extension View {
-    /// The notebook paper behind a screen, with list backgrounds cleared so it shows through.
+    /// The page behind a screen, with list backgrounds cleared so it shows through.
     func paperBackground() -> some View {
         background { PaperBackground() }
             .scrollContentBackground(.hidden)

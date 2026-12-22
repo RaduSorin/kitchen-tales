@@ -238,7 +238,7 @@ private struct GeneratingView: View {
                 .scaleEffect(pulse ? 1.08 : 0.94)
                 .animation(.easeInOut(duration: 1.2).repeatForever(autoreverses: true), value: pulse)
             Text("Scriem povestea").font(.ktTitle)
-            Text("„\(title)”").font(.system(.title3, design: .serif).italic()).multilineTextAlignment(.center).foregroundStyle(Theme.muted)
+            Text("„\(title)”").font(.ktSerif(.title3, .regular, italic: true)).multilineTextAlignment(.center).foregroundStyle(Theme.muted)
             Text("Durează cam un minut sau două: o scriem, apoi o citim cu vocea aleasă.")
                 .font(.ktFootnote).foregroundStyle(Theme.muted).multilineTextAlignment(.center)
             ProgressView().tint(Theme.accent).padding(.top, 6)

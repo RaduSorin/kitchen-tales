@@ -167,7 +167,7 @@ private struct StoryHeroPanel: View {
                 .font(.ktLabel).tracking(1.4)
                 .foregroundStyle(Theme.Art.accent)
             Text(plan.story.title)
-                .font(.system(.title, design: .serif, weight: .semibold))
+                .font(.ktSerif(.title))
                 .foregroundStyle(Theme.Art.text)
                 .lineLimit(3)
                 .multilineTextAlignment(.leading)
@@ -186,7 +186,7 @@ private struct StoryHeroPanel: View {
     private var progress: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(StoryProgress.left(plan.story) ?? StoryDetailView.meta(plan.story))
-                .font(.system(.subheadline))
+                .font(.kt(.subheadline))
                 .foregroundStyle(Theme.Art.text.opacity(0.85))
                 .lineLimit(2)
             if let value = StoryProgress.of(plan.story) {
@@ -306,7 +306,7 @@ struct FolderRow: View {
                 if let first = folder.items.first(where: { $0.coverKey != nil }) ?? folder.items.first {
                     StoryCover(story: first, cornerRadius: 6, showsEmoji: false)
                 } else {
-                    Text(folder.icon ?? "📁").font(.title3)
+                    Text(folder.icon ?? "📁").font(.kt(.title3, .semibold))
                 }
             }
             .frame(width: 44, height: 44)

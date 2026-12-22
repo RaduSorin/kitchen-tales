@@ -175,17 +175,17 @@ struct StoryDetailView: View {
     private func heading(_ story: Story) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(story.title)
-                .font(.system(.largeTitle, design: .serif, weight: .semibold).italic())
+                .font(.ktSerif(.largeTitle, .semibold, italic: true))
                 .foregroundStyle(Theme.text)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
             Text(Self.meta(story))
-                .font(.system(.body))
+                .font(.kt(.body))
                 .foregroundStyle(Theme.muted)
             if let value = StoryProgress.of(story), let left = StoryProgress.left(story) {
                 HStack(spacing: 12) {
                     StoryProgressLine(value: value, height: 4)
-                    Text(left).font(.system(.footnote, weight: .semibold)).foregroundStyle(Theme.accent)
+                    Text(left).font(.kt(.footnote, .semibold)).foregroundStyle(Theme.accent)
                 }
                 .padding(.top, 6)
             }
@@ -238,7 +238,7 @@ struct StoryDetailView: View {
         if let text, let excerpt = Self.excerpt(text, limit: 160) {
             Button { reading = true } label: {
                 Text("„" + excerpt + "”")
-                    .font(.system(.title3, design: .serif).italic())
+                    .font(.ktSerif(.title3, .regular, italic: true))
                     .foregroundStyle(Theme.muted)
                     .lineSpacing(4)
                     .multilineTextAlignment(.leading)

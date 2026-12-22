@@ -38,8 +38,8 @@ The native iPhone app, built next to the web app in the same repo and on the sam
 
 ## Style "Revista"
 
-A magazine page on both sides of the app: warm white paper, ink, paprika for links, serif titles
-(New York, italic for story titles and quotes) and system body text; the main button is an ink
+A magazine page on both sides of the app: woven linen, ink, paprika for links, serif titles
+(Fraunces, italic for story titles and quotes) and Figtree body text; the main button is an ink
 capsule. The stories side opens with a story's picture from edge to edge; the panel under it takes
 its colour from the bottom of the picture (`ArtColor`, which darkens it until cream text reads
 well). A story without a picture uses the drawn cover (`DrawnCover`) the same way.

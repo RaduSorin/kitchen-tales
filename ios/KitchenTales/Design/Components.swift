@@ -4,14 +4,20 @@ import UIKit
 // Shared building blocks of the "Revista" style. Screens use these instead of styling controls one by one,
 // so the look stays the same across the app.
 
+extension EnvironmentValues {
+    /// Buttons in the system font, for the cook mode screen.
+    @Entry var systemType = false
+}
+
 /// The main action on a screen ("Salvează", "Gătește"): the system prominent capsule button,
 /// ink by day and gold by night (with dark ink on gold).
 struct PrimaryButtonStyle: PrimitiveButtonStyle {
     var fullWidth = false
+    @Environment(\.systemType) private var systemType
     func makeBody(configuration: Configuration) -> some View {
         Button(role: configuration.role, action: configuration.trigger) {
             configuration.label
-                .font(.ktButton)
+                .font(systemType ? .body.weight(.semibold) : .ktButton)
                 .foregroundStyle(Theme.onAccent)
                 .frame(maxWidth: fullWidth ? .infinity : nil)
         }
@@ -25,10 +31,11 @@ struct PrimaryButtonStyle: PrimitiveButtonStyle {
 /// The second action beside it ("Citește rețeta", "Pune în listă"): the system tinted capsule.
 struct SecondaryButtonStyle: PrimitiveButtonStyle {
     var fullWidth = false
+    @Environment(\.systemType) private var systemType
     func makeBody(configuration: Configuration) -> some View {
         Button(role: configuration.role, action: configuration.trigger) {
             configuration.label
-                .font(.ktButton)
+                .font(systemType ? .body.weight(.semibold) : .ktButton)
                 .frame(maxWidth: fullWidth ? .infinity : nil)
         }
         .buttonStyle(.bordered)
@@ -88,14 +95,14 @@ extension View {
     }
 }
 
-/// The stories background. By day the plain page; at night "Pădure de hârtie": a night sky over cut-paper hills with fir trees
+/// The stories background. By day the linen page; at night "Pădure de hârtie": a night sky over cut-paper hills with fir trees
 /// (see PaperForest).
 struct NightBackdrop: View {
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         Group {
-            if scheme == .dark { PaperForest() } else { Theme.background }
+            if scheme == .dark { PaperForest() } else { PaperBackground() }
         }
             .ignoresSafeArea()
             .allowsHitTesting(false)

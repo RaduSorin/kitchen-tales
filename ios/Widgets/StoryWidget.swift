@@ -152,11 +152,11 @@ private struct TonightRectangular: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 1) {
-            Text("Diseară").font(.headline)
+            Text("Diseară").font(.kt(.headline, .semibold))
             Text(story?.title ?? "Nicio poveste").lineLimit(1)
             Text(Self.line(story, bedtime: bedtime)).foregroundStyle(.secondary).lineLimit(1)
         }
-        .font(.subheadline)
+        .font(.kt(.subheadline))
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         .padding(.horizontal, 10)
         .padding(.vertical, 6)

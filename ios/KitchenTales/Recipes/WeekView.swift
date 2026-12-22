@@ -1,68 +1,48 @@
 import SwiftUI
 
-/// Săptămâna ("Revista"): a large title with the week's dates under it, a strip of seven days
-/// (swipe it for another week, tap a day to jump to it), then every day with its dishes and
-/// "Adaugă o rețetă", and one button that puts the days on screen on the shopping list. The ✦ in
-/// the bar proposes the week's dinners.
+/// "Săptămâna mea", as on the web: one column per day, three side by side starting with today.
+/// Swipe sideways for other days; each column scrolls on its own. The month in the title jumps to
+/// another day, the cart menu shops for the next 7 days, "Azi" brings today back, and the round ✦
+/// proposes the week's dinners.
 struct WeekView: View {
     @Environment(RecipeStore.self) private var store
     @Environment(KitchenModel.self) private var kitchen
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var path: [RecipeRoute] = []
-    @State private var week = 0
+    /// The first day on screen (its `RecipeText.dayKey`).
+    @State private var visible: String? = RecipeText.dayKey(Date())
     @State private var adding: DayPick?
+    @State private var picksDate = false
+    @State private var jumpDate = Date()
     @State private var planning = LaunchOptions.screen?.hasPrefix("plan-week") == true
+    @State private var days = WeekView.strip()
 
-    /// A week back to eight weeks ahead.
-    private static let weeks = Array(-1...8)
+    /// The days you can swipe through: eight weeks back, half a year ahead, as on the web.
+    static func strip(from now: Date = Date()) -> [Date] {
+        let today = Calendar.current.startOfDay(for: now)
+        return (-56..<182).compactMap { Calendar.current.date(byAdding: .day, value: $0, to: today) }
+    }
+
+    private var todayKey: String { RecipeText.dayKey(Date()) }
+    private var shownDay: Date { days.first { RecipeText.dayKey($0) == visible } ?? Date() }
 
     var body: some View {
         NavigationStack(path: $path) {
-            ScrollViewReader { proxy in
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 22) {
-                        Text(Self.range(days(week)).uppercased(with: Locale(identifier: "ro")))
-                            .font(.ktLabel).tracking(0.8)
-                            .foregroundStyle(Theme.muted)
-                            .padding(.horizontal, 20)
-                            .padding(.top, -10)
-                        strip { day in withAnimation(.snappy) { proxy.scrollTo(RecipeText.dayKey(day), anchor: .top) } }
-                        VStack(alignment: .leading, spacing: 26) {
-                            ForEach(days(week), id: \.self) { day in
-                                DaySection(day: day, add: { adding = DayPick(day: day) })
-                                    .id(RecipeText.dayKey(day))
-                            }
-                            let ahead = Self.ahead(days(week))
-                            if !ahead.isEmpty {
-                                Button { addToList(ahead) } label: {
-                                    Label(Self.listTitle(ahead), systemImage: "cart.badge.plus")
-                                }
-                                .buttonStyle(.ktSecondaryWide)
-                            }
-                        }
-                        .padding(.horizontal, 20)
-                    }
-                    .padding(.bottom, 24)
-                }
+            VStack(alignment: .leading, spacing: 14) {
+                header
+                columns
             }
+            .overlay(alignment: .bottom) { todayPill }
+            .overlay(alignment: .bottomTrailing) { planButton }
             .ktKitchenBackground()
-            .navigationTitle("Săptămâna")
-            .toolbar {
-                if week != 0 {
-                    ToolbarItem(placement: .topBarTrailing) {
-                        Button("Săptămâna asta") { withAnimation(.snappy) { week = 0 } }
-                    }
-                }
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button { planning = true } label: { Image(systemName: "sparkles") }
-                        .accessibilityLabel("Propune cinele săptămânii")
-                }
-            }
+            .toolbar(.hidden, for: .navigationBar)
             .recipeDestinations()
             .sheet(item: $adding) { pick in
                 PickRecipeSheet(day: pick.day)
                     .environment(store)
                     .environment(kitchen)
             }
+            .sheet(isPresented: $picksDate) { datePicker }
             .fullScreenCover(isPresented: $planning) {
                 PlanWeekView(startStep: LaunchOptions.screen == "plan-week-result" ? 1 : 0)
             }
@@ -75,91 +55,152 @@ struct WeekView: View {
         }
     }
 
-    private func days(_ offset: Int) -> [Date] {
-        let base = Calendar.current.date(byAdding: .day, value: offset * 7, to: Date()) ?? Date()
-        return RecipeText.weekDays(of: base)
-    }
+    // MARK: Header
 
-    // MARK: Strip
-
-    private func strip(jump: @escaping (Date) -> Void) -> some View {
-        TabView(selection: $week) {
-            ForEach(Self.weeks, id: \.self) { offset in
-                HStack(spacing: 0) {
-                    ForEach(Array(days(offset).enumerated()), id: \.offset) { i, day in
-                        Button { Haptics.select(); jump(day) } label: { stripDay(day, letter: Self.letters[i]) }
-                            .buttonStyle(.plain)
-                            .frame(maxWidth: .infinity)
-                    }
-                }
-                .padding(.horizontal, 12)
-                .tag(offset)
+    private var header: some View {
+        HStack(alignment: .center, spacing: 10) {
+            VStack(alignment: .leading, spacing: 0) {
+                Text("SĂPTĂMÂNA MEA").font(.ktLabel).tracking(1.4).foregroundStyle(Theme.accent)
+                    .accessibilityLabel("Săptămâna mea")
+                    .accessibilityAddTraits(.isHeader)
+                monthButton
             }
+            Spacer(minLength: 0)
+            shopMenu
         }
-        .tabViewStyle(.page(indexDisplayMode: .never))
-        .frame(height: 70)
-        .sensoryFeedback(.selection, trigger: week)
+        .padding(.horizontal, 20)
+        .padding(.top, 6)
     }
 
-    private static let letters = ["L", "M", "M", "J", "V", "S", "D"]
-
-    private func stripDay(_ day: Date, letter: String) -> some View {
-        let today = Calendar.current.isDateInToday(day)
-        let planned = !store.entries(on: day).isEmpty
-        return VStack(spacing: 6) {
-            Text(letter).font(.system(.caption, weight: .semibold)).foregroundStyle(Theme.muted)
-            Text("\(Calendar.current.component(.day, from: day))")
-                .font(.system(.body, weight: today ? .bold : .medium))
-                .foregroundStyle(today ? Theme.onAccent : Theme.text)
-                .frame(width: 38, height: 38)
-                .background(Circle().fill(today ? Theme.accent : .clear))
-            Circle().fill(planned && !today ? Theme.accent : .clear).frame(width: 4, height: 4)
+    private var monthButton: some View {
+        Button { jumpDate = shownDay; picksDate = true } label: {
+            HStack(spacing: 8) {
+                Text(Self.monthTitle(shownDay))
+                    .font(.ktTitle).foregroundStyle(Theme.text)
+                    .lineLimit(1).minimumScaleFactor(0.7)
+                Image(systemName: "chevron.down")
+                    .font(.system(size: 14, weight: .bold)).foregroundStyle(Theme.accent)
+            }
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
         }
-        .contentShape(Rectangle())
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Self.stripLabel(day, planned: planned))
+        .buttonStyle(.plain)
+        .accessibilityHint("Alege o zi din calendar")
     }
 
-    /// "Marți 1, planificată".
-    static func stripLabel(_ day: Date, planned: Bool) -> String {
-        let name = RecipeText.dayName(day) + " " + String(Calendar.current.component(.day, from: day))
-        return planned ? name + ", planificată" : name
+    private var shopMenu: some View {
+        Menu {
+            Button { addWeekToList() } label: { Label("Pune în listă ce gătești în 7 zile", systemImage: "cart.badge.plus") }
+            Button { kitchen.tab = .list } label: { Label("Vezi lista de cumpărături", systemImage: "list.bullet") }
+            Button { planning = true } label: { Label("Propune cinele săptămânii", systemImage: "sparkles") }
+        } label: {
+            Image(systemName: "cart")
+                .font(.system(size: 17, weight: .semibold))
+                .foregroundStyle(Theme.accent)
+                .frame(width: 44, height: 44)
+                .background(Circle().fill(Theme.surface).shadow(color: .black.opacity(0.1), radius: 4, y: 2))
+        }
+        .accessibilityLabel("Cumpărături")
     }
 
-    /// "30 noiembrie – 6 decembrie".
-    static func range(_ days: [Date]) -> String {
-        guard let first = days.first, let last = days.last else { return "" }
+    /// "Decembrie 2026".
+    static func monthTitle(_ day: Date) -> String {
         let f = DateFormatter()
         f.locale = Locale(identifier: "ro_RO")
-        f.dateFormat = "d MMMM"
-        return "\(f.string(from: first)) – \(f.string(from: last))"
+        f.dateFormat = "LLLL yyyy"
+        let s = f.string(from: day)
+        return s.prefix(1).uppercased() + s.dropFirst()
     }
 
-    /// The days of a week from today on (the past ones need no shopping).
-    static func ahead(_ days: [Date], from now: Date = Date()) -> [Date] {
-        let today = Calendar.current.startOfDay(for: now)
-        return days.filter { $0 >= today }
-    }
+    // MARK: Columns
 
-    /// "Pune 22–28 dec în listă", "Pune 29 dec – 4 ian în listă".
-    static func listTitle(_ days: [Date]) -> String {
-        guard let first = days.first, let last = days.last else { return "Pune în listă" }
-        let cal = Calendar.current
-        let end = DaySection.date(last)
-        if cal.isDate(first, inSameDayAs: last) { return "Pune \(end) în listă" }
-        if cal.component(.month, from: first) == cal.component(.month, from: last) {
-            return "Pune \(cal.component(.day, from: first))–\(end) în listă"
+    /// Three days on screen; fewer when the text is very large.
+    private var perScreen: CGFloat { typeSize.isAccessibilitySize ? 1.6 : 3 }
+
+    private var columns: some View {
+        GeometryReader { geo in
+            let width = (geo.size.width / perScreen).rounded(.down)
+            ScrollView(.horizontal) {
+                LazyHStack(spacing: 0) {
+                    ForEach(days, id: \.self) { day in
+                        DayColumn(day: day, open: { path.append(.recipe($0)) }, add: { adding = DayPick(day: day) })
+                            .frame(width: width, height: geo.size.height)
+                            .id(RecipeText.dayKey(day))
+                    }
+                }
+                .scrollTargetLayout()
+            }
+            .scrollPosition(id: $visible, anchor: .leading)
+            .scrollTargetBehavior(.viewAligned)
+            .scrollIndicators(.hidden)
         }
-        return "Pune \(DaySection.date(first)) – \(end) în listă"
+        // The columns run on under the tab bar.
+        .ignoresSafeArea(.container, edges: .bottom)
     }
 
-    private func addToList(_ days: [Date]) {
-        guard store.hasPlanToShop(on: days) else {
-            kitchen.say("Nu ai nimic planificat în zilele astea")
+    /// Away from today, a pill brings it back, like "Today" in Calendar.
+    @ViewBuilder private var todayPill: some View {
+        if let visible, visible != todayKey {
+            Button {
+                withAnimation(.snappy) { self.visible = todayKey }
+            } label: {
+                Label("Azi", systemImage: visible > todayKey ? "chevron.left" : "chevron.right")
+                    .font(.kt(.subheadline, .bold))
+                    .foregroundStyle(Theme.accent)
+                    .padding(.horizontal, 16)
+                    .frame(height: 44)
+                    .background(Capsule().fill(Theme.surface).shadow(color: .black.opacity(0.18), radius: 10, y: 4))
+            }
+            .buttonStyle(.plain)
+            .padding(.bottom, 20)
+            .transition(.scale.combined(with: .opacity))
+        }
+    }
+
+    private var planButton: some View {
+        Button { planning = true } label: {
+            Image(systemName: "sparkles")
+                .font(.system(size: 22, weight: .semibold))
+                .foregroundStyle(Theme.onAccent)
+                .frame(width: 58, height: 58)
+                .background(Circle().fill(Theme.accent).shadow(color: .black.opacity(0.25), radius: 8, y: 4))
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .padding(.trailing, 18)
+        .padding(.bottom, 14)
+        .accessibilityLabel("Propune cinele săptămânii")
+    }
+
+    private var datePicker: some View {
+        NavigationStack {
+            DatePicker("Ziua", selection: $jumpDate, in: (days.first ?? Date())...(days.last ?? Date()), displayedComponents: .date)
+                .datePickerStyle(.graphical)
+                .tint(Theme.accent)
+                .padding(.horizontal)
+                .navigationTitle("Sari la o zi")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) { Button("Azi") { jump(to: Date()) } }
+                    ToolbarItem(placement: .confirmationAction) { Button("Gata") { jump(to: jumpDate) } }
+                }
+        }
+        .presentationDetents([.medium, .large])
+        .environment(\.locale, Locale(identifier: "ro_RO"))
+    }
+
+    private func jump(to day: Date) {
+        picksDate = false
+        withAnimation(.snappy) { visible = RecipeText.dayKey(day) }
+    }
+
+    private func addWeekToList() {
+        guard store.hasPlanToShop() else {
+            kitchen.say("Nicio rețetă în următoarele 7 zile")
             return
         }
         Task {
-            if let added = await store.addPlanToShopping(on: days) {
+            if let added = await store.addPlanToShopping() {
                 Haptics.success()
                 kitchen.say(KitchenModel.addedToList(added))
             } else {
@@ -175,121 +216,141 @@ struct DayPick: Identifiable, Hashable {
     var id: String { RecipeText.dayKey(day) }
 }
 
-/// One day: "Marți, azi" in serif over an ink line, then its dishes as rows and "Adaugă o rețetă".
-private struct DaySection: View {
+/// One day: its name and round date on top, then its dishes as photo cards and a dashed "+".
+private struct DayColumn: View {
     let day: Date
+    let open: (String) -> Void
     let add: () -> Void
     @Environment(RecipeStore.self) private var store
 
+    private var today: Bool { Calendar.current.isDateInToday(day) }
+    private var past: Bool { day < Calendar.current.startOfDay(for: Date()) }
+
     var body: some View {
-        let today = Calendar.current.isDateInToday(day)
-        let past = day < Calendar.current.startOfDay(for: Date())
-        let entries = store.entries(on: day)
-        VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(Self.title(day, today: today))
-                    .font(.ktTitle2)
-                    .foregroundStyle(past ? Theme.muted : today ? Theme.accent : Theme.text)
-                Spacer()
-                Text(Self.date(day)).font(.ktFootnote).foregroundStyle(Theme.muted)
-            }
-            .accessibilityElement(children: .combine)
-            .accessibilityAddTraits(.isHeader)
-            .padding(.bottom, 8)
-            Rectangle().fill(past ? Theme.border : Theme.text).frame(height: 1).accessibilityHidden(true)
-            ForEach(entries) { entry in
-                if let r = store.recipe(entry.recipeId) {
-                    PlannedRow(entry: entry, recipe: r)
-                    PageRule()
+        VStack(spacing: 10) {
+            dayHead
+            ScrollView {
+                VStack(spacing: 16) {
+                    ForEach(store.entries(on: day)) { entry in
+                        if let r = store.recipe(entry.recipeId) {
+                            PlannedCard(entry: entry, recipe: r, open: { open(r.id) })
+                                .opacity(past ? 0.6 : 1)
+                        }
+                    }
+                    addButton
                 }
+                // Room for the tab bar and the round ✦ over it.
+                .padding(.bottom, 180)
             }
-            if past {
-                if entries.isEmpty {
-                    Text("Nimic gătit").font(.ktCallout).foregroundStyle(Theme.muted).padding(.vertical, 12)
-                }
-            } else {
-                addButton(today: today)
-            }
+            .scrollIndicators(.hidden)
+        }
+        .padding(.horizontal, 7)
+        .overlay(alignment: .trailing) {
+            Rectangle().fill(Theme.ink.opacity(0.1)).frame(width: 1).accessibilityHidden(true)
         }
     }
 
-    private func addButton(today: Bool) -> some View {
+    private var dayHead: some View {
+        VStack(spacing: 3) {
+            Text(today ? "Azi · \(RecipeText.dayName(day))" : RecipeText.dayName(day))
+                .font(.kt(.footnote, today ? .bold : .semibold))
+                .foregroundStyle(today ? Theme.accent : Theme.muted)
+                .lineLimit(1).minimumScaleFactor(0.7)
+            Text(String(Calendar.current.component(.day, from: day)))
+                .font(.ktTitle2)
+                .foregroundStyle(today ? Theme.onAccent : Theme.text)
+                .frame(minWidth: 44, minHeight: 44)
+                .background(Circle().fill(today ? Theme.accent : .clear))
+        }
+        .opacity(past ? 0.6 : 1)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
+    }
+
+    private var addButton: some View {
         Button(action: add) {
-            Label("Adaugă o rețetă", systemImage: "plus")
-                .font(.system(.subheadline, weight: .semibold))
+            Image(systemName: "plus")
+                .font(.system(size: 20, weight: .semibold))
                 .foregroundStyle(Theme.accent)
-                .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
+                .frame(maxWidth: .infinity, minHeight: 56)
+                .background(RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .strokeBorder(Theme.accent.opacity(0.5), style: StrokeStyle(lineWidth: 1.5, dash: [5, 4])))
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(Self.addLabel(day, today: today))
+        .accessibilityLabel(WeekText.addLabel(day, today: today))
     }
+}
 
+enum WeekText {
     static func addLabel(_ day: Date, today: Bool) -> String {
         "Adaugă o rețetă " + (today ? "azi" : RecipeText.dayName(day).lowercased())
     }
 
-    /// "Marți, azi" or "Miercuri".
-    static func title(_ day: Date, today: Bool) -> String {
-        today ? RecipeText.dayName(day) + ", azi" : RecipeText.dayName(day)
-    }
-
-    static func date(_ d: Date) -> String {
-        let f = DateFormatter()
-        f.locale = Locale(identifier: "ro_RO")
-        f.dateFormat = "d MMM"
-        return f.string(from: d).replacingOccurrences(of: ".", with: "")
+    /// "Resturi: Ciorbă de perișoare".
+    static func cardTitle(_ title: String, leftovers: Bool) -> String {
+        leftovers ? "Resturi: " + title : title
     }
 }
 
-/// A planned dish: photo, title and servings; tap opens it, ⋯ or a long press for the rest.
-private struct PlannedRow: View {
+/// A planned dish: square photo and title; tap opens it, ⋮ or a long press for the rest.
+private struct PlannedCard: View {
     let entry: PlanEntry
     let recipe: Recipe
+    let open: () -> Void
     @Environment(RecipeStore.self) private var store
     @Environment(KitchenModel.self) private var kitchen
 
     var body: some View {
-        HStack(spacing: 12) {
-            NavigationLink(value: RecipeRoute.recipe(recipe.id)) {
-                HStack(spacing: 12) {
-                    RecipePhoto(recipe: recipe, cornerRadius: 8).frame(width: 56, height: 56)
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(recipe.title).font(.ktBodyEmphasis).foregroundStyle(Theme.text)
-                            .multilineTextAlignment(.leading)
-                        if !detail.isEmpty {
-                            Text(detail).font(.ktFootnote)
-                                .foregroundStyle(entry.leftovers ? Theme.accent : Theme.muted)
-                                .multilineTextAlignment(.leading)
-                        }
-                    }
-                    Spacer(minLength: 4)
+        VStack(alignment: .leading, spacing: 6) {
+            Button(action: open) { photo }
+                .buttonStyle(.plain)
+                .accessibilityLabel(WeekText.cardTitle(recipe.title, leftovers: entry.leftovers))
+            HStack(alignment: .top, spacing: 0) {
+                titles
+                Menu { menu } label: {
+                    Image(systemName: "ellipsis")
+                        .rotationEffect(.degrees(90))
+                        .font(.system(size: 15, weight: .bold))
+                        .foregroundStyle(Theme.muted)
+                        .frame(width: 26, height: 44, alignment: .top)
+                        .padding(.top, 8)
+                        .contentShape(Rectangle())
                 }
-                .contentShape(Rectangle())
+                .accessibilityLabel("Opțiuni pentru \(recipe.title)")
             }
-            .buttonStyle(.plain)
-            Menu { menu } label: {
-                Image(systemName: "ellipsis")
-                    .font(.body.weight(.semibold))
-                    .foregroundStyle(Theme.muted)
-                    .frame(width: 44, height: 44)
-                    .contentShape(Rectangle())
-            }
-            .accessibilityLabel("Opțiuni pentru \(recipe.title)")
         }
-        .padding(.vertical, 10)
         .contextMenu { menu }
     }
 
-    private var detail: String {
-        if entry.leftovers { return "Resturi · nu trebuie gătit" }
-        var parts: [String] = []
-        if let m = recipe.minutes { parts.append(RecipeText.formatMinutes(m)) }
-        if let s = store.servings(of: entry) { parts.append(RecipeText.portions(s)) }
-        return parts.joined(separator: " · ")
+    private var photo: some View {
+        Color.clear
+            .aspectRatio(1, contentMode: .fit)
+            .overlay { RecipePhoto(recipe: recipe, cornerRadius: 16) }
+            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .shadow(color: .black.opacity(0.18), radius: 6, y: 3)
+    }
+
+    private var titles: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(WeekText.cardTitle(recipe.title, leftovers: entry.leftovers))
+                .font(.ktSerif(.subheadline))
+                .foregroundStyle(Theme.text)
+                .lineLimit(3)
+                .multilineTextAlignment(.leading)
+            if let n = entry.servings, n != recipe.servings {
+                Text(RecipeText.portions(n)).font(.ktCaption).foregroundStyle(Theme.muted)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.leading, 2)
+        // The photo above is the button; VoiceOver reads the title there.
+        .accessibilityHidden(entry.servings == nil)
+        .onTapGesture(perform: open)
     }
 
     @ViewBuilder private var menu: some View {
+        Button(action: open) { Label("Deschide rețeta", systemImage: "book") }
         Button { kitchen.cook(recipe, servings: store.servings(of: entry)) } label: { Label("Gătește pas cu pas", systemImage: "play.fill") }
         Menu {
             ForEach([1, 2, 3, 4, 5, 6, 8, 10, 12], id: \.self) { n in
@@ -360,7 +421,7 @@ struct PickRecipeSheet: View {
             }
             .listStyle(.plain)
             .scrollContentBackground(.hidden)
-            .background(Theme.background)
+            .background { PaperBackground() }
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Caută o rețetă")
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
@@ -387,7 +448,7 @@ struct PickRecipeSheet: View {
                         filter = f
                     } label: {
                         Text(f.rawValue)
-                            .font(.system(.subheadline, weight: .semibold))
+                            .font(.kt(.subheadline, .semibold))
                             .foregroundStyle(filter == f ? Theme.background : Theme.text)
                             .padding(.horizontal, 14)
                             .frame(height: 34)
@@ -406,7 +467,7 @@ struct PickRecipeSheet: View {
         HStack(spacing: 12) {
             RecipePhoto(recipe: r, cornerRadius: 8).frame(width: 60, height: 60)
             VStack(alignment: .leading, spacing: 3) {
-                Text(r.title).font(.system(.callout, weight: .semibold)).foregroundStyle(Theme.text).lineLimit(2)
+                Text(r.title).font(.kt(.callout, .semibold)).foregroundStyle(Theme.text).lineLimit(2)
                 Text(hint(r)).font(.ktFootnote).foregroundStyle(Theme.muted).lineLimit(1)
             }
             Spacer(minLength: 4)

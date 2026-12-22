@@ -73,7 +73,7 @@ struct AddStoryView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     Text("O găsești în Bibliotecă imediat ce o salvezi.")
-                        .font(.system(.body, design: .serif).italic())
+                        .font(.ktSerif(.body, .regular, italic: true))
                         .foregroundStyle(Theme.muted)
                         .padding(.bottom, 10)
                     ForEach(Array(AddMode.allCases.enumerated()), id: \.element) { i, item in

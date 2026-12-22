@@ -157,7 +157,7 @@ private struct FolderTile: View {
                 .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
                 .shadow(color: .black.opacity(0.14), radius: 8, y: 4)
             Text(FolderRow.title(folder))
-                .font(.system(.subheadline, weight: .semibold)).foregroundStyle(Theme.text)
+                .font(.kt(.subheadline, .semibold)).foregroundStyle(Theme.text)
                 .lineLimit(2).multilineTextAlignment(.leading)
                 .padding(.top, 8)
             Text(folder.subtitle + FolderRow.tags(folder))
@@ -450,11 +450,11 @@ struct FolderView: View {
     private func subtitle(_ folder: StoryFolder?, _ items: [Story]) -> some View {
         HStack(spacing: 8) {
             Text(folder?.subtitle ?? Self.countLine(items.count))
-                .font(.system(.subheadline))
+                .font(.kt(.subheadline))
                 .foregroundStyle(Theme.muted)
             if let folder, folder.mine, folder.shared, !folder.builtin {
                 Label("Partajat", systemImage: "person.2")
-                    .font(.system(.caption, weight: .bold))
+                    .font(.kt(.caption, .bold))
                     .foregroundStyle(Theme.accent)
                     .padding(.horizontal, 9)
                     .padding(.vertical, 3)
@@ -592,12 +592,12 @@ private struct SquareTile: View {
                 StoryProgressLine(value: p).padding(.top, 7)
             }
             Text(story.title)
-                .font(.system(.subheadline, weight: .semibold)).foregroundStyle(Theme.text)
+                .font(.kt(.subheadline, .semibold)).foregroundStyle(Theme.text)
                 .lineLimit(typeSize.isAccessibilitySize ? 4 : 2)
                 .multilineTextAlignment(.leading)
                 .padding(.top, 8)
             if let time = StoryProgress.left(story) ?? story.minutesLabel {
-                Text(time).font(.system(.footnote)).foregroundStyle(Theme.muted)
+                Text(time).font(.kt(.footnote)).foregroundStyle(Theme.muted)
             }
         }
         .contentShape(Rectangle())
@@ -746,7 +746,7 @@ struct FavoritesView: View {
                 let favorites = store.favorites
                 let child = profile.settings.childName
                 Text(Self.subtitle(child))
-                    .font(.system(.subheadline))
+                    .font(.kt(.subheadline))
                     .foregroundStyle(Theme.muted)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 20)

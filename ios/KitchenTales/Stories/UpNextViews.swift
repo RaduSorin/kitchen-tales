@@ -39,7 +39,7 @@ struct QueuePlaceBadge: View {
     var body: some View {
         if let place = player.upNext.place(of: id) {
             Text(place, format: .number)
-                .font(.system(.caption2, weight: .heavy))
+                .font(.kt(.caption2, .heavy))
                 .foregroundStyle(Theme.Night.ink)
                 .frame(minWidth: 18, minHeight: 18)
                 .padding(.horizontal, 2)
@@ -72,12 +72,12 @@ struct PlayerNextLine: View {
                 (Text(Self.lead(next, left: left)).foregroundStyle(Theme.Art.text.opacity(0.8))
                     + Text(Self.title(next, left: left)).foregroundStyle(Theme.Art.text).bold()
                     + Text(Self.tail(next, left: left)).foregroundStyle(Theme.Art.text.opacity(0.8)))
-                    .font(.system(.footnote, weight: .semibold))
+                    .font(.kt(.footnote, .semibold))
                     .lineLimit(1)
                 Spacer(minLength: 0)
                 if !player.upNext.isEmpty {
                     Text("\(player.upNext.count)")
-                        .font(.system(.caption, weight: .heavy))
+                        .font(.kt(.caption, .heavy))
                         .foregroundStyle(Theme.Art.accent)
                 }
             }
@@ -218,7 +218,7 @@ struct UpNextSheet: View {
                 Spacer()
                 if !chosen.isEmpty && !kid.active {
                     Button("Golește") { player.clearQueue() }
-                        .font(.footnote.bold())
+                        .font(.kt(.footnote, .bold))
                         .foregroundStyle(Theme.Night.moon)
                         .textCase(nil)
                 }

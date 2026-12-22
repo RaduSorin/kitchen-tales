@@ -80,13 +80,24 @@ struct RecipeRedesignTests {
         #expect(KitchenModel.addedToList(1) == "Am pus un ingredient în listă")
     }
 
-    @Test func theWeekButtonNamesTheDaysOnScreen() throws {
-        let monday = try day("2026-12-21"), wednesday = try day("2026-12-23")
-        let week = RecipeText.weekDays(of: monday)
-        #expect(WeekView.ahead(week, from: wednesday).count == 5)
-        #expect(WeekView.ahead(week, from: try day("2026-12-28")).isEmpty)
-        #expect(WeekView.listTitle(WeekView.ahead(week, from: wednesday)) == "Pune 23–27 dec în listă")
-        #expect(WeekView.listTitle(RecipeText.weekDays(of: try day("2026-12-28"))) == "Pune 28 dec – 3 ian în listă")
-        #expect(WeekView.listTitle([wednesday]) == "Pune 23 dec în listă")
+    /// "Săptămâna mea" runs from eight weeks back to half a year ahead, with the month on top.
+    @Test func theWeekIsAStripOfDays() throws {
+        let tuesday = try day("2026-12-22")
+        let days = WeekView.strip(from: tuesday)
+        #expect(days.count == 238)
+        #expect(days.contains(tuesday))
+        #expect(days.first.map { RecipeText.dayKey($0) } == "2026-10-27")
+        #expect(WeekView.monthTitle(tuesday) == "Decembrie 2026")
+        #expect(WeekText.addLabel(tuesday, today: true) == "Adaugă o rețetă azi")
+        #expect(WeekText.addLabel(tuesday, today: false) == "Adaugă o rețetă marți")
+        #expect(WeekText.cardTitle("Ciorbă", leftovers: true) == "Resturi: Ciorbă")
+    }
+
+    /// Each weight is its own font file, so the names must match the bundled cuts.
+    @Test func textStylesUseTheBundledCuts() {
+        #expect(AppFont.bodyName(.regular) == AppFont.body)
+        #expect(AppFont.bodyName(.semibold) == AppFont.bodySemibold)
+        #expect(AppFont.displayName(.semibold, italic: false) == AppFont.displaySemibold)
+        #expect(AppFont.displayName(.regular, italic: true) == AppFont.displayRegularItalic)
     }
 }

@@ -248,7 +248,7 @@ private struct RecipeHero: View {
                     .accessibilityAddTraits(.isHeader)
                 if let line = plan.line {
                     Text(line)
-                        .font(.system(.body, design: .serif).italic())
+                        .font(.ktSerif(.body, .regular, italic: true))
                         .foregroundStyle(Theme.muted)
                         .lineLimit(typeSize.isAccessibilitySize ? nil : 3)
                 }
@@ -429,7 +429,7 @@ private struct NextDayRow: View {
         return HStack(spacing: 12) {
             layout {
                 Text(RecipeText.dayName(day))
-                    .font(.system(.body, design: .serif).italic())
+                    .font(.ktSerif(.body, .regular, italic: true))
                     .foregroundStyle(Theme.text)
                     .frame(minWidth: 88, alignment: .leading)
                 middle()
@@ -481,7 +481,7 @@ struct RecipePhotoRow: View {
             VStack(alignment: .leading, spacing: 3) {
                 RecipePhoto(recipe: r, cornerRadius: 8).frame(width: 164, height: 124)
                 Text(r.title)
-                    .font(.system(.subheadline, weight: .semibold))
+                    .font(.kt(.subheadline, .semibold))
                     .foregroundStyle(Theme.text)
                     .lineLimit(3)
                     .padding(.top, 5)

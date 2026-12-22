@@ -110,7 +110,7 @@ struct StoryTextSheet: View {
             ScrollView {
                 Group {
                     if let text {
-                        Text(text).font(.system(.body, design: .serif)).lineSpacing(7)
+                        Text(text).font(.ktSerif(.body, .regular)).lineSpacing(7)
                     } else if loading {
                         ProgressView().tint(Theme.Night.moon).frame(maxWidth: .infinity).padding(.top, 40)
                     } else {

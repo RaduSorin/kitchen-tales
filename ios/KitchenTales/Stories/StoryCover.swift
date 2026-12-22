@@ -139,7 +139,7 @@ struct CoverTile: View {
                 .overlay(alignment: .topLeading) {
                     if PlaybackMemory.isNew(story) {
                         Text("Nou")
-                            .font(.system(.caption2, weight: .bold))
+                            .font(.kt(.caption2, .bold))
                             .foregroundStyle(Theme.Art.ink)
                             .padding(.horizontal, 8)
                             .padding(.vertical, 3)
@@ -152,14 +152,14 @@ struct CoverTile: View {
                 StoryProgressLine(value: p).padding(.top, 7)
             }
             Text(story.title)
-                .font(.system(.subheadline, weight: .semibold))
+                .font(.kt(.subheadline, .semibold))
                 .foregroundStyle(Theme.text)
                 // More lines once the text is large, so a title is read and not just its start.
                 .lineLimit(typeSize.isAccessibilitySize ? 4 : 2)
                 .multilineTextAlignment(.leading)
                 .padding(.top, 8)
             if let line = StoryProgress.left(story) ?? story.minutesLabel {
-                Text(line).font(.system(.footnote)).foregroundStyle(Theme.muted)
+                Text(line).font(.kt(.footnote)).foregroundStyle(Theme.muted)
             }
         }
         .frame(width: width, alignment: .leading)

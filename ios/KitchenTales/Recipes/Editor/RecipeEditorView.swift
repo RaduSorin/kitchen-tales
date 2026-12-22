@@ -48,7 +48,7 @@ struct RecipeEditorView: View {
             .scrollDismissesKeyboard(.interactively)
         }
         .ignoresSafeArea(edges: .top)
-        .background(Theme.background.ignoresSafeArea())
+        .background { PaperBackground() }
         .overlay(alignment: .top) { topBar }
         .safeAreaInset(edge: .bottom, spacing: 0) { footer.hiddenWhileTyping() }
         .keyboardDoneButton()
@@ -101,7 +101,7 @@ struct RecipeEditorView: View {
                 }
             } label: {
                 Label("Poza", systemImage: "camera")
-                    .font(.system(.subheadline, weight: .semibold))
+                    .font(.kt(.subheadline, .semibold))
                     .foregroundStyle(Theme.text)
                     .padding(.horizontal, 14)
                     .frame(minHeight: 44)
@@ -147,7 +147,7 @@ struct RecipeEditorView: View {
                 if draft.aiBusy {
                     HStack(spacing: 8) {
                         ProgressView().tint(Theme.accent).controlSize(.small)
-                        Text("Generez o poză…").font(.system(.footnote, weight: .semibold)).foregroundStyle(Theme.text)
+                        Text("Generez o poză…").font(.kt(.footnote, .semibold)).foregroundStyle(Theme.text)
                     }
                     .padding(.horizontal, 12).frame(height: 34)
                     .background(.ultraThinMaterial, in: Capsule())

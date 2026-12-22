@@ -118,8 +118,7 @@ struct AreaSwitchTitle: View {
         case .bar: .title
         case .small: .headline
         }
-        let base = Font.system(style, design: .serif, weight: .semibold)
-        return italic ? base.italic() : base
+        return Font.ktSerif(style, italic: italic)
     }
 
     static func chevronFont(_ size: Size) -> Font {

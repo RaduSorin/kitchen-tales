@@ -19,7 +19,7 @@ struct SectionHeading: View {
             if let link {
                 Button(action: action) {
                     Text(link)
-                        .font(.system(.subheadline, weight: .semibold))
+                        .font(.kt(.subheadline, .semibold))
                         .foregroundStyle(Theme.accent)
                         .frame(minWidth: 44, minHeight: 44, alignment: .trailing)
                         .contentShape(Rectangle())
@@ -114,7 +114,7 @@ struct PageChip: View {
     var body: some View {
         Button { Haptics.select(); choose() } label: {
             Text(title)
-                .font(.system(.subheadline, weight: .semibold))
+                .font(.kt(.subheadline, .semibold))
                 .foregroundStyle(on ? Theme.onAccent : Theme.text)
                 .padding(.horizontal, 16)
                 .frame(minHeight: 40)

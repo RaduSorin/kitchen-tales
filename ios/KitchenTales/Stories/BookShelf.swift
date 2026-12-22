@@ -90,7 +90,7 @@ struct BookShelfView: View {
                 .multilineTextAlignment(.center)
                 .lineLimit(3)
             Text(Self.meta(s))
-                .font(.system(.footnote))
+                .font(.kt(.footnote))
                 .foregroundStyle(Theme.Night.muted)
         }
         .animation(.snappy, value: s.id)
@@ -233,7 +233,7 @@ private struct Spine: View {
                 // The title runs top to bottom; its slot is as tall as the spine allows.
                 GeometryReader { g in
                     Text(story.title)
-                        .font(.system(.caption, design: .serif, weight: .semibold))
+                        .font(.ktSerif(.caption))
                         .tracking(0.3)
                         .lineLimit(1)
                         .truncationMode(.tail)
@@ -247,7 +247,7 @@ private struct Spine: View {
                 band
                 if let d = story.durationSec, d > 0 {
                     Text("\(max(1, Int((d / 60).rounded())))′")
-                        .font(.system(.caption2, weight: .bold))
+                        .font(.kt(.caption2, .bold))
                         .opacity(0.8)
                 }
             }

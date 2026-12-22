@@ -132,20 +132,20 @@ struct RecipeDetailView: View {
                 .accessibilityAddTraits(.isHeader)
             if let note = r.pageNote {
                 Text(note)
-                    .font(.system(.title3, design: .serif).italic())
+                    .font(.ktSerif(.title3, .regular, italic: true))
                     .foregroundStyle(Theme.text)
                     .fixedSize(horizontal: false, vertical: true)
             }
             if let about = Self.about(r, cooked: store.log(r.id)?.cooked ?? []) {
                 Text(about)
-                    .font(.system(.body, design: .serif).italic())
+                    .font(.ktSerif(.body, .regular, italic: true))
                     .foregroundStyle(Theme.muted)
                     .fixedSize(horizontal: false, vertical: true)
             }
             if !photo && r.mine {
                 Button { editing = r } label: {
                     Label("Adaugă o poză sau fă una cu AI", systemImage: "camera")
-                        .font(.system(.subheadline, weight: .semibold))
+                        .font(.kt(.subheadline, .semibold))
                         .foregroundStyle(Theme.accent)
                         .frame(minHeight: 44)
                         .contentShape(Rectangle())
@@ -328,7 +328,7 @@ struct RecipeDetailView: View {
                 Spacer()
                 if !writing {
                     Button("Adaugă o notă") { writing = true }
-                        .font(.system(.subheadline, weight: .bold))
+                        .font(.kt(.subheadline, .bold))
                         .foregroundStyle(Theme.accent)
                         .frame(minHeight: 44)
                         .buttonStyle(.plain)
@@ -360,7 +360,7 @@ struct RecipeDetailView: View {
             }
             ForEach(Array(family.enumerated()), id: \.offset) { _, note in
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(note.text).font(.system(.title3, design: .serif).italic()).foregroundStyle(Theme.text)
+                    Text(note.text).font(.ktSerif(.title3, .regular, italic: true)).foregroundStyle(Theme.text)
                         .fixedSize(horizontal: false, vertical: true)
                     HStack {
                         Text([note.by, RecipeText.since(note.day)].compactMap { $0 }.joined(separator: " · "))
@@ -416,7 +416,7 @@ struct DayPickerSheet: View {
                             Text(day.formatted(.dateTime.day().month(.abbreviated).locale(Locale(identifier: "ro"))))
                                 .font(.ktFootnote).foregroundStyle(Theme.muted)
                             Spacer()
-                            if planned { Text("deja în plan").font(.system(.footnote, weight: .semibold)).foregroundStyle(Theme.accent) }
+                            if planned { Text("deja în plan").font(.kt(.footnote, .semibold)).foregroundStyle(Theme.accent) }
                         }
                         .contentShape(Rectangle())
                     }
@@ -425,7 +425,7 @@ struct DayPickerSheet: View {
                 }
             }
             .scrollContentBackground(.hidden)
-            .background(Theme.background.ignoresSafeArea())
+            .background { PaperBackground() }
             .navigationTitle("Când o gătești?")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Închide") { dismiss() } } }
@@ -462,7 +462,7 @@ struct ServingsStepper: View {
         HStack(spacing: 2) {
             button("minus", label: "Mai puține porții", enabled: servings > 1) { change(servings - 1) }
             Text(RecipeText.portions(servings))
-                .font(.system(.subheadline, weight: .semibold))
+                .font(.kt(.subheadline, .semibold))
                 .foregroundStyle(Theme.text)
                 .monospacedDigit()
                 .contentTransition(.numericText())
@@ -566,7 +566,7 @@ private struct RecipeFigures: View {
                                 .font(.ktLabel).tracking(1)
                                 .foregroundStyle(Theme.muted)
                             Text(cell.value)
-                                .font(.system(.title3, design: .serif))
+                                .font(.ktSerif(.title3, .regular))
                                 .foregroundStyle(Theme.text)
                                 .contentTransition(.numericText())
                         }
@@ -653,7 +653,7 @@ private struct RecipeBar: View {
         Button(action: action) {
             VStack(spacing: 4) {
                 Image(systemName: symbol).font(.system(size: 20, weight: .medium)).frame(height: 24)
-                Text(title).font(.system(.caption, weight: .semibold)).lineLimit(1)
+                Text(title).font(.kt(.caption, .semibold)).lineLimit(1)
             }
             .foregroundStyle(Theme.text)
             .frame(minWidth: 72, minHeight: 50)

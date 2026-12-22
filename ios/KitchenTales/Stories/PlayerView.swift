@@ -164,7 +164,7 @@ private struct PlayerTitle: View {
                     .foregroundStyle(Theme.Art.accent)
                     .lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
                 Text(s.title)
-                    .font(.system(.title, design: .serif, weight: .semibold))
+                    .font(.ktSerif(.title))
                     .lineLimit(typeSize.isAccessibilitySize ? 5 : 2)
                     .minimumScaleFactor(0.7)
                     .accessibilityAddTraits(.isHeader)
@@ -198,7 +198,7 @@ private struct PlayerTimeline: View {
                 .disabled(total == 0)
                 .accessibilityLabel(showsRemaining ? "Arată durata totală" : "Arată timpul rămas")
             }
-            .font(.system(.caption, weight: .semibold).monospacedDigit())
+            .font(.kt(.caption, .semibold).monospacedDigit())
             .foregroundStyle(Theme.Art.text.opacity(0.8))
         }
     }
@@ -292,7 +292,7 @@ private struct PlayerOptions: View {
             }
             VStack(spacing: 4) {
                 AirPlayButton().frame(width: 44, height: 30)
-                Text("AirPlay").font(.system(.caption, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.8)
+                Text("AirPlay").font(.kt(.caption, .semibold)).lineLimit(1).minimumScaleFactor(0.8)
                     .accessibilityHidden(true)
             }
             .frame(maxWidth: .infinity)
@@ -387,7 +387,7 @@ private struct PlayerStoppedPage: View {
                     .accessibilityHidden(true)
             }
             Text(Self.title(why, child: profile.settings.childName))
-                .font(.system(.largeTitle, design: .serif, weight: .semibold))
+                .font(.ktSerif(.largeTitle))
                 .accessibilityAddTraits(.isHeader)
             Text(Self.message(why, story: story.title))
                 .font(.ktBody)
@@ -431,7 +431,7 @@ private struct WaitingRow: View {
             StoryCover(story: story, cornerRadius: 6).frame(width: 40, height: 40)
             VStack(alignment: .leading, spacing: 1) {
                 Text("Rămâne în coadă").font(.ktFootnote).foregroundStyle(Theme.Art.text.opacity(0.8))
-                Text(story.title).font(.ktCallout.weight(.semibold)).lineLimit(2)
+                Text(story.title).font(.kt(.callout, .semibold)).lineLimit(2)
             }
             Spacer(minLength: 0)
         }
@@ -522,11 +522,11 @@ private struct OptionLabel: View {
         VStack(spacing: 4) {
             Group {
                 if let symbol { Image(systemName: symbol).font(.system(size: 20, weight: .medium)) }
-                else if let text { Text(text).font(.system(.body, weight: .bold)) }
+                else if let text { Text(text).font(.kt(.body, .bold)) }
             }
             .frame(width: 44, height: 30)
             Text(caption)
-                .font(.system(.caption, weight: .semibold))
+                .font(.kt(.caption, .semibold))
                 .multilineTextAlignment(.center).lineLimit(1)
                 .minimumScaleFactor(0.8)
         }

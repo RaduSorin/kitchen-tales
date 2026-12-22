@@ -34,7 +34,7 @@ struct DesignTests {
         }
         #expect(hex(Theme.accent, .light) == 0xB8462E)
         #expect(hex(Theme.accent, .dark) == 0xE9C46A)
-        #expect(hex(Theme.background, .light) == 0xFBF9F5)
+        #expect(hex(Theme.background, .light) == 0xF5EFE3)
         #expect(hex(Theme.background, .dark) == 0x2A2236)
     }
 

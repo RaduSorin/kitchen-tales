@@ -171,7 +171,7 @@ struct RecordStoryView: View {
             Spacer(minLength: 12)
             VStack(spacing: 14) {
                 Text(clockTime(0))
-                    .font(.system(.largeTitle, design: .serif, weight: .semibold).monospacedDigit())
+                    .font(.ktSerif(.largeTitle).monospacedDigit())
                     .foregroundStyle(Theme.muted)
                 Button {
                     Task { await recorder.start() }
@@ -189,7 +189,7 @@ struct RecordStoryView: View {
                 .buttonStyle(PressableStyle())
                 .accessibilityLabel("Începe înregistrarea")
                 Text("Începe")
-                    .font(.system(.callout, weight: .bold))
+                    .font(.kt(.callout, .bold))
                     .foregroundStyle(Theme.accent)
                     .accessibilityHidden(true)
                 if recorder.state == .denied || recorder.state == .failed {
@@ -220,7 +220,7 @@ struct RecordStoryView: View {
         VStack(spacing: 0) {
             VStack(alignment: .leading, spacing: 8) {
                 Text("Ia cartea și citește cu glas tare")
-                    .font(.system(.largeTitle, design: .serif, weight: .semibold))
+                    .font(.ktSerif(.largeTitle))
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 24)
@@ -230,8 +230,8 @@ struct RecordStoryView: View {
                 .padding(.horizontal, 24)
             VStack(spacing: 8) {
                 Text(clockTime(recorder.elapsed))
-                    .font(.system(size: 64, weight: .regular, design: .serif).monospacedDigit())
-                Text(status).font(.system(.footnote, weight: .semibold)).foregroundStyle(Theme.muted)
+                    .font(.custom(AppFont.display, fixedSize: 64).monospacedDigit())
+                Text(status).font(.kt(.footnote, .semibold)).foregroundStyle(Theme.muted)
             }
             .padding(.top, 28)
             Spacer()

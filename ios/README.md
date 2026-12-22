@@ -28,7 +28,7 @@ The native iPhone app, built next to the web app in the same repo and on the sam
 | `project.yml` | XcodeGen spec; the `.xcodeproj` and `Info.plist` are generated, not committed |
 | `KitchenTales/App` | App entry point and launch options |
 | `KitchenTales/Auth` | Cognito sign-in without an SDK: SRP math (`BigUInt`, `CognitoSRP`), the user pool API, Keychain session, device cache |
-| `KitchenTales/Design` | Style A "Seară iOS": colors (`Theme`), fonts (`AppFont`), shared components |
+| `KitchenTales/Design` | C3 colors (`Theme`), fonts (`AppFont`), shared components |
 | `KitchenTales/Features` | Screens, one folder per area |
 | `KitchenTales/Resources` | Asset catalog (icon, accent color) and the bundled fonts |
 | `ShareExtension` | "Salvează în Bucătăria" in the Share sheet |
@@ -36,13 +36,16 @@ The native iPhone app, built next to the web app in the same repo and on the sam
 | `KitchenTalesTests` | Unit tests (Swift Testing) |
 | `scripts` | Simulator picking and the Linux precheck for CI |
 
-## Style A "Seară iOS"
+## C3 family navigation
 
-The web app's colors and fonts (`src/index.css`) with Apple's patterns: large titles that
-shrink on scroll, iOS search and segmented controls, grouped lists, the glass tab bar, bottom
-sheets and haptics. Titles use Fraunces (recipes) and Baloo 2 / Young Serif (stories), body text
-Figtree, and small print the system font. All text scales with Dynamic Type. The app is always
-dark. Profil › Componente de design shows every component on one screen.
+The adult app uses three native tabs with independent navigation stacks. Acasă contains
+the meal plan and shopping shortcuts. Rețete owns browsing, filtering and creation.
+Povești owns listening, the library and bedtime. Child mode has a separate listening shell.
+The three landing pages follow the system appearance. The catalog under Profil shows
+shared components and the C3 paper patterns in both appearances.
+
+See the [milestone inventory and regression matrix](../docs/qa/ios-c3-milestone-1.md)
+for the reference artwork, routing rules and pending simulator checks.
 
 Fonts are Google Fonts static instances (SIL Open Font License), subset to Latin and Latin
 Extended so they include ă â î ș ț.

@@ -4,10 +4,9 @@ import SwiftUI
 /// (full screen over every tab) and a short message at the bottom ("Am pus 6 ingrediente în listă").
 @MainActor @Observable
 final class KitchenModel {
-    var tab: AppTab = LaunchOptions.tab.flatMap(AppTab.init(rawValue:)) ?? .home
+    var homePath: [RecipeRoute] = LaunchOptions.area == .stories ? [] : RecipeRoute.initialHomePath(LaunchOptions.tab.flatMap(AppTab.init(rawValue:)))
+    var recipePath: [RecipeRoute] = []
     var cooking: CookSession?
-    /// A recipe Spotlight or a Shortcut asked to open (the Rețete tab shows it).
-    var openRecipe: String?
     private(set) var toast: String?
     @ObservationIgnored private var toastTask: Task<Void, Never>?
 
@@ -38,6 +37,17 @@ enum RecipeRoute: Hashable {
     case recipe(String)
     case category(String)
     case search
+    case week
+    case list
+
+    static func initialHomePath(_ tab: AppTab?) -> [RecipeRoute] {
+        switch tab {
+        case .week: [.week]
+        case .list: [.list]
+        case .search: [.search]
+        default: []
+        }
+    }
 }
 
 extension View {
@@ -48,6 +58,8 @@ extension View {
             case .recipe(let id): RecipeDetailView(recipeId: id)
             case .category(let name): RecipeListView(category: name)
             case .search: SearchView()
+            case .week: WeekView()
+            case .list: ShoppingView()
             }
         }
     }

@@ -5,13 +5,17 @@ import UIKit
 /// into a small tile and repeated.
 struct PaperBackground: View {
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     var body: some View {
         Theme.background
             .overlay {
-                Image(uiImage: PaperGrain.tile(dark: scheme == .dark))
-                    .resizable(resizingMode: .tile)
-                    .allowsHitTesting(false)
+                if contrast == .standard && !reduceTransparency {
+                    Image(uiImage: PaperGrain.tile(dark: scheme == .dark))
+                        .resizable(resizingMode: .tile)
+                        .allowsHitTesting(false)
+                }
             }
             .ignoresSafeArea()
     }

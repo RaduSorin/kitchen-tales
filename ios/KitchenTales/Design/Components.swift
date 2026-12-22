@@ -1,11 +1,11 @@
 import SwiftUI
 import UIKit
 
-// Shared building blocks for style B. Screens use these instead of styling controls one by one,
+// Shared building blocks. Screens use these instead of styling controls one by one,
 // so the look stays the same across the app.
 
 /// The main action on a screen ("Salvează", "Gătește"): the system prominent capsule button,
-/// olive by day and gold by night (with dark ink on gold).
+/// with an adaptive accent and matching foreground.
 struct PrimaryButtonStyle: PrimitiveButtonStyle {
     var fullWidth = false
     func makeBody(configuration: Configuration) -> some View {
@@ -125,4 +125,3 @@ struct EmptyStateView: View {
     static func success() { UINotificationFeedbackGenerator().notificationOccurred(.success) }
     static func warning() { UINotificationFeedbackGenerator().notificationOccurred(.warning) }
 }
-

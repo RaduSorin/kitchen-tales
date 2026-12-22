@@ -3,8 +3,14 @@ import SwiftUI
 /// "Caută", like the web: one search for everything, recipes by name, category or ingredient,
 /// and stories by title. Empty, it shows the categories and "Nu știi ce să gătești?".
 struct SearchView: View {
-    /// Shown as the search tab rather than pushed from Acasă.
-    var inTab = false
+    enum Scope: String, CaseIterable {
+        case recipes = "Rețete", stories = "Povești", all = "Toate"
+    }
+    @State private var scope: Scope
+
+    init(scope: Scope = .recipes) {
+        _scope = State(initialValue: scope)
+    }
     @Environment(RecipeStore.self) private var store
     @Environment(StoryStore.self) private var stories
     @Environment(StoryPlayer.self) private var player
@@ -15,11 +21,18 @@ struct SearchView: View {
     private var words: Bool { !query.trimmingCharacters(in: .whitespaces).isEmpty }
 
     var body: some View {
-        let recipes = words ? store.search(query, category: nil).sorted { $0.title.compare($1.title, locale: Locale(identifier: "ro")) == .orderedAscending } : []
-        let found = words ? stories.allStories.filter { RecipeText.matches($0.title, query: query) } : []
+        let recipes = words && scope != .stories ? store.search(query, category: nil).sorted { $0.title.compare($1.title, locale: Locale(identifier: "ro")) == .orderedAscending } : []
+        let found = words && scope != .recipes ? stories.stories.filter { RecipeText.matches($0.title, query: query) } : []
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                if !words {
+                Picker("Caută în", selection: $scope) {
+                    ForEach(Scope.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                }
+                .pickerStyle(.segmented)
+                .padding(.vertical, 12)
+                if !words && scope == .stories {
+                    EmptyStateView(symbol: "headphones", title: "Caută o poveste", message: "Scrie câteva cuvinte din titlu.")
+                } else if !words {
                     if !store.categoryNames.isEmpty {
                         heading("Categorii")
                         WrapLayout(spacing: 8) {
@@ -28,7 +41,7 @@ struct SearchView: View {
                                     Text(c)
                                         .font(.system(.callout))
                                         .foregroundStyle(Theme.text)
-                                        .padding(.horizontal, 14).frame(height: 40)
+                                        .padding(.horizontal, 14).frame(minHeight: 44)
                                         .overlay(Capsule().strokeBorder(Theme.ink.opacity(0.14)))
                                 }
                                 .buttonStyle(PressableStyle())
@@ -85,10 +98,10 @@ struct SearchView: View {
             .padding(.bottom, 24)
         }
         .scrollDismissesKeyboard(.immediately)
-        .ktKitchenBackground()
+        .background { FamilyPaper(palette: scope == .stories ? .stories : .kitchen).ignoresSafeArea() }
         .navigationTitle("Caută")
         .navigationBarTitleDisplayMode(.large)
-        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Rețetă, ingredient sau poveste")
+        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: scope == .stories ? "Titlul poveștii" : scope == .recipes ? "Rețetă sau ingredient" : "Rețetă, ingredient sau poveste")
         .searchFocused($focused)
         .onAppear { if LaunchOptions.screen == nil { focused = true } }
         .fullScreenCover(isPresented: $fridge) {
@@ -98,7 +111,7 @@ struct SearchView: View {
 
     private func heading(_ title: String, count: Int? = nil) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Text(title).font(.system(.title2, design: .serif, weight: .semibold)).foregroundStyle(Theme.text)
+            Text(title).font(.ktTitle2).foregroundStyle(Theme.text)
             if let count { Text("\(count)").font(.ktFootnote).foregroundStyle(Theme.muted) }
         }
         .padding(.top, 24).padding(.bottom, 10)

@@ -726,7 +726,7 @@ struct AlbumButton: View {
         Button { open = true } label: {
             BadgeArt(badge: latest ?? BadgeCatalog.stickers[0], earned: latest.flatMap(badges.earnedDate))
                 .padding(5)
-                .frame(width: 38, height: 38)
+                .frame(width: 44, height: 44)
                 .background(.ultraThinMaterial, in: Circle())
                 .overlay(Circle().strokeBorder(.white.opacity(0.12)))
                 .overlay(alignment: .topTrailing) {

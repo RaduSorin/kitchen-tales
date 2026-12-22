@@ -12,7 +12,7 @@ struct StoryRoute: Hashable {
 extension View {
     /// Lets a NavigationStack open a story's page (`NavigationLink(value: StoryRoute(...))`).
     func storyDetailDestination() -> some View {
-        navigationDestination(for: StoryRoute.self) { StoryDetailView(storyId: $0.id) }
+        navigationDestination(for: StoryRoute.self) { StoryDetailView(storyId: $0.id).nightDestination() }
     }
 }
 

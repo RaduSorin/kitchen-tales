@@ -13,20 +13,24 @@ extension View {
 }
 
 private struct AppShell: ViewModifier {
+    @Environment(\.dynamicTypeSize) private var size
     @Environment(StoryPlayer.self) private var player
+    @Environment(AreaModel.self) private var area
+
+    private var accent: Color { area.current == .stories ? FamilyPalette.stories.accent : Theme.accent }
 
     @ViewBuilder func body(content: Content) -> some View {
         if #available(iOS 26.1, *) {
             content
-                .tint(Theme.accent)
+                .tint(accent)
                 .tabBarMinimizeBehavior(.onScrollDown)
-                .tabViewBottomAccessory(isEnabled: player.current != nil) { AccessoryMiniPlayer() }
+                .tabViewBottomAccessory(isEnabled: !size.isAccessibilitySize && player.current != nil) { AccessoryMiniPlayer() }
         } else if #available(iOS 26, *) {
             content
-                .tint(Theme.accent)
+                .tint(accent)
                 .tabBarMinimizeBehavior(.onScrollDown)
         } else {
-            content.tint(Theme.accent)
+            content.tint(accent)
         }
     }
 }
@@ -51,15 +55,10 @@ struct ProfileButton: View {
     var body: some View {
         if !kid.active {
             Button { area.profileOpen = true } label: {
-                Text(Self.initial(auth.account?.displayName))
-                    .font(.system(size: 16, weight: .semibold))
-                    .foregroundStyle(.white)
-                    .frame(width: 32, height: 32)
-                    .background(Circle().fill(LinearGradient(colors: [Color(hex: 0xE7A26B), Color(hex: 0xC4664A)],
-                                                             startPoint: .topLeading, endPoint: .bottomTrailing)))
-                    .frame(width: 40, height: 40)
-                    .background(.ultraThinMaterial, in: Circle())
-                    .overlay(Circle().strokeBorder(.white.opacity(0.12)))
+                let initial = Self.initial(auth.account?.displayName)
+                Group {
+                    if initial.isEmpty { Image(systemName: "person") } else { Text(initial) }
+                }.familyCircle()
             }
             .buttonStyle(PressableStyle())
             .accessibilityLabel("Profil")
@@ -79,12 +78,7 @@ struct AddStoryButton: View {
     var body: some View {
         if !kid.active {
             Button { area.addingStory = true } label: {
-                Image(systemName: "plus")
-                    .font(.system(size: 18, weight: .semibold))
-                    .foregroundStyle(Theme.text)
-                    .frame(width: 40, height: 40)
-                    .background(.ultraThinMaterial, in: Circle())
-                    .overlay(Circle().strokeBorder(.white.opacity(0.12)))
+                Image(systemName: "plus").familyCircle(.stories)
             }
             .buttonStyle(PressableStyle())
             .accessibilityLabel("Poveste nouă")

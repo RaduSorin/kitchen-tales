@@ -15,12 +15,13 @@ final class RecipesQATests: QABase {
     // MARK: Acasă
 
     func testR01_Home() {
-        launch(area: "recipes", tab: "home")
+        launch(area: "recipes", tab: "home", extra: ["-kt-recipes-view", "grid"])
         shot("home-azi")
         audit("home-azi")
         dumpTree("home-azi")
         unlabeledButtons("home-azi")
-        expect("Caietul de rețete", .button, "the Rețete / Povești title menu shows")
+        expect("Caută o rețetă", .button)
+        check(!el("Noapte bună", .button, exact: false).exists, "no bedtime shortcut on the cooking home")
         log("texts: " + screenTexts())
 
         // Hero: swipe between today's dishes.
@@ -29,24 +30,26 @@ final class RecipesQATests: QABase {
         settle(1)
         shot("home-hero-swiped")
 
-        tap("Săptămâna", .button, pick: .highest)
+        tap("Săptămâna mea", .button, exact: false)
         shot("home-saptamana")
-        tap("Rețete", .button, pick: .lowest)
+        expect("Săptămâna mea", .staticText)
+        tab("Rețete")
         shot("home-caiet")
-        expect("Recente", .staticText, exact: false)
-        app.swipeUp()
-        settle()
-        shot("home-caiet-scrolled")
-        expect("Caietul meu", .staticText, exact: false)
+        expect("Din colecția mea", .staticText)
+        tab("Acasă")
+        expect("Săptămâna mea", .staticText, "returning to Acasă keeps the week open")
+        goBack()
+        tap("Cumpărături", .button, exact: false)
+        expect("Listă", .staticText)
+        goBack()
+        expect("Caută o rețetă", .button)
         if tap("Ciorbe și supe", .any, exact: false, optional: true) {
             shot("category-page")
             expect("Supă cremă de cartofi", .any, exact: false, "category page lists its recipes")
             goBack()
         }
-
-        // Search from the glass button.
-        app.swipeDown(); app.swipeDown()
-        tap("Caută", .button, pick: .lowest)
+        app.swipeDown(); app.swipeDown(); app.swipeDown(); app.swipeDown()
+        tap("Caută o rețetă", .button)
         shot("search-empty")
         dumpTree("search")
         enter("cartofi")
@@ -55,19 +58,19 @@ final class RecipesQATests: QABase {
         expect("Cartofi țărănești", .any, exact: false, "search 'cartofi' finds Cartofi țărănești")
         expect("Supă cremă de cartofi", .any, exact: false, "search 'cartofi' finds the soup by title")
         // Without diacritics, as people type on a phone.
-        app.textFields.firstMatch.clearAndType("ciorba")
+        app.searchFields.firstMatch.clearAndType("ciorba")
         settle(1)
         shot("search-ciorba-no-diacritics")
         expect("Ciorbă de perișoare", .any, exact: false, "search without diacritics ('ciorba') still finds 'Ciorbă'")
-        app.textFields.firstMatch.clearAndType("orez")
+        app.searchFields.firstMatch.clearAndType("orez")
         settle(1)
         shot("search-ingredient")
         expect("Roșii umplute", .any, exact: false, "search by ingredient ('orez') finds Roșii umplute")
-        app.textFields.firstMatch.clearAndType("xyzqw")
+        app.searchFields.firstMatch.clearAndType("xyzqw")
         settle(1)
         shot("search-nothing")
         expect("Nimic nu se potrivește", .staticText, exact: false, "empty search result message")
-        app.textFields.firstMatch.clearAndType("chifle")
+        app.searchFields.firstMatch.clearAndType("chifle")
         settle(1)
         if tap("Chifle de casă", .any, exact: false) {
             shot("search-opened-recipe")
@@ -116,7 +119,10 @@ final class RecipesQATests: QABase {
         log("toast after Pune în listă: " + screenTexts(limit: 8))
         check(added3, "ticked ingredient is left out: expected 'Am pus 3 ingrediente' (3 new of 4, one ticked), got \(added4 ? "'Am pus 4'" : "other")")
         // The real proof: is the ticked "3 linguri orez" on the shopping list?
-        tab("Listă")
+        goBack()
+        tab("Acasă")
+        tap("Cumpărături", .button, exact: false)
+        expect("Listă", .staticText)
         settle(1)
         shot("list-after-ticked-put")
         check(!el("orez", .any, exact: false).exists, "the ticked '3 linguri orez' is not on the shopping list")
@@ -439,12 +445,27 @@ final class RecipesQATests: QABase {
         shot("recipes-search")
         expect("Cartofi țărănești", .any, exact: false)
         check(!el("Ciorbă de perișoare", .any, exact: false).exists, "search hides recipes without 'cartofi'")
-        tap("Șterge căutarea", .button)
+        app.searchFields.firstMatch.clearAndType("")
+        hideKeyboard()
 
+        tap("Rapide", .button)
+        expect("Suc de portocale", .any, exact: false)
+        tap("Adaugă la favorite, Suc de portocale", .button)
+        expect("Scoate din favorite, Suc de portocale", .button)
+        tap("Favorite", .button)
+        expect("Suc de portocale", .any, exact: false)
+        tap("Scoate din favorite, Suc de portocale", .button)
+        expectGone("Suc de portocale", .any, exact: false)
+        tap("Rapide", .button)
+        check(!el("Ciorbă de perișoare", .any, exact: false).exists, "quick filter excludes the 90 minute soup")
+        tap("Toate", .button)
+        let desserts = el("Deserturi", .button, exact: false)
+        if !desserts.isHittable { el("Rapide", .button).swipeLeft() }
         tap("Deserturi", .button, exact: false)
         shot("recipes-category")
         expect("Plăcinta Anei", .any, exact: false)
-        tap("Favorite", .button, exact: false, optional: true)
+        if !el("Favorite", .button).isHittable { desserts.swipeRight() }
+        tap("Favorite", .button)
         shot("recipes-favorites")
         tap("Toate", .button, exact: false, optional: true)
 
@@ -585,6 +606,6 @@ extension XCUIElement {
         if let value = value as? String, !value.isEmpty, value != placeholderValue {
             typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: value.count + 2))
         }
-        typeText(text)
+        if !text.isEmpty { typeText(text) }
     }
 }

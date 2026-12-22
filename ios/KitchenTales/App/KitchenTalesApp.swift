@@ -15,9 +15,6 @@ struct KitchenTalesApp: App {
             AppRoot()
                 .environment(auth)
                 .tint(Theme.accent)
-                // The largest accessibility sizes (AX3–AX5) cut most titles to "C…" on the cards
-                // and buttons; AX2 is still very big text and the layouts hold.
-                .dynamicTypeSize(...DynamicTypeSize.accessibility2)
                 .environment(\.locale, Locale(identifier: "ro_RO"))
                 .onOpenURL { url in
                     // kitchentales://cook/<step>: "Pasul 4" on the cooking timer's Live Activity.
@@ -40,7 +37,6 @@ struct AppRoot: View {
             switch auth.state {
             case .starting:
                 PaperBackground()
-                    .preferredColorScheme(.light)
             case .signedOut:
                 LoginView()
                     .preferredColorScheme(.light)

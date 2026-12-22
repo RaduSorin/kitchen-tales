@@ -8,7 +8,6 @@ struct WeekView: View {
     @Environment(RecipeStore.self) private var store
     @Environment(KitchenModel.self) private var kitchen
     @Environment(\.dynamicTypeSize) private var typeSize
-    @State private var path: [RecipeRoute] = []
     /// The first day on screen (its `RecipeText.dayKey`).
     @State private var visible: String? = RecipeText.dayKey(Date())
     @State private var adding: DayPick?
@@ -27,15 +26,14 @@ struct WeekView: View {
     private var shownDay: Date { days.first { RecipeText.dayKey($0) == visible } ?? Date() }
 
     var body: some View {
-        NavigationStack(path: $path) {
+        Group {
             VStack(alignment: .leading, spacing: 14) {
                 header
                 columns
             }
             .overlay(alignment: .bottom) { todayPill }
             .ktKitchenBackground()
-            .toolbar(.hidden, for: .navigationBar)
-            .recipeDestinations()
+            .navigationBarTitleDisplayMode(.inline)
             .sheet(item: $adding) { pick in
                 PickRecipeSheet(day: pick.day)
                     .environment(store)
@@ -104,7 +102,7 @@ struct WeekView: View {
     private var shopMenu: some View {
         Menu {
             Button { addWeekToList() } label: { Label("Pune în listă ce gătești în 7 zile", systemImage: "cart.badge.plus") }
-            Button { kitchen.tab = .list } label: { Label("Vezi lista de cumpărături", systemImage: "checklist") }
+            Button { kitchen.homePath.append(.list) } label: { Label("Vezi lista de cumpărături", systemImage: "checklist") }
         } label: {
             headerIcon("cart")
         }
@@ -132,7 +130,7 @@ struct WeekView: View {
             ScrollView(.horizontal) {
                 LazyHStack(spacing: 0) {
                     ForEach(days, id: \.self) { day in
-                        DayColumn(day: day, open: { path.append(.recipe($0)) }, add: { adding = DayPick(day: day) })
+                        DayColumn(day: day, open: { kitchen.homePath.append(.recipe($0)) }, add: { adding = DayPick(day: day) })
                             .frame(width: width, height: geo.size.height)
                             .id(RecipeText.dayKey(day))
                     }

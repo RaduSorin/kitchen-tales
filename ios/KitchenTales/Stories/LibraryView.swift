@@ -13,11 +13,12 @@ struct LibraryView: View {
     @State private var query = ""
     @State private var filter: Filter = .collections
     @State private var creating = LaunchOptions.screen == "folder-new"
-    @State private var path = NavigationPath()
+    @Binding var path: NavigationPath
+    @State private var didOpenDemoFolder = false
     @AppStorage("folder-look") private var look: FolderView.Look = .squares
 
     var body: some View {
-        NavigationStack(path: $path) {
+        Group {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     header
@@ -46,6 +47,7 @@ struct LibraryView: View {
             .ktNightBackground()
             .refreshable { await store.refresh() }
             .navigationTitle("Bibliotecă")
+            .navigationBarTitleDisplayMode(.large)
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: Self.prompt(store.stories.count))
             .autocorrectionDisabled()
             .toolbar {
@@ -64,13 +66,12 @@ struct LibraryView: View {
                     }
                 }
             }
-            .navigationDestination(for: StoryFolder.self) { FolderView(folderName: $0.name) }
-            .storyDetailDestination()
             .sheet(isPresented: $creating) { FolderSheet(folder: nil) }
         }
         .onAppear {
             // Screenshots: `-screen folder` opens the first folder.
-            if ["folder", "folder-menu", "folder-edit", "folder-delete", "folder-share", "folder-shelf", "folder-list", "folder-flow"].contains(LaunchOptions.screen ?? ""), path.isEmpty, let first = store.folders.first(where: { $0.items.count > 1 }) ?? store.folders.first(where: { !$0.items.isEmpty }) {
+            if ["folder", "folder-menu", "folder-edit", "folder-delete", "folder-share", "folder-shelf", "folder-list", "folder-flow"].contains(LaunchOptions.screen ?? ""), !didOpenDemoFolder, let first = store.folders.first(where: { $0.items.count > 1 }) ?? store.folders.first(where: { !$0.items.isEmpty }) {
+                didOpenDemoFolder = true
                 path.append(first)
             }
         }
@@ -681,7 +682,7 @@ struct FavoritesView: View {
     @Environment(ProfileStore.self) private var profile
 
     var body: some View {
-        NavigationStack {
+        Group {
             ScrollView {
                 let favorites = store.favorites
                 let child = profile.settings.childName
@@ -731,7 +732,6 @@ struct FavoritesView: View {
             .refreshable { await store.refresh() }
             .navigationTitle("Favorite")
             .navigationBarTitleDisplayMode(.large)
-            .storyDetailDestination()
         }
     }
 
@@ -756,4 +756,3 @@ struct OfflineBadge: View {
         }
     }
 }
-

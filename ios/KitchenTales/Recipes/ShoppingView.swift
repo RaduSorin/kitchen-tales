@@ -26,7 +26,7 @@ struct ShoppingView: View {
     var body: some View {
         let openRows = ShoppingMerge.rows(open)
         let doneRows = ShoppingMerge.rows(basket)
-        NavigationStack {
+        Group {
             List {
                 Section {
                     top(openRows.count, doneRows.count)
@@ -209,25 +209,11 @@ struct ShoppingView: View {
 
     /// The circle, with room around it so a thumb in the shop finds it.
     private func tick(_ row: ShoppingRow) -> some View {
-        Button {
+        FamilyCheck(checked: row.checked, label: row.text,
+                    hint: row.checked ? "Scoate din coș" : "Pune în coș") {
             Haptics.select()
             Task { await store.setChecked(row.ids, !row.checked) }
-        } label: {
-            ZStack {
-                Circle().strokeBorder(row.checked ? Theme.accent : Theme.muted.opacity(0.6), lineWidth: 1.6)
-                if row.checked {
-                    Circle().fill(Theme.accent)
-                    Image(systemName: "checkmark").font(.system(size: 11, weight: .heavy)).foregroundStyle(Theme.onAccent)
-                }
-            }
-            .frame(width: 24, height: 24)
-            .frame(width: 44, height: 44)
-            .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel(row.text)
-        .accessibilityAddTraits(row.checked ? .isSelected : [])
-        .accessibilityHint("Bifează sau debifează")
     }
 
     private func label(_ row: ShoppingRow, showsSources: Bool) -> some View {

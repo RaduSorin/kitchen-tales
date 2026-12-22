@@ -1,7 +1,7 @@
 import SwiftUI
 import UIKit
 
-/// The app's typefaces. Titles use the system serif (New York), body text the system font,
+/// The app's typefaces. Titles and body text use the system font,
 /// kids mode Baloo 2 and family notes Caveat. Fraunces and Figtree stay for the fixed-size
 /// passport, album and cookbook PDF art.
 /// Every style scales with Dynamic Type through `relativeTo:`.
@@ -39,11 +39,11 @@ enum AppFont {
 }
 
 extension Font {
-    // Recipes side, style B "Caiet de familie": serif titles (New York), system body text.
-    static let ktLargeTitle = Font.system(.largeTitle, design: .serif, weight: .semibold)
-    static let ktTitle = Font.system(.title, design: .serif, weight: .semibold)
-    static let ktTitle2 = Font.system(.title2, design: .serif, weight: .semibold)
-    static let ktTitle3 = Font.system(.title3, design: .serif, weight: .semibold)
+    // C3 titles and body copy follow Dynamic Type.
+    static let ktLargeTitle = Font.system(.largeTitle, weight: .bold)
+    static let ktTitle = Font.system(.title, weight: .bold)
+    static let ktTitle2 = Font.system(.title2, weight: .bold)
+    static let ktTitle3 = Font.system(.title3, weight: .bold)
     static let ktBody = Font.body
     static let ktBodyEmphasis = Font.body.weight(.semibold)
     static let ktCallout = Font.callout

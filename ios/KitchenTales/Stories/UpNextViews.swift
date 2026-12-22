@@ -434,7 +434,7 @@ struct QueueTonightCard: View {
                             Text(Self.heading(list))
                                 .font(.system(.caption2, weight: .bold))
                                 .tracking(0.8)
-                                .foregroundStyle(Theme.Night.moon)
+                                .foregroundStyle(FamilyPalette.stories.accent)
                             Text(Self.titles(list))
                                 .font(.ktBodyEmphasis)
                                 .foregroundStyle(Theme.text)
@@ -455,9 +455,9 @@ struct QueueTonightCard: View {
                 .accessibilityLabel("Pornește coada")
             }
             .padding(12)
-            .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Theme.Night.moon.opacity(0.14)))
-            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Theme.Night.moon.opacity(0.3)))
-            .sheet(isPresented: $open) { UpNextSheet() }
+            .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(FamilyPalette.stories.accent.opacity(0.14)))
+            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(FamilyPalette.stories.accent.opacity(0.3)))
+            .sheet(isPresented: $open) { UpNextSheet().environment(\.colorScheme, .dark) }
         }
     }
 

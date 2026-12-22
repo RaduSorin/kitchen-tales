@@ -24,18 +24,72 @@ struct DesignTests {
         }
     }
 
-    /// Style B: the accent is olive by day (recipes) and gold by night (stories).
-    @Test func accentFollowsTheSide() {
+    @Test func c3PaletteFollowsTheSystem() {
         func hex(_ color: Color, _ style: UIUserInterfaceStyle) -> Int {
             let ui = UIColor(color).resolvedColor(with: UITraitCollection(userInterfaceStyle: style))
             var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
             ui.getRed(&r, green: &g, blue: &b, alpha: &a)
             return Int((r * 255).rounded()) << 16 | Int((g * 255).rounded()) << 8 | Int((b * 255).rounded())
         }
-        #expect(hex(Theme.accent, .light) == 0x4F5B2E)
-        #expect(hex(Theme.accent, .dark) == 0xE9C46A)
-        #expect(hex(Theme.background, .light) == 0xF3EEE3)
-        #expect(hex(Theme.background, .dark) == 0x2A2236)
+        #expect(hex(Theme.accent, .light) == 0x984425)
+        #expect(hex(Theme.accent, .dark) == 0xFFB08A)
+        #expect(hex(Theme.background, .light) == 0xFCF5E9)
+        #expect(hex(Theme.background, .dark) == 0x241D1A)
+        #expect(hex(FamilyPalette.stories.accent, .light) == 0x215B60)
+        #expect(hex(FamilyPalette.stories.paper, .dark) == 0x11262D)
+        #expect(hex(FamilyPalette.stories.accent, .dark) == 0xFFDA8B)
+    }
+
+    @Test func familyNavigationKeepsLegacyLinks() {
+        #expect(FamilyTab.allCases == [.home, .recipes, .stories])
+        #expect(FamilyTab.initial(area: .recipes, tab: .recipes) == .recipes)
+        #expect(FamilyTab.initial(area: .recipes, tab: .week) == .home)
+        #expect(FamilyTab.initial(area: .recipes, tab: .list) == .home)
+        #expect(FamilyTab.initial(area: .stories, tab: .search) == .stories)
+        #expect(RecipeRoute.initialHomePath(.list) == [.list])
+        #expect(RecipeRoute.initialHomePath(.week) == [.week])
+        #expect(RecipeRoute.initialHomePath(.search) == [.search])
+        #expect(RecipeRoute.initialHomePath(.profile).isEmpty)
+        let area = AreaModel()
+        area.selection = .recipes
+        area.current = .recipes
+        #expect(area.selection == .recipes)
+        area.current = .stories
+        #expect(area.selection == .stories)
+    }
+
+    @Test func quickFilterRequiresAKnownPositiveTime() {
+        #expect(!RecipeListView.isQuick(nil))
+        #expect(!RecipeListView.isQuick(0))
+        #expect(RecipeListView.isQuick(30))
+        #expect(!RecipeListView.isQuick(31))
+    }
+
+    @Test func shoppingPreviewCountsMergedRows() {
+        let rows = ["Pâine", "2 mere", "Lapte"].map {
+            ShoppingRow(key: $0, text: $0, ids: [], sources: [], checked: false)
+        }
+        #expect(RecipesHomeView.preview([]) == "Nimic de cumpărat")
+        #expect(RecipesHomeView.preview(Array(rows.prefix(1))) == "Pâine")
+        #expect(RecipesHomeView.preview(rows) == "Pâine, 2 mere și încă 1")
+    }
+
+    @Test func recentlyPlayedUsesOnlyAllowedStories() throws {
+        let visible = Array(DemoLibrary.stories.prefix(3))
+        let first = try #require(visible.first)
+        let second = try #require(visible.dropFirst().first)
+        let hero = try #require(visible.last)
+        let ids = [second.id, first.id, "hidden", second.id, hero.id]
+        let recent = StoryHomePlan.recentlyPlayed(visible, played: ids, excluding: [hero.id])
+        #expect(recent.map(\.id) == [second.id, first.id])
+        #expect(StoryHomePlan.recentlyPlayed([], played: ids, excluding: []).isEmpty)
+    }
+
+    @Test func familyArtAndAccessibility() throws {
+        let tile = try #require(UIImage(named: "FamilyPatterns")?.cgImage)
+        #expect(tile.width.isMultiple(of: 2))
+        #expect(FamilyLayout.target >= 44)
+        #expect(FamilyLayout.columns(.accessibility5).count == 1)
     }
 
     @Test func launchTabParsesFromDefaults() {

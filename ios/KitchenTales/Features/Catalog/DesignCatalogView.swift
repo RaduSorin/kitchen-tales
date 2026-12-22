@@ -1,8 +1,11 @@
 import SwiftUI
 
-/// Every style A building block on one screen, to check them in the simulator screenshots and on
+/// C3 and the existing building blocks on one screen, to check them in the simulator screenshots and on
 /// the phone (Profil › Componente de design).
 struct DesignCatalogView: View {
+    @State private var dark = false
+    @State private var quick = true
+    @State private var basket = false
     @State private var segment = 0
     @State private var toggle = true
     @State private var query = ""
@@ -10,14 +13,35 @@ struct DesignCatalogView: View {
 
     private let swatches: [(String, Color)] = [
         ("Fundal", Theme.background), ("Suprafață", Theme.surface), ("Suprafață 2", Theme.surface2),
-        ("Text", Theme.text), ("Secundar", Theme.muted), ("Auriu", Theme.accent),
-        ("Auriu deschis", Theme.accentHi), ("Pericol", Theme.danger),
+        ("Text", Theme.text), ("Secundar", Theme.muted), ("Teracotă", Theme.accent),
+        ("Povești", FamilyPalette.stories.accent), ("Pericol", Theme.danger),
         ("Noapte sus", Theme.Night.top), ("Noapte jos", Theme.Night.bottom),
     ]
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 28) {
+                group("C3 · Acasă și Povești") {
+                    Toggle("Aspect întunecat", isOn: $dark)
+                    VStack(alignment: .leading, spacing: 8) {
+                        FamilyShortcut(icon: "calendar", title: "Săptămâna mea", subtitle: "Meniul de mâine")
+                        HStack {
+                            FamilyFilter(title: "Rapide", selected: quick) { quick.toggle() }
+                            FamilyFilter(title: "Favorite", selected: false) {}.disabled(true)
+                        }
+                        HStack {
+                            FamilyCheck(checked: basket, label: "Roșii", hint: "În coș") { basket.toggle() }
+                            Text("Roșii").strikethrough(basket)
+                        }
+                    }
+                    .padding(16)
+                    .background { FamilyPaper(palette: .kitchen) }
+                    FamilyShortcut(palette: .stories, icon: "moon.stars", title: "Noapte bună", subtitle: "Rutina de seară")
+                        .padding(16).background { FamilyPaper(palette: .stories) }
+                    Button("Salvează") {}.buttonStyle(.ktPrimary).disabled(true)
+                    ProgressView("Se încarcă…")
+                }
+
                 group("Culori") {
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 92), spacing: 12)], spacing: 12) {
                         ForEach(swatches, id: \.0) { name, color in
@@ -36,8 +60,8 @@ struct DesignCatalogView: View {
                     VStack(alignment: .leading, spacing: 8) {
                         Text("Ciorbă de perișoare").font(.ktLargeTitle)
                         Text("Titlu de secțiune").font(.ktTitle)
-                        Text("Titlu mic, Fraunces").font(.ktTitle3)
-                        Text("Text de bază în Figtree: se fierbe 20 de minute, apoi se adaugă smântâna.").font(.ktBody)
+                        Text("Titlu de secțiune mic").font(.ktTitle3)
+                        Text("Se fierbe 20 de minute, apoi se adaugă smântâna.").font(.ktBody)
                         Text("Notă mică în fontul sistemului · 4 porții · 45 min").font(.ktFootnote).foregroundStyle(Theme.muted)
                         Text("diacritice: ă â î ș ț Ă Â Î Ș Ț").font(.ktBodyEmphasis).foregroundStyle(Theme.accent)
                     }
@@ -97,6 +121,7 @@ struct DesignCatalogView: View {
             .padding(16)
         }
         .ktBackground()
+        .environment(\.colorScheme, dark ? .dark : .light)
         .navigationTitle("Componente")
         .navigationBarTitleDisplayMode(.large)
         .sheet(isPresented: $showSheet) {

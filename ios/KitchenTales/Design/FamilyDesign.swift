@@ -1,0 +1,229 @@
+import SwiftUI
+import UIKit
+
+enum FamilyPalette: Hashable {
+    case kitchen, stories
+
+    var accent: Color { self == .kitchen ? Theme.accent : Color(light: 0x215B60, dark: 0xFFDA8B) }
+    var ink: Color { self == .kitchen ? Theme.text : Color(light: 0x18363A, dark: 0xF9F4E9) }
+    var muted: Color { self == .kitchen ? Theme.muted : Color(light: 0x446165, dark: 0xBED3D4) }
+    var paper: Color { self == .kitchen ? Theme.background : Color(light: 0xFAF3E6, dark: 0x11262D) }
+    var surface: Color { self == .kitchen ? Theme.surface : Color(light: 0xFFFCF6, dark: 0x1C373D) }
+    var photoInk: Color { Color(hex: self == .kitchen ? 0x402619 : 0x113B40) }
+}
+
+enum FamilyLayout {
+    static let gutter: CGFloat = 20
+    static let gap: CGFloat = 12
+    static let section: CGFloat = 24
+    static let overlap: CGFloat = 28
+    static let target: CGFloat = 44
+
+    static func columns(_ size: DynamicTypeSize) -> [GridItem] {
+        if size.isAccessibilitySize { return [GridItem(.flexible(), alignment: .top)] }
+        return [GridItem(.adaptive(minimum: 136), spacing: gap, alignment: .top)]
+    }
+
+    static func row(_ size: DynamicTypeSize) -> AnyLayout {
+        size.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: gap))
+                                 : AnyLayout(HStackLayout(spacing: gap))
+    }
+}
+
+/// The two halves of the C3 drawing are independent tiles. Decode each once.
+struct FamilyPaper: View {
+    let palette: FamilyPalette
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    private static let tiles: [FamilyPalette: UIImage] = {
+        guard let source = UIImage(named: "FamilyPatterns")?.cgImage else { return [:] }
+        let width = source.width / 2
+        var result: [FamilyPalette: UIImage] = [:]
+        for palette in [FamilyPalette.kitchen, .stories] {
+            let rect = CGRect(x: palette == .stories ? width : 0, y: 0, width: width, height: source.height)
+            if let crop = source.cropping(to: rect) {
+                result[palette] = UIImage(cgImage: crop, scale: CGFloat(width) / 390, orientation: .up)
+            }
+        }
+        return result
+    }()
+
+    var body: some View {
+        let dark = scheme == .dark
+        palette.paper.overlay {
+            if contrast == .standard && !reduceTransparency {
+                Image(uiImage: PaperGrain.tile(dark: dark)).resizable(resizingMode: .tile)
+                if let tile = Self.tiles[palette] {
+                    let pattern = Image(uiImage: tile).resizable(resizingMode: .tile)
+                    Group {
+                        if dark { pattern.colorInvert().blendMode(.screen) }
+                        else { pattern.blendMode(.multiply) }
+                    }
+                    .opacity(dark ? 0.11 : 0.085)
+                }
+            }
+        }
+        .compositingGroup()
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
+extension View {
+    func familyCircle(_ palette: FamilyPalette = .kitchen, size: CGFloat = FamilyLayout.target) -> some View {
+        self.font(.system(size: 18, weight: .semibold))
+            .foregroundStyle(palette.photoInk)
+            .frame(width: size, height: size)
+            .background(Color(hex: 0xFFF9EE), in: Circle())
+            .contentShape(Circle())
+    }
+
+    func familyPanel(_ palette: FamilyPalette) -> some View {
+        self.padding(.horizontal, FamilyLayout.gutter)
+            .padding(.top, 16)
+            .padding(.bottom, 32)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background {
+                FamilyPaper(palette: palette)
+                    .clipShape(UnevenRoundedRectangle(topLeadingRadius: FamilyLayout.overlap,
+                                                      topTrailingRadius: FamilyLayout.overlap))
+            }
+            .padding(.top, -FamilyLayout.overlap)
+    }
+}
+
+/// Let foreground content determine the height, including at the largest text sizes.
+struct FamilyLead<Art: View, Tools: View, Detail: View>: View {
+    let palette: FamilyPalette
+    let title: String
+    var date: String? = nil
+    @ViewBuilder var art: () -> Art
+    @ViewBuilder var tools: () -> Tools
+    @ViewBuilder var detail: () -> Detail
+    @Environment(\.dynamicTypeSize) private var size
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.accessibilityReduceTransparency) private var opaque
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            FamilyLayout.row(size) {
+                VStack(alignment: .leading, spacing: 4) {
+                    if let date { Text(date).font(.subheadline.bold()) }
+                    Text(title).font(.ktLargeTitle).accessibilityAddTraits(.isHeader)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                HStack(spacing: 8) { tools() }.buttonStyle(PressableStyle())
+            }
+            .padding(.vertical, 12)
+            Spacer(minLength: palette == .stories ? 96 : 56)
+            detail()
+        }
+        .foregroundStyle(.white)
+        .padding(.horizontal, FamilyLayout.gutter)
+        .padding(.bottom, FamilyLayout.overlap + 20)
+        .frame(maxWidth: .infinity, minHeight: palette == .stories ? 330 : 300)
+        .background {
+            palette.photoInk.overlay { art() }
+                .overlay {
+                    if opaque || contrast == .increased || size.isAccessibilitySize {
+                        Color.black.opacity(0.74)
+                    } else {
+                        LinearGradient(colors: [.black.opacity(0.76), .black.opacity(0.5), .clear,
+                                                .black.opacity(0.58), .black.opacity(0.9)],
+                                       startPoint: .top, endPoint: .bottom)
+                        LinearGradient(colors: [.black.opacity(0.46), .clear], startPoint: .leading, endPoint: .trailing)
+                    }
+                }
+                .clipped().ignoresSafeArea(edges: .top).accessibilityHidden(true)
+        }
+    }
+}
+
+struct FamilyShortcut: View {
+    var palette: FamilyPalette = .kitchen
+    let icon: String
+    let title: String
+    let subtitle: String
+
+    var body: some View {
+        HStack(spacing: FamilyLayout.gap) {
+            Image(systemName: icon)
+                .font(.system(size: 19, weight: .medium))
+                .foregroundStyle(palette.accent)
+                .frame(width: 44, height: 44)
+                .background(palette.accent.opacity(0.12), in: Circle())
+            VStack(alignment: .leading, spacing: 4) {
+                Text(title).font(.headline).foregroundStyle(palette.ink)
+                Text(subtitle).font(.subheadline).foregroundStyle(palette.muted)
+            }
+            Spacer(minLength: 0)
+            Image(systemName: "chevron.right").font(.footnote.bold()).foregroundStyle(palette.muted)
+        }
+        .multilineTextAlignment(.leading)
+        .padding(.vertical, 8)
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+    }
+}
+
+struct FamilyFilter: View {
+    let title: String
+    let selected: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 4) {
+                if selected { Image(systemName: "checkmark") }
+                Text(title)
+            }
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(selected ? Theme.onAccent : Theme.text)
+            .padding(.horizontal, 14)
+            .frame(minHeight: FamilyLayout.target)
+            .background(selected ? Theme.accent : Theme.surface2, in: Capsule())
+        }
+        .buttonStyle(PressableStyle())
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+}
+
+struct FamilyCheck: View {
+    let checked: Bool
+    let label: String
+    let hint: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: checked ? "checkmark.circle.fill" : "circle")
+                .font(.system(size: 24, weight: .medium))
+                .foregroundStyle(checked ? Theme.accent : Theme.muted)
+                .frame(width: FamilyLayout.target, height: FamilyLayout.target)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(PressableStyle())
+        .accessibilityLabel(label)
+        .accessibilityAddTraits(checked ? .isSelected : [])
+        .accessibilityHint(hint)
+    }
+}
+
+/// Keep cached content usable while making the stale state explicit.
+struct FamilyCopyNotice: View {
+    let retry: @MainActor () async -> Void
+    @Environment(\.dynamicTypeSize) private var size
+
+    var body: some View {
+        FamilyLayout.row(size) {
+            Label("Se vede copia de pe telefon.", systemImage: "icloud.slash")
+                .font(.callout).foregroundStyle(Theme.text)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Button("Reîncearcă") { Task { await retry() } }
+                .font(.headline).frame(minHeight: 44)
+        }
+        .ktCard(padding: 12)
+    }
+}

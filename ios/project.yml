@@ -63,8 +63,6 @@ targets:
             CFBundleURLSchemes:
               - kitchentales
         ITSAppUsesNonExemptEncryption: false
-        # The app is always dark ("Seară de lux"), like the web app.
-        UIUserInterfaceStyle: Dark
         UILaunchScreen:
           UIColorName: LaunchBackground
         NSMicrophoneUsageDescription: Ca să înregistrezi povești citite cu vocea ta și să dictezi rețete.

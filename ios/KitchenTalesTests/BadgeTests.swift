@@ -26,6 +26,53 @@ struct BadgeTests {
         }
     }
 
+    @MainActor @Test func everyEnamelPinAndCoverIsBundled() {
+        let keys = BadgeCatalog.all.map(\.id) + ["gift-k", "gift-s", "cover-k", "cover-s"]
+        #expect(Set(keys) == Set(PinAtlas.frames.keys))
+        #expect(Set(PinAtlas.frames.values).count == keys.count)
+        for key in keys {
+            #expect(PinAtlas.image(key) != nil, "Missing or invalid frame for \(key)")
+        }
+    }
+
+    @MainActor @Test func childCelebrationSkipsKitchenWithoutConsumingIt() throws {
+        let stamp = try #require(BadgeCatalog.byId["scrisa"])
+        let star = try #require(BadgeCatalog.byId["k-star"])
+        var state = BadgeState()
+        state.earned = [stamp.id: "2026-01-01", star.id: "2026-01-02"]
+        let badges = BadgeStore(state: state)
+        #expect(BadgeCelebration.next(in: badges.pending, child: true) == star)
+        badges.markSeen(star.id)
+        #expect(BadgeCelebration.next(in: badges.pending, child: true) == nil)
+        #expect(BadgeCelebration.next(in: badges.pending, child: false) == stamp)
+    }
+
+    @Test func secretPinsStayOutOfSearchAndProgressUntilEarned() throws {
+        var state = BadgeState()
+        state.counts["desserts"] = 9
+        let sweet = try #require(BadgeCatalog.byId["dulce"])
+        let ghost = try #require(BadgeCatalog.byId["k-ghost"])
+        #expect(PinStatus(sweet, state).picture == "gift-k")
+        #expect(PinStatus(ghost, state).picture == "gift-s")
+        #expect(!PinStatus.closest(state).contains(sweet))
+        #expect(PinStatus.search(BadgeCatalog.all, query: "dulce", state: state).isEmpty)
+        state.earned[sweet.id] = BadgeEngine.isoString(Date())
+        #expect(PinStatus(sweet, state).picture == "dulce")
+        #expect(PinStatus.search(BadgeCatalog.all, query: "DULCE", state: state) == [sweet])
+        #expect(PinStatus.search(BadgeCatalog.stickers, query: "dulce", state: state).isEmpty)
+    }
+
+    @Test func closestPinsUseCountersAndSkipDeferredListeningAwards() {
+        var state = BadgeState()
+        state.counts = ["listened": 23, "recipes": 21]
+        let closest = PinStatus.closest(state)
+        #expect(closest.first?.id == "k-owl")
+        #expect(!closest.contains { $0.id == "k-book" })
+        #expect(PinStatus.search(BadgeCatalog.stickers, query: "  bufnita ", state: state).first?.id == "k-owl")
+        state.earned["k-owl"] = BadgeEngine.isoString(Date())
+        #expect(PinStatus.closest(state).first?.id == "c25")
+    }
+
     @Test func tiltIsTheSameAsOnTheWeb() {
         // Values from tiltOf in src/lib/badges/art.ts.
         #expect(badgeTilt("c10") == -2)

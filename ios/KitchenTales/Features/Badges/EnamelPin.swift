@@ -1,0 +1,178 @@
+import SwiftUI
+import UIKit
+
+/// Coordinates are in source pixels and keyed by stable catalog ID, never by display order.
+@MainActor
+enum PinAtlas {
+    static let frames: [String: [Int]] = {
+        guard let url = Bundle.main.url(forResource: "c3-pins", withExtension: "json"),
+              let data = try? Data(contentsOf: url),
+              let frames = try? JSONDecoder().decode([String: [Int]].self, from: data) else { return [:] }
+        return frames
+    }()
+
+    private static let cache = NSCache<NSString, UIImage>()
+
+    static func image(_ key: String) -> UIImage? {
+        if let hit = cache.object(forKey: key as NSString) { return hit }
+        guard let f = frames[key], f.count == 5,
+              let source = UIImage(named: "c3-pins-\(f[0])")?.cgImage else { return nil }
+        let rect = CGRect(x: CGFloat(f[1]), y: CGFloat(f[2]), width: CGFloat(f[3]), height: CGFloat(f[4]))
+        guard !rect.isEmpty, CGRect(x: 0, y: 0, width: CGFloat(source.width), height: CGFloat(source.height)).contains(rect),
+              let crop = source.cropping(to: rect) else { return nil }
+        let image = UIImage(cgImage: crop)
+        cache.setObject(image, forKey: key as NSString)
+        return image
+    }
+}
+
+enum InsigneBook: String, Identifiable {
+    case passport, album
+    var id: String { rawValue }
+    var title: String { self == .album ? "Album de povești" : "Pașaport culinar" }
+    var palette: FamilyPalette { self == .album ? .stories : .kitchen }
+    var items: [Badge] { self == .album ? BadgeCatalog.stickers : BadgeCatalog.stamps }
+    var groups: [String] { self == .album ? BadgeCatalog.stickerGroups : BadgeCatalog.stampGroups }
+    var cover: String { self == .album ? "cover-s" : "cover-k" }
+    var gift: String { self == .album ? "gift-s" : "gift-k" }
+    var action: String { self == .album ? "Vezi în album" : "Vezi în pașaport" }
+}
+
+extension Badge {
+    var book: InsigneBook { kind == .stamp ? .passport : .album }
+}
+
+/// Do not expose a surprise through search, artwork, counters or accessibility labels.
+struct PinStatus {
+    let badge: Badge
+    let earned: Bool
+    let have: Int
+    let need: Int
+    var hidden: Bool { badge.secret && !earned }
+    var name: String { hidden ? "Surpriză" : badge.name }
+    var picture: String { hidden ? badge.book.gift : badge.id }
+    var fraction: Double { Double(have) / Double(max(1, need)) }
+    var counting: Bool { !hidden && !earned && have > 0 && need > 1 }
+    var progress: String { "\(have) din \(need)" }
+    var label: String {
+        if hidden { return "Insignă secretă" }
+        if earned { return "Obținută" }
+        return counting ? progress : "De obținut"
+    }
+
+    init(_ badge: Badge, _ state: BadgeState) {
+        self.badge = badge
+        earned = state.earned[badge.id] != nil
+        let p = BadgeEngine.progress(badge, state)
+        have = max(0, p.have)
+        need = p.need
+    }
+
+    static func closest(_ state: BadgeState) -> [Badge] {
+        BadgeCatalog.all.map { PinStatus($0, state) }
+            .filter { $0.counting && $0.have < $0.need }
+            .sorted { $0.fraction > $1.fraction }.map(\.badge)
+    }
+
+    static func search(_ items: [Badge], query: String, state: BadgeState) -> [Badge] {
+        let q = StoryStore.fold(query.trimmingCharacters(in: .whitespacesAndNewlines))
+        return items.filter { b in
+            !PinStatus(b, state).hidden && (q.isEmpty || StoryStore.fold(b.name + " " + b.group).contains(q))
+        }
+    }
+}
+
+struct EnamelPin: View {
+    let key: String
+    var medallion = false
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        let disk = medallion || scheme == .dark
+        ZStack {
+            if disk {
+                Circle().fill(FamilyPalette.coverIvory)
+                    .overlay(Circle().strokeBorder(FamilyPalette.coverGold, lineWidth: medallion ? 4 : 1))
+            }
+            if let image = PinAtlas.image(key) {
+                Image(uiImage: image).resizable().scaledToFit()
+                    .contrast(1.055).scaleEffect(disk ? 0.78 : 1)
+                    .blendMode(.multiply)
+            } else {
+                Image(systemName: "rosette").resizable().scaledToFit().foregroundStyle(Theme.accent)
+            }
+        }
+        .aspectRatio(1, contentMode: .fit)
+        .accessibilityHidden(true)
+    }
+}
+
+struct PinCover: View {
+    let book: InsigneBook
+
+    var body: some View {
+        book.palette.photoInk.overlay {
+            if let image = PinAtlas.image(book.cover) {
+                Image(uiImage: image).resizable().scaledToFill()
+            }
+        }
+        .overlay {
+            LinearGradient(colors: [.black.opacity(0.65), .black.opacity(0.38), .clear],
+                           startPoint: .leading, endPoint: .trailing)
+        }
+        .clipped().accessibilityHidden(true)
+    }
+}
+
+struct PinGrid: View {
+    let items: [Badge]
+    var highlighted: String? = nil
+    let select: (Badge) -> Void
+    @Environment(BadgeStore.self) private var badges
+    @Environment(\.dynamicTypeSize) private var size
+
+    var body: some View {
+        let count = size.isAccessibilitySize ? 1 : size >= .xxLarge ? 2 : 3
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10, alignment: .top), count: count), spacing: 22) {
+            ForEach(items) { badge in
+                let status = PinStatus(badge, badges.state)
+                let palette = badge.book.palette
+                Button { select(badge) } label: {
+                    VStack(spacing: 7) {
+                        EnamelPin(key: status.picture)
+                            .frame(maxWidth: 84)
+                            .saturation(status.earned || status.hidden ? 1 : status.counting ? 0.62 : 0.12)
+                            .opacity(!status.earned && !status.hidden && !status.counting ? 0.42 : 1)
+                        Text(status.name).font(.subheadline.bold()).foregroundStyle(palette.ink)
+                        if status.counting {
+                            ProgressView(value: status.fraction).tint(palette.accent).frame(maxWidth: 82)
+                            Text(status.progress).font(.caption.monospacedDigit()).foregroundStyle(palette.muted)
+                        } else if !status.earned {
+                            Label(status.hidden ? "Secretă" : "De obținut", systemImage: "lock")
+                                .font(.caption).foregroundStyle(palette.muted)
+                        } else if badges.waiting(badge) {
+                            Text("Nouă").font(.caption.bold()).foregroundStyle(palette.accent)
+                        }
+                    }
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(PressableStyle())
+                .background {
+                    if badge.id == highlighted {
+                        RoundedRectangle(cornerRadius: Theme.Radius.card)
+                            .fill(palette.accent.opacity(0.10))
+                            .overlay(RoundedRectangle(cornerRadius: Theme.Radius.card).strokeBorder(palette.accent, lineWidth: 1.5))
+                            .padding(-4)
+                    }
+                }
+                .accessibilityLabel(status.name)
+                .accessibilityValue(status.label)
+                .accessibilityIdentifier(status.hidden ? "pin.secret" : "pin." + badge.id)
+                .id(badge.id)
+            }
+        }
+    }
+}

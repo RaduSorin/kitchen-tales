@@ -174,8 +174,9 @@ struct PageLinkRow<Art: View>: View {
 }
 
 extension View {
-    /// The white box with a hairline around something you write in.
-    func fieldBox() -> some View {
+    /// The white box with a hairline around something you write in. Not tied to the main actor, so
+    /// the photo picker's label can use it too.
+    nonisolated func fieldBox() -> some View {
         background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Theme.surface))
             .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Theme.border))
     }

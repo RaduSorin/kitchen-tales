@@ -2,6 +2,7 @@ import { a, defineData, type ClientSchema } from '@aws-amplify/backend'
 import { importRecipe } from '../functions/import-recipe/resource'
 import { generateStory } from '../functions/generate-story/resource'
 import { findCover } from '../functions/find-cover/resource'
+import { storyCover } from '../functions/story-cover/resource'
 
 import { family } from '../functions/family/resource'
 import { timerAlarm } from '../functions/timer-alarm/resource'
@@ -409,6 +410,14 @@ const schema = a.schema({
     .returns(a.string())
     .authorization((allow) => [allow.authenticated()])
     .handler(a.handler.function(findCover)),
+
+  // Draws a cover (AI) for a story that has none, from its title and text. The outcome holds the
+  // picture's storage path (`coverKey`); the app puts it on the story.
+  startStoryCover: a
+    .mutation()
+    .arguments({ jobId: a.string().required(), title: a.string().required(), text: a.string() })
+    .authorization((allow) => [allow.authenticated()])
+    .handler(a.handler.function(storyCover).async()),
 
   FamilyMember: a.customType({
     email: a.string().required(),

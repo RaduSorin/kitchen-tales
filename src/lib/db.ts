@@ -557,6 +557,7 @@ async function runJob<T>(start: (jobId: string) => Promise<{ errors?: { message:
 // The functions' own time limits (amplify/functions/*/resource.ts), plus a margin.
 const RECIPE_JOB_MS = 150_000
 const STORY_JOB_MS = 210_000
+const COVER_JOB_MS = 200_000
 
 // ---- recipe import ----
 
@@ -698,6 +699,43 @@ export async function findCovers(title: string, artist?: string): Promise<CoverC
   const res = await client.queries.findCovers({ title, artist })
   if (res.errors?.length) throw new Error(res.errors.map((e) => e.message).join('; '))
   return (res.data ?? []).filter((c): c is CoverCandidate => !!c?.url)
+}
+
+/** Draws a cover with AI from the story's title and text; returns its path in our storage. */
+export async function drawCover(title: string, text?: string): Promise<string> {
+  const data = await runJob<{ coverKey?: string } | null>((jobId) => client.mutations.startStoryCover({ jobId, title, text: text?.slice(0, 6000) || undefined }), COVER_JOB_MS)
+  if (!data?.coverKey) throw new Error('Nu am putut desena coperta.')
+  return data.coverKey
+}
+
+/** The same for a story not saved yet: the picture itself (it is uploaded with the story), nothing left in our storage. */
+export async function drawCoverPicture(title: string, text?: string): Promise<Blob> {
+  const key = await drawCover(title, text)
+  try {
+    const res = await fetch(await fileUrl(key))
+    if (!res.ok) throw new Error('Nu am putut descărca coperta.')
+    return await res.blob()
+  } finally {
+    removeFile(key).catch(() => {})
+  }
+}
+
+/** Draws a cover for a saved story and puts it on, unless it got one meanwhile (that one stays). Returns the cover it has now. */
+export async function drawStoryCover(s: Story): Promise<string> {
+  const coverKey = await drawCover(s.title, s.text)
+  try {
+    const now = await client.models.Story.get({ id: s.id })
+    if (!now.data) throw new Error('Povestea nu mai există.')
+    if (now.data.coverKey) {
+      removeFile(coverKey).catch(() => {})
+      return now.data.coverKey
+    }
+    await setStoryCover(s, coverKey)
+    return coverKey
+  } catch (err) {
+    removeFile(coverKey).catch(() => {})
+    throw err
+  }
 }
 
 /** Copies a found cover into our storage; returns its path. */

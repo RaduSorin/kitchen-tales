@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { errorText } from '../lib/errors'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { cachedFolders, createStory, fileUrl, listFolders, listStories, generateStory, removeFile, saveFoundCover, uploadFile, type StoryBrief } from '../lib/db'
+import { cachedFolders, createStory, fileUrl, listFolders, listStories, drawCoverPicture, generateStory, removeFile, saveFoundCover, uploadFile, type StoryBrief } from '../lib/db'
 import { saveAudio, saveCover } from '../lib/offline'
 import { readAudioMeta } from '../lib/audioMeta'
 import { resizeImage } from '../lib/resizeImage'
@@ -11,6 +11,7 @@ import { childAge, getSettings, updateSettings, useSettings } from '../lib/setti
 import NarratorPicker from '../components/NarratorPicker'
 import Recorder from '../components/Recorder'
 import StoryCover from '../components/StoryCover'
+import CoverAi from '../components/CoverAi'
 import CoverSearch from '../components/CoverSearch'
 import { groupFolders, sceneIndex } from '../lib/stories'
 import CoverDrawing, { COVER_EMOJIS } from '../components/CoverDrawing'
@@ -91,9 +92,13 @@ export default function StoryAdd() {
   // The drawn cover's colours; undefined until picked (then the title decides, as before).
   const [scene, setScene] = useState<number>()
   // Cover picture: found inside the audio file, found online by title, or a photo the parent picked. The emoji is the fallback.
-  const [cover, setCover] = useState<{ blob?: Blob; url?: string; from: 'file' | 'photo' | 'web' }>()
+  const [cover, setCover] = useState<{ blob?: Blob; url?: string; from: 'file' | 'photo' | 'web' | 'ai' }>()
   const coverBlobUrl = useBlobUrl(cover?.blob)
   const coverUrl = cover?.url ?? coverBlobUrl
+  // A cover being drawn by AI: the number of the attempt, so one that comes back after the parent
+  // started over is dropped.
+  const [drawing, setDrawing] = useState(false)
+  const drawingNo = useRef(0)
   const [artist, setArtist] = useState<string>()
   const [autoSearch, setAutoSearch] = useState(false)
   const [audio, setAudio] = useState<Blob>()
@@ -153,6 +158,7 @@ export default function StoryAdd() {
     setAudio(undefined); setGenerated(undefined); setSeconds(undefined); setFileName('')
     setCover((c) => (c?.from === 'photo' ? c : undefined))
     setArtist(undefined); setAutoSearch(false)
+    drawingNo.current++; setDrawing(false)
   }
 
   const pickFile = async (f: File) => {
@@ -169,6 +175,18 @@ export default function StoryAdd() {
 
   const pickPhoto = async (f: File) => {
     try { setCover({ blob: await resizeImage(f, 800, 0.85), from: 'photo' }) } catch { setError('Nu am putut citi poza.') }
+  }
+
+  const drawWithAi = async () => {
+    const no = ++drawingNo.current
+    setDrawing(true); setError('')
+    try {
+      const blob = await drawCoverPicture(title.trim(), generated?.text)
+      if (no === drawingNo.current) setCover({ blob, from: 'ai' })
+    } catch (err) {
+      if (no === drawingNo.current) setError(errorText(err))
+    }
+    if (no === drawingNo.current) setDrawing(false)
   }
 
   const generate = async (useOwnText: boolean) => {
@@ -485,7 +503,8 @@ export default function StoryAdd() {
               </label>
               {cover && <button type="button" className="fin-chip" onClick={() => setCover(undefined)}>Folosește un desen</button>}
             </div>
-            {cover && <small className="fin-note">{cover.from === 'file' ? 'Am găsit-o în fișier.' : cover.from === 'web' ? 'Găsită pe internet.' : 'Poza aleasă de tine.'}</small>}
+            {!cover && <CoverAi busy={drawing} disabled={!title.trim() || saving} onDraw={drawWithAi} />}
+            {cover && <small className="fin-note">{cover.from === 'file' ? 'Am găsit-o în fișier.' : cover.from === 'web' ? 'Găsită pe internet.' : cover.from === 'ai' ? 'Desenată de AI pentru povestea asta.' : 'Poza aleasă de tine.'}</small>}
             {cover?.from !== 'file' && cover?.from !== 'photo' && (
               <CoverSearch key={`${source}-${fileName}`} title={title} artist={artist} auto={autoSearch} chosen={cover?.url}
                 onPick={(c) => setCover({ url: c.url, from: 'web' })} />
@@ -515,7 +534,7 @@ export default function StoryAdd() {
 
           {error && <p className="error">{error}</p>}
           <div className="cs-foot">
-            <button className="moon-btn" type="submit" disabled={saving || !title.trim()}>{saving ? (sent !== undefined && sent < 1 ? `Se încarcă… ${Math.round(sent * 100)}%` : 'Se salvează…') : 'Pune pe raft'}</button>
+            <button className="moon-btn" type="submit" disabled={saving || drawing || !title.trim()}>{saving ? (sent !== undefined && sent < 1 ? `Se încarcă… ${Math.round(sent * 100)}%` : 'Se salvează…') : 'Pune pe raft'}</button>
             {saving && sent !== undefined && sent < 1 && <progress className="upload-progress" max={1} value={sent} aria-label="Încărcare" />}
           </div>
           {textOpen && generated && <Sheet title="Textul poveștii" onClose={() => setTextOpen(false)}><p className="story-text-body">{generated.text}</p></Sheet>}

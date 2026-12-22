@@ -1,7 +1,7 @@
 import { GetObjectCommand, PutObjectCommand, type S3Client } from '@aws-sdk/client-s3'
 
 // A monthly cap on paid AI work, per space (household), so a stuck retry or a child tapping
-// "create" again and again cannot run up the AWS or ElevenLabs bill. The counts live in
+// "create" again and again cannot run up the AWS, ElevenLabs or OpenAI bill. The counts live in
 // ai-usage/<space>/<YYYY-MM>.json; a new month starts from zero. Răgaz's chat has its own
 // limit per person (shared/mindCoach.ts).
 
@@ -17,6 +17,8 @@ export const MONTHLY_AI_LIMITS = {
   recipe: 400,
   /** Recipe photos drawn by AI. */
   photo: 60,
+  /** Story covers drawn by AI (OpenAI, about 0.05 USD each). */
+  cover: 40,
 } as const
 export type AiKind = keyof typeof MONTHLY_AI_LIMITS
 export type AiUsage = { month: string } & Partial<Record<AiKind, number>>
@@ -26,6 +28,7 @@ const WHAT: Record<AiKind, string> = {
   voice: 'mostre de voce',
   recipe: 'cereri AI pentru rețete',
   photo: 'poze desenate de AI',
+  cover: 'coperți desenate de AI',
 }
 
 export const usagePath = (space: string, month: string) => `${USAGE_PREFIX}/${space}/${month}.json`

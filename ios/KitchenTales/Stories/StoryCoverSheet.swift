@@ -15,6 +15,7 @@ struct StoryCoverSheet: View {
     @State private var found: [StoryStore.CoverCandidate]?
     @State private var searching = false
     @State private var busy = false
+    @State private var drawingAI = false
     @State private var message: String?
 
     var body: some View {
@@ -88,6 +89,7 @@ struct StoryCoverSheet: View {
                                 .frame(minHeight: 40)
                                 .background(Capsule().fill(.white.opacity(0.1)))
                         }
+                        if s.coverKey == nil { DrawCoverButton(busy: drawingAI) { drawWithAI(s) } }
                         search(s)
                     }
                     if let message {
@@ -185,6 +187,27 @@ struct StoryCoverSheet: View {
         }
     }
 
+    /// Only for a story without a cover picture; the sheet can be closed while it is drawn.
+    private func drawWithAI(_ s: Story) {
+        guard let creator = store.creator(account: auth.account) else {
+            message = "Coperta se poate desena doar cu internet și cont."
+            return
+        }
+        drawingAI = true
+        message = nil
+        Task {
+            defer { drawingAI = false }
+            do {
+                let text = await store.text(of: s.id)
+                let key = try await creator.drawCover(title: s.title, text: text)
+                try await store.setDrawnByAI(s.id, coverKey: key)
+                done()
+            } catch {
+                message = (error as? LocalizedError)?.errorDescription ?? "Nu am putut desena coperta. Încearcă din nou."
+            }
+        }
+    }
+
     private func usePhoto(_ item: PhotosPickerItem, _ s: Story) async {
         guard let data = try? await item.loadTransferable(type: Data.self), let image = UIImage(data: data) else { return }
         guard let creator = store.creator(account: auth.account) else {
@@ -203,6 +226,28 @@ struct StoryCoverSheet: View {
             try await store.setCover(s.id, coverKey: key)
             done()
         } catch { message = "Nu am putut schimba coperta. Încearcă din nou." }
+    }
+}
+
+/// "Desenează coperta cu AI", for a story without a cover picture (amplify/functions/story-cover).
+struct DrawCoverButton: View {
+    let busy: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 8) {
+                if busy { ProgressView().controlSize(.small).tint(Theme.Night.moon) } else { Image(systemName: "sparkles") }
+                Text(busy ? "Desenez coperta… cam un minut" : "Desenează coperta cu AI")
+            }
+            .font(.system(.subheadline, weight: .bold))
+            .foregroundStyle(Theme.text)
+            .padding(.horizontal, 16)
+            .frame(minHeight: 44)
+            .background(Capsule().fill(.white.opacity(0.1)))
+        }
+        .buttonStyle(.plain)
+        .disabled(busy)
     }
 }
 

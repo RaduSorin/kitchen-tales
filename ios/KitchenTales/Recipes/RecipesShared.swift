@@ -1,13 +1,13 @@
+import Accessibility
 import SwiftUI
 
-/// The recipes side's state shared by its tabs: the tab showing, the recipe being cooked
-/// (full screen over every tab) and a short message at the bottom ("Am pus 6 ingrediente în listă").
+/// Shared navigation, cooking session and transient feedback.
 @MainActor @Observable
 final class KitchenModel {
-    var tab: AppTab = LaunchOptions.tab.flatMap(AppTab.init(rawValue:)) ?? .home
+    /// Search can push both RecipeRoute and StoryRoute on either stack.
+    var homePath = NavigationPath(LaunchOptions.area == .stories ? [] : RecipeRoute.initialHomePath(LaunchOptions.tab.flatMap(AppTab.init(rawValue:))))
+    var recipePath = NavigationPath()
     var cooking: CookSession?
-    /// A recipe Spotlight or a Shortcut asked to open (the Rețete tab shows it).
-    var openRecipe: String?
     private(set) var toast: String?
     @ObservationIgnored private var toastTask: Task<Void, Never>?
 
@@ -18,11 +18,13 @@ final class KitchenModel {
 
     func say(_ text: String) {
         toastTask?.cancel()
-        withAnimation(.snappy) { toast = text }
+        toast = text
+        AccessibilityNotification.Announcement(text).post()
+        let seconds = min(8.0, max(3.0, Double(text.count) / 12))
         toastTask = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(2.6))
+            try? await Task.sleep(for: .seconds(seconds))
             guard !Task.isCancelled else { return }
-            withAnimation(.snappy) { self?.toast = nil }
+            self?.toast = nil
         }
     }
 }
@@ -38,6 +40,17 @@ enum RecipeRoute: Hashable {
     case recipe(String)
     case category(String)
     case search
+    case week
+    case list
+
+    static func initialHomePath(_ tab: AppTab?) -> [RecipeRoute] {
+        switch tab {
+        case .week: [.week]
+        case .list: [.list]
+        case .search: [.search]
+        default: []
+        }
+    }
 }
 
 extension View {
@@ -47,35 +60,49 @@ extension View {
             switch route {
             case .recipe(let id): RecipeDetailView(recipeId: id)
             case .category(let name): RecipeListView(category: name)
-            case .search: SearchView()
+            case .search: SearchView().storyDetailDestination()
+            case .week: WeekView()
+            case .list: ShoppingView()
             }
         }
     }
 
-    /// The short message at the bottom of the recipes side.
+    /// A short message after an action in either collection.
     func kitchenToast() -> some View { modifier(KitchenToast()) }
 }
 
+/// Keep transient feedback clear of the keyboard, the shopping field and
+/// both mini-player hosts. The full message is available to VoiceOver.
 private struct KitchenToast: ViewModifier {
     @Environment(KitchenModel.self) private var kitchen
+    @Environment(AreaModel.self) private var area
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private var palette: FamilyPalette { area.current == .stories ? .stories : .kitchen }
 
     func body(content: Content) -> some View {
-        content.overlay(alignment: .bottom) {
+        content.overlay(alignment: .top) {
             if let text = kitchen.toast {
                 Text(text)
-                    .font(.system(.subheadline, weight: .semibold))
-                    .foregroundStyle(Theme.text)
-                    .padding(.horizontal, 18)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(palette.ink)
+                    .multilineTextAlignment(.center)
+                    .lineLimit(3)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 10)
                     .frame(minHeight: 44)
-                    .background(.ultraThinMaterial, in: Capsule())
-                    .overlay(Capsule().strokeBorder(Theme.ink.opacity(0.12)))
-                    .padding(.bottom, 100)
-                    // Only a message: taps go through to the button under it.
+                    .background(palette.surface, in: RoundedRectangle(cornerRadius: 18))
+                    .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(palette.ink.opacity(0.18)))
+                    .shadow(color: .black.opacity(0.12), radius: 8, y: 3)
+                    .frame(maxWidth: 480)
+                    .padding(.horizontal, FamilyLayout.gutter)
+                    .padding(.top, 6)
                     .allowsHitTesting(false)
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
-                    .accessibilityAddTraits(.updatesFrequently)
+                    .accessibilityLabel(text)
+                    .transition(.opacity)
             }
         }
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.18), value: kitchen.toast)
     }
 }
 

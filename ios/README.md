@@ -28,7 +28,7 @@ The native iPhone app, built next to the web app in the same repo and on the sam
 | `project.yml` | XcodeGen spec; the `.xcodeproj` and `Info.plist` are generated, not committed |
 | `KitchenTales/App` | App entry point and launch options |
 | `KitchenTales/Auth` | Cognito sign-in without an SDK: SRP math (`BigUInt`, `CognitoSRP`), the user pool API, Keychain session, device cache |
-| `KitchenTales/Design` | Style A "Seară iOS": colors (`Theme`), fonts (`AppFont`), shared components |
+| `KitchenTales/Design` | C3 colors (`Theme`), fonts (`AppFont`), shared components |
 | `KitchenTales/Features` | Screens, one folder per area |
 | `KitchenTales/Resources` | Asset catalog (icon, accent color) and the bundled fonts |
 | `ShareExtension` | "Salvează în Bucătăria" in the Share sheet |
@@ -36,13 +36,25 @@ The native iPhone app, built next to the web app in the same repo and on the sam
 | `KitchenTalesTests` | Unit tests (Swift Testing) |
 | `scripts` | Simulator picking and the Linux precheck for CI |
 
-## Style A "Seară iOS"
+## C3 family navigation
 
-The web app's colors and fonts (`src/index.css`) with Apple's patterns: large titles that
-shrink on scroll, iOS search and segmented controls, grouped lists, the glass tab bar, bottom
-sheets and haptics. Titles use Fraunces (recipes) and Baloo 2 / Young Serif (stories), body text
-Figtree, and small print the system font. All text scales with Dynamic Type. The app is always
-dark. Profil › Componente de design shows every component on one screen.
+The adult app uses three native tabs with independent navigation stacks. Acasă contains
+the meal plan and shopping shortcuts. Rețete owns browsing, filtering and creation.
+Povești owns listening, the library and bedtime. Child mode has a separate listening shell.
+The three landing pages follow the system appearance. The catalog under Profil shows
+shared components and the C3 paper patterns in both appearances.
+
+See the [milestone inventory and regression matrix](../docs/qa/ios-c3-milestone-1.md)
+for the reference artwork and routing rules. The [Milestone 6 checklist](../docs/qa/ios-c3-milestone-6.md)
+covers interrupted imports, partial refreshes, accessibility and remaining device checks.
+The [Milestone 8 checklist](../docs/qa/ios-c3-milestone-8.md) covers the mini-player while
+typing, with local XCUITest runs for shopping and search in the demo account.
+The [Milestone 9 checklist](../docs/qa/ios-c3-milestone-9.md) covers family members,
+invitation access, searching shared titles and retrying an individual change.
+The [Milestone 10 checklist](../docs/qa/ios-c3-milestone-10.md) covers preferences,
+voice samples, offline copies and the cookbook PDF export.
+The [Milestone 11 checklist](../docs/qa/ios-c3-milestone-11.md) covers section headings,
+adaptive collections, magazine actions, bookshelf contrast and Cover Flow alignment.
 
 Fonts are Google Fonts static instances (SIL Open Font License), subset to Latin and Latin
 Extended so they include ă â î ș ț.
@@ -171,13 +183,17 @@ e gata" when they finish while the app is in the background.
 
 ## Widgets and Live Activity
 
-`Widgets/` is the widget extension (target `KitchenTalesWidgets`, concept
-`design-polish/ios-widgets`):
+The `KitchenTalesWidgets` extension shares the app’s C3 palette and paper in
+`Design/Paper.swift`. Its target bundles the pattern PNG directly and uses system fonts.
+See the [Milestone 7 checklist](../docs/qa/ios-c3-milestone-7.md) for Xcode previews,
+local tests and signed-device checks.
 
 - **Povestea de diseară** (small, medium, Lock Screen): tonight's story as `Bedtime.tonight` picks
-  it; "Ascultă" starts it without opening the app.
+  it. “Ascultă” starts it without opening the app. An empty widget opens the stories home
+  with `kitchentales://stories` and leaves playback alone.
 - **Ce gătim azi** (small, medium, Lock Screen): today's plan and tomorrow's dish, or an idea from
-  `TodayIdeas` with "Pune azi în plan" and "Altă idee".
+  `TodayIdeas` with "Pune azi în plan" and "Altă idee". With no plan, the Lock Screen
+  opens the week and the Home Screen opens the displayed suggestion, if any.
 - **Lista de cumpărături** (round, Lock Screen): how many lines are left.
 - **Cooking timers** (Live Activity, Lock Screen and Dynamic Island): started by `CookTimers` in
   Modul de gătit, with Pauză / Continuă, +1 min and "Pasul N" once a timer has rung. The content

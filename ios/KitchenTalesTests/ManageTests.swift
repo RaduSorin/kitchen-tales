@@ -4,6 +4,14 @@ import Testing
 
 @MainActor
 struct ManageTests {
+    @Test func deletingTheLastAllowedFolderWouldGrantAccessToAllFolders() {
+        #expect(FolderSheet.opensAllFolders(deleting: "Basme", allowed: ["Basme"]))
+        #expect(FolderSheet.opensAllFolders(deleting: "Basme", allowed: ["Basme", "Basme"]))
+        #expect(!FolderSheet.opensAllFolders(deleting: "Basme", allowed: []))
+        #expect(!FolderSheet.opensAllFolders(deleting: "Basme", allowed: ["Basme", "Muzică"]))
+        #expect(!FolderSheet.opensAllFolders(deleting: "Basme", allowed: ["Muzică"]))
+    }
+
     @Test func checksFolderNames() {
         let taken = ["Povești de seară", "Cântece"]
         #expect(StoryLibrary.folderNameProblem("   ", taken: taken) == "Scrie un nume pentru folder.")

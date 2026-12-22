@@ -1,9 +1,11 @@
+import Accessibility
 import SwiftUI
 
 /// The recipe editor, full screen like the web page: "Rețetă nouă · De unde vine rețeta?" and
 /// its four ways in, then the editor. `onClose` gets the saved recipe (nil: left without saving).
 struct RecipeEditorScreen: View {
     @State private var draft: RecipeDraft
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let onClose: (Recipe?) -> Void
 
     init(recipe: Recipe?, server: RecipeServer?, startMode: RecipeDraft.Mode? = nil, onClose: @escaping (Recipe?) -> Void) {
@@ -21,8 +23,9 @@ struct RecipeEditorScreen: View {
                     .transition(.opacity)
             }
         }
-        .animation(.easeOut(duration: 0.2), value: draft.mode == .edit)
-        .interactiveDismissDisabled(draft.dirty)
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: draft.mode == .edit)
+        .transaction { if reduceMotion { $0.disablesAnimations = true } }
+        .interactiveDismissDisabled(draft.dirty || draft.saving || !draft.importing.isEmpty)
         .task { DemoEditor.prepare(draft) }
     }
 }
@@ -35,28 +38,49 @@ struct NewRecipeWaysView: View {
     @State private var pickingPages = false
     @State private var showsPrefs = false
     @FocusState private var focused: Bool
+    @Environment(\.dynamicTypeSize) private var size
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                EditorBackButton(label: draft.mode == .choose ? "Renunță" : "Alte variante") {
-                    if draft.mode == .choose { onClose(nil) } else {
-                        withAnimation(.snappy) { draft.mode = .choose; draft.pages = []; draft.error = "" }
+                HStack {
+                    EditorBackButton(label: draft.mode == .choose ? "Renunță" : "Alte variante") {
+                        if draft.mode == .choose { onClose(nil) } else {
+                            draft.cancelImport()
+                            draft.mode = .choose
+                            draft.pages = []
+                            draft.error = ""
+                        }
                     }
+                    Text("Rețetă nouă").font(.headline).frame(maxWidth: .infinity)
+                    Color.clear.frame(width: 44, height: 1)
                 }
-                .padding(.bottom, 26)
-                EditorEyebrow(text: "Rețetă nouă")
-                Text(title)
-                    .font(.system(.largeTitle, design: .serif, weight: .semibold))
+                .padding(.bottom, 20)
+                Text(heading)
+                    .font(.ktTitle)
                     .foregroundStyle(Theme.text)
-                    .padding(.top, 6)
-                    .padding(.bottom, 22)
+                    .accessibilityAddTraits(.isHeader)
+                    .padding(.bottom, 20)
                 if !draft.importing.isEmpty {
-                    HStack(spacing: 10) {
-                        ProgressView().tint(Theme.accent)
-                        Text(draft.importing).font(.ktCallout).foregroundStyle(Theme.text)
+                    if draft.mode == .paste, let link = EditorText.asLink(draft.paste),
+                       let host = URL(string: link)?.host {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text("Sursa rețetei").font(.footnote).foregroundStyle(Theme.muted)
+                            Label(host, systemImage: "link").font(.headline)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .ktCard()
                     }
-                    .padding(.top, 12)
+                    VStack(spacing: 16) {
+                        ProgressView().controlSize(.large).tint(Theme.accent)
+                        Text(draft.importing).font(.ktTitle2)
+                        Text("Vei putea verifica ingredientele și pașii înainte de salvare.")
+                            .foregroundStyle(Theme.muted)
+                        Button("Oprește") { draft.cancelImport() }.buttonStyle(.ktSecondary)
+                    }
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 40)
                 } else {
                     switch draft.mode {
                     case .paste: pastePanel
@@ -65,16 +89,21 @@ struct NewRecipeWaysView: View {
                     default: ways
                     }
                 }
-                if !draft.error.isEmpty {
-                    Text(draft.error).font(.ktCallout).foregroundStyle(Theme.danger).padding(.top, 14)
-                }
+                if !importingSource { failure.padding(.top, 14) }
             }
             .padding(.horizontal, 20)
             .padding(.top, 8)
             .padding(.bottom, 40)
         }
         .scrollDismissesKeyboard(.interactively)
-        .ktKitchenBackground()
+        .background { FamilyPaper(palette: .kitchen).ignoresSafeArea() }
+        .keyboardDoneButton()
+        .onChange(of: draft.error) { _, message in
+            if !message.isEmpty {
+                focused = false
+                AccessibilityNotification.Announcement(message).post()
+            }
+        }
         .recipePhotoSource(isPresented: $pickingPages, title: "Pozele rețetei", max: EditorText.maxPages - draft.pages.count) { images in
             draft.addPages(images)
         }
@@ -83,6 +112,40 @@ struct NewRecipeWaysView: View {
                 PrefsView()
                     .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Gata") { showsPrefs = false } } }
             }
+        }
+    }
+
+    private var importingSource: Bool { draft.mode == .paste || draft.mode == .photo }
+
+    private var heading: String {
+        if !draft.importing.isEmpty { return draft.mode == .ai ? "Pregătim sugestia" : "Se citește rețeta" }
+        return importingSource && !draft.error.isEmpty ? "Import întrerupt" : title
+    }
+
+    @ViewBuilder private var failure: some View {
+        if !draft.error.isEmpty {
+            Label(draft.error, systemImage: "exclamationmark.circle")
+                .font(.ktCallout)
+                .foregroundStyle(Theme.danger)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(14)
+                .background(Theme.surface, in: RoundedRectangle(cornerRadius: 16))
+                .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Theme.danger.opacity(0.35)))
+        }
+    }
+
+    private func importAction(_ title: String, disabled: Bool, action: @escaping () -> Void) -> some View {
+        VStack(spacing: 12) {
+            failure
+            Button {
+                focused = false
+                action()
+            } label: {
+                if draft.error.isEmpty { Text(title) }
+                else { Label("Reîncearcă", systemImage: "arrow.clockwise") }
+            }
+            .buttonStyle(EditorBigButtonStyle())
+            .disabled(disabled)
         }
     }
 
@@ -98,37 +161,42 @@ struct NewRecipeWaysView: View {
     // MARK: The four ways (the imports most used first)
 
     private var ways: some View {
-        VStack(spacing: 0) {
-            pasteLink
+        VStack(spacing: 4) {
+            pasteLink.ktCard(padding: 14).padding(.bottom, 8)
+            way("link", "Din link sau text", "Site, videoclip sau text copiat") { draft.mode = .paste }
             divider
-            way(.link, "Din link sau text", "Site, YouTube, TikTok, Instagram sau text") { draft.mode = .paste }
+            way("camera", "Din poză", "O pagină sau mai multe") { pickingPages = true }
             divider
-            way(.cam, "Din poză", "Din carte, din caiet sau un bilet, chiar pe mai multe pagini") { pickingPages = true }
+            way("sparkles", "Cu AI", "O idee sau ce ai în frigider") { draft.mode = .ai }
             divider
-            way(.gen, "Cu AI", "Spui ce ai chef sau ce ai în frigider") { draft.mode = .ai }
-            divider
-            way(.pen, "Scriu eu", "Titlu, ingrediente și pași") { draft.mode = .edit }
+            way("pencil", "Scriu eu", "Titlu, ingrediente și pași") { draft.mode = .edit }
         }
+    }
+
+    private func way(_ icon: String, _ title: String, _ detail: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            FamilyShortcut(icon: icon, title: title, subtitle: detail)
+        }
+        .buttonStyle(PressableStyle())
     }
 
     /// The shortest way: a link copied from a site or a video goes in with one tap. The system's
     /// paste button reads the clipboard without the "permite lipirea" question.
     private var pasteLink: some View {
-        HStack(spacing: 14) {
+        FamilyLayout.row(size) {
             VStack(alignment: .leading, spacing: 3) {
-                Text("Ai copiat un link?").font(.system(.title3, design: .serif, weight: .semibold)).foregroundStyle(Theme.text)
-                Text("Lipește-l și citim noi rețeta.").font(.system(.footnote)).foregroundStyle(Theme.muted)
+                Text("Ai copiat un link?").font(.headline).foregroundStyle(Theme.text)
+                Text("Lipește-l pentru import.").font(.system(.footnote)).foregroundStyle(Theme.muted)
             }
             Spacer(minLength: 4)
             PasteButton(payloadType: String.self) { found in
                 if let first = found.first { pasted(first) }
             }
-            .labelStyle(.titleAndIcon)
+            .labelStyle(.titleOnly)
+            .controlSize(.large)
             .buttonBorderShape(.capsule)
             .tint(Theme.accent)
         }
-        .padding(.vertical, 14)
-        .padding(.horizontal, 4)
     }
 
     /// A link starts the import right away; any other text opens on its page, to be checked first.
@@ -141,44 +209,26 @@ struct NewRecipeWaysView: View {
 
     private var divider: some View { Rectangle().fill(Theme.accent.opacity(0.14)).frame(height: 1) }
 
-    private func way(_ art: AddArt.Kind, _ title: String, _ detail: String, action: @escaping () -> Void) -> some View {
-        Button { withAnimation(.snappy) { action() } } label: {
-            HStack(spacing: 16) {
-                AddArt(kind: art).frame(width: 56, height: 56)
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(title).font(.system(.title3, design: .serif, weight: .semibold)).foregroundStyle(Theme.text)
-                    Text(detail).font(.system(.footnote)).foregroundStyle(Theme.muted)
-                        .multilineTextAlignment(.leading)
-                }
-                Spacer(minLength: 4)
-                Image(systemName: "chevron.right").font(.system(size: 14, weight: .bold)).foregroundStyle(Theme.muted.opacity(0.7))
-            }
-            .padding(.vertical, 14)
-            .padding(.horizontal, 4)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(PressableStyle())
-    }
-
-    // MARK: Din link sau text
-
     private var pastePanel: some View {
         let link = EditorText.asLink(draft.paste)
         let site = link.flatMap(EditorText.videoSite)
         return panel {
             Text("Un link sau textul rețetei").font(.ktBodyEmphasis).foregroundStyle(Theme.text)
-            MicField(text: $draft.paste,
+            MicField(label: "Sursa rețetei", text: $draft.paste,
                      placeholder: "Lipește un link de pe un site, YouTube, TikTok sau Instagram.\n\nSau lipește, scrie ori dictează rețeta: ingredientele, cât și cum le gătești.",
                      minHeight: link != nil ? 90 : 180, onDictated: { draft.dictated = true }, focused: $focused)
-            hint(site.map { "Videoclip de pe \($0): citim descrierea și, unde se poate, ce se spune în video." }
+                .onChange(of: draft.paste) { draft.error = "" }
+            if draft.error.isEmpty {
+                hint(site.map { "Videoclip de pe \($0): citim descrierea și, unde se poate, ce se spune în video." }
                  ?? (link != nil ? "Citim rețeta de pe pagină, cu poza ei."
                      : "Un link de pe un site sau dintr-un videoclip, o notiță copiată sau o rețetă dictată liber. Le aranjăm noi."))
-            Button(link != nil ? "Importă" : "Completează rețeta") { focused = false; draft.importText() }
-                .buttonStyle(EditorBigButtonStyle())
-                .disabled(draft.paste.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                .padding(.top, 4)
+            }
+            importAction(link != nil ? "Importă" : "Completează rețeta",
+                         disabled: draft.paste.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) {
+                draft.importText()
+            }
         }
-        .onAppear { if LaunchOptions.screen == nil { focused = true } }
+        .onAppear { if LaunchOptions.screen == nil && draft.error.isEmpty { focused = true } }
     }
 
     // MARK: Din poză
@@ -201,8 +251,9 @@ struct NewRecipeWaysView: View {
                                     Button { draft.pages.remove(at: i) } label: {
                                         Image(systemName: "xmark").font(.system(size: 11, weight: .heavy)).foregroundStyle(.white)
                                             .frame(width: 24, height: 24).background(Circle().fill(.black.opacity(0.6)))
+                                            .frame(width: 44, height: 44)
+                                            .contentShape(Rectangle())
                                     }
-                                    .padding(5)
                                     .accessibilityLabel("Scoate pagina \(i + 1)")
                                 }
                         }
@@ -220,26 +271,25 @@ struct NewRecipeWaysView: View {
                 .buttonStyle(.plain)
             }
             hint("Dacă rețeta e pe două pagini sau pe fața și spatele unui bilet, adaugă toate pozele: le citim împreună, ca o singură rețetă. Cel mult \(EditorText.maxPages).")
-            Button("Citește rețeta") { draft.importPhotos() }
-                .buttonStyle(EditorBigButtonStyle())
-                .disabled(draft.pages.isEmpty)
+            importAction("Citește rețeta", disabled: draft.pages.isEmpty) { draft.importPhotos() }
         }
+        .onChange(of: draft.pages.count) { draft.error = "" }
     }
 
     // MARK: Cu AI
 
     private var aiPanel: some View {
         panel {
-            Picker("Pornesc de la", selection: $draft.aiKind) {
-                Text("Am chef de…").tag(RecipeDraft.AiKind.craving)
-                Text("Am în frigider…").tag(RecipeDraft.AiKind.fridge)
+            FamilySections(items: [RecipeDraft.AiKind.craving, .fridge], selection: draft.aiKind,
+                           label: { $0 == .craving ? "Am chef de…" : "Am în frigider…" }) {
+                draft.aiKind = $0
+                draft.error = ""
             }
-            .pickerStyle(.segmented)
             if draft.aiKind == .craving {
-                MicField(text: $draft.idea, placeholder: "De exemplu: o ciorbă de pui rapidă, ceva cu dovlecei și brânză, un desert fără zahăr pentru copii",
+                MicField(label: "Ce ai vrea să gătești?", text: $draft.idea, placeholder: "De exemplu: o ciorbă de pui rapidă, ceva cu dovlecei și brânză, un desert fără zahăr pentru copii",
                          minHeight: 104, focused: $focused)
             } else {
-                MicField(text: $draft.fridge, placeholder: "De exemplu: piept de pui, 2 dovlecei, smântână, ouă, o ceapă, orez",
+                MicField(label: "Ce ai în frigider?", text: $draft.fridge, placeholder: "De exemplu: piept de pui, 2 dovlecei, smântână, ouă, o ceapă, orez",
                          minHeight: 104, focused: $focused)
                 hint("Sarea, piperul, uleiul, zahărul și făina le considerăm deja în casă.")
             }
@@ -265,7 +315,7 @@ struct NewRecipeWaysView: View {
         let d = profile.settings.diet
         if EditorText.hasDiet(d) {
             Button { showsPrefs = true } label: {
-                HStack(spacing: 10) {
+                FamilyLayout.row(size) {
                     Image(systemName: "shield").font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.accent)
                     Text(EditorText.dietRow(d)).font(.ktFootnote).foregroundStyle(Theme.text).multilineTextAlignment(.leading)
                     Spacer(minLength: 4)
@@ -280,7 +330,7 @@ struct NewRecipeWaysView: View {
 
     @ViewBuilder private var genOptions: some View {
         dietRow
-        HStack {
+        FamilyLayout.row(size) {
             Text("Porții").font(.ktBody).foregroundStyle(Theme.text)
             Spacer()
             EditorStepper(value: draft.genServings, min: 1, max: 20) { draft.genServings = $0 }
@@ -290,25 +340,26 @@ struct NewRecipeWaysView: View {
             FlowLayout(spacing: 8) {
                 ForEach(kitchenTools, id: \.self) { t in
                     let on = !draft.skipTools.contains(t)
-                    Button {
+                    FamilyFilter(title: t, selected: on) {
                         Haptics.select()
                         if on { draft.skipTools.append(t) } else { draft.skipTools.removeAll { $0 == t } }
-                    } label: {
-                        Text(t).font(.system(.subheadline, weight: .semibold))
-                            .foregroundStyle(on ? Theme.onAccent : Theme.muted)
-                            .padding(.horizontal, 14).frame(height: 34)
-                            .background(Capsule().fill(on ? Theme.accent : Theme.surface2))
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityAddTraits(on ? .isSelected : [])
                 }
             }
         }
-        (Text(kitchenTools.isEmpty ? "Doar aragaz și cuptor. " : "Atinge un aparat ca să nu fie folosit la această rețetă. ")
-            .foregroundStyle(Theme.muted)
-         + Text(kitchenTools.isEmpty ? "Adaugă aparatele tale în Profil" : "Schimbă lista în Profil").foregroundStyle(Theme.accent).underline())
+        Button { showsPrefs = true } label: {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(kitchenTools.isEmpty ? "Doar aragaz și cuptor." : "Atinge un aparat ca să nu fie folosit la această rețetă.")
+                    .foregroundStyle(Theme.muted)
+                Text(kitchenTools.isEmpty ? "Adaugă aparatele tale în Profil" : "Schimbă lista în Profil")
+                    .foregroundStyle(Theme.accent).underline()
+            }
             .font(.ktFootnote)
-            .onTapGesture { showsPrefs = true }
+            .multilineTextAlignment(.leading)
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 
     // MARK: Ideile din frigider
@@ -378,6 +429,10 @@ struct NewRecipeWaysView: View {
         done = true
         switch screen {
         case "editor-paste": draft.mode = .paste
+        case "editor-import-failed" where LaunchOptions.demoAccount != nil:
+            draft.mode = .paste
+            draft.paste = "https://example.org/paste-cu-rosii"
+            draft.error = "Nu am putut citi rețeta. Verifică legătura la internet sau lipește textul rețetei."
         case "editor-ai": draft.mode = .ai
         case "editor-ideas":
             draft.mode = .ai

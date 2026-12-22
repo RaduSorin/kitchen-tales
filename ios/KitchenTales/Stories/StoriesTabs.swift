@@ -1,78 +1,48 @@
 import SwiftUI
 
-/// The stories-side tabs: Acasă, Favorite, Bibliotecă and search. Adaugă and Profil open as sheets
-/// from the + and your initial at the top of Acasă (the cases stay so `-tab add` / `-tab profile`
-/// still work).
+/// Story launch arguments and the child mode destinations.
 enum StoryTab: String, CaseIterable, Hashable {
     case home, favorites, library, add, profile
-    /// Kid mode: a random story, and search.
-    case surprise, search
+    case search
 }
 
-struct StoriesTabs: View {
-    @State private var tab: StoryTab = LaunchOptions.tab.flatMap(StoryTab.init(rawValue:)) ?? .home
+/// Only the listening tabs are mounted while child mode is active.
+struct KidStoryTabs: View {
+    @State private var tab: StoryTab = {
+        switch LaunchOptions.tab.flatMap(StoryTab.init(rawValue:)) {
+        case .library: return .library
+        case .favorites: return .favorites
+        case .search: return .search
+        default: return .home
+        }
+    }()
+    @State private var homePath = NavigationPath()
+    @State private var libraryPath = NavigationPath()
     @Environment(StoryStore.self) private var store
-    @Environment(KidMode.self) private var kid
-    @Environment(AreaModel.self) private var area
 
     var body: some View {
-        @Bindable var area = area
         TabView(selection: $tab) {
-            Tab("Acasă", systemImage: "house", value: StoryTab.home) {
-                StoriesHomeView(openLibrary: { tab = .library }).miniPlayerInset()
+            Tab("Povești", systemImage: "headphones", value: StoryTab.home) {
+                StoriesHomeView(childLibrary: { tab = .library }, surprise: surprise, path: $homePath)
+                    .miniPlayerInset()
             }
-            Tab("Favorite", systemImage: "heart", value: StoryTab.favorites) { FavoritesView().miniPlayerInset() }
-            Tab("Bibliotecă", systemImage: "books.vertical", value: StoryTab.library) { LibraryView().miniPlayerInset() }
-            // In kid mode the child sees only listening: Surpriză is a button that starts a story.
-            if kid.active {
-                Tab("Surpriză", systemImage: "sparkles", value: StoryTab.surprise) { Color.clear }
-                Tab("Caută", systemImage: "magnifyingglass", value: StoryTab.search, role: .search) {
-                    KidSearchView().miniPlayerInset()
+            Tab("Favorite", systemImage: "heart", value: StoryTab.favorites) {
+                NavigationStack { FavoritesView().storyDestinations() }.miniPlayerInset()
+            }
+            Tab("Bibliotecă", systemImage: "books.vertical", value: StoryTab.library) {
+                NavigationStack(path: $libraryPath) {
+                    LibraryView(path: $libraryPath).storyDestinations()
                 }
-            } else {
-                Tab("Caută", systemImage: "magnifyingglass", value: StoryTab.search, role: .search) {
-                    NavigationStack { SearchView(inTab: true).recipeDestinations() }.miniPlayerInset()
-                }
+                .miniPlayerInset()
+            }
+            Tab("Caută", systemImage: "magnifyingglass", value: StoryTab.search, role: .search) {
+                KidSearchView().miniPlayerInset()
             }
         }
         .appShell()
-        .onChange(of: tab, initial: true) { old, new in
-            switch new {
-            // Surpriză is a button, not a page: a random story (not the last one) starts.
-            case .surprise: tab = old == .surprise ? .home : old; surprise()
-            case .add: tab = .home; if !kid.active { area.addingStory = true }
-            case .profile: tab = .home; if !kid.active { area.profileOpen = true }
-            default: break
-            }
-        }
-        .onChange(of: kid.active) {
-            if kid.active { area.addingStory = false; area.profileOpen = false }
-        }
-        .sheet(isPresented: $area.addingStory) {
-            AddStoryView(onAdded: { area.addingStory = false; tab = .home })
-                .presentationDragIndicator(.visible)
-        }
-        .sheet(isPresented: $area.profileOpen) { ProfileView(night: true).presentationDragIndicator(.visible) }
         .kidModeChrome()
-        .kitchenToast()
-        .storyPlayerSheet()
-        .alert("Descărcarea nu a mers", isPresented: Binding(get: { store.offline.lastError != nil },
-                                                              set: { if !$0 { store.offline.clearError() } })) {
-            Button("OK") { store.offline.clearError() }
-        } message: {
-            Text(store.offline.lastError ?? "")
-        }
-        .task {
-            if let first = (LaunchOptions.screen == "story-text" ? store.story("d5") : nil) ?? store.stories.first, ["player", "mini-player", "story-move", "story-move-new", "story-text", "story-delete", "story-cover", "story-voice", "player-goodnight"].contains(LaunchOptions.screen) {
-                await StoryPlayer.shared.play(first, queue: store.stories, store: store)
-                StoryPlayer.shared.showsPlayer = LaunchOptions.screen != "mini-player"
-            }
-            await store.refresh()
-        }
     }
-}
 
-extension StoriesTabs {
     private func surprise() {
         let all = store.stories
         let pool = all.count > 1 ? all.filter { $0.id != PlaybackMemory.lastStoryId } : all
@@ -85,11 +55,34 @@ extension StoriesTabs {
     }
 }
 
+/// Attach the playback sheet once so switching tabs never recreates it.
+struct StoryPresentations: ViewModifier {
+    @Environment(StoryStore.self) private var store
+    func body(content: Content) -> some View {
+        content
+            .storyPlayerSheet()
+            .alert("Descărcarea nu a mers", isPresented: Binding(get: { store.offline.lastError != nil },
+                                                                  set: { if !$0 { store.offline.clearError() } })) {
+                Button("OK") { store.offline.clearError() }
+            } message: {
+                Text(store.offline.lastError ?? "")
+            }
+            .task {
+                if let first = (LaunchOptions.screen == "story-text" ? store.story("d5") : nil) ?? store.stories.first, ["player", "mini-player", "story-move", "story-move-new", "story-text", "story-delete", "story-cover", "story-voice", "player-goodnight"].contains(LaunchOptions.screen) {
+                    await StoryPlayer.shared.play(first, queue: store.stories, store: store)
+                    StoryPlayer.shared.showsPlayer = LaunchOptions.screen != "mini-player"
+                }
+                await store.refresh()
+            }
+    }
+}
+
 /// Kid mode's Caută: a big search box and the covers that match (every story while it is empty).
 struct KidSearchView: View {
     @Environment(StoryStore.self) private var store
     @Environment(StoryPlayer.self) private var player
     @State private var query = ""
+    @Environment(\.dynamicTypeSize) private var size
     @FocusState private var focused: Bool
 
     var body: some View {
@@ -97,28 +90,35 @@ struct KidSearchView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 Text("Caută")
-                    .font(.system(.largeTitle, design: .serif, weight: .semibold))
-                    .foregroundStyle(Theme.text)
+                    .font(.ktLargeTitle)
+                    .foregroundStyle(FamilyPalette.stories.ink)
                 HStack(spacing: 8) {
-                    Image(systemName: "magnifyingglass").font(.system(size: 16, weight: .semibold)).foregroundStyle(Theme.Night.muted)
-                    TextField("", text: $query, prompt: Text("Caută o poveste").foregroundStyle(Theme.Night.muted))
-                        .font(.custom(AppFont.kidsSemibold, size: 18, relativeTo: .body)).foregroundStyle(Theme.text)
+                    Image(systemName: "magnifyingglass").font(.system(size: 16, weight: .semibold)).foregroundStyle(FamilyPalette.stories.muted)
+                    TextField("Caută o poveste", text: $query, prompt: Text("Caută o poveste").foregroundStyle(FamilyPalette.stories.muted))
+                        .font(.custom(AppFont.kidsSemibold, size: 18, relativeTo: .body)).foregroundStyle(FamilyPalette.stories.ink)
                         .focused($focused)
+                    if !query.isEmpty {
+                        Button { query = "" } label: {
+                            Image(systemName: "xmark.circle.fill").frame(width: 44, height: 44)
+                        }
+                        .accessibilityLabel("Șterge căutarea")
+                    }
                 }
-                .padding(.horizontal, 14).frame(height: 52)
-                .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(.white.opacity(0.08)))
-                if found.isEmpty {
-                    Text("Nicio poveste găsită pentru „\(query)”.").font(.ktCallout).foregroundStyle(Theme.Night.muted)
+                .padding(.horizontal, 14).frame(minHeight: 52)
+                .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(FamilyPalette.stories.surface))
+                FamilyLoadNotice(state: store.storyState, subject: "poveștile", palette: .stories) { await store.refresh() }
+                if found.isEmpty && store.storyState.canDisplay {
+                    Text(query.trimmingCharacters(in: .whitespaces).isEmpty ? "Nu sunt povești disponibile acum." : "Nicio poveste găsită pentru „\(query)”.").font(.ktCallout).foregroundStyle(FamilyPalette.stories.muted)
                         .frame(maxWidth: .infinity).padding(.top, 30)
                 }
-                LazyVGrid(columns: [GridItem(.flexible(), spacing: 14), GridItem(.flexible(), spacing: 14)], spacing: 18) {
+                LazyVGrid(columns: FamilyLayout.columns(size), spacing: 18) {
                     ForEach(found) { s in
                         Button { Task { await player.play(s, queue: found, store: store); player.showsPlayer = true } } label: {
                             VStack(alignment: .leading, spacing: 6) {
                                 StoryCover(story: s, cornerRadius: 18).aspectRatio(1, contentMode: .fit)
                                     .shadow(color: .black.opacity(0.35), radius: 8, y: 4)
                                 Text(s.title).font(.custom(AppFont.kidsSemibold, size: 16, relativeTo: .callout))
-                                    .foregroundStyle(Theme.text).lineLimit(2).multilineTextAlignment(.leading)
+                                    .foregroundStyle(FamilyPalette.stories.ink).fixedSize(horizontal: false, vertical: true).multilineTextAlignment(.leading)
                             }
                         }
                         .buttonStyle(PressableStyle())
@@ -130,7 +130,7 @@ struct KidSearchView: View {
             .padding(.bottom, 24)
         }
         .scrollDismissesKeyboard(.immediately)
-        .ktNightBackground()
+        .storyPaper()
     }
 }
 
@@ -144,25 +144,36 @@ extension View {
     func storyPlayerSheet() -> some View { modifier(PlayerSheet()) }
 }
 
-/// Before iOS 26.1 the mini player sits above the tab bar inside each tab; from 26.1 the tab view's
-/// bottom accessory shows it instead (see `appShell()`).
+/// Keep the navigation stack mounted across changes of Dynamic Type. Exactly
+/// one host owns the player, even if the size changes during playback.
+enum MiniPlayerHost: Equatable {
+    case accessory, inset
+
+    static func resolve(size: DynamicTypeSize, supportsAccessory: Bool) -> Self {
+        supportsAccessory && !size.isAccessibilitySize ? .accessory : .inset
+    }
+
+    static func current(size: DynamicTypeSize) -> Self {
+        if #available(iOS 26.1, *) { return resolve(size: size, supportsAccessory: true) }
+        return .inset
+    }
+}
+
 private struct MiniPlayerInset: ViewModifier {
+    @Environment(\.dynamicTypeSize) private var size
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(StoryPlayer.self) private var player
 
-    @ViewBuilder func body(content: Content) -> some View {
-        if #available(iOS 26.1, *) {
-            content
-        } else {
-            content.safeAreaInset(edge: .bottom, spacing: 0) {
-                if player.current != nil {
-                    MiniPlayer()
-                        .padding(.horizontal, 14)
-                        .padding(.bottom, 6)
-                        .transition(.move(edge: .bottom).combined(with: .opacity))
-                }
+    func body(content: Content) -> some View {
+        content.safeAreaInset(edge: .bottom, spacing: 0) {
+            if MiniPlayerHost.current(size: size) == .inset, player.current != nil {
+                MiniPlayer()
+                    .padding(.horizontal, 14)
+                    .padding(.bottom, 6)
+                    .transition(reduceMotion ? .identity : .move(edge: .bottom).combined(with: .opacity))
             }
-            .animation(.snappy, value: player.current?.id)
         }
+        .animation(reduceMotion ? nil : .snappy, value: player.current?.id)
     }
 }
 
@@ -171,7 +182,6 @@ private struct PlayerSheet: ViewModifier {
 
     func body(content: Content) -> some View {
         @Bindable var player = player
-        // Style B: a system sheet with its handle, dragged down to close like Music's player.
         content.sheet(isPresented: $player.showsPlayer) {
             PlayerView()
                 .volumeCapNotice()
@@ -181,18 +191,55 @@ private struct PlayerSheet: ViewModifier {
     }
 }
 
+enum MiniPlayerLayout: Equatable {
+    case compact, regular, stacked
+
+    static func resolve(size: DynamicTypeSize, inline: Bool, typing: Bool, shortScreen: Bool) -> Self {
+        if inline || typing || shortScreen { return .compact }
+        if size.isAccessibilitySize { return .stacked }
+        return size >= .xxLarge ? .compact : .regular
+    }
+}
+
 struct MiniPlayer: View {
-    /// Inside the tab view's bottom accessory: the system draws the glass, so no card of its own.
-    var inAccessory = false
-    /// The accessory sits beside a shrunk tab bar: only the cover, the title and play.
-    var compact = false
+    @Environment(\.dynamicTypeSize) private var size
+    @Environment(\.verticalSizeClass) private var height
+    @Environment(\.familyKeyboardVisible) private var typing
     @Environment(StoryPlayer.self) private var player
+    var inAccessory = false
+    var inline = false
+
+    #if DEBUG
+    @Environment(\.colorScheme) private var scheme
+    #endif
+
+    /// A QA run reads the actual SwiftUI traits, not the requested launch arguments.
+    private var openIdentifier: String {
+        #if DEBUG
+        if LaunchOptions.demoAppearance != nil {
+            let category: String = switch size {
+            case .large: "standard"
+            case .accessibility3: "ax3"
+            case .accessibility5: "ax5"
+            default: "other"
+            }
+            return "mini.open.\(scheme == .dark ? "dark" : "light").\(category)"
+        }
+        #endif
+        return "mini.open"
+    }
+
+    private var layout: MiniPlayerLayout {
+        .resolve(size: size, inline: inline, typing: typing, shortScreen: height == .compact)
+    }
 
     /// "Se deschide…", "Urmează: Punguța cu doi bani" when something waits in the queue, or the time left.
     static func subtitle(_ player: StoryPlayer, _ story: Story) -> String {
         if player.isLoading { return "Se deschide…" }
-        if let next = player.queuedNext { return "Urmează: \(next.title)" }
+        if player.failure != nil { return "Nu se poate reda" }
+        if player.storiesUntilStop == 0 { return "Se oprește după această poveste" }
         if player.duration > 0 { return "\(clockTime(player.remaining)) rămase" }
+        if let next = player.queuedNext { return "Urmează: \(next.title)" }
         return StoryLibrary.folderOf(story)
     }
 
@@ -200,13 +247,7 @@ struct MiniPlayer: View {
         if let story = player.current {
             if inAccessory {
                 row(story)
-                    // The accessory has the tab bar's fixed height: bigger text would be cut.
-                    .dynamicTypeSize(...DynamicTypeSize.xxLarge)
                     .padding(.horizontal, 6)
-                    .contentShape(Rectangle())
-                    .onTapGesture { player.showsPlayer = true }
-                    .accessibilityElement(children: .contain)
-                    .accessibilityAction(named: "Deschide playerul") { player.showsPlayer = true }
             } else {
                 card(story)
             }
@@ -214,77 +255,107 @@ struct MiniPlayer: View {
     }
 
     private func row(_ story: Story) -> some View {
-        HStack(spacing: compact ? 8 : 12) {
-            StoryCover(story: story, cornerRadius: compact ? 6 : 9)
-                .frame(width: compact ? 30 : 40, height: compact ? 30 : 40)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(story.title)
-                    .font(.system(.subheadline, weight: .semibold))
-                    .foregroundStyle(Theme.text)
-                    .lineLimit(1)
-                if !compact {
-                    Text(Self.subtitle(player, story))
-                        .font(.ktCaption)
-                        .foregroundStyle(player.queuedNext != nil && !player.isLoading ? Theme.Night.moon : Theme.Night.muted)
-                        .monospacedDigit()
-                        .lineLimit(1)
+        let flow = layout == .stacked
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
+            : AnyLayout(HStackLayout(spacing: 8))
+        return flow {
+            open(story)
+            controls
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(FamilyPalette.stories.ink)
+    }
+
+    private func open(_ story: Story) -> some View {
+        let compact = layout == .compact
+        return Button { player.showsPlayer = true } label: {
+            HStack(spacing: compact ? 6 : 8) {
+                if !compact || size < .xxLarge {
+                    StoryCover(story: story, cornerRadius: compact ? 6 : 9)
+                        .frame(width: compact ? 30 : 40, height: compact ? 30 : 40)
                 }
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(story.title)
+                        .font(.subheadline.weight(.semibold))
+                        .lineLimit(layout == .stacked ? 2 : 1)
+                    if layout == .regular {
+                        Text(Self.subtitle(player, story))
+                            .font(.ktCaption)
+                            .foregroundStyle(FamilyPalette.stories.muted)
+                            .monospacedDigit()
+                            .lineLimit(1)
+                    }
+                }
+                .multilineTextAlignment(.leading)
+                Spacer(minLength: 0)
             }
-            Spacer(minLength: 4)
-            Button { player.togglePlay() } label: {
-                Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
-                    .font(.title3)
-                    .frame(width: 40, height: 40)
-            }
-            .accessibilityLabel(player.isPlaying ? "Pauză" : "Redă")
-            if !compact {
-                Button { player.skip(-15) } label: {
-                    Image(systemName: "gobackward.15")
-                        .font(.title3)
-                        .frame(width: 40, height: 40)
-                }
-                .accessibilityLabel("Înapoi 15 secunde")
-                // Stops the story and takes the mini player away (the place in the story is kept).
-                Button { withAnimation(.snappy) { player.close() } } label: {
-                    Image(systemName: "xmark")
-                        .font(.system(size: 15, weight: .bold))
-                        .foregroundStyle(Theme.text.opacity(0.75))
-                        .frame(width: 34, height: 40)
-                }
-                .accessibilityLabel("Închide playerul")
+            .frame(minWidth: 44, minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .accessibilityLabel("Deschide playerul, \(story.title)")
+        .accessibilityValue(Self.subtitle(player, story))
+        .accessibilityIdentifier(openIdentifier)
+        .accessibilityActions {
+            if compact {
+                Button("Înapoi 15 secunde") { player.skip(-15) }
+                Button("Închide playerul") { player.close() }
             }
         }
-        .foregroundStyle(Theme.text)
+        .contextMenu {
+            if compact {
+                Button("Înapoi 15 secunde", systemImage: "gobackward.15") { player.skip(-15) }
+                Button("Închide playerul", systemImage: "xmark") { player.close() }
+            }
+        }
+    }
+
+    private var controls: some View {
+        HStack(spacing: 0) {
+            Button {
+                if player.failure != nil { player.showsPlayer = true } else { player.togglePlay() }
+            } label: {
+                Image(systemName: player.failure != nil ? "exclamationmark.circle" : player.isPlaying ? "pause.fill" : "play.fill")
+                    .font(.system(size: 19, weight: .semibold))
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .disabled(player.isLoading)
+            .accessibilityLabel(player.failure != nil ? "Vezi eroarea de redare" : player.isPlaying ? "Pauză" : "Redă")
+            .accessibilityIdentifier("mini.play")
+            if layout != .compact {
+                Button { player.skip(-15) } label: {
+                    Image(systemName: "gobackward.15")
+                        .font(.system(size: 20))
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .accessibilityLabel("Înapoi 15 secunde")
+                Button { player.close() } label: {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 15, weight: .bold))
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .accessibilityLabel("Închide playerul")
+                .accessibilityIdentifier("mini.close")
+            }
+        }
+        .fixedSize()
     }
 
     private func card(_ story: Story) -> some View {
         row(story)
-            .padding(.leading, 8)
-            .padding(.trailing, 8)
-            .frame(height: 56)
-            .background {
-                ZStack(alignment: .bottomLeading) {
-                    Capsule(style: .continuous).fill(.ultraThinMaterial)
-                    Capsule(style: .continuous)
-                        .fill(Color(hex: CoverScene.of(story).top).opacity(0.18))
-                    if player.duration > 0 {
-                        let done: Double = min(1, player.position / player.duration)
-                        GeometryReader { geo in
-                            Capsule().fill(Theme.Night.moon)
-                                .frame(width: geo.size.width * CGFloat(done), height: 2)
-                                .frame(maxHeight: .infinity, alignment: .bottom)
-                        }
-                        .padding(.horizontal, 28)
-                        .padding(.bottom, 1)
-                    }
+            .padding(.horizontal, 12)
+            .padding(.vertical, layout == .compact ? 2 : 6)
+            .background(FamilyPalette.stories.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.sheet))
+            .overlay(alignment: .bottom) {
+                if player.duration > 0 {
+                    ProgressView(value: min(1, max(0, player.position / player.duration)))
+                        .tint(FamilyPalette.stories.accent)
+                        .padding(.horizontal, 24)
+                        .accessibilityHidden(true)
                 }
             }
-            .overlay(Capsule(style: .continuous).strokeBorder(.white.opacity(0.12)))
-            .shadow(color: .black.opacity(0.35), radius: 12, y: 4)
-            .contentShape(Capsule())
-            .onTapGesture { player.showsPlayer = true }
-            .accessibilityElement(children: .contain)
-            .accessibilityAction(named: "Deschide playerul") { player.showsPlayer = true }
-            .environment(\.colorScheme, .dark)
+            .shadow(color: .black.opacity(0.14), radius: 8, y: 3)
     }
 }

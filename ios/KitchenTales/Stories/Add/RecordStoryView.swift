@@ -135,15 +135,18 @@ struct RecordStoryView: View {
     let onReady: (URL, Double) -> Void
     @State private var recorder = StoryRecorder()
     @State private var confirmLeave = false
+    @Environment(\.dynamicTypeSize) private var size
 
     var body: some View {
-        Group {
+        ScrollView {
             if recorder.state == .recording || recorder.state == .paused || recorder.hasAudio {
                 recording
             } else {
                 idle
             }
         }
+        .defaultScrollAnchor(.center, for: .alignment)
+        .storyPaper()
         .navigationBarBackButtonHidden()
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
@@ -170,24 +173,24 @@ struct RecordStoryView: View {
             }
             .padding(18)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 20).fill(Theme.Night.surface))
-            .overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(.white.opacity(0.08)))
+            .background(RoundedRectangle(cornerRadius: 20).fill(FamilyPalette.stories.surface))
+            .overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(FamilyPalette.stories.ink.opacity(0.15)))
             Spacer(minLength: 12)
             VStack(spacing: 14) {
                 Text(clockTime(0))
                     .font(.system(.largeTitle, design: .serif, weight: .semibold).monospacedDigit())
-                    .foregroundStyle(Theme.Night.muted)
+                    .foregroundStyle(FamilyPalette.stories.muted)
                 Button {
                     Task { await recorder.start() }
                 } label: {
                     ZStack {
-                        Circle().strokeBorder(Theme.accent.opacity(0.35), lineWidth: 2)
-                        Circle().fill(Theme.accent.opacity(0.12)).padding(12)
-                        Circle().fill(Theme.accent).frame(width: 64, height: 64)
-                            .shadow(color: Theme.accent.opacity(0.5), radius: 18)
+                        Circle().strokeBorder(FamilyPalette.stories.accent.opacity(0.35), lineWidth: 2)
+                        Circle().fill(FamilyPalette.stories.accent.opacity(0.12)).padding(12)
+                        Circle().fill(FamilyPalette.stories.accent).frame(width: 64, height: 64)
+                            .shadow(color: FamilyPalette.stories.accent.opacity(0.5), radius: 18)
                         Image(systemName: "mic.fill")
                             .font(.system(size: 26, weight: .semibold))
-                            .foregroundStyle(Theme.Night.ink)
+                            .foregroundStyle(FamilyPalette.stories.onAccent)
                     }
                     .frame(width: 116, height: 116)
                 }
@@ -195,66 +198,49 @@ struct RecordStoryView: View {
                 .accessibilityLabel("Începe înregistrarea")
                 Text("Începe")
                     .font(.system(.callout, weight: .bold))
-                    .foregroundStyle(Theme.accent)
+                    .foregroundStyle(FamilyPalette.stories.accent)
                     .accessibilityHidden(true)
                 if recorder.state == .denied || recorder.state == .failed {
-                    Text(status).font(.ktFootnote).foregroundStyle(Theme.Night.danger).multilineTextAlignment(.center)
+                    Text(status).font(.ktFootnote).foregroundStyle(Theme.danger).multilineTextAlignment(.center)
                 }
             }
             .frame(maxWidth: .infinity)
             Spacer(minLength: 24)
         }
-        .foregroundStyle(Theme.text)
+        .foregroundStyle(FamilyPalette.stories.ink)
         .padding(.horizontal, 20)
         .padding(.top, 8)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .ktNightBackground()
     }
 
     private func tip(_ symbol: String, _ text: String) -> some View {
         HStack(spacing: 12) {
             Image(systemName: symbol)
                 .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(Theme.accent)
+                .foregroundStyle(FamilyPalette.stories.accent)
                 .frame(width: 22)
-            Text(text).font(.ktCallout).foregroundStyle(Theme.text.opacity(0.85))
+            Text(text).font(.ktCallout).foregroundStyle(FamilyPalette.stories.ink.opacity(0.85))
         }
     }
 
     private var recording: some View {
-        VStack(spacing: 0) {
-            VStack(alignment: .leading, spacing: 8) {
-                Text("Ia cartea și citește cu glas tare")
-                    .font(.system(.largeTitle, design: .serif, weight: .semibold))
-                Text("Ține telefonul aproape, pe masă sau în mână.")
-                    .font(.ktCallout).foregroundStyle(Theme.Night.muted)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 24)
-            Spacer()
+        VStack(spacing: FamilyLayout.section) {
+            Text(status).font(.headline).foregroundStyle(FamilyPalette.stories.muted)
+            Text(clockTime(recorder.elapsed))
+                .font(.system(size: 60, weight: .medium, design: .rounded).monospacedDigit())
+                .lineLimit(1).minimumScaleFactor(0.55)
+                .accessibilityLabel("Durata înregistrării")
+                .accessibilityValue(clockTime(recorder.elapsed))
             Wave(levels: recorder.levels, active: recorder.state == .recording)
-                .frame(height: 120)
-                .padding(.horizontal, 24)
-            VStack(spacing: 8) {
-                Text(clockTime(recorder.elapsed))
-                    .font(.system(size: 64, weight: .light).monospacedDigit())
-                Text(status).font(.system(.footnote, weight: .semibold)).foregroundStyle(Theme.Night.muted)
-            }
-            .padding(.top, 28)
-            Spacer()
+                .frame(height: 88)
+                .padding(.horizontal, FamilyLayout.gutter)
             controls
-                .padding(.bottom, 30)
+            Text("Ține telefonul aproape, pe masă sau în mână.")
+                .font(.ktCallout).foregroundStyle(FamilyPalette.stories.muted)
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, FamilyLayout.gutter)
         }
-        .foregroundStyle(Theme.text)
-        .background {
-            ZStack {
-                NightBackdrop()
-                RadialGradient(colors: [Color(hex: 0xFF6E6E).opacity(recorder.state == .recording ? 0.22 : 0.08), .clear],
-                               center: UnitPoint(x: 0.5, y: 0.45), startRadius: 10, endRadius: 320)
-            }
-            .ignoresSafeArea()
-        }
-        .animation(.easeInOut(duration: 0.4), value: recorder.state)
+        .padding(.vertical, FamilyLayout.section)
+        .foregroundStyle(FamilyPalette.stories.ink)
     }
 
     private var status: String {
@@ -269,29 +255,32 @@ struct RecordStoryView: View {
 
     private var controls: some View {
         let started = recorder.state == .recording || recorder.state == .paused
-        return HStack(spacing: 40) {
+        let layout = size.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 14)) : AnyLayout(HStackLayout(spacing: 20))
+        return layout {
             RoundControl(symbol: recorder.state == .paused ? "play.fill" : "pause.fill", caption: recorder.state == .paused ? "Reia" : "Pauză") {
                 recorder.togglePause()
             }
             .opacity(started ? 1 : 0)
             .disabled(!started)
+            .accessibilityHidden(!started)
             Button {
                 if started { save() } else { Task { await recorder.start() } }
                 Haptics.tap()
             } label: {
                 ZStack {
-                    Circle().strokeBorder(.white, lineWidth: 4)
+                    Circle().strokeBorder(FamilyPalette.stories.ink, lineWidth: 3)
                     RoundedRectangle(cornerRadius: started ? 8 : 30, style: .continuous)
-                        .fill(Color(hex: 0xFF5A5A))
+                        .fill(Theme.danger)
                         .frame(width: started ? 32 : 60, height: started ? 32 : 60)
                 }
                 .frame(width: 84, height: 84)
                 .animation(.snappy, value: started)
             }
             .accessibilityLabel(started ? "Oprește și salvează" : "Înregistrează")
-            RoundControl(symbol: "checkmark", caption: "Gata", tint: Theme.accent) { save() }
+            RoundControl(symbol: "checkmark", caption: "Gata", tint: FamilyPalette.stories.accent) { save() }
                 .opacity(started && recorder.hasAudio ? 1 : 0)
                 .disabled(!(started && recorder.hasAudio))
+                .accessibilityHidden(!(started && recorder.hasAudio))
         }
     }
 
@@ -306,7 +295,7 @@ struct RecordStoryView: View {
 private struct RoundControl: View {
     let symbol: String
     let caption: String
-    var tint: Color = Theme.text
+    var tint: Color = FamilyPalette.stories.ink
     let action: () -> Void
 
     var body: some View {
@@ -316,8 +305,8 @@ private struct RoundControl: View {
                     .font(.system(size: 20, weight: .bold))
                     .foregroundStyle(tint)
                     .frame(width: 56, height: 56)
-                    .background(Circle().fill(.white.opacity(0.12)))
-                Text(caption).font(.ktCaption).foregroundStyle(Theme.Night.muted)
+                    .background(Circle().fill(FamilyPalette.stories.ink.opacity(0.15)))
+                Text(caption).font(.ktCaption).foregroundStyle(FamilyPalette.stories.muted)
             }
         }
         .buttonStyle(.plain)
@@ -326,6 +315,7 @@ private struct RoundControl: View {
 
 /// The sound wave: one bar per level, the newest on the right.
 private struct Wave: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let levels: [Double]
     let active: Bool
 
@@ -336,12 +326,12 @@ private struct Wave: View {
             HStack(alignment: .center, spacing: gap) {
                 ForEach(levels.indices, id: \.self) { i in
                     Capsule()
-                        .fill(Color.white.opacity(active ? 0.9 : 0.4))
+                        .fill(FamilyPalette.stories.accent.opacity(active ? 0.9 : 0.4))
                         .frame(width: 5, height: max(6, geo.size.height * CGFloat(levels[i])))
                 }
             }
             .frame(maxHeight: .infinity)
-            .animation(.linear(duration: 0.08), value: levels)
+            .animation(reduceMotion ? nil : .linear(duration: 0.08), value: levels)
         }
         .accessibilityHidden(true)
     }

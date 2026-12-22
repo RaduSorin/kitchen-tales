@@ -21,7 +21,7 @@ final class SystemQATests: QABase {
         launch(area: "recipes", tab: "home")
         openLink("kitchentales://list")
         shot("link-list")
-        expect("Listă", .staticText, "kitchentales://list opens the shopping list")
+        expect("Cumpărături", .staticText, "kitchentales://list opens the shopping list")
 
         openLink("kitchentales://week")
         shot("link-week")
@@ -59,6 +59,20 @@ final class SystemQATests: QABase {
         crashCheck(after: "unknown link")
     }
 
+    /// With no story to play, a widget is a shortcut to the stories landing page.
+    func testX01b_EmptyStoryWidget() {
+        launch(area: "stories", tab: "library")
+        expect("Bibliotecă", .staticText)
+        tab("Acasă")
+        expect("Cumpărături", .button, exact: false)
+        openLink("kitchentales://stories")
+        expect("Caută o poveste", .button)
+        expect("Bibliotecă", .button)
+        check(!el("Minimizează playerul", .button).exists, "empty widget did not start a player")
+        shot("empty-widget-stories")
+        audit("empty-widget-stories")
+    }
+
     /// Links while kid mode is on must not open the recipes side.
     func testX02_DeepLinksInKidMode() {
         launch(area: "recipes", tab: "profile")
@@ -66,11 +80,13 @@ final class SystemQATests: QABase {
         settle(1.5)
         openLink("kitchentales://recipe/r1")
         shot("kid-link-recipe")
-        check(!el("Gătește pas cu pas", .any, exact: false).exists, "a recipe link does not leave kid mode")
+        check(!app.buttons["recipe.cook"].exists, "a recipe link does not leave kid mode")
         check(el("Surpriză", .button, exact: false).exists, "still in kid mode after a recipe link")
         openLink("kitchentales://list")
         shot("kid-link-list")
-        check(!el("Listă", .staticText).exists, "a list link does not leave kid mode")
+        check(!el("Cumpărături", .staticText).exists, "a list link does not leave kid mode")
+        openLink("kitchentales://stories")
+        expect("Surpriză", .button, exact: false, "an empty widget keeps the child in kid mode")
         openLink("kitchentales://story/d1")
         shot("kid-link-story")
         log("kid mode + story link (Aladdin is outside the kid folders): " + screenTexts(limit: 10))
@@ -122,7 +138,6 @@ final class SystemQATests: QABase {
         check(el("Aladdin", .staticText).exists, "player still shows Aladdin after going to the background and back")
         swipeDownToClose()
         tab("Acasă")
-        tap("Rețete", .button, pick: .highest)
         settle(1)
         tab("Rețete")
         tap("Roșii umplute", .any, exact: false)
@@ -135,7 +150,7 @@ final class SystemQATests: QABase {
         check(el("Roșii umplute", .staticText).exists, "recipe still open after background")
     }
 
-    /// The main screens with the biggest accessibility text (Dynamic Type AX3).
+    /// The main screens with the biggest accessibility text (Dynamic Type AX5).
     func testX05_LargeText() {
         let big = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
         let screens: [(String, String, String?, String)] = [
@@ -146,19 +161,44 @@ final class SystemQATests: QABase {
             ("recipes", "week", nil, "week"),
             ("recipes", "list", nil, "list"),
             ("recipes", "profile", nil, "profile"),
+            ("recipes", "profile", "profile-child", "child-settings"),
+            ("recipes", "home", "search-results", "search-results"),
+            ("stories", "favorites", nil, "favorites"),
             ("stories", "home", nil, "stories-home"),
             ("stories", "library", nil, "library"),
             ("stories", "home", "player", "player"),
             ("stories", "add", nil, "add"),
+            ("recipes", "recipes", "editor-import-failed", "import-failed"),
+            ("recipes", "home", "share-saved", "share-saved"),
         ]
         for (area, tab, screen, name) in screens {
             launch(area: area, tab: tab, screen: screen, extra: big)
             settle(1)
+            shot("ax5-\(name)")
+            audit("ax5-\(name)")
+        }
+        launch(demo: false, extra: big)
+        shot("ax5-login")
+        launch(screen: "login-code", demo: false, extra: big)
+        shot("ax5-login-code")
+        audit("ax5-login-code")
+    }
+
+    /// AX3 is Accessibility XL. The largest category above is Accessibility XXXL.
+    func testX05b_MidAccessibilityText() {
+        let extra = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXL"]
+        let screens: [(String, String, String?, String)] = [
+            ("recipes", "home", "recipe", "recipe"),
+            ("recipes", "home", "cook", "cook"),
+            ("recipes", "list", nil, "list"),
+            ("stories", "home", "player", "player")
+        ]
+        for (area, tab, screen, name) in screens {
+            launch(area: area, tab: tab, screen: screen, extra: extra)
+            settle(1)
             shot("ax3-\(name)")
             audit("ax3-\(name)")
         }
-        launch(demo: false, extra: big)
-        shot("ax3-login")
     }
 
     /// The main screens at normal text size: run alone on a small iPhone and an iPad.
@@ -225,7 +265,7 @@ final class SystemQATests: QABase {
     func testX06_LaunchTime() {
         let start = Date()
         launch(area: "recipes", tab: "home")
-        let ready = el("Caietul de rețete", .button).waitForExistence(timeout: 20)
+        let ready = el("Caută o rețetă", .button).waitForExistence(timeout: 20)
         let seconds = Date().timeIntervalSince(start)
         log(String(format: "launch to Acasă ready: %.1f s (demo data, simulator)", seconds))
         check(ready, "Acasă is ready after launch")

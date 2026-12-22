@@ -1,9 +1,5 @@
 import SwiftUI
 
-// The app's frame, now the system's own: the iOS tab bar (Liquid Glass on iOS 26, the finger can
-// slide along it, it shrinks while you scroll down), the mini player as the tab view's bottom
-// accessory like in Music, and the two round buttons at the top of Acasă (Profil, Poveste nouă).
-
 extension View {
     /// The tab bar's behaviour and the mini player, on a TabView of either side of the app.
     func appShell() -> some View { modifier(AppShell()) }
@@ -13,20 +9,34 @@ extension View {
 }
 
 private struct AppShell: ViewModifier {
+    @Environment(\.dynamicTypeSize) private var size
     @Environment(StoryPlayer.self) private var player
+    @Environment(AreaModel.self) private var area
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var typing = false
 
-    @ViewBuilder func body(content: Content) -> some View {
+    private var accent: Color { area.current == .stories ? FamilyPalette.stories.accent : Theme.accent }
+
+    func body(content: Content) -> some View {
+        tabs(content)
+            .environment(\.familyKeyboardVisible, typing)
+            .trackKeyboard($typing)
+    }
+
+    @ViewBuilder private func tabs(_ content: Content) -> some View {
         if #available(iOS 26.1, *) {
             content
-                .tint(Theme.accent)
-                .tabBarMinimizeBehavior(.onScrollDown)
-                .tabViewBottomAccessory(isEnabled: player.current != nil) { AccessoryMiniPlayer() }
+                .tint(accent)
+                .tabBarMinimizeBehavior(reduceMotion || size.isAccessibilitySize ? .never : .onScrollDown)
+                .tabViewBottomAccessory(isEnabled: MiniPlayerHost.current(size: size) == .accessory && player.current != nil) {
+                    AccessoryMiniPlayer()
+                }
         } else if #available(iOS 26, *) {
             content
-                .tint(Theme.accent)
-                .tabBarMinimizeBehavior(.onScrollDown)
+                .tint(accent)
+                .tabBarMinimizeBehavior(reduceMotion || size.isAccessibilitySize ? .never : .onScrollDown)
         } else {
-            content.tint(Theme.accent)
+            content.tint(accent)
         }
     }
 }
@@ -38,7 +48,7 @@ private struct AccessoryMiniPlayer: View {
     @Environment(\.tabViewBottomAccessoryPlacement) private var placement
 
     var body: some View {
-        MiniPlayer(inAccessory: true, compact: placement == .inline)
+        MiniPlayer(inAccessory: true, inline: placement == .inline)
     }
 }
 
@@ -51,15 +61,10 @@ struct ProfileButton: View {
     var body: some View {
         if !kid.active {
             Button { area.profileOpen = true } label: {
-                Text(Self.initial(auth.account?.displayName))
-                    .font(.system(size: 16, weight: .semibold))
-                    .foregroundStyle(.white)
-                    .frame(width: 32, height: 32)
-                    .background(Circle().fill(LinearGradient(colors: [Color(hex: 0xE7A26B), Color(hex: 0xC4664A)],
-                                                             startPoint: .topLeading, endPoint: .bottomTrailing)))
-                    .frame(width: 40, height: 40)
-                    .background(.ultraThinMaterial, in: Circle())
-                    .overlay(Circle().strokeBorder(.white.opacity(0.12)))
+                let initial = Self.initial(auth.account?.displayName)
+                Group {
+                    if initial.isEmpty { Image(systemName: "person") } else { Text(initial) }
+                }.familyCircle()
             }
             .buttonStyle(PressableStyle())
             .accessibilityLabel("Profil")
@@ -79,12 +84,7 @@ struct AddStoryButton: View {
     var body: some View {
         if !kid.active {
             Button { area.addingStory = true } label: {
-                Image(systemName: "plus")
-                    .font(.system(size: 18, weight: .semibold))
-                    .foregroundStyle(Theme.text)
-                    .frame(width: 40, height: 40)
-                    .background(.ultraThinMaterial, in: Circle())
-                    .overlay(Circle().strokeBorder(.white.opacity(0.12)))
+                Image(systemName: "plus").familyCircle(.stories)
             }
             .buttonStyle(PressableStyle())
             .accessibilityLabel("Poveste nouă")

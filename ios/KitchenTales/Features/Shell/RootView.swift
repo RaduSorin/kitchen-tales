@@ -1,14 +1,12 @@
 import SwiftUI
 
-/// The two halves of the app. Acasă on each side has the Rețete / Povești switch, like the web;
-/// each half has its own tab bar.
+/// Persisted area and legacy launch arguments.
 enum AppArea: String, CaseIterable, Hashable {
     case recipes, stories
     var label: String { self == .recipes ? "Rețete" : "Povești" }
 }
 
-/// The recipes-side tabs: Acasă, Săptămâna, Rețete, Listă and the search tab. Profil is not a tab
-/// any more: it opens from your initial at the top of Acasă (kept here so `-tab profile` still works).
+/// Older deep links and UI tests still address these destinations.
 enum AppTab: String, CaseIterable, Hashable {
     case home, week, recipes, list, search, profile
 }
@@ -44,15 +42,16 @@ private struct SignedInRoot: View {
     }
 
     var body: some View {
-        ZStack {
-            switch area.current {
-            case .recipes: RecipesTabs().transition(.opacity)
-            case .stories: StoriesTabs().transition(.opacity)
+        Group {
+            if kid.active {
+                KidStoryTabs()
+                    .environment(\.colorScheme, .dark)
+            } else {
+                FamilyTabs()
             }
         }
-        .animation(.easeInOut(duration: 0.3), value: area.current)
-        // Style B: the recipes side is the notebook by day, the stories side by night.
-        .preferredColorScheme(area.current == .recipes ? .light : .dark)
+        .modifier(StoryPresentations())
+        .kitchenToast()
         .overlay { BadgeCelebration() }
         .environment(stories)
         .environment(recipes)
@@ -63,19 +62,24 @@ private struct SignedInRoot: View {
         .environment(StoryPlayer.shared)
         .environment(area)
         .onAppear {
-            area.current = LaunchOptions.area ?? savedArea
-            // Kid mode stays on after the app is closed: the child is back on the stories side.
-            if kid.active {
-                stories.kidFolders = profile.settings.kidFolders
-                area.current = .stories
-            }
+            if area.current != savedArea { area.current = savedArea }
         }
         .onChange(of: area.current) {
             if kid.active, area.current != .stories { area.current = .stories; return }
             savedArea = area.current
-            Haptics.select()
         }
-        .onChange(of: kid.active) { if !kid.active { stories.kidFolders = [] } }
+        .onChange(of: kid.active, initial: true) {
+            if kid.active {
+                area.profileOpen = false
+                area.addingStory = false
+                stories.kidFolders = profile.settings.kidFolders
+                area.current = .stories
+            } else {
+                stories.kidFolders = []
+            }
+            StoryPlayer.shared.useLibrary(stories)
+        }
+        .onChange(of: area.selection) { Haptics.select() }
         .task { await badges.start() }
         .onAppear { Bedtime.shared.restoreBrightnessIfLeftDim() }
         // Siri, Shortcuts and Spotlight.
@@ -120,6 +124,10 @@ private struct SignedInRoot: View {
         guard let command = commands.pending else { return }
         commands.pending = nil
         switch command {
+        case .openStories:
+            guard !kid.active else { return }
+            area.selection = .stories
+            area.storyPath = NavigationPath()
         case .playStory(let id):
             area.current = .stories
             if stories.allStories.isEmpty { await stories.refresh() }
@@ -131,30 +139,46 @@ private struct SignedInRoot: View {
             await StoryPlayer.shared.play(story, queue: queue, store: stories)
         case .openRecipe(let id):
             guard !kid.active else { return }
-            area.current = .recipes
-            kitchen.tab = .recipes
-            kitchen.openRecipe = id
+            area.selection = .recipes
+            kitchen.recipePath = NavigationPath([RecipeRoute.recipe(id)])
         case .bedtime:
             area.current = .stories
             Bedtime.shared.open()
         case .openList, .openWeek:
             guard !kid.active else { return }
-            area.current = .recipes
-            kitchen.tab = command == .openList ? .list : .week
+            area.selection = .home
+            kitchen.homePath = NavigationPath([command == .openList ? RecipeRoute.list : RecipeRoute.week])
         }
     }
 }
 
-/// Which side is showing (the menu in Acasă's title switches it), and the two sheets the top of
-/// Acasă opens on both sides: Profil and Poveste nouă.
-@MainActor @Observable
-final class AreaModel {
-    var current: AppArea = LaunchOptions.area ?? .recipes
-    var profileOpen = false
-    var addingStory = false
+/// Each destination keeps its own NavigationStack. Opening a list never
+/// changes the selected tab to a value that the TabView cannot represent.
+enum FamilyTab: Hashable, CaseIterable {
+    case home, recipes, stories
+
+    static func initial(area: AppArea, tab: AppTab?) -> Self {
+        if area == .stories { return .stories }
+        return tab == .recipes ? .recipes : .home
+    }
 }
 
-struct RecipesTabs: View {
+@MainActor @Observable
+final class AreaModel {
+    var selection = FamilyTab.initial(area: LaunchOptions.area ?? .recipes,
+                                      tab: LaunchOptions.tab.flatMap(AppTab.init(rawValue:)))
+    var current: AppArea {
+        get { selection == .stories ? .stories : .recipes }
+        set {
+            if current != newValue { selection = newValue == .stories ? .stories : .home }
+        }
+    }
+    var storyPath = NavigationPath()
+    var profileOpen = LaunchOptions.tab == "profile"
+    var addingStory = LaunchOptions.area == .stories && LaunchOptions.tab == "add"
+}
+
+private struct FamilyTabs: View {
     @Environment(KitchenModel.self) private var kitchen
     @Environment(RecipeStore.self) private var store
     @Environment(AreaModel.self) private var area
@@ -162,29 +186,27 @@ struct RecipesTabs: View {
     var body: some View {
         @Bindable var kitchen = kitchen
         @Bindable var area = area
-        // The system tab bar: Liquid Glass on iOS 26, the finger can slide along it, and search is
-        // the round button on its own at the right, like in Music.
-        TabView(selection: $kitchen.tab) {
-            Tab("Acasă", systemImage: "house", value: AppTab.home) { RecipesHomeView().miniPlayerInset() }
-            Tab("Săptămâna", systemImage: "calendar", value: AppTab.week) { WeekView().miniPlayerInset() }
-            Tab("Rețete", systemImage: "book.closed", value: AppTab.recipes) { RecipesTabRoot().miniPlayerInset() }
-            Tab("Listă", systemImage: "checklist", value: AppTab.list) { ShoppingView().miniPlayerInset() }
-                .badge(store.toBuyCount)
-            Tab("Caută", systemImage: "magnifyingglass", value: AppTab.search, role: .search) {
-                NavigationStack { SearchView(inTab: true).recipeDestinations() }.miniPlayerInset()
+        TabView(selection: $area.selection) {
+            Tab("Acasă", systemImage: "house", value: FamilyTab.home) {
+                RecipesHomeView().miniPlayerInset()
+            }
+            Tab("Rețete", systemImage: "book.open", value: FamilyTab.recipes) {
+                RecipesTabRoot().miniPlayerInset()
+            }
+            Tab("Povești", systemImage: "headphones", value: FamilyTab.stories) {
+                StoriesHomeView(path: $area.storyPath).miniPlayerInset()
             }
         }
         .appShell()
-        .onChange(of: kitchen.tab, initial: true) {
-            // Profil opens as a sheet from your initial; a `-tab profile` launch lands there too.
-            if kitchen.tab == .profile { kitchen.tab = .home; area.profileOpen = true }
+        .sheet(isPresented: $area.profileOpen) {
+            ProfileView(night: area.selection == .stories).presentationDragIndicator(.visible)
         }
-        .sheet(isPresented: $area.profileOpen) { ProfileView().presentationDragIndicator(.visible) }
-        .kitchenToast()
-        .storyPlayerSheet()
+        .sheet(isPresented: $area.addingStory) {
+            AddStoryView(onAdded: { area.addingStory = false })
+                .presentationDragIndicator(.visible)
+        }
         .fullScreenCover(item: $kitchen.cooking) { session in
-            CookModeView(session: session)
-                .environment(store)
+            CookModeView(session: session).environment(store)
         }
         .task { await store.refresh() }
     }
@@ -213,4 +235,3 @@ enum AppInfo {
         return "\(short) (\(build))"
     }
 }
-

@@ -30,8 +30,8 @@ struct StoryCoverSheet: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     if busy {
-                        HStack(spacing: 10) { ProgressView().tint(Theme.Night.moon); Text("Salvez coperta…") }
-                            .font(.ktCallout).foregroundStyle(Theme.Night.muted)
+                        HStack(spacing: 10) { ProgressView().tint(FamilyPalette.stories.accent); Text("Salvez coperta…") }
+                            .font(.ktCallout).foregroundStyle(FamilyPalette.stories.muted)
                             .frame(maxWidth: .infinity).padding(.vertical, 40)
                     } else {
                         StoryCover(story: preview, cornerRadius: 18)
@@ -63,9 +63,10 @@ struct StoryCoverSheet: View {
                                         Haptics.select()
                                     } label: {
                                         Text(e).font(.system(size: 24)).frame(width: 44, height: 44)
-                                            .background(Circle().fill((emoji ?? s.emoji) == e && drawing ? Theme.accent.opacity(0.35) : .clear))
+                                            .background(Circle().fill((emoji ?? s.emoji) == e && drawing ? FamilyPalette.stories.accent.opacity(0.35) : .clear))
                                     }
                                     .buttonStyle(.plain)
+                                    .accessibilityAddTraits((emoji ?? s.emoji) == e && drawing ? .isSelected : [])
                                 }
                             }
                             .padding(.horizontal, 20)
@@ -74,9 +75,9 @@ struct StoryCoverSheet: View {
                         .padding(.horizontal, -20)
                         if drawing {
                             Button(s.coverKey != nil ? "Folosește desenul" : "Salvează coperta") { saveDrawing(s) }
-                                .buttonStyle(.ktPrimaryWide)
+                                .buttonStyle(StoryActionStyle())
                             if s.coverKey != nil {
-                                Text("Poza de acum se șterge și rămâne desenul.").font(.ktFootnote).foregroundStyle(Theme.Night.muted)
+                                Text("Poza de acum se șterge și rămâne desenul.").font(.ktFootnote).foregroundStyle(FamilyPalette.stories.muted)
                             }
                         }
 
@@ -84,26 +85,25 @@ struct StoryCoverSheet: View {
                         PhotosPicker(selection: $photo, matching: .images) {
                             Label("Alege o poză", systemImage: "photo")
                                 .font(.system(.subheadline, weight: .bold))
-                                .foregroundStyle(Theme.text)
+                                .foregroundStyle(FamilyPalette.stories.ink)
                                 .padding(.horizontal, 16)
-                                .frame(minHeight: 40)
-                                .background(Capsule().fill(.white.opacity(0.1)))
+                                .frame(minHeight: 44)
+                                .background(Capsule().fill(FamilyPalette.stories.secondarySurface))
                         }
                         if s.coverKey == nil { DrawCoverButton(busy: drawingAI) { drawWithAI(s) } }
                         search(s)
                     }
                     if let message {
-                        Text(message).font(.ktFootnote).foregroundStyle(Theme.Night.danger)
+                        Text(message).font(.ktFootnote).foregroundStyle(Theme.danger)
                     }
                 }
                 .padding(20)
             }
-            .background(Theme.Night.ink.ignoresSafeArea())
+            .storyPaper()
             .navigationTitle("Coperta")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Renunță") { dismiss() } } }
         }
-        .environment(\.colorScheme, .dark)
         .onChange(of: photo) { _, item in
             guard let item else { return }
             Task { await usePhoto(item, s) }
@@ -112,25 +112,24 @@ struct StoryCoverSheet: View {
     }
 
     private func label(_ text: String) -> some View {
-        Text(text.uppercased(with: Locale(identifier: "ro")))
-            .font(.ktLabel).tracking(1.2)
-            .foregroundStyle(Theme.Night.moon)
+        Text(text).font(.headline).accessibilityAddTraits(.isHeader)
+            .foregroundStyle(FamilyPalette.stories.accent)
             .padding(.top, 8)
     }
 
     @ViewBuilder private func search(_ s: Story) -> some View {
         if let found {
             if found.isEmpty {
-                Text("Nu am găsit coperți pentru „\(s.title)”.").font(.ktFootnote).foregroundStyle(Theme.Night.muted)
+                Text("Nu am găsit coperți pentru „\(s.title)”.").font(.ktFootnote).foregroundStyle(FamilyPalette.stories.muted)
             } else {
-                Text("Găsite după titlu").font(.ktFootnote).foregroundStyle(Theme.Night.muted)
+                Text("Găsite după titlu").font(.ktFootnote).foregroundStyle(FamilyPalette.stories.muted)
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 96), spacing: 10)], spacing: 10) {
                     ForEach(found) { c in
                         Button { useFound(c, s) } label: {
                             AsyncImage(url: URL(string: c.url)) { image in
                                 image.resizable().scaledToFill()
                             } placeholder: {
-                                Color.white.opacity(0.06)
+                                FamilyPalette.stories.secondarySurface
                             }
                             .frame(width: 96, height: 96)
                             .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
@@ -147,13 +146,15 @@ struct StoryCoverSheet: View {
                     Text("Caută coperta după titlu")
                 }
                 .font(.system(.subheadline, weight: .bold))
-                .foregroundStyle(Theme.Night.moon)
+                .foregroundStyle(FamilyPalette.stories.accent)
             }
+            .frame(minHeight: 44)
             .disabled(searching)
         }
     }
 
     private func find(_ s: Story) async {
+        message = nil
         searching = true
         defer { searching = false }
         do { found = try await store.findCovers(s.title) } catch { message = "Nu am putut căuta coperți. Verifică internetul." }
@@ -209,7 +210,11 @@ struct StoryCoverSheet: View {
     }
 
     private func usePhoto(_ item: PhotosPickerItem, _ s: Story) async {
-        guard let data = try? await item.loadTransferable(type: Data.self), let image = UIImage(data: data) else { return }
+        defer { photo = nil }
+        guard let data = try? await item.loadTransferable(type: Data.self), let image = UIImage(data: data) else {
+            message = "Nu am putut deschide poza. Alege alta sau încearcă din nou."
+            return
+        }
         guard let creator = store.creator(account: auth.account) else {
             message = "Coperta se poate schimba doar cu internet și cont."
             return
@@ -218,7 +223,10 @@ struct StoryCoverSheet: View {
         defer { busy = false }
         do {
             let small = image.resized(maxSide: 800)
-            guard let jpeg = small.jpegData(compressionQuality: 0.85) else { return }
+            guard let jpeg = small.jpegData(compressionQuality: 0.85) else {
+                message = "Nu am putut pregăti poza. Alege o altă imagine."
+                return
+            }
             let file = FileManager.default.temporaryDirectory.appendingPathComponent("cover-\(UUID().uuidString).jpg")
             try jpeg.write(to: file)
             let key = try await creator.upload(file, prefix: "story-covers")
@@ -237,14 +245,14 @@ struct DrawCoverButton: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 8) {
-                if busy { ProgressView().controlSize(.small).tint(Theme.Night.moon) } else { Image(systemName: "sparkles") }
+                if busy { ProgressView().controlSize(.small).tint(FamilyPalette.stories.accent) } else { Image(systemName: "sparkles") }
                 Text(busy ? "Desenez coperta… cam un minut" : "Desenează coperta cu AI")
             }
             .font(.system(.subheadline, weight: .bold))
-            .foregroundStyle(Theme.text)
+            .foregroundStyle(FamilyPalette.stories.ink)
             .padding(.horizontal, 16)
             .frame(minHeight: 44)
-            .background(Capsule().fill(.white.opacity(0.1)))
+            .background(Capsule().fill(FamilyPalette.stories.secondarySurface))
         }
         .buttonStyle(.plain)
         .disabled(busy)
@@ -269,39 +277,44 @@ struct RenarrateSheet: View {
         NavigationStack {
             List {
                 Section {
+                    if profile.voiceState != .ready {
+                        FamilyLoadNotice(state: profile.voiceState, subject: "vocile", palette: .stories) {
+                            await profile.loadVoices()
+                        }
+                    }
                     row(nil, name: "Carmen", detail: "vocea Amazon, caldă, liniștită")
                     ForEach(profile.voices) { v in row(v, name: v.name, detail: v.description) }
                 } footer: {
                     Text("Titlul, coperta și folderul rămân la fel. Se schimbă doar vocea.")
                 }
+                .disabled(working)
                 if let message {
-                    Section { Text(message).foregroundStyle(Theme.Night.danger) }
+                    Section { Text(message).foregroundStyle(Theme.danger) }
                 }
                 Section {
                     Button { renarrate() } label: {
                         HStack {
-                            if working { ProgressView().tint(Theme.Night.ink) }
+                            if working { ProgressView().tint(FamilyPalette.stories.onAccent) }
                             Text(working ? "Se citește din nou… (până la un minut)" : "Recitește povestea")
                         }
                         .frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(.ktPrimaryWide)
+                    .buttonStyle(StoryActionStyle())
                     .disabled(working)
                     .listRowBackground(Color.clear)
                     .listRowInsets(EdgeInsets())
                 }
             }
             .scrollContentBackground(.hidden)
-            .background(Theme.Night.ink.ignoresSafeArea())
+            .storyPaper()
             .navigationTitle("Recitește cu altă voce")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Renunță") { dismiss() }.disabled(working) } }
         }
-        .environment(\.colorScheme, .dark)
         .interactiveDismissDisabled(working)
-        .task {
-            await profile.loadVoices()
-            if !picked { voice = profile.voices.first { $0.id == profile.settings.narrator } }
+        .task { await profile.loadVoices() }
+        .onChange(of: profile.voices, initial: true) {
+            if !picked && !working { voice = profile.voices.first { $0.id == profile.settings.narrator } }
         }
     }
 
@@ -310,14 +323,15 @@ struct RenarrateSheet: View {
         return Button { voice = v; picked = true; Haptics.select() } label: {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(name.components(separatedBy: " - ").first ?? name).font(.ktBodyEmphasis).foregroundStyle(Theme.text)
-                    if let detail, !detail.isEmpty { Text(detail).font(.ktFootnote).foregroundStyle(Theme.Night.muted).lineLimit(2) }
+                    Text(name.components(separatedBy: " - ").first ?? name).font(.ktBodyEmphasis).foregroundStyle(FamilyPalette.stories.ink)
+                    if let detail, !detail.isEmpty { Text(detail).font(.ktFootnote).foregroundStyle(FamilyPalette.stories.muted) }
                 }
                 Spacer()
-                if on { Image(systemName: "checkmark").foregroundStyle(Theme.Night.moon).fontWeight(.bold) }
+                if on { Image(systemName: "checkmark").foregroundStyle(FamilyPalette.stories.accent).fontWeight(.bold) }
             }
         }
-        .listRowBackground(Color.white.opacity(0.05))
+        .accessibilityAddTraits(on ? .isSelected : [])
+        .listRowBackground(FamilyPalette.stories.surface)
     }
 
     private func renarrate() {

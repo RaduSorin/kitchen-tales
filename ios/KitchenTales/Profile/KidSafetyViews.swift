@@ -11,10 +11,10 @@ struct KidModeIntro: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("Doar povești, cu timp limitat")
+            Text("Doar povești, cu timp ales de tine")
                 .font(.ktStoryTitle)
                 .foregroundStyle(Theme.text)
-            Text(hasPin ? "Fără ștergere, rețete sau setări. Ieși cu fața ta sau cu PIN-ul."
+            Text(hasPin ? "Fără ștergere, rețete sau setări. Pentru ieșire e nevoie de verificarea părintelui."
                         : "Fără ștergere, rețete sau setări. Alege întâi un PIN, cu el ieși din modul copil.")
                 .font(.ktFootnote)
                 .foregroundStyle(Theme.muted)
@@ -44,7 +44,7 @@ struct KidTips: View {
                     Text(numbered ? "\(i + 1)" : "·")
                         .font(.ktBodyEmphasis)
                         .foregroundStyle(Theme.accent)
-                        .frame(width: 12)
+                        .frame(minWidth: 12)
                     Text(line)
                         .font(.ktFootnote)
                         .foregroundStyle(Theme.text)
@@ -78,7 +78,6 @@ struct KidVolumeView: View {
                     Text("Doar în căști").tag(false)
                     Text("Mereu").tag(true)
                 }
-                .pickerStyle(.segmented)
             } header: {
                 header("Când se aplică")
             } footer: {
@@ -119,7 +118,7 @@ struct KidVolumeView: View {
     }
 
     private func header(_ text: String) -> some View {
-        Text(text.uppercased(with: Locale(identifier: "ro"))).font(.ktLabel).tracking(1.1).foregroundStyle(Theme.accent)
+        Text(text).textCase(nil).font(.headline).foregroundStyle(Theme.text)
     }
 }
 
@@ -193,8 +192,7 @@ private struct PhoneWideVolumeGuide: View {
                 }
                 .listRowBackground(Theme.surface)
             }
-            .scrollContentBackground(.hidden)
-            .background(Theme.background.ignoresSafeArea())
+            .ktProfileList(night: false)
             .navigationTitle("Pentru tot telefonul")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Gata") { dismiss() } } }

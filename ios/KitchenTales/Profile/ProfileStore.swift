@@ -8,8 +8,11 @@ import Observation
 final class ProfileStore {
     private(set) var settings = FamilySettings()
     private(set) var members: [FamilyMember] = []
+    private var memberPhase = LibraryPhase.idle
+    var memberState: LibraryPhase.Display { memberPhase.display(hasContent: !members.isEmpty) }
     private(set) var voices: [NarratorVoice] = []
-    private(set) var voicesError: String?
+    private var voicePhase = LibraryPhase.idle
+    var voiceState: LibraryPhase.Display { voicePhase.display(hasContent: !voices.isEmpty) }
     /// The last save did not reach the server (it is tried again with the next change or refresh).
     private(set) var unsent = false
 
@@ -34,7 +37,9 @@ final class ProfileStore {
         if demo {
             settings = DemoProfile.settings
             members = DemoProfile.members
+            memberPhase = .loaded
             voices = DemoProfile.voices
+            voicePhase = .loaded
         } else if let saved = cache.read(Saved.self, key: Self.cacheKey) {
             settings = saved.settings; synced = saved.synced; unsent = saved.unsent; members = saved.members
         }
@@ -43,7 +48,11 @@ final class ProfileStore {
     // MARK: Settings
 
     func refresh(isAdmin: Bool) async {
-        guard !demo, let client, let space = mySpace() else { return }
+        guard !demo else { return }
+        guard let client, let space = mySpace() else {
+            if isAdmin { memberPhase = .failed("Lista nu este disponibilă.") }
+            return
+        }
         if unsent { await push() }
         do {
             let body = try await client.run("query G($id: ID!) { getFamilySettings(id: $id) { \(FamilySettings.fields) } }", variables: ["id": space])
@@ -56,12 +65,30 @@ final class ProfileStore {
         } catch {
             // Offline or no row yet: keep the phone's copy.
         }
-        if isAdmin {
-            if let body = try? await client.run("query F { listFamily { \(FamilyMember.fields) } }") {
-                members = (body["listFamily"] as? [Any] ?? []).compactMap { ($0 as? [String: Any]).flatMap(FamilyMember.init(row:)) }
-                    .sorted { ($0.sameSpace ? 0 : 1, $0.email) < ($1.sameSpace ? 0 : 1, $1.email) }
-                save()
+        if isAdmin { await refreshMembers(isAdmin: isAdmin) }
+    }
+
+    /// Retrying this notice only reads the list. It never sends another invitation.
+    func refreshMembers(isAdmin: Bool) async {
+        guard isAdmin, !demo, memberPhase != .loading else { return }
+        guard let client, mySpace() != nil else {
+            memberPhase = .failed("Lista nu este disponibilă.")
+            return
+        }
+        let before = Set(members.map(\.id))
+        memberPhase = .loading
+        do {
+            let body = try await client.run("query F { listFamily { \(FamilyMember.fields) } }")
+            guard let people = FamilyMember.list(from: body["listFamily"]) else {
+                throw BackendError.server("Lista de persoane este incompletă.")
             }
+            // An invitation can finish while this older read is in flight.
+            let known = before.union(people.map(\.id))
+            members = people + members.filter { !known.contains($0.id) }
+            memberPhase = .loaded
+            save()
+        } catch {
+            memberPhase = .failed(error.localizedDescription)
         }
     }
 
@@ -134,21 +161,26 @@ final class ProfileStore {
     /// Creates the account and emails a temporary password. `separate`: it gets its own space and
     /// sees only what is shared; otherwise it joins ours and sees everything.
     func invite(_ email: String, separate: Bool) async throws {
-        let clean = email.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        guard clean.contains("@"), clean.contains(".") else { throw BackendError.server("Scrie un e-mail întreg, de exemplu ana@gmail.com.") }
+        guard let clean = FamilyMember.invitationAddress(email) else {
+            throw BackendError.server("Scrie o adresă de e-mail completă.")
+        }
         if demo {
+            guard !members.contains(where: { $0.email.lowercased() == clean }) else {
+                throw BackendError.server("Adresa este deja în lista de persoane.")
+            }
             members.append(FamilyMember(email: clean, pending: true, sameSpace: !separate))
             return
         }
         guard let client else { throw BackendError.offline }
         let body = try await client.run("mutation I($email: String!, $separate: Boolean) { inviteFamilyMember(email: $email, separate: $separate) { \(FamilyMember.fields) } }",
                                         variables: ["email": clean, "separate": separate])
-        trackBadge(.invited)
-        if let row = body["inviteFamilyMember"] as? [String: Any], let member = FamilyMember(row: row) {
-            members.removeAll { $0.email == member.email }
-            members.append(member)
-            save()
+        guard let row = body["inviteFamilyMember"] as? [String: Any], let member = FamilyMember(row: row) else {
+            throw BackendError.server("Nu am putut confirma invitația. Verifică lista de persoane înainte de a reîncerca.")
         }
+        trackBadge(.invited)
+        members.removeAll { $0.email == member.email }
+        members.append(member)
+        save()
     }
 
     func resendInvite(_ member: FamilyMember) async throws {
@@ -171,13 +203,21 @@ final class ProfileStore {
     // MARK: Voices
 
     func loadVoices() async {
-        guard !demo, let client else { return }
+        guard !demo, voicePhase != .loading else { return }
+        guard let client else {
+            voicePhase = .failed("Vocile nu sunt disponibile.")
+            return
+        }
+        voicePhase = .loading
         do {
             let body = try await client.run("query V { narratorVoices { \(NarratorVoice.fields) } }")
-            voices = (body["narratorVoices"] as? [Any] ?? []).compactMap { ($0 as? [String: Any]).flatMap(NarratorVoice.init(row:)) }
-            voicesError = nil
+            guard let list = NarratorVoice.list(from: body["narratorVoices"]) else {
+                throw BackendError.server("Lista de voci este incompletă.")
+            }
+            voices = list
+            voicePhase = .loaded
         } catch {
-            voicesError = error.localizedDescription
+            voicePhase = .failed(error.localizedDescription)
         }
     }
 

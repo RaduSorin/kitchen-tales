@@ -15,9 +15,6 @@ struct KitchenTalesApp: App {
             AppRoot()
                 .environment(auth)
                 .tint(Theme.accent)
-                // The largest accessibility sizes (AX3–AX5) cut most titles to "C…" on the cards
-                // and buttons; AX2 is still very big text and the layouts hold.
-                .dynamicTypeSize(...DynamicTypeSize.accessibility2)
                 .environment(\.locale, Locale(identifier: "ro_RO"))
                 .onOpenURL { url in
                     // kitchentales://cook/<step>: "Pasul 4" on the cooking timer's Live Activity.
@@ -40,10 +37,8 @@ struct AppRoot: View {
             switch auth.state {
             case .starting:
                 PaperBackground()
-                    .preferredColorScheme(.light)
             case .signedOut:
                 LoginView()
-                    .preferredColorScheme(.light)
                     .transition(.opacity)
             case .signedIn:
                 if let screen = LaunchOptions.screen, screen.hasPrefix("share-") {
@@ -54,6 +49,9 @@ struct AppRoot: View {
                 }
             }
         }
+        #if DEBUG
+        .preferredColorScheme(LaunchOptions.demoAppearance)
+        #endif
         .animation(.easeInOut(duration: 0.35), value: auth.state)
         .onChange(of: auth.state) { if auth.state == .signedOut { WidgetSync.clear() } }
         .task { await auth.start() }
@@ -68,6 +66,18 @@ enum LaunchOptions {
     /// `-area recipes|stories`: the side to open.
     static var area: AppArea? { UserDefaults.standard.string(forKey: "area").flatMap(AppArea.init(rawValue:)) }
     static var screen: String? { UserDefaults.standard.string(forKey: "screen") }
+
+    #if DEBUG
+    /// Optional simulator override. Ordinary launches follow the system.
+    static var demoAppearance: ColorScheme? {
+        guard demoAccount != nil else { return nil }
+        switch UserDefaults.standard.string(forKey: "kt-qa-appearance") {
+        case "light": return .light
+        case "dark": return .dark
+        default: return nil
+        }
+    }
+    #endif
 
     /// `-demo 1`: a made-up signed-in account, so screenshots can show the app without a real
     /// sign-in. Only in debug builds; TestFlight builds ignore it.

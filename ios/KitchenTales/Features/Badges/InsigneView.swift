@@ -6,6 +6,9 @@ import SwiftUI
 /// Profil and from the album button on Povești.
 struct InsigneView: View {
     @Environment(BadgeStore.self) private var badges
+    @Environment(\.profileNight) private var night
+    @Environment(\.dynamicTypeSize) private var size
+    private var palette: FamilyPalette { night ? .stories : .kitchen }
     @Namespace private var shelf
     @State private var book: InsigneBook?
     @State private var open: Badge?
@@ -23,13 +26,10 @@ struct InsigneView: View {
             .padding(.bottom, 28)
         }
         .scrollIndicators(.hidden)
-        .background(NightBackdrop())
-        // The title is drawn in the page, white on the night sky: a large navigation title takes
-        // its colour from the stack, which is light when Insigne opens from Rețete (black on violet).
+        .background { FamilyPaper(palette: palette).ignoresSafeArea() }
         .navigationTitle("Insigne")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { ToolbarItem(placement: .principal) { Text(verbatim: "").accessibilityHidden(true) } }
-        .toolbarColorScheme(.dark, for: .navigationBar)
         .fullScreenCover(item: $book) { b in
             Group {
                 switch b {
@@ -53,11 +53,11 @@ struct InsigneView: View {
         return VStack(alignment: .leading, spacing: 2) {
             Text("Insigne")
                 .font(.ktLargeTitle)
-                .foregroundStyle(.white)
+                .foregroundStyle(palette.ink)
                 .accessibilityAddTraits(.isHeader)
             Text("\(have) din \(BadgeCatalog.all.count) adunate")
-                .font(.ktHand)
-                .foregroundStyle(.white.opacity(0.65))
+                .font(.ktCallout)
+                .foregroundStyle(palette.muted)
                 .monospacedDigit()
         }
         .padding(.top, 8)
@@ -77,7 +77,7 @@ struct InsigneView: View {
             ShelfBoard()
                 .frame(height: 16)
                 .padding(.top, -2)
-            HStack(spacing: 26) {
+            FamilyLayout.row(size) {
                 bookCount(.passport)
                 bookCount(.album)
             }
@@ -124,16 +124,15 @@ struct InsigneView: View {
         let list = b == .passport ? BadgeCatalog.stamps : BadgeCatalog.stickers
         let have = badges.count(list)
         return VStack(alignment: .leading, spacing: 6) {
-            HStack(alignment: .firstTextBaseline) {
+            VStack(alignment: .leading, spacing: 3) {
                 Text(b == .passport ? "Timbre" : "Abțibilduri")
                     .font(.system(.subheadline, weight: .semibold))
-                    .foregroundStyle(AlbumView.cream)
-                Spacer(minLength: 4)
+                    .foregroundStyle(palette.ink)
                 Text("\(have) / \(list.count)")
                     .font(.system(.footnote)).monospacedDigit()
-                    .foregroundStyle(.white.opacity(0.6))
+                    .foregroundStyle(palette.muted)
             }
-            BadgeBar(value: Double(have) / Double(max(list.count, 1)), tint: Color(hex: 0xF2C879), height: 5)
+            BadgeBar(value: Double(have) / Double(max(list.count, 1)), tint: palette.accent, height: 5)
         }
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .combine)
@@ -175,11 +174,11 @@ struct InsigneView: View {
 
     private func nearRow(_ b: Badge, fraction: Double, have: Int, need: Int) -> some View {
         Button { open = b } label: {
-            HStack(spacing: 14) {
+            FamilyLayout.row(size) {
                 ZStack {
-                    Circle().stroke(.white.opacity(0.1), lineWidth: 4)
+                    Circle().stroke(palette.muted.opacity(0.2), lineWidth: 4)
                     Circle().trim(from: 0, to: fraction)
-                        .stroke(Color(hex: 0xF2C879), style: StrokeStyle(lineWidth: 4, lineCap: .round))
+                        .stroke(palette.accent, style: StrokeStyle(lineWidth: 4, lineCap: .round))
                         .rotationEffect(.degrees(-90))
                     BadgeArt(badge: b, earned: nil, plain: b.kind == .stamp)
                         .padding(10)
@@ -189,22 +188,21 @@ struct InsigneView: View {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(b.name)
                         .font(.system(.body, weight: .semibold))
-                        .foregroundStyle(AlbumView.cream)
+                        .foregroundStyle(palette.ink)
                     Text(b.how)
                         .font(.system(.footnote))
-                        .foregroundStyle(.white.opacity(0.6))
-                        .lineLimit(2)
+                        .foregroundStyle(palette.muted)
                         .multilineTextAlignment(.leading)
                 }
                 Spacer(minLength: 4)
                 Text("\(have) din \(need)")
                     .font(.system(.footnote, weight: .semibold)).monospacedDigit()
-                    .foregroundStyle(Color(hex: 0xF2C879))
-                    .fixedSize()
+                    .foregroundStyle(palette.accent)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             .padding(12)
-            .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(.white.opacity(0.05)))
-            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(.white.opacity(0.07)))
+            .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(palette.surface))
+            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(palette.ink.opacity(0.08)))
         }
         .buttonStyle(PressableStyle())
         .accessibilityElement(children: .combine)
@@ -226,15 +224,15 @@ struct InsigneView: View {
                                     .frame(width: 64, height: 64)
                                 Text(b.name)
                                     .font(.system(.caption, weight: .semibold))
-                                    .foregroundStyle(AlbumView.cream)
-                                    .lineLimit(1)
+                                    .foregroundStyle(palette.ink)
+                                    .multilineTextAlignment(.center)
                                 Text(Self.shortDay(badges.earnedDate(b)))
                                     .font(.system(.caption2))
-                                    .foregroundStyle(.white.opacity(0.5))
+                                    .foregroundStyle(palette.muted)
                             }
-                            .frame(width: 86)
+                            .frame(width: size.isAccessibilitySize ? 180 : 108)
                             .padding(.vertical, 12)
-                            .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(.white.opacity(0.05)))
+                            .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(palette.surface))
                         }
                         .buttonStyle(PressableStyle())
                         .accessibilityElement(children: .combine)
@@ -259,8 +257,9 @@ struct InsigneView: View {
 
     private func sectionTitle(_ s: String) -> some View {
         Text(s)
-            .font(.system(.title3, design: .serif, weight: .semibold))
-            .foregroundStyle(AlbumView.cream)
+            .font(.ktTitle2)
+            .accessibilityAddTraits(.isHeader)
+            .foregroundStyle(palette.ink)
             .padding(.top, 30)
             .padding(.bottom, 12)
     }
@@ -341,31 +340,29 @@ private struct AlbumShelfCover: View {
 
 /// Profil: one row for the medals, both books' counts and the newest three; opens "Insigne".
 struct InsigneRow: View {
+    @Environment(\.profileNight) private var night
     @Environment(BadgeStore.self) private var badges
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
+        let palette: FamilyPalette = night ? .stories : .kitchen
         let latest = badges.latest(BadgeCatalog.all, 3)
         let waiting = BadgeCatalog.stickers.contains(where: badges.waiting)
         HStack(spacing: 14) {
-            Image(systemName: "book.closed")
-                .font(.system(.body, weight: .medium))
-                .foregroundStyle(Theme.accent)
-                .frame(width: 28)
+            Image(systemName: "star")
+                .foregroundStyle(palette.accent)
+                .frame(width: 44, height: 44)
+                .background(palette.accent.opacity(0.12), in: Circle())
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
-                    Text("Pașaportul meu").font(.system(.body)).foregroundStyle(Theme.text)
+                    Text("Insigne").font(.headline).foregroundStyle(palette.ink)
                     if waiting {
                         Circle().fill(Theme.danger).frame(width: 7, height: 7)
                     }
                 }
-                Text(countLine)
-                    .font(.system(.footnote))
-                    .foregroundStyle(Theme.muted)
-                    .monospacedDigit()
-                    .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
-                    .minimumScaleFactor(typeSize.isAccessibilitySize ? 1 : 0.8)
+                Text("Album și pașaport culinar").font(.subheadline).foregroundStyle(palette.muted)
+                Text(countLine).font(.ktFootnote).foregroundStyle(palette.muted).monospacedDigit()
             }
             Spacer(minLength: 4)
             // With the largest text the words need the whole row: the stamps step aside.
@@ -379,7 +376,9 @@ struct InsigneRow: View {
                 .accessibilityHidden(true)
             }
         }
-        .padding(.vertical, 3)
+        .multilineTextAlignment(.leading)
+        .padding(.vertical, 8)
+        .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
         .accessibilityHint(Self.hint(waiting))
     }

@@ -1,7 +1,7 @@
 import Testing
 @testable import KitchenTales
 
-/// The words on the redesigned stories screens (design-polish/ios-stories-redesign/).
+/// C3 library, playback and bedtime.
 @MainActor
 struct StoryRedesignTests {
     @Test func excerptCutsAtAWord() {
@@ -30,5 +30,40 @@ struct StoryRedesignTests {
     @Test func librarySearchPrompt() {
         #expect(LibraryView.prompt(1) == "Caută într-o poveste")
         #expect(LibraryView.prompt(10) == "Caută în 10 povești")
+    }
+
+    @Test func librarySortKeepsTheFilterAndUnknownDurationsLast() {
+        let short = Story(id: "a", title: "Capitolul 2", emoji: "", durationSec: 240)
+        let long = Story(id: "b", title: "Capitolul 10", emoji: "", durationSec: 480)
+        let unknown = Story(id: "c", title: "Zbor", emoji: "")
+        let other = Story(id: "d", title: "Ploaia", emoji: "", durationSec: 60)
+        let items = [unknown, long, other, short]
+        let saved = LibraryView.stories(.offline, items, saved: ["a", "b", "c"])
+        #expect(LibraryView.sorted(saved, by: .library) == [unknown, long, short])
+        #expect(LibraryView.sorted(saved, by: .shortest) == [short, long, unknown])
+        #expect(LibraryView.sorted(saved, by: .title) == [short, long, unknown])
+        #expect(LibraryView.stories(.offline, items, saved: []).isEmpty)
+    }
+
+    @Test func coverGivesSpaceToPlaybackControls() {
+        #expect(PlayerView.coverSide(width: 390, height: 800, largeText: false) == 300)
+        #expect(PlayerView.coverSide(width: 390, height: 800, largeText: true) == 150)
+        #expect(PlayerView.coverSide(width: 320, height: 550, largeText: false) == 96)
+        #expect(PlayerView.coverSide(width: 244, height: 1024, largeText: false) == 196)
+    }
+
+    @Test func bedtimeShowsOnlyPlayableChoicesInOrder() {
+        let first = Story(id: "a", title: "Prima", emoji: "", collection: "Seara")
+        let second = Story(id: "b", title: "A doua", emoji: "", collection: "Seara")
+        let queued = Story(id: "c", title: "A treia", emoji: "", collection: "Seara")
+        let hidden = Story(id: "d", title: "Alta", emoji: "", collection: "Altele")
+        let all = [first, second, hidden, queued]
+        #expect(StoryLibrary.permitted(all, folders: []) == all)
+        let visible = StoryLibrary.permitted(all, folders: ["Seara"])
+        #expect(visible == [first, second, queued])
+        let ids = ["d", "missing", "a", "c"]
+        #expect(Bedtime.playbackOrder([first, second], queuedIDs: ids, available: visible) == [first, queued])
+        #expect(Bedtime.playbackOrder(visible, queuedIDs: ids, available: visible) == [first, queued, second])
+        #expect(Bedtime.playbackOrder([], queuedIDs: ids, available: visible).isEmpty)
     }
 }

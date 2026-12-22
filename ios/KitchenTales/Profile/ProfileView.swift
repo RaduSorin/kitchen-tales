@@ -5,9 +5,6 @@ enum ProfileRoute: Hashable {
     case child, family, people, sharing, prefs, phone, catalog, insigne, bedtime
 }
 
-/// Profil in style B: an inset grouped list on paper (plum paper on the stories side). You at the
-/// top, the medals, then FAMILIA (the child, family and sharing, bedtime) and APLICAȚIA (kitchen
-/// and stories, this phone). The system navigation bar, chevrons and back swipe throughout.
 struct ProfileView: View {
     var night = false
     @Environment(AuthModel.self) private var auth
@@ -16,11 +13,12 @@ struct ProfileView: View {
     @Environment(StoryStore.self) private var stories
     @Environment(KidMode.self) private var kid
     @Environment(AreaModel.self) private var area
-    @Environment(BadgeStore.self) private var badges
     @State private var path: [ProfileRoute] = ProfileView.startPath
     @State private var confirmSignOut = false
     @State private var renaming = false
     @State private var newName = ""
+    @State private var makingCookbook = false
+    @State private var renameFailed = false
     @AppStorage(PhoneSettings.shelfClickKey) private var shelfClick = true
 
     private static var startPath: [ProfileRoute] {
@@ -30,7 +28,9 @@ struct ProfileView: View {
         case "bedtime-settings": [.child, .bedtime]
         case "profile-family", "profile-invite": [.family]
         case "profile-people": [.family, .people]
+        case "profile-sharing": [.family, .sharing]
         case "profile-prefs": [.prefs]
+        case "profile-phone": [.phone]
         case "passport", "album", "insigne": [.insigne]
         default: []
         }
@@ -64,7 +64,7 @@ struct ProfileView: View {
                 .refreshable { await profile.refresh(isAdmin: auth.account?.isAdmin ?? false) }
         }
         .environment(\.profileNight, night)
-        .preferredColorScheme(night ? .dark : .light)
+        .tint(palette.accent)
         .task { await profile.refresh(isAdmin: auth.account?.isAdmin ?? false) }
     }
 
@@ -73,7 +73,8 @@ struct ProfileView: View {
         case .child: ChildView()
         case .bedtime: BedtimeSettingsView()
         case .family: FamilyView()
-        case .people: PeopleView()
+        case .people:
+            if auth.account?.isAdmin == true { PeopleView() }
         case .sharing: SharingView()
         case .prefs: PrefsView()
         case .phone: PhoneView()
@@ -82,104 +83,124 @@ struct ProfileView: View {
         }
     }
 
+    private var palette: FamilyPalette { night ? .stories : .kitchen }
+
     private var list: some View {
-        let s = profile.settings
-        return List {
-            Section { you }
-                .listRowBackground(Color.clear)
-                .listRowInsets(EdgeInsets(top: 8, leading: 4, bottom: 8, trailing: 4))
-
-            Section {
-                NavigationLink(value: ProfileRoute.insigne) { InsigneRow() }
-            }
-            .profileRows(night)
-
-            Section("Familia") {
-                NavigationLink(value: ProfileRoute.child) {
-                    ProfileRowLabel(title: Self.childTitle(s.childName), line: childLine, symbol: "figure.child")
-                }
-                if s.hasPin {
-                    Button { giveToChild() } label: {
-                        Label("Dă-i telefonul copilului", systemImage: "lock.fill")
-                    }
-                    .foregroundStyle(Theme.accent)
-                }
-                NavigationLink(value: ProfileRoute.family) {
-                    ProfileRowLabel(title: familyTitle, line: familyLine, symbol: "person.2")
-                }
-                NavigationLink(value: ProfileRoute.bedtime) {
-                    ProfileRowLabel(title: "Ora de culcare", line: "", symbol: "moon.zzz")
-                }
-            }
-            .profileRows(night)
-
-            Section("Aplicația") {
-                NavigationLink(value: ProfileRoute.prefs) {
-                    ProfileRowLabel(title: "Bucătărie și povești", line: prefsLine, symbol: "fork.knife")
-                }
-                NavigationLink(value: ProfileRoute.phone) {
-                    ProfileRowLabel(title: "Pe acest telefon", line: phoneLine, symbol: "iphone")
-                }
-            }
-            .profileRows(night)
-
-            Section {
+        ScrollView {
+            VStack(alignment: .leading, spacing: FamilyLayout.section) {
+                you
+                family
+                collections
+                settings
                 Button("Ieși din cont", role: .destructive) { confirmSignOut = true }
-                    .frame(maxWidth: .infinity)
+                    .frame(maxWidth: .infinity, minHeight: FamilyLayout.target)
             }
-            .profileRows(night)
+            .padding(.horizontal, FamilyLayout.gutter)
+            .padding(.vertical, FamilyLayout.section)
         }
-        .listStyle(.insetGrouped)
-        .ktProfileList(night: night)
+        .background { FamilyPaper(palette: palette).ignoresSafeArea() }
+        .sheet(isPresented: $makingCookbook) { CookbookSheet() }
     }
 
-    // MARK: Parts
+    private func heading(_ title: String) -> some View {
+        Text(title).font(.ktTitle2).foregroundStyle(palette.ink)
+            .accessibilityAddTraits(.isHeader)
+            .padding(.bottom, 6)
+    }
 
-    /// You: the initial in a round olive (gold at night) badge, your name in serif (tap to change
-    /// it), then e-mail · space underneath.
+    private func link(_ route: ProfileRoute, _ icon: String, _ title: String, _ line: String) -> some View {
+        NavigationLink(value: route) {
+            FamilyShortcut(palette: palette, icon: icon, title: title, subtitle: line)
+        }
+        .buttonStyle(PressableStyle())
+        .accessibilityIdentifier(title)
+    }
+
+    private var family: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            heading("Familia mea")
+            link(.family, "person.2", familyTitle, familyLine)
+            Divider()
+            link(.child, "figure.child", "Copil și ora de culcare", childLine)
+            if profile.settings.hasPin {
+                Button { giveToChild() } label: {
+                    Label("Dă-i telefonul copilului", systemImage: "lock.fill")
+                        .frame(maxWidth: .infinity, minHeight: FamilyLayout.target)
+                }
+                .buttonStyle(.bordered)
+                .padding(.vertical, 8)
+            }
+            Divider()
+            link(.bedtime, "moon.zzz", "Ora de culcare", "Program și povești de seară")
+        }
+    }
+
+    private var collections: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            heading("Colecțiile noastre")
+            Button { makingCookbook = true } label: {
+                FamilyShortcut(palette: palette, icon: "book", title: "Caietul de rețete", subtitle: "Exportă în format PDF")
+            }
+            .buttonStyle(PressableStyle())
+            Divider()
+            NavigationLink(value: ProfileRoute.insigne) { InsigneRow() }
+                .buttonStyle(PressableStyle())
+        }
+    }
+
+    private var settings: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            heading("Setări")
+            link(.prefs, "slider.horizontal.3", "Preferințe", prefsLine)
+            Divider()
+            link(.phone, "iphone", "Pe acest telefon", phoneLine)
+        }
+    }
+
     @ViewBuilder private var you: some View {
         if let account = auth.account {
-            Button {
-                newName = account.name ?? ""
-                renaming = true
-            } label: {
-                HStack(spacing: 14) {
-                    Text(Self.initial(account.displayName))
-                        .font(.system(.title, design: .serif, weight: .semibold))
-                        .foregroundStyle(Theme.onAccent)
-                        .frame(width: 64, height: 64)
-                        .background(Circle().fill(Theme.accent))
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(Self.nameTitle(account))
-                            .font(.system(.title2, design: .serif, weight: .semibold))
-                            .foregroundStyle(Theme.text)
-                        Text(emailLine(account))
-                            .font(.system(.footnote))
-                            .foregroundStyle(Theme.muted)
-                            .lineLimit(1).truncationMode(.tail)
+            VStack(spacing: 10) {
+                Button {
+                    newName = account.name ?? ""
+                    renaming = true
+                } label: {
+                    VStack(spacing: 10) {
+                        Text(Self.initial(account.displayName))
+                            .font(.title.bold())
+                            .foregroundStyle(palette.accent)
+                            .frame(minWidth: 72, minHeight: 72)
+                            .background(palette.accent.opacity(0.13), in: Circle())
+                            .accessibilityHidden(true)
+                        HStack {
+                            Text(Self.nameTitle(account)).font(.ktTitle2).foregroundStyle(palette.ink)
+                            Image(systemName: "pencil").foregroundStyle(palette.accent).accessibilityHidden(true)
+                        }
                     }
-                    Spacer(minLength: 0)
-                    // A visible sign that the name can be changed here.
-                    Image(systemName: "pencil")
-                        .font(.system(.body, weight: .semibold))
-                        .foregroundStyle(Theme.accent)
-                        .frame(width: 32, height: 32)
-                        .background(Circle().fill(Theme.accent.opacity(0.12)))
-                        .accessibilityHidden(true)
+                    .contentShape(Rectangle())
                 }
-                .contentShape(Rectangle())
+                .buttonStyle(.plain)
+                .accessibilityHint("Schimbă-ți numele")
+                .accessibilityIdentifier("Schimbă-ți numele")
+                Text(emailLine(account)).font(.ktFootnote).foregroundStyle(palette.muted)
+                if renameFailed {
+                    Button("Numele nu s-a salvat. Încearcă din nou.") { renaming = true }
+                        .frame(minHeight: FamilyLayout.target)
+                }
+                if auth.isOffline {
+                    Label("Fără internet. Folosești copia de pe telefon.", systemImage: "wifi.slash")
+                        .font(.ktFootnote).foregroundStyle(palette.muted)
+                }
+                if profile.unsent {
+                    Label("Setările așteaptă sincronizarea. Trage în jos pentru a reîncerca.", systemImage: "arrow.triangle.2.circlepath")
+                        .font(.ktFootnote).foregroundStyle(palette.muted)
+                }
+                if account.space == nil {
+                    Label("Contul nu are încă un spațiu. Ieși din cont și intră din nou.", systemImage: "exclamationmark.triangle")
+                        .font(.ktFootnote).foregroundStyle(Theme.danger)
+                }
             }
-            .buttonStyle(.plain)
-            .accessibilityHint("Schimbă-ți numele")
-            .accessibilityIdentifier("Schimbă-ți numele")
-            if auth.isOffline {
-                Label("Fără internet: folosești copia de pe telefon.", systemImage: "wifi.slash")
-                    .font(.ktFootnote).foregroundStyle(Theme.muted)
-            }
-            if account.space == nil {
-                Label("Contul nu are încă un spațiu. Ieși din cont și intră din nou.", systemImage: "exclamationmark.triangle")
-                    .font(.ktFootnote).foregroundStyle(Theme.danger)
-            }
+            .multilineTextAlignment(.center)
+            .frame(maxWidth: .infinity)
         }
     }
 
@@ -196,7 +217,7 @@ struct ProfileView: View {
     }
 
     private var familyTitle: String {
-        auth.account?.isAdmin == true ? "Familie și partajare" : "Partajare"
+        auth.account?.isAdmin == true ? "Familie și invitații" : "Partajare"
     }
 
     // MARK: Lines
@@ -211,16 +232,12 @@ struct ProfileView: View {
     private var childLine: String {
         let s = profile.settings
         let mode = s.hasPin ? "modul copil: \(s.kidMinutes.kidMinutesLabel)" : "modul copil oprit"
-        return [s.childAge.map { $0 == 1 ? "1 an" : "\($0) ani" }, mode].compactMap { $0 }.joined(separator: " · ")
-    }
-
-    private var sharedCount: Int {
-        recipes.recipes.filter { $0.mine && $0.shared }.count + stories.allStories.filter { $0.mine && $0.shared }.count
+        return [Self.childTitle(s.childName), s.childAge.map { $0 == 1 ? "1 an" : "\($0) ani" }, mode].compactMap { $0 }.joined(separator: " · ")
     }
 
     private var familyLine: String {
         let people = auth.account?.isAdmin == true && !profile.members.isEmpty ? profile.members.count.ro("persoană", "persoane") : nil
-        let shared = sharedCount == 0 ? "nimic partajat" : sharedCount.ro("lucru partajat", "lucruri partajate")
+        let shared = SharingView.summary(recipes: recipes, stories: stories)
         return [people, shared].compactMap { $0 }.joined(separator: " · ")
     }
 
@@ -240,7 +257,11 @@ struct ProfileView: View {
     private func rename() {
         let name = newName
         Task {
-            do { try await auth.rename(name) } catch { Haptics.warning() }
+            renameFailed = false
+            do { try await auth.rename(name) } catch {
+                renameFailed = true
+                Haptics.warning()
+            }
         }
     }
 
@@ -257,7 +278,6 @@ struct ProfileView: View {
 private struct ProfileNightKey: EnvironmentKey { static let defaultValue = false }
 
 extension EnvironmentValues {
-    /// Profil on the stories side: the night background and surfaces.
     var profileNight: Bool {
         get { self[ProfileNightKey.self] }
         set { self[ProfileNightKey.self] = newValue }
@@ -265,46 +285,18 @@ extension EnvironmentValues {
 }
 
 extension View {
-    /// The grouped list look of every Profil page: paper by day, plum paper at night (the
-    /// colours follow the colour scheme Profil sets).
     func ktProfileList(night: Bool) -> some View {
         self
             .scrollContentBackground(.hidden)
-            .background { PaperBackground().ignoresSafeArea() }
+            .background { FamilyPaper(palette: night ? .stories : .kitchen).ignoresSafeArea() }
     }
 
     /// The row background of a Profil section.
     func profileRows(_ night: Bool) -> some View {
-        listRowBackground(Theme.surface)
+        listRowBackground(night ? FamilyPalette.stories.surface : Theme.surface)
     }
 }
 
-/// A Profil row: a tinted symbol, the title and one line of what is inside.
-struct ProfileRowLabel: View {
-    let title: String
-    let line: String
-    let symbol: String
-
-    var body: some View {
-        HStack(spacing: 14) {
-            Image(systemName: symbol)
-                .font(.system(.body, weight: .medium))
-                .foregroundStyle(Theme.accent)
-                .frame(width: 28)
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.system(.body)).foregroundStyle(Theme.text)
-                if !line.isEmpty {
-                    Text(line).font(.system(.footnote)).foregroundStyle(Theme.muted).lineLimit(1)
-                }
-            }
-        }
-        .padding(.vertical, 3)
-    }
-}
-
-/// A page under Profil: the system navigation bar with a large serif title and back button, then
-/// the grouped list on paper.
 struct ProfilePage<Content: View>: View {
     let title: String
     @ViewBuilder var content: Content
@@ -315,6 +307,6 @@ struct ProfilePage<Content: View>: View {
             .listStyle(.insetGrouped)
             .ktProfileList(night: night)
             .navigationTitle(title)
-            .navigationBarTitleDisplayMode(.large)
+            .navigationBarTitleDisplayMode(.inline)
     }
 }

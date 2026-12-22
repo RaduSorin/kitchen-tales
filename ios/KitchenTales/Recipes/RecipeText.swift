@@ -170,6 +170,50 @@ enum RecipeText {
         return amount + rest
     }
 
+    /// Display only. Preserve the scaled line verbatim for speech, sharing and shopping.
+    static func ingredientColumns(_ line: String) -> (name: String, amount: String?) {
+        let text = line.trimmingCharacters(in: .whitespacesAndNewlines)
+        let fallback: (String, String?) = (text, nil)
+        guard let q = parseQuantity(text) else {
+            let suffix = " după gust"
+            if ro(text).hasSuffix(suffix), text.count > suffix.count {
+                return (String(text.dropLast(suffix.count)), String(text.suffix(suffix.count - 1)))
+            }
+            return fallback
+        }
+        let count = text.count - q.rest.count
+        var amount = String(text.prefix(count)).trimmingCharacters(in: .whitespaces)
+        var name = q.rest.trimmingCharacters(in: .whitespaces)
+        guard let token = name.split(whereSeparator: \.isWhitespace).first, token.first?.isLetter == true else {
+            return fallback
+        }
+        let unit = ro(String(token)).trimmingCharacters(in: CharacterSet(charactersIn: "."))
+        if ["mg", "g", "gr", "kg", "ml", "cl", "dl", "l", "buc", "litru", "litri", "grame"].contains(unit)
+            || units.contains(where: { $0.0 == unit || $0.1 == unit }) {
+            amount += " " + String(token)
+            name = String(name.dropFirst(token.count)).trimmingCharacters(in: .whitespaces)
+            if ro(name).hasPrefix("de ") { name = String(name.dropFirst(3)).trimmingCharacters(in: .whitespaces) }
+        } else if q.rest.first?.isWhitespace != true && text.prefix(count).last?.isWhitespace != true {
+            // Unknown suffix attached to a number, e.g. "2x400g".
+            return fallback
+        }
+        guard !name.isEmpty else { return fallback }
+        return (name, amount)
+    }
+
+    static func servingFactor(base: Int?, selected: Int?) -> Double {
+        guard let base, let selected, base > 0, selected > 0 else { return 1 }
+        return Double(selected) / Double(base)
+    }
+
+    static func shoppingIngredients(_ lines: [String], excluding: Set<Int> = []) -> [String] {
+        lines.enumerated().compactMap { index, line in
+            let text = line.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !excluding.contains(index), !text.isEmpty, !isHeading(text) else { return nil }
+            return text
+        }
+    }
+
     // MARK: Timers in steps
 
     private static let wordNumbers: [String: Double] = [
@@ -237,6 +281,11 @@ enum RecipeText {
     static func dayKey(_ date: Date, calendar: Calendar = .current) -> String {
         let c = calendar.dateComponents([.year, .month, .day], from: date)
         return String(format: "%04d-%02d-%02d", c.year ?? 0, c.month ?? 0, c.day ?? 0)
+    }
+
+    static func shoppingDays(from date: Date, calendar: Calendar = .current) -> [Date] {
+        let start = calendar.startOfDay(for: date)
+        return (0..<7).compactMap { calendar.date(byAdding: .day, value: $0, to: start) }
     }
 
     /// Monday to Sunday of the week `date` is in.

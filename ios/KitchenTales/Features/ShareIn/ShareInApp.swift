@@ -9,6 +9,7 @@ extension AppCommands {
         case "recipe": return parts.first.map { .openRecipe($0) }
         case "list": return .openList
         case "week": return .openWeek
+        case "stories": return .openStories
         case "story": return .playStory(parts.first)
         case "bedtime": return .bedtime
         default: return nil

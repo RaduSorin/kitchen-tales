@@ -6,42 +6,30 @@ import XCTest
 @MainActor
 final class StoriesQATests: QABase {
 
-    /// Opens a library folder by tapping the middle of its card where a person would see it.
-    /// The cards' accessibility frames are far bigger than the cards (see qa-1), so XCUITest's own
-    /// tap (the frame's centre) misses; here the card's place is worked out from the first card
-    /// ("Cântece", empty, so its frame is right) and the 12-point gaps. Logs which folder opened.
     @discardableResult
     func openFolderCard(_ name: String) -> Bool {
-        let cards = app.buttons.matching(NSPredicate(format: "label CONTAINS %@ OR label CONTAINS %@", " povești", " poveste")).allElementsBoundByIndex
-        let labels = cards.map(\.label)
-        guard let index = labels.firstIndex(where: { $0.hasPrefix(name) }),
-              let first = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Cântece")).allElementsBoundByIndex.first,
-              first.frame.height < 200 else {
-            fail("cannot place the '\(name)' card (cards: \(labels.joined(separator: " | ")))")
-            return false
-        }
-        let cardIndex = index   // Cântece is card 0 and is in `cards` too ("0 povești")
-        let y = first.frame.minY + CGFloat(cardIndex) * 144 + 66
-        log("tap the '\(name)' card at its visible centre (y \(Int(y)); its accessibility frame is \(cards[index].frame))")
-        app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: first.frame.midX, dy: y)).tap()
-        settle(1.2)
-        let title = app.navigationBars.firstMatch.identifier
-        log("opened: nav bar '\(title)' · " + screenTexts(limit: 6))
-        return check(title.contains(name) || el(name, .staticText, exact: false).exists && !el("Folder nou", .button).exists,
-                     "tapping the middle of the '\(name)' card opens '\(name)' (opened '\(title)')")
+        tap("Dosare", .button)
+        guard tap("library.folder." + name, .button) else { return false }
+        return check(el(name, .staticText, exact: false).waitForExistence(timeout: 4), "the folder opened")
     }
 
-    /// Opens a story's player through the library search (does not depend on the folder cards).
+    /// The adult route opens the story page first. A child goes straight to the player.
     func openStory(_ title: String) {
         launch(area: "stories", tab: "library")
+        tap("Vizualizare", .button, exact: false)
+        tap("Listă", .any, pick: .highest)
         let field = app.searchFields.firstMatch
-        if field.waitForExistence(timeout: 3) {
-            field.tap()
-            field.typeText(String(title.prefix(6)))
-            settle(1)
+        guard check(field.waitForExistence(timeout: 3), "library search is available") else { return }
+        field.tap()
+        field.typeText(String(title.prefix(6)))
+        settle()
+        tap(title, .button, exact: false)
+        expect(title, .staticText)
+        shot("story-detail")
+        if !tap("Ascultă", .button, exact: false, optional: true, scroll: false) {
+            tap("Continuă", .button, exact: false)
         }
-        tap(title, .any, exact: false, pick: .lowest)
-        settle(1.5)
+        expect("Minimizează playerul", .button)
     }
 
     func testS01_StoriesHome() {
@@ -51,20 +39,25 @@ final class StoriesQATests: QABase {
         dumpTree("stories-home")
         unlabeledButtons("stories-home")
         log("texts: " + screenTexts())
-        expect("Cartea de seară", .button, "the Rețete / Povești title menu shows")
-        _ = expect("Pentru diseară", .staticText, exact: false, timeout: 2) || expect("Pentru azi", .staticText, exact: false)
+        expect("Bibliotecă", .button)
+        expect("Favorite", .button)
+        expect("Noapte bună", .button, exact: false)
+        check(!el("Cumpărături", .button, exact: false).exists, "stories home has no shopping shortcut")
+        check(exists("Pentru diseară", .staticText, timeout: 1) || exists("Pentru azi", .staticText), "daily selection")
         shot("stories-tonight")
-
-        // Switch sides and back, through the title menu.
-        switchArea(to: "Rețete")
-        settle(1)
+        tap("Bibliotecă", .button)
+        expect("Bibliotecă", .staticText)
+        tab("Acasă")
+        expect("Cumpărături", .button, exact: false)
+        tab("Rețete")
         shot("switched-to-recipes")
-        expect("Caietul de rețete", .button, "recipes Acasă after the switch")
-        switchArea(to: "Povești")
-        settle(1)
-        expect("Cartea de seară", .button, "stories Acasă after switching back")
-
-        tap("Caută", .button, pick: .lowest)
+        expect("Rețetă nouă", .button)
+        tab("Povești")
+        expect("Bibliotecă", .staticText, "the story stack survives tab switches")
+        goBack()
+        expect("Noapte bună", .button, exact: false)
+        tap("Caută o poveste", .button)
+        check(app.searchFields.firstMatch.waitForExistence(timeout: 4), "native story search opens")
         settle(1)
         shot("stories-search-button")
         log("'Caută povești' opened: " + screenTexts(limit: 15))
@@ -87,7 +80,7 @@ final class StoriesQATests: QABase {
         dumpTree("player")
         unlabeledButtons("player")
         expect("Regele Leu", .staticText)
-        expect("DIN POVEȘTI DISNEY", .staticText, exact: false)
+        expect("Povești Disney", .staticText, exact: false)
 
         // Play / pause
         if tap("Pornește", .button, optional: true) {
@@ -105,13 +98,19 @@ final class StoriesQATests: QABase {
         shot("player-sleep-menu")
         tap("După 30 min", .any)
         // Shuffle now sits in Coadă ("Urmează").
-        tap("Coada", .button, exact: false, optional: true)
-        tap("Una după alta", .button, exact: false, optional: true)
-        expect("Amestecat", .button, exact: false, "shuffle on")
-        tap("Gata", .button, optional: true)
+        tap("Coadă", .button)
+        expect("Urmează", .staticText)
+        expect("Acum", .any, exact: false)
+        tap("Amestecat", .button)
+        check(el("Amestecat", .button).isSelected, "shuffle is selected")
+        shot("queue-shuffle")
+        tap("La rând", .button)
+        check(el("La rând", .button).isSelected, "returns to the folder order")
+        tap("Gata", .button)
         shot("player-options")
-        // Remaining / total
-        tap("Arată timpul rămas", .button, optional: true)
+        if !tap("Arată timpul rămas", .button, optional: true, scroll: false) {
+            tap("Arată durata totală", .button)
+        }
         shot("player-remaining")
         // Next story
         tap("Povestea următoare", .button, exact: false)
@@ -155,36 +154,29 @@ final class StoriesQATests: QABase {
         }
 
         // Close to the mini-player.
-        tap("Înapoi la", .button, exact: false, pick: .highest)
+        tap("Minimizează playerul", .button)
         settle(1)
         shot("mini-player")
-        expect("Înapoi 15 secunde", .button, "mini-player shows")
-        // Tap the mini-player to reopen.
-        let mini = el("Înapoi 15 secunde", .button)
-        if mini.exists {
-            let left = mini.coordinate(withNormalizedOffset: CGVector(dx: -3.5, dy: 0.5))
-            left.tap()
-            settle(1)
-            shot("player-reopened")
-            check(el("Viteză", .button, exact: false).exists, "tapping the mini-player opens the player")
-            swipeDownToClose()
-            shot("player-swiped-down")
-            check(!el("Viteză", .button, exact: false).exists || !el("Viteză", .button, exact: false).isHittable, "drag down closes the player")
-        }
+        expect("Deschide playerul", .button, exact: false, "mini-player shows")
+        tap("Deschide playerul", .button, exact: false)
+        expect("Minimizează playerul", .button)
+        shot("player-reopened")
+        swipeDownToClose()
+        shot("player-swiped-down")
+        expectGone("Minimizează playerul", .button)
         // The mini-player stays on the recipes side too.
         tab("Acasă")
-        tap("Rețete", .button, pick: .highest)
+        tab("Rețete")
         settle(1)
         shot("mini-player-on-recipes")
-        expect("Înapoi 15 secunde", .button, "mini-player stays when switching to recipes")
+        expect("Deschide playerul", .button, exact: false, "mini-player stays when switching to recipes")
     }
 
     func testS02b_StoryText() {
         openStory("Ursulețul și luna")
         shot("player-ursuletul")
         dumpTree("player-ursuletul")
-        tap("Mai multe", .button, pick: .highest)
-        tap("Textul poveștii", .button, exact: false)
+        tap("Textul poveștii", .button)
         settle(1)
         shot("story-text")
         expect("A fost odată un ursuleț", .any, exact: false, "story text shows")
@@ -193,6 +185,16 @@ final class StoriesQATests: QABase {
 
     func testS03_LibraryFolders() {
         launch(area: "stories", tab: "library")
+        expect("Pe raft", .staticText)
+        tap("Pe telefon", .button)
+        expect("Aladdin", .any, exact: false)
+        check(!el("Ursulețul și luna", .button, exact: false).exists, "the offline filter excludes unsaved stories")
+        tap("Sortează", .button)
+        tap("Cele mai scurte", .any)
+        shot("library-offline")
+        tap("În curs", .button)
+        shot("library-started")
+        tap("Toate", .button)
         tap("Folder nou", .button)
         settle(1)
         shot("folder-new")
@@ -211,7 +213,7 @@ final class StoriesQATests: QABase {
             log("opened the first folder with -screen folder instead")
         }
         for look in ["Raft", "Cover Flow", "Listă", "Pătrate"] {
-            if tap("Vizualizare", .button, exact: false, optional: true) {
+            if tap("Mai multe", .button, pick: .highest) {
                 tap(look, .any, pick: .highest)
                 settle(1)
                 shot("folder-look-\(look.replacingOccurrences(of: " ", with: "-"))")
@@ -254,6 +256,37 @@ final class StoriesQATests: QABase {
         }
     }
 
+    func testS03b_ShelfSelection() {
+        launch(area: "stories", tab: "library", screen: "folder-shelf",
+               extra: ["-folder-look", "Raft", "-kt-qa-appearance", "light"])
+        let spines = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "shelf.spine."))
+        guard check(spines.firstMatch.waitForExistence(timeout: 5), "shelf opened") else { return }
+        let books = spines.allElementsBoundByIndex
+        check(books.count >= 2 && books.allSatisfy { $0.frame.width >= 44 }, "all spines have a full touch target")
+        for _ in 0..<3 where !books.contains(where: { $0.isHittable && !$0.isSelected }) { app.swipeUp(); settle() }
+        guard let next = books.first(where: { $0.isHittable && !$0.isSelected }) else {
+            fail("no second book available to select")
+            return
+        }
+        let selected = app.buttons[next.identifier]
+        next.tap()
+        settle()
+        check(selected.isSelected, "first tap selects the next story")
+        shot("shelf-selection")
+        check(audit("shelf-selection"), "shelf audit ran")
+    }
+
+    func testS03c_CenteredCover() {
+        launch(area: "stories", tab: "library", screen: "folder-flow",
+               extra: ["-folder-look", "Cover Flow", "-kt-qa-appearance", "dark"])
+        let cover = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "flow.cover.")).firstMatch
+        guard check(cover.waitForExistence(timeout: 5), "cover flow opened") else { return }
+        settle()
+        check(abs(cover.frame.midX - app.frame.midX) < 3, "the first cover is centered")
+        shot("cover-flow-dark")
+        check(audit("cover-flow-dark"), "cover flow audit ran")
+    }
+
     func testS04_Favorites() {
         launch(area: "stories", tab: "favorites")
         shot("favorites")
@@ -271,12 +304,24 @@ final class StoriesQATests: QABase {
         }
     }
 
+    func testS04b_SearchWithinFavorites() {
+        launch(area: "stories", tab: "favorites")
+        enter("Disney")
+        expect("Aladdin", .any, exact: false)
+        check(!el("Nemo", .any, exact: false).exists, "a non-favorite in the same folder stays hidden")
+        app.searchFields.firstMatch.clearAndType("Nemo")
+        expect("Niciun rezultat", .any)
+        tap("Arată toate favoritele", .button)
+        expect("Aladdin", .any, exact: false)
+    }
+
     func testS05_AddStory() {
         launch(area: "stories", tab: "add")
         shot("add")
         audit("add")
         dumpTree("add")
         expect("Poveste nouă", .staticText)
+        expect("Cum o adaugi?", .staticText)
 
         tap("Creează o poveste", .any, exact: false)
         settle(1)
@@ -284,8 +329,10 @@ final class StoriesQATests: QABase {
         dumpTree("create-1")
         audit("create")
         log("texts: " + screenTexts())
-        tap("aventură", .button, exact: false, optional: true, scroll: false)
-        tap("Mai departe", .button, exact: false)
+        if el("Pentru cine e povestea?", .any).exists {
+            tap("Mai departe", .button, exact: false)
+        }
+        tap("curaj", .button, exact: false)
         shot("create-2")
         log("texts: " + screenTexts())
         tap("Mai departe", .button, exact: false)
@@ -352,7 +399,7 @@ final class StoriesQATests: QABase {
         shot("kid-home")
         audit("kid-home")
         dumpTree("kid-home")
-        expect("Surpriză", .button, exact: false, "kid mode tab Surpriză")
+        expect("Surpriză", .button, exact: false, "kid mode action Surpriză")
         expect("Caută", .button, exact: false, "kid mode tab Caută")
         check(!el("Rețete", .button).exists, "no Rețete / Povești switch in kid mode")
         check(!el("Profil", .button, exact: false).exists, "no Profil tab in kid mode")
@@ -362,6 +409,8 @@ final class StoriesQATests: QABase {
         settle(1)
         shot("kid-library")
         log("kid library: " + screenTexts())
+        tap("Dosare", .button)
+        check(!el("Folder nou", .button).exists, "a child cannot create folders")
         check(!el("Povești Disney", .any, exact: false).exists, "kid library hides folders not chosen for the child (Povești Disney)")
 
         tab("Caută")
@@ -376,7 +425,8 @@ final class StoriesQATests: QABase {
         shot("kid-search-aladdin")
         check(!el("Aladdin", .button, exact: false).exists, "kid search does not show stories outside the kid folders (Aladdin)")
 
-        tab("Surpriză")
+        tab("Povești")
+        tap("Surpriză", .button)
         settle(1.5)
         shot("kid-surprise")
         log("surprise: " + screenTexts(limit: 10))
@@ -410,7 +460,7 @@ final class StoriesQATests: QABase {
 
     func testS07_Bedtime() {
         launch(area: "recipes", tab: "profile")
-        tap("5 ani", .any, exact: false, note: "the child row (Ana, 5 ani)")
+        tap("Copil și ora de culcare", .button)
         settle(1)
         shot("child")
         audit("child")
@@ -431,6 +481,7 @@ final class StoriesQATests: QABase {
         audit("bedtime-night")
         dumpTree("bedtime-night")
         log("night: " + screenTexts())
+        expect("Poveștile de seară", .staticText)
         tap("Pornește poveștile", .any, exact: false)
         settle(2)
         shot("bedtime-started")

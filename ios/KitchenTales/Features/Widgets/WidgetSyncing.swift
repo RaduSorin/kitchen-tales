@@ -17,11 +17,28 @@ struct WidgetSyncing: ViewModifier {
     private var signature: Int {
         let bedtime = Bedtime.shared.settings
         var h = Hasher()
-        h.combine(stories.stories.map(\.id))
-        h.combine(recipes.recipes.count)
+        // Editing a name or cover leaves the ids and the counts unchanged.
+        // Observe the card fields without hashing full stories and instructions.
+        for story in stories.stories {
+            h.combine(story.id)
+            h.combine(story.title)
+            h.combine(story.collection)
+            h.combine(story.durationSec)
+            h.combine(story.coverKey)
+        }
+        for recipe in recipes.recipes {
+            h.combine(recipe.id)
+            h.combine(recipe.title)
+            h.combine(recipe.minutes)
+            h.combine(recipe.servings)
+            h.combine(recipe.category)
+            h.combine(recipe.photoKey)
+        }
+        h.combine(recipes.logs)
         h.combine(recipes.plan)
         h.combine(recipes.shopping.filter { !$0.checked }.count)
         h.combine(bedtime.enabled)
+        h.combine(bedtime.days)
         h.combine(bedtime.hour * 60 + bedtime.minute)
         h.combine(bedtime.folder)
         return h.finalize()

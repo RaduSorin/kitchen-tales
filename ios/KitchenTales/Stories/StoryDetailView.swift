@@ -1,7 +1,5 @@
 import SwiftUI
 
-// The story's own page (redesign "Seară de lux, curățat", design-polish/ios-stories-redesign/):
-// tapping a cover opens it, like a book in a bookstore app, instead of starting the story.
 // In kid mode a tap still plays straight away.
 
 /// A story to push onto a NavigationStack.
@@ -68,20 +66,18 @@ struct StoryProgressLine: View {
     var height: CGFloat = 3
 
     var body: some View {
-        Capsule().fill(Theme.ink.opacity(0.15))
+        Capsule().fill(FamilyPalette.stories.ink.opacity(0.15))
             .frame(height: height)
             .overlay(alignment: .leading) {
                 GeometryReader { geo in
-                    Capsule().fill(Theme.Night.moon).frame(width: geo.size.width * CGFloat(min(1, max(0, value))))
+                    Capsule().fill(FamilyPalette.stories.accent).frame(width: geo.size.width * CGFloat(min(1, max(0, value))))
                 }
             }
             .accessibilityHidden(true)
     }
 }
 
-/// The page, style B by night: the system bar (back to the folder, heart and ⋯), the cover with
-/// its glow, the title, Ascultă / Continuă and Citește tu, the opening lines in the italic serif,
-/// the queue and the phone copy as a grouped list, and the other stories from the same folder.
+
 struct StoryDetailView: View {
     let storyId: String
     @Environment(StoryStore.self) private var store
@@ -91,14 +87,25 @@ struct StoryDetailView: View {
     @State private var text: String?
     @State private var reading = false
 
+    @Environment(\.dynamicTypeSize) private var size
+
     var body: some View {
         if let story = store.story(storyId) {
             page(story)
         } else {
-            Text("Povestea nu mai este în bibliotecă.")
-                .font(.ktCallout).foregroundStyle(Theme.Night.muted)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .ktNightBackground()
+            ScrollView {
+                if store.phase == .loaded {
+                    EmptyStateView(symbol: "books.vertical", title: "Poveste indisponibilă",
+                                   message: "Povestea nu mai este în bibliotecă.", palette: .stories)
+                } else {
+                    FamilyLoadNotice(state: store.phase.display(hasContent: false), subject: "povestea", palette: .stories) {
+                        await store.refresh()
+                    }
+                    .padding(FamilyLayout.gutter)
+                }
+            }
+            .defaultScrollAnchor(.center, for: .alignment)
+            .storyPaper()
         }
     }
 
@@ -107,26 +114,29 @@ struct StoryDetailView: View {
         let siblings = Self.folderStories(store.stories, of: story)
         return ScrollView {
             VStack(spacing: 0) {
-                StoryCover(story: story, cornerRadius: 6)
-                    .frame(width: 220, height: 240)
-                    .shadow(color: .black.opacity(0.5), radius: 22, y: 18)
-                    .padding(.top, 8)
+                let edge: CGFloat = size.isAccessibilitySize ? 140 : 226
+                StoryCover(story: story, cornerRadius: 22)
+                    .frame(width: edge, height: edge)
+                    .shadow(color: .black.opacity(0.16), radius: 12, y: 7)
+                    .accessibilityHidden(true)
+                    .padding(.top, 12)
                 Text(story.title)
-                    .font(.system(.largeTitle, design: .serif, weight: .semibold))
-                    .foregroundStyle(Theme.text)
+                    .font(.ktLargeTitle)
+                    .foregroundStyle(FamilyPalette.stories.ink)
                     .multilineTextAlignment(.center)
-                    .lineLimit(3)
-                    .minimumScaleFactor(0.7)
                     .padding(.top, 22)
                     .accessibilityAddTraits(.isHeader)
-                Text(Self.meta(story))
-                    .font(.system(.subheadline))
-                    .foregroundStyle(Theme.Night.muted)
-                    .padding(.top, 4)
-                HStack(spacing: 10) {
+                let meta = Self.meta(story)
+                if !meta.isEmpty {
+                    Text(meta).font(.ktCallout).foregroundStyle(FamilyPalette.stories.muted)
+                        .padding(.top, 6)
+                }
+                VStack(spacing: 10) {
                     StoryDetailPlayButton(story: story, queue: siblings)
-                    Button("Citește tu") { reading = true }
-                        .buttonStyle(.ktSecondary)
+                    if text?.isEmpty == false {
+                        Button { reading = true } label: { Label("Citește tu", systemImage: "book") }
+                            .buttonStyle(StoryActionStyle(primary: false))
+                    }
                 }
                 .padding(.top, 20)
                 if let p = StoryProgress.of(story) {
@@ -141,7 +151,7 @@ struct StoryDetailView: View {
             .padding(.bottom, 32)
         }
         .scrollIndicators(.hidden)
-        .background { StoryDetailGlow(story: story) }
+        .storyPaper()
         .navigationTitle(folder)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -149,7 +159,10 @@ struct StoryDetailView: View {
             ToolbarItem(placement: .topBarTrailing) { StoryMoreMenu(story: story) }
         }
         .sheet(isPresented: $reading) { StoryTextSheet(story: story) }
-        .task(id: story.id) { text = await store.text(of: story.id) }
+        .task(id: story.id) {
+            text = nil
+            text = await store.text(of: story.id)
+        }
     }
 
     private func favoriteButton(_ story: Story) -> some View {
@@ -167,28 +180,29 @@ struct StoryDetailView: View {
     private func actions(_ story: Story) -> some View {
         let saved = store.offline.saved.contains(story.id)
         let downloading = store.offline.downloading.contains(story.id)
-        return NotebookGroup {
-            row("text.line.last.and.arrowtriangle.forward", "Redă după cea curentă") {
+        return VStack(spacing: 0) {
+            row("text.line.last.and.arrowtriangle.forward", "Adaugă la coadă") {
                 kitchen.say(StoryPlayer.message(player.addToQueue(story, byKid: false), playing: player.current != nil))
             }
             .disabled(player.current?.id == story.id)
-            NotebookDivider(inset: 50)
+            NotebookDivider(inset: 50, palette: .stories)
             row(saved ? "checkmark.circle.fill" : "arrow.down.circle", saved ? "Pe telefon · șterge copia" : "Salvează pe telefon", busy: downloading) {
                 if saved { store.offline.remove([story.id]) } else { Task { await store.offline.download(story, links: store.links) } }
             }
         }
+        .background(FamilyPalette.stories.surface, in: RoundedRectangle(cornerRadius: 18))
     }
 
     private func row(_ symbol: String, _ title: String, busy: Bool = false, run: @escaping () -> Void) -> some View {
         Button { run() } label: {
             HStack(spacing: 14) {
                 Group {
-                    if busy { ProgressView().tint(Theme.Night.moon) }
+                    if busy { ProgressView().tint(FamilyPalette.stories.accent) }
                     else { Image(systemName: symbol).font(.system(size: 17, weight: .medium)) }
                 }
-                .foregroundStyle(Theme.Night.moon)
+                .foregroundStyle(FamilyPalette.stories.accent)
                 .frame(width: 22)
-                Text(title).font(.ktBody).foregroundStyle(Theme.text)
+                Text(title).font(.ktBody).foregroundStyle(FamilyPalette.stories.ink)
                 Spacer()
             }
             .padding(.horizontal, 16)
@@ -204,7 +218,7 @@ struct StoryDetailView: View {
             Button { reading = true } label: {
                 Text("„" + excerpt + "”")
                     .font(.system(.title3, design: .serif).italic())
-                    .foregroundStyle(Theme.Night.muted)
+                    .foregroundStyle(FamilyPalette.stories.muted)
                     .lineSpacing(3)
                     .multilineTextAlignment(.leading)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -221,7 +235,7 @@ struct StoryDetailView: View {
             VStack(alignment: .leading, spacing: 12) {
                 Text("Tot din \(folder)")
                     .font(.ktTitle3)
-                    .foregroundStyle(Theme.text)
+                    .foregroundStyle(FamilyPalette.stories.ink)
                 ScrollView(.horizontal) {
                     LazyHStack(spacing: 10) {
                         ForEach(others.prefix(12)) { s in
@@ -284,44 +298,20 @@ private struct StoryDetailPlayButton: View {
         Button {
             if isCurrent {
                 player.togglePlay()
+                if !playing { player.showsPlayer = true }
             } else {
                 Task { await player.play(story, queue: queue.isEmpty ? [story] : queue, store: store) }
                 player.showsPlayer = true
             }
         } label: {
             Label(Self.title(story, playing: playing), systemImage: playing ? "pause.fill" : "play.fill")
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
         }
-        .buttonStyle(.ktPrimaryWide)
+        .buttonStyle(StoryActionStyle())
     }
 
     static func title(_ story: Story, playing: Bool) -> String {
         if playing { return "Pauză" }
         if let left = StoryProgress.left(story) { return "Continuă · " + left }
         return "Ascultă"
-    }
-}
-
-/// The cover, blurred, as a glow at the top of the page, fading into the night.
-private struct StoryDetailGlow: View {
-    let story: Story
-
-    var body: some View {
-        ZStack(alignment: .top) {
-            Theme.Night.top
-            StoryCover(story: story, cornerRadius: 0, showsEmoji: false)
-                .frame(height: 420)
-                .scaleEffect(1.5)
-                .blur(radius: 60)
-                .saturation(1.3)
-                .opacity(0.55)
-                .mask(LinearGradient(colors: [.black, .black.opacity(0.6), .clear], startPoint: .top, endPoint: .bottom))
-                .frame(height: 560, alignment: .top)
-                .clipped()
-        }
-        .ignoresSafeArea()
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
     }
 }

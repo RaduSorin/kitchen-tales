@@ -15,19 +15,23 @@ extension View {
     func body(content: Content) -> some View {
         content
             .kidQueueChoice()
-            .overlay(alignment: .topLeading) {
+            .safeAreaInset(edge: .top, spacing: 0) {
                 if kid.active {
                     Button { Task { await leave() } } label: { KidBadge() }
                         .buttonStyle(.plain)
-                        .padding(.leading, 16)
-                        .padding(.top, 2)
-                        .accessibilityLabel("Ieși din modul copil")
+                        .accessibilityIdentifier("Ieși din modul copil")
+                        .padding(.horizontal, FamilyLayout.gutter)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(FamilyPalette.stories.paper)
                 }
             }
             .sheet(isPresented: $leaving) {
-                KidPinGate(title: "PIN-ul de părinte", unlocked: { kid.exit(); leaving = false }, retryFace: retryFace)
-                    .background(Theme.background.ignoresSafeArea())
-                    .presentationDetents([.large])
+                ScrollView {
+                    KidPinGate(title: "PIN-ul de părinte", unlocked: { kid.exit(); leaving = false }, retryFace: retryFace)
+                }
+                .defaultScrollAnchor(.center, for: .alignment)
+                .storyPaper()
+                .presentationDetents([.large])
             }
             .fullScreenCover(isPresented: Binding(get: { kid.locked }, set: { _ in })) {
                 KidLockScreen()
@@ -97,7 +101,7 @@ private struct VolumeCapCapsule: View {
             Capsule().fill(Theme.accent).frame(width: 56, height: 5)
         }
         .padding(.horizontal, 16)
-        .frame(height: 42)
+        .frame(minHeight: 44)
         .background(.ultraThinMaterial, in: Capsule())
         .overlay(Capsule().strokeBorder(Theme.accent.opacity(0.35)))
         .environment(\.colorScheme, .dark)
@@ -109,24 +113,24 @@ private struct VolumeCapCapsule: View {
     }
 }
 
-/// The lock and the minutes left, as a glass capsule.
 private struct KidBadge: View {
     @Environment(KidMode.self) private var kid
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 30)) { context in
             HStack(spacing: 6) {
-                Image(systemName: "lock.fill").font(.system(size: 12, weight: .bold))
+                Label("Mod copil", systemImage: "lock.fill")
+                    .font(.subheadline.bold())
+                    .accessibilityLabel("Ieși din modul copil")
                 if let left = kid.left(now: context.date) {
-                    Text("\(Int((left / 60).rounded(.up))) min").font(.system(.footnote, weight: .semibold)).monospacedDigit()
+                    Text("· \(max(0, Int((left / 60).rounded(.up)))) min")
+                        .font(.subheadline).monospacedDigit()
                 }
             }
-            .foregroundStyle(Theme.Night.moon)
-            .padding(.horizontal, 12)
-            .frame(height: 32)
-            .background(.ultraThinMaterial, in: Capsule())
-            .overlay(Capsule().strokeBorder(Theme.ink.opacity(0.14)))
-            .environment(\.colorScheme, .dark)
+            .foregroundStyle(FamilyPalette.stories.accent)
+            .frame(minHeight: FamilyLayout.target)
+            .contentShape(Rectangle())
+            .accessibilityElement(children: .combine)
         }
     }
 }
@@ -166,49 +170,45 @@ private struct KidLockScreen: View {
     @State private var usesPin = false
 
     var body: some View {
-        ZStack {
-            NightBackdrop()
+        ScrollView {
             if parent {
                 VStack(spacing: 14) {
-                    Spacer()
                     Text("Cât mai ascultă?").font(.ktTitle).foregroundStyle(Theme.text)
                     ForEach([10, 20, 30], id: \.self) { m in
-                        Button("Încă \(m) minute") { kid.extend(minutes: m) }.buttonStyle(.ktPrimaryWide)
+                        Button("Încă \(m) minute") { kid.extend(minutes: m) }.buttonStyle(StoryActionStyle())
                     }
-                    Button("Ieși din modul copil") { kid.exit() }.buttonStyle(.ktSecondaryWide)
-                    Spacer()
+                    Button("Ieși din modul copil") { kid.exit() }.buttonStyle(StoryActionStyle(primary: false))
                 }
-                .padding(.horizontal, 32)
+                .padding(FamilyLayout.section)
             } else {
-                VStack(spacing: 0) {
-                    VStack(spacing: 10) {
-                        Text("🌙").font(.system(size: 64))
-                        Text("Gata pentru azi").font(.ktKidsTitle).foregroundStyle(Theme.text)
-                        Text("Poveștile se odihnesc acum. Cheamă un părinte.").font(.ktKidsBody).foregroundStyle(Theme.Night.muted)
-                            .multilineTextAlignment(.center)
-                    }
-                    .padding(.top, 60)
-                    .padding(.horizontal, 32)
-                    if ParentCheck.available && !usesPin {
-                        Spacer()
-                        VStack(spacing: 18) {
-                            Button { Task { await askFace() } } label: {
-                                Label("Sunt părinte", systemImage: ParentCheck.symbol)
-                            }
-                            .buttonStyle(.ktPrimaryWide)
-                            Button("Folosește PIN-ul") { usesPin = true }
-                                .font(.ktButton)
-                                .foregroundStyle(Theme.accent)
+                VStack(spacing: 12) {
+                    Image(systemName: "moon.stars.fill")
+                        .font(.largeTitle).foregroundStyle(FamilyPalette.stories.accent)
+                        .accessibilityHidden(true)
+                    Text("Gata pentru azi").font(.ktKidsTitle).foregroundStyle(FamilyPalette.stories.ink)
+                    Text("Poveștile se odihnesc acum. Cheamă un părinte.")
+                        .font(.ktKidsBody).foregroundStyle(FamilyPalette.stories.muted)
+                }
+                .padding(.horizontal, FamilyLayout.gutter)
+                .padding(.top, FamilyLayout.section)
+                if ParentCheck.available && !usesPin {
+                    VStack(spacing: 12) {
+                        Button { Task { await askFace() } } label: {
+                            Label("Sunt părinte", systemImage: ParentCheck.symbol)
                         }
-                        .padding(.horizontal, 40)
-                        .padding(.bottom, 60)
-                    } else {
-                        KidPinGate(title: "PIN-ul de părinte", unlocked: { parent = true }, retryFace: retryFace)
-                            .background(Color.clear)
+                        .buttonStyle(StoryActionStyle())
+                        Button("Folosește PIN-ul") { usesPin = true }
+                            .buttonStyle(StoryActionStyle(primary: false))
                     }
+                    .padding(FamilyLayout.section)
+                } else {
+                    KidPinGate(title: "PIN-ul de părinte", unlocked: { parent = true }, retryFace: retryFace)
                 }
             }
         }
+        .multilineTextAlignment(.center)
+        .defaultScrollAnchor(.center, for: .alignment)
+        .storyPaper()
         .interactiveDismissDisabled()
         .onChange(of: kid.locked) { if !kid.locked { parent = false; usesPin = false } }
     }

@@ -77,6 +77,8 @@ enum WidgetSync {
             keep.formUnion(s.days.values.flatMap { $0 }.compactMap(\.image))
             keep.formUnion(s.ideas.compactMap(\.image))
         }
+        // A newer refresh or sign-out may have cancelled this one during an image load.
+        guard !Task.isCancelled else { return }
         WidgetImages.removeAll(except: keep)
         if WidgetFiles.write(s) { WidgetCenter.shared.reloadAllTimelines() }
     }

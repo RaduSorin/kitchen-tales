@@ -158,6 +158,19 @@ final class Bedtime {
         return Array(out.prefix(max(1, count)))
     }
 
+    /// The player takes explicit queue choices before advancing through its folder.
+    nonisolated static func playbackOrder(_ plan: [Story], queuedIDs: [String], available: [Story]) -> [Story] {
+        guard let first = plan.first else { return [] }
+        var result = [first]
+        for id in queuedIDs where result.count < plan.count && id != first.id {
+            if let story = available.first(where: { $0.id == id }) { result.append(story) }
+        }
+        for story in plan.dropFirst() where result.count < plan.count && !result.contains(story) {
+            result.append(story)
+        }
+        return result
+    }
+
     /// "aproape 25 de minute".
     nonisolated static func lengthLabel(_ stories: [Story]) -> String {
         let minutes = Int((stories.compactMap(\.durationSec).reduce(0, +) / 60).rounded())

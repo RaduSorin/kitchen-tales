@@ -1,24 +1,25 @@
 import SwiftUI
 import UIKit
 
-// Shared building blocks for style B. Screens use these instead of styling controls one by one,
+// Shared building blocks. Screens use these instead of styling controls one by one,
 // so the look stays the same across the app.
 
 /// The main action on a screen ("Salvează", "Gătește"): the system prominent capsule button,
-/// olive by day and gold by night (with dark ink on gold).
+/// with an adaptive accent and matching foreground.
 struct PrimaryButtonStyle: PrimitiveButtonStyle {
     var fullWidth = false
+    var palette: FamilyPalette = .kitchen
     func makeBody(configuration: Configuration) -> some View {
         Button(role: configuration.role, action: configuration.trigger) {
             configuration.label
                 .font(.ktButton)
-                .foregroundStyle(Theme.onAccent)
+                .foregroundStyle(palette.onAccent)
                 .frame(maxWidth: fullWidth ? .infinity : nil)
         }
         .buttonStyle(.borderedProminent)
         .buttonBorderShape(.capsule)
         .controlSize(.large)
-        .tint(Theme.accent)
+        .tint(palette.accent)
     }
 }
 
@@ -105,15 +106,16 @@ struct EmptyStateView: View {
     let symbol: String
     let title: String
     let message: String
+    var palette: FamilyPalette = .kitchen
     var body: some View {
         ContentUnavailableView {
             Label {
-                Text(title).font(.ktTitle2).foregroundStyle(Theme.text)
+                Text(title).font(.ktTitle2).foregroundStyle(palette.ink)
             } icon: {
-                Image(systemName: symbol).foregroundStyle(Theme.accent)
+                Image(systemName: symbol).foregroundStyle(palette.accent)
             }
         } description: {
-            Text(message).font(.ktCallout).foregroundStyle(Theme.muted)
+            Text(message).font(.ktCallout).foregroundStyle(palette.muted)
         }
     }
 }
@@ -125,4 +127,3 @@ struct EmptyStateView: View {
     static func success() { UINotificationFeedbackGenerator().notificationOccurred(.success) }
     static func warning() { UINotificationFeedbackGenerator().notificationOccurred(.warning) }
 }
-

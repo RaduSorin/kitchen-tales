@@ -55,7 +55,15 @@ final class RecipeDraft {
 
     /// What is running ("Scriu rețeta…"), shown with a spinner instead of the page.
     var importing = ""
+    @ObservationIgnored private var importJob: Task<Void, Never>?
+
+    func cancelImport() {
+        importJob?.cancel()
+        importJob = nil
+        importing = ""
+    }
     var found: String?
+    static let missingTitle = "Scrie un titlu pentru rețetă."
     var error = ""
     var saving = false
     var aiBusy = false
@@ -121,6 +129,7 @@ final class RecipeDraft {
         if !title.isEmpty { recipe.title = title }
         ingredients = ingredientLines.joined(separator: "\n")
         steps = stepTexts.map { Step(text: $0) }
+        error = ""
         found = EditorText.foundLine(ingredients: ingredientLines, steps: stepTexts.count)
         mode = .edit
     }
@@ -140,17 +149,21 @@ final class RecipeDraft {
 
     private func run(_ label: String, _ how: BadgeEvent.Way, _ work: @escaping @MainActor (RecipeServer) async throws -> ImportedRecipe) {
         guard let server else { error = "Importul nu a reușit: \(BackendError.notConfigured.localizedDescription)"; return }
+        cancelImport()
         importing = label
         error = ""
-        Task {
+        importJob = Task {
+            guard !Task.isCancelled else { return }
             do {
                 let x = try await work(server)
+                guard !Task.isCancelled else { return }
                 apply(x)
                 way = how
                 Haptics.success()
                 // No photo from the source: draw one with AI in the background.
                 if x.photoKey == nil && original?.photoKey == nil && photo == nil { makeAiPhoto() }
             } catch {
+                guard !Task.isCancelled else { return }
                 self.error = "Importul nu a reușit: \(Self.text(error))"
                 Haptics.warning()
             }
@@ -212,14 +225,18 @@ final class RecipeDraft {
         let text = fridge.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return }
         guard let server else { error = "Nu am putut propune rețete: \(BackendError.notConfigured.localizedDescription)"; return }
+        cancelImport()
         importing = "Mă uit ce se poate găti…"
         error = ""
-        Task {
+        importJob = Task {
+            guard !Task.isCancelled else { return }
             do {
                 let xs = try await server.suggest(ingredients: text, tools: tools, diet: diet)
+                guard !Task.isCancelled else { return }
                 if xs.isEmpty { error = "Nu am găsit nicio idee. Adaugă mai multe ingrediente." }
                 ideas = xs
             } catch {
+                guard !Task.isCancelled else { return }
                 self.error = "Nu am putut propune rețete: \(Self.text(error))"
             }
             importing = ""
@@ -324,7 +341,7 @@ final class RecipeDraft {
     /// Saves (create or update); returns the saved recipe, or nil with `error` set.
     func save(store: RecipeStore, spaceName: String?) async -> Recipe? {
         let title = recipe.title.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !title.isEmpty else { error = "Scrie un titlu pentru rețetă."; Haptics.warning(); return nil }
+        guard !title.isEmpty else { error = Self.missingTitle; Haptics.warning(); return nil }
         saving = true
         error = ""
         let lines = EditorText.lines(ingredients)
@@ -379,6 +396,7 @@ final class RecipeDraft {
 
     /// Leaving without saving: the photos this editor made go.
     func discard() {
+        cancelImport()
         aiJob?.cancel()
         let files = Array(made)
         made.removeAll()

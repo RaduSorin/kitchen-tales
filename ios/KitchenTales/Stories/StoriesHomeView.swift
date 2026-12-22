@@ -1,73 +1,139 @@
 import SwiftUI
 
-/// Acasă on the stories side, style B "Caiet de familie" by night: "Cartea de seară ⌄" in the
-/// italic serif (the side menu), bedtime in handwriting, the story to continue (or tonight's) on a
-/// card with a line from it, then tonight's covers, the newest, the queue, the collections as a
-/// grouped list and today's dish from the kitchen.
+private enum StorySection: Hashable {
+    case library, favorites, search
+}
+
+extension View {
+    func storyDestinations() -> some View {
+        navigationDestination(for: StoryFolder.self) { folder in
+            FolderView(folderName: folder.name)
+        }
+        .storyDetailDestination()
+    }
+}
+
 struct StoriesHomeView: View {
-    let openLibrary: () -> Void
+    var childLibrary: (() -> Void)? = nil
+    var surprise: (() -> Void)? = nil
     @Environment(StoryStore.self) private var store
     @Environment(KidMode.self) private var kid
     @Environment(ProfileStore.self) private var profile
-    @State private var scrolled = false
-    @State private var parallax = NightParallax()
+    @Environment(StoryPlayer.self) private var player
+    @Environment(\.dynamicTypeSize) private var size
+    @Binding var path: NavigationPath
+    @State private var handledLaunch = false
+    private let palette = FamilyPalette.stories
 
     var body: some View {
-        NavigationStack {
+        let slides = StoryHomePlan.slides(store.stories, child: profile.settings.childName, currentID: player.current?.id)
+        NavigationStack(path: $path) {
             ScrollView {
-                VStack(alignment: .leading, spacing: 26) {
-                    header
-                    if store.stories.isEmpty {
-                        emptyState
-                    } else {
-                        let slides = StoryHomePlan.slides(store.stories, child: profile.settings.childName)
+                VStack(spacing: 0) {
+                    FamilyLead(palette: .stories, title: kid.active ? "Poveștile mele" : "Povești") {
                         if let first = slides.first {
-                            ContinueCard(slide: first, queue: slides.map(\.story))
+                            StoryCover(story: first.story, cornerRadius: 0).id(first.id)
+                        } else {
+                            Image(systemName: "moon.stars").font(.system(size: 80)).foregroundStyle(.white.opacity(0.35))
                         }
-                        tonight(onTop: Set(slides.prefix(1).map(\.story.id)))
+                    } tools: {
+                        if kid.active {
+                            AlbumButton()
+                        } else {
+                            NavigationLink(value: StorySection.search) {
+                                Image(systemName: "magnifyingglass").familyCircle(.stories)
+                            }.accessibilityLabel("Caută o poveste")
+                            AddStoryButton()
+                        }
+                    } detail: {
+                        if let first = slides.first {
+                            StoryLeadActions(slide: first, queue: slides.map(\.story))
+                        }
+                    }
+
+                    VStack(alignment: .leading, spacing: FamilyLayout.section) {
+                        FamilyLoadNotice(state: store.storyState, subject: "poveștile", palette: .stories) { await store.refresh() }
+                        shortcuts
+                        if store.stories.isEmpty {
+                            if store.storyState == .ready { emptyState }
+                        } else {
+                            tonight(onTop: Set(slides.prefix(1).map(\.story.id)))
+                        }
+                        if !kid.active {
+                            HStack(spacing: 12) {
+                                AlbumButton()
+                                Text("Insigne").font(.headline)
+                                Spacer()
+                                ProfileButton()
+                            }
+                            .foregroundStyle(palette.ink)
+                        }
+                    }
+                    .familyPanel(palette)
+                }
+            }
+            .background(palette.paper.ignoresSafeArea())
+            .refreshable { await store.refresh() }
+            .navigationTitle("Povești")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar(.hidden, for: .navigationBar)
+            .storyDestinations()
+            .navigationDestination(for: StorySection.self) { section in
+                if !kid.active {
+                    switch section {
+                    case .library: LibraryView(path: $path)
+                    case .favorites: FavoritesView()
+                    case .search: SearchView(scope: .stories).recipeDestinations()
                     }
                 }
-                .padding(.horizontal, 20)
-                .padding(.bottom, 24)
             }
-            .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > 60 } action: { _, now in scrolled = now }
-            .onScrollGeometryChange(for: CGFloat.self) { Self.parallaxOffset($0) } action: { _, now in parallax.offset = now }
-            .scrollIndicators(.hidden)
-            .ktNightBackground()
-            .environment(parallax)
-            .refreshable { await store.refresh() }
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .principal) {
-                    AreaSwitchTitle(title: "Cartea de seară", italic: true, large: false)
-                        .opacity(scrolled ? 1 : 0)
-                        .allowsHitTesting(scrolled)
-                        .accessibilityHidden(!scrolled)
-                }
-                ToolbarItem(placement: .topBarTrailing) { AlbumButton() }
-                ToolbarItem(placement: .topBarTrailing) { AddStoryButton() }
-                ToolbarItem(placement: .topBarTrailing) { ProfileButton() }
+        }
+        .task {
+            guard !kid.active, !handledLaunch, LaunchOptions.area == .stories else { return }
+            handledLaunch = true
+            switch LaunchOptions.tab.flatMap(StoryTab.init(rawValue:)) {
+            case .library: path.append(StorySection.library)
+            case .favorites: path.append(StorySection.favorites)
+            case .search: path.append(StorySection.search)
+            default: break
             }
-            .navigationDestination(for: StoryFolder.self) { FolderView(folderName: $0.name) }
-            .storyDetailDestination()
         }
     }
 
-    // MARK: Header
+    private func openLibrary() {
+        if let childLibrary { childLibrary() } else { path.append(StorySection.library) }
+    }
 
-    private var header: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            AreaSwitchTitle(title: "Cartea de seară", italic: true)
-            Text(Self.subtitle(Bedtime.shared.settings))
-                .font(.ktHand)
-                .foregroundStyle(Theme.Night.muted)
+    @ViewBuilder private var shortcuts: some View {
+        if kid.active {
+            if let surprise {
+                Button(action: surprise) { Label("Surpriză", systemImage: "sparkles") }
+                    .buttonStyle(StoryActionStyle())
+                    .disabled(store.stories.isEmpty)
+            }
+        } else {
+            FamilyLayout.row(size) {
+                sectionLink(.library, title: "Bibliotecă", icon: "books.vertical")
+                sectionLink(.favorites, title: "Favorite", icon: "heart")
+            }
+            Button { Bedtime.shared.open() } label: {
+                let bedtime = Bedtime.shared.settings
+                FamilyShortcut(palette: .stories, icon: "moon.stars", title: "Noapte bună",
+                               subtitle: bedtime.enabled ? Self.subtitle(bedtime) : "Rutina de seară")
+            }.buttonStyle(PressableStyle())
         }
     }
 
-    /// The scroll offset the forest follows, in whole points and capped, so scrolling past the
-    /// first screen stops updating the background.
-    static func parallaxOffset(_ geometry: ScrollGeometry) -> CGFloat {
-        min(max((geometry.contentOffset.y + geometry.contentInsets.top).rounded(), 0), 320)
+    private func sectionLink(_ section: StorySection, title: String, icon: String) -> some View {
+        NavigationLink(value: section) {
+            Label(title, systemImage: icon)
+                .font(.body.weight(.medium))
+                .foregroundStyle(palette.accent)
+                .frame(maxWidth: .infinity, minHeight: 52)
+                .background(palette.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.card))
+                .overlay(RoundedRectangle(cornerRadius: Theme.Radius.card).strokeBorder(palette.ink.opacity(0.12)))
+        }
+        .buttonStyle(PressableStyle())
     }
 
     /// "diseară la 20:30, culcarea", or today's date when no bedtime is set.
@@ -78,23 +144,27 @@ struct StoriesHomeView: View {
     // MARK: Sections
 
     @ViewBuilder private func tonight(onTop: Set<String>) -> some View {
-        let tonightRow = StoryHomePlan.tonight(store.stories).filter { !onTop.contains($0.id) }
-        let recent = store.recent.filter { !onTop.contains($0.id) && !tonightRow.prefix(8).contains($0) }
-        let started = StoryProgress.started(store.stories).filter { !onTop.contains($0.id) }
+        let stories = store.stories
+        let listened = StoryHomePlan.recentlyPlayed(stories, played: PlaybackMemory.playedIDs, excluding: onTop)
+        let used = onTop.union(listened.map(\.id))
+        let started = StoryProgress.started(stories).filter { !used.contains($0.id) }
+        let continued = used.union(started.map(\.id))
+        let tonightRow = StoryHomePlan.tonight(stories).filter { !continued.contains($0.id) }
+        let recent = store.recent.filter { !continued.contains($0.id) && !tonightRow.contains($0) }
         QueueTonightCard()
+        StoryCoverRow(title: "Ascultate recent", stories: listened)
         StoryCoverRow(title: StoryHomePlan.evening ? "Pentru diseară" : "Pentru azi", stories: tonightRow, openAll: openLibrary)
-        StoryCoverRow(title: "Începute", stories: started, openAll: nil)
+        StoryCoverRow(title: "Începute", stories: started)
         StoryCoverRow(title: "Adăugate recent", stories: recent, openAll: openLibrary)
         collections
-        if !kid.active { FromTheKitchen() }
     }
 
     @ViewBuilder private var collections: some View {
         let folders = store.folders.filter { !$0.items.isEmpty }
         if !folders.isEmpty {
-            NotebookGroup(title: "Dosare") {
+            NotebookGroup(title: "Dosare", palette: .stories) {
                 ForEach(Array(folders.enumerated()), id: \.element.id) { i, folder in
-                    if i > 0 { NotebookDivider(inset: 68) }
+                    if i > 0 { NotebookDivider(inset: 68, palette: .stories) }
                     NavigationLink(value: folder) { FolderRow(folder: folder) }
                         .buttonStyle(.plain)
                 }
@@ -102,22 +172,10 @@ struct StoriesHomeView: View {
         }
     }
 
-    @ViewBuilder private var emptyState: some View {
-        VStack(spacing: 16) {
-            Spacer(minLength: 100)
-            switch store.phase {
-            case .loading, .idle:
-                ProgressView().tint(Theme.Night.moon)
-                Text("Se încarcă poveștile…").font(.ktCallout).foregroundStyle(Theme.Night.muted)
-            case .failed(let message):
-                EmptyStateView(symbol: "wifi.exclamationmark", title: "Nu am putut încărca", message: message)
-                Button("Încearcă din nou") { Task { await store.refresh() } }.buttonStyle(.ktPrimary)
-            case .loaded:
-                EmptyStateView(symbol: "moon.stars", title: "Nicio poveste încă",
-                               message: "Cu + poți crea o poveste, o citești tu sau încarci un fișier audio.")
-            }
-        }
-        .frame(maxWidth: .infinity)
+    private var emptyState: some View {
+        EmptyStateView(symbol: "moon.stars", title: "Nicio poveste încă",
+                       message: kid.active ? "Nu sunt povești disponibile acum." : "Cu + poți crea o poveste, o citești tu sau încarci un fișier audio.",
+                       palette: .stories)
     }
 }
 
@@ -136,11 +194,11 @@ struct FolderRow: View {
             }
             .frame(width: 40, height: 40)
             VStack(alignment: .leading, spacing: 1) {
-                Text(CollectionCard.title(folder)).font(.ktBody).foregroundStyle(Theme.text).lineLimit(1)
-                Text(folder.subtitle + CollectionCard.tags(folder)).font(.ktFootnote).foregroundStyle(Theme.Night.muted).lineLimit(1)
+                Text(CollectionCard.title(folder)).font(.ktBodyEmphasis).foregroundStyle(FamilyPalette.stories.ink)
+                Text(folder.subtitle + CollectionCard.tags(folder)).font(.ktFootnote).foregroundStyle(FamilyPalette.stories.muted)
             }
             Spacer(minLength: 4)
-            RowChevron()
+            RowChevron(palette: .stories)
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
@@ -149,80 +207,55 @@ struct FolderRow: View {
     }
 }
 
-/// The story to continue (or tonight's), on a night card with a gold edge: the kicker, the
-/// cover, the title and a line from the story in the italic serif, the progress, then Ascultă /
-/// Continuă, the heart and the length in handwriting.
-private struct ContinueCard: View {
+private struct StoryLeadActions: View {
+    @Environment(KidMode.self) private var kid
     let slide: StoryHomePlan.Slide
     let queue: [Story]
     @Environment(StoryStore.self) private var store
     @Environment(StoryPlayer.self) private var player
-    @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.dynamicTypeSize) private var size
 
     var body: some View {
         let story = slide.story
         let isCurrent = player.current?.id == story.id
         let playing = isCurrent && player.isPlaying
-        VStack(alignment: .leading, spacing: 14) {
-            Text(slide.kicker.uppercased(with: Locale(identifier: "ro")))
-                .font(.ktLabel).tracking(1.2)
-                .foregroundStyle(Theme.Night.moon)
-                .lineLimit(1)
+        FamilyLayout.row(size) {
             StoryOpenLink(story: story, queue: queue) {
-                HStack(alignment: .top, spacing: 14) {
-                    StoryCover(story: story, cornerRadius: 6)
-                        .frame(width: 88, height: 110)
-                        .shadow(color: .black.opacity(0.35), radius: 8, y: 4)
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text(story.title)
-                            .font(.ktTitle2)
-                            .foregroundStyle(Theme.text)
-                            .lineLimit(3)
-                            .multilineTextAlignment(.leading)
-                        if let quote = StoryQuote.opening(story) {
-                            Text(quote)
-                                .font(.system(.callout, design: .serif).italic())
-                                .foregroundStyle(Theme.Night.muted)
-                                .lineLimit(3)
-                                .multilineTextAlignment(.leading)
-                        }
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(slide.kicker).font(.footnote.bold()).textCase(.uppercase)
+                    Text(story.title).font(.ktTitle)
+                    if isCurrent, player.duration > 0 {
+                        ProgressView(value: min(1, max(0, player.position / player.duration)))
+                            .tint(FamilyPalette.coverGold)
+                        Text("\(clockTime(player.remaining)) rămase").font(.footnote.monospacedDigit())
+                    } else if let progress = slide.progress {
+                        ProgressView(value: progress).tint(FamilyPalette.coverGold)
+                    } else if let quote = StoryQuote.opening(story) {
+                        Text(quote).font(.subheadline).lineLimit(size.isAccessibilitySize ? nil : 2)
+                    } else if let minutes = story.minutesLabel {
+                        Text(minutes).font(.subheadline)
                     }
-                    Spacer(minLength: 0)
                 }
+                .multilineTextAlignment(.leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(PressableStyle())
             .storyContextMenu(story)
-            if let p = slide.progress {
-                ProgressView(value: p).tint(Theme.Night.moon)
-            }
-            // With the largest text the button gets a row of its own, so its word stays whole.
-            let actions = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10)) : AnyLayout(HStackLayout(spacing: 10))
-            actions {
+            HStack(spacing: 4) {
+                if !kid.active { FavoriteButton(story: story).environment(\.colorScheme, .dark) }
                 Button {
-                    if isCurrent { player.togglePlay() } else {
+                    if isCurrent { player.togglePlay() }
+                    else {
                         Task { await player.play(story, queue: queue, store: store) }
                         player.showsPlayer = true
                     }
                 } label: {
-                    Label(playing ? "Pauză" : slide.action, systemImage: playing ? "pause.fill" : "play.fill")
-                        .lineLimit(1)
-                        .fixedSize(horizontal: true, vertical: false)
+                    Image(systemName: playing ? "pause.fill" : "play.fill").familyCircle(.stories, size: 48)
                 }
-                .buttonStyle(.ktPrimary)
-                FavoriteButton(story: story, size: 44)
-                Spacer(minLength: 0)
-                if let minutes = story.minutesLabel {
-                    Text(minutes).font(.ktHand).foregroundStyle(Theme.Night.moon)
-                }
+                .buttonStyle(PressableStyle())
+                .accessibilityLabel((playing ? "Pauză" : slide.action) + ", " + story.title)
             }
-        }
-        .padding(18)
-        .background(Theme.Night.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .overlay(alignment: .leading) {
-            UnevenRoundedRectangle(topLeadingRadius: 16, bottomLeadingRadius: 16, style: .continuous)
-                .fill(Theme.Night.moon)
-                .frame(width: 4)
         }
     }
 }
@@ -281,16 +314,31 @@ enum StoryHomePlan {
 
     static func minutes(_ sec: Double) -> String { "\(max(1, Int((sec / 60).rounded()))) min" }
 
-    static func slides(_ stories: [Story], child: String) -> [Slide] {
+    /// Only resolve IDs against the active library. In child mode this excludes hidden folders.
+    static func recentlyPlayed(_ stories: [Story], played: [String], excluding: Set<String>) -> [Story] {
+        let visible = Dictionary(stories.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        var seen = excluding
+        var result: [Story] = []
+        for id in played.reversed() {
+            if let story = visible[id], seen.insert(id).inserted { result.append(story) }
+            if result.count == 6 { break }
+        }
+        return result
+    }
+
+    static func slides(_ stories: [Story], child: String, currentID: String? = nil) -> [Slide] {
         var out: [Slide] = []
         func add(_ s: Slide?) { if let s, !out.contains(where: { $0.id == s.id }) { out.append(s) } }
         let forChild = child.isEmpty ? "" : " pentru \(child)"
+        if let current = stories.first(where: { $0.id == currentID }) {
+            add(Slide(story: current, kicker: "În player", action: "Continuă"))
+        }
         if let c = continuing(stories) {
             let pos = PlaybackMemory.position(c.id)
             let kicker: String
             if let d = c.durationSec, d > 0 { kicker = "Continuă · mai sunt " + minutes(max(0, d - pos)) }
             else { kicker = "Continuă · de la " + clockTime(pos) }
-            add(Slide(story: c, kicker: kicker, action: "Continuă", progress: c.durationSec.map { min(1, pos / $0) }))
+            add(Slide(story: c, kicker: kicker, action: "Continuă", progress: StoryProgress.of(c)))
         }
         let night = tonight(stories)
         if let first = night.first {
@@ -304,44 +352,60 @@ enum StoryHomePlan {
     }
 }
 
-/// A section of covers: the title with "Toate", then a row of 132-point covers with the length,
-/// "Nou" and a gold progress line, the folder (or what is left) under the title. A tap opens the
-/// story's page.
 struct StoryCoverRow: View {
     let title: String
     let stories: [Story]
-    var openAll: (() -> Void)?
-    @Environment(StoryStore.self) private var store
-    @Environment(StoryPlayer.self) private var player
+    var openAll: (() -> Void)? = nil
+    @Environment(\.dynamicTypeSize) private var size
+    private let palette = FamilyPalette.stories
 
     var body: some View {
         if !stories.isEmpty {
             VStack(alignment: .leading, spacing: 10) {
-                HStack(alignment: .firstTextBaseline) {
-                    Text(title).font(.ktTitle3).foregroundStyle(Theme.text)
-                    Spacer()
+                FamilyHeading(title: title, palette: palette) {
                     if let openAll {
-                        Button("Toate", action: openAll)
-                            .font(.system(.subheadline, weight: .semibold))
-                            .foregroundStyle(Theme.Night.moon)
+                        Button(action: openAll) {
+                            Text("Toate").frame(minWidth: FamilyLayout.target, minHeight: FamilyLayout.target)
+                        }
+                        .accessibilityLabel("Deschide biblioteca")
                     }
                 }
                 ScrollView(.horizontal) {
-                    LazyHStack(alignment: .top, spacing: 12) {
+                    LazyHStack(alignment: .top, spacing: FamilyLayout.gap) {
                         ForEach(stories) { story in
                             StoryOpenLink(story: story, queue: stories) {
-                                CoverTile(story: story, width: 132)
+                                tile(story)
+                                    .containerRelativeFrame(.horizontal) { [size] width, _ in
+                                        FamilyLayout.tileWidth(in: width, size: size)
+                                    }
                             }
                             .buttonStyle(PressableStyle())
                             .storyContextMenu(story)
                         }
                     }
-                    .padding(.horizontal, 20)
+                    .scrollTargetLayout()
                 }
+                .scrollTargetBehavior(.viewAligned)
                 .scrollIndicators(.hidden)
-                .padding(.horizontal, -20)
             }
         }
+    }
+
+    private func tile(_ story: Story) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Color.clear.aspectRatio(1.2, contentMode: .fit)
+                .overlay { StoryCover(story: story, cornerRadius: Theme.Radius.card) }
+                .padding(.bottom, 5)
+                .overlay(alignment: .bottom) {
+                    if let progress = StoryProgress.of(story) { StoryProgressLine(value: progress) }
+                }
+            Text(story.title).font(.headline).foregroundStyle(palette.ink)
+                .lineLimit(size >= .xxLarge ? nil : 2).multilineTextAlignment(.leading)
+            if let line = CoverTile.line(story, showsFolder: false) {
+                Label(line, systemImage: "clock").font(.footnote).foregroundStyle(palette.muted)
+            }
+        }
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -357,53 +421,6 @@ struct NoteLink: View {
                 .font(.system(.subheadline))
         }
         .buttonStyle(.plain)
-    }
-}
-
-/// "Din bucătărie": today's dishes (or the newest recipe), one tap from the recipes side.
-private struct FromTheKitchen: View {
-    @Environment(RecipeStore.self) private var recipes
-    @Environment(KitchenModel.self) private var kitchen
-    @Environment(AreaModel.self) private var area
-
-    var body: some View {
-        let today = recipes.entries(on: Date()).filter { !$0.leftovers }.compactMap { recipes.recipe($0.recipeId) }
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .firstTextBaseline) {
-                Text("Din bucătărie").font(.ktTitle3).foregroundStyle(Theme.text)
-                Spacer()
-                Button("Săptămâna") { go(.week) }
-                    .font(.system(.subheadline, weight: .semibold))
-                    .foregroundStyle(Theme.Night.moon)
-            }
-            if !today.isEmpty {
-                ForEach(Array(today.prefix(2).enumerated()), id: \.offset) { _, r in peek(r, label: "Azi în meniu") }
-            } else if let r = recipes.recipes.first {
-                peek(r, label: "Rețetă recentă")
-            }
-        }
-    }
-
-    private func go(_ tab: AppTab) {
-        kitchen.tab = tab
-        area.current = .recipes
-    }
-
-    private func peek(_ r: Recipe, label: String) -> some View {
-        Button { go(.home) } label: {
-            HStack(spacing: 12) {
-                RecipePhoto(recipe: r, cornerRadius: 14).frame(width: 52, height: 52)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(label).font(.system(.caption)).foregroundStyle(Theme.Night.muted)
-                    Text(r.title).font(.system(.headline, design: .serif)).foregroundStyle(Theme.text).lineLimit(1)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                Image(systemName: "chevron.right").font(.system(size: 13, weight: .heavy)).foregroundStyle(Theme.Night.muted)
-            }
-            .padding(EdgeInsets(top: 8, leading: 8, bottom: 8, trailing: 12))
-            .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Theme.Night.surface))
-        }
-        .buttonStyle(PressableStyle())
     }
 }
 
@@ -480,8 +497,8 @@ struct FavoriteButton: View {
         } label: {
             Image(systemName: favorite ? "heart.fill" : "heart")
                 .font(.system(size: size * 0.56, weight: .medium))
-                .foregroundStyle(favorite ? Theme.Night.moon : Theme.text)
-                .frame(width: size, height: size)
+                .foregroundStyle(favorite ? FamilyPalette.stories.accent : FamilyPalette.stories.ink)
+                .frame(width: max(44, size), height: max(44, size))
                 .contentShape(Rectangle())
                 .contentTransition(.symbolEffect(.replace))
         }
@@ -493,10 +510,13 @@ struct FavoriteButton: View {
 
 /// A light press: the tile shrinks a little while held.
 struct PressableStyle: ButtonStyle {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.isEnabled) private var enabled
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .scaleEffect(configuration.isPressed ? 0.96 : 1)
-            .animation(.snappy(duration: 0.15), value: configuration.isPressed)
+            .opacity(!enabled ? 0.55 : configuration.isPressed ? 0.82 : 1)
+            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.98 : 1)
+            .animation(reduceMotion ? nil : .snappy(duration: 0.15), value: configuration.isPressed)
     }
 }
 
@@ -517,17 +537,19 @@ private struct StoryContextMenu: ViewModifier {
         content.contextMenu {
             Section { QueueMenuItems(story: story) }
             Button { Task { await player.play(story, store: store) } } label: { Label("Ascultă acum", systemImage: "play.fill") }
-            let favorite = store.story(story.id)?.favorite ?? story.favorite
-            Button { Task { await store.toggleFavorite(story.id) } } label: {
-                Label(favorite ? "Scoate de la favorite" : "Adaugă la favorite", systemImage: favorite ? "heart.slash" : "heart")
-            }
-            if store.offline.saved.contains(story.id) {
-                Button(role: .destructive) { store.offline.remove([story.id]) } label: {
-                    Label("Șterge de pe telefon", systemImage: "trash")
+            if kid?.active != true {
+                let favorite = store.story(story.id)?.favorite ?? story.favorite
+                Button { Task { await store.toggleFavorite(story.id) } } label: {
+                    Label(favorite ? "Scoate de la favorite" : "Adaugă la favorite", systemImage: favorite ? "heart.slash" : "heart")
                 }
-            } else {
-                Button { Task { await store.offline.download(story, links: store.links) } } label: {
-                    Label("Descarcă pentru offline", systemImage: "arrow.down.circle")
+                if store.offline.saved.contains(story.id) {
+                    Button(role: .destructive) { store.offline.remove([story.id]) } label: {
+                        Label("Șterge de pe telefon", systemImage: "trash")
+                    }
+                } else {
+                    Button { Task { await store.offline.download(story, links: store.links) } } label: {
+                        Label("Descarcă pentru offline", systemImage: "arrow.down.circle")
+                    }
                 }
             }
             // Our own story can be deleted for good (audio, cover and the copy on the phone),

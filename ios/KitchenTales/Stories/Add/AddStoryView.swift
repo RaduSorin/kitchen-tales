@@ -79,6 +79,8 @@ final class StoryDraft {
 /// three plain rows with the small gold line drawings.
 struct AddStoryView: View {
     var folder: String?
+    @Environment(StoryStore.self) private var store
+    @Environment(\.dynamicTypeSize) private var size
     var onAdded: () -> Void = {}
     @Environment(\.dismiss) private var dismiss
     /// Screenshots: `-screen add-create`, `add-record`, `add-upload` or `add-finish` opens that step.
@@ -89,12 +91,30 @@ struct AddStoryView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    Text("apare pe raftul copilului imediat ce o salvezi")
-                        .font(.ktHand)
-                        .foregroundStyle(Theme.Night.muted)
-                        .padding(.bottom, 14)
+                    Text("Cum o adaugi?")
+                        .font(.ktLargeTitle).foregroundStyle(FamilyPalette.stories.ink)
+                        .accessibilityAddTraits(.isHeader)
+                        .padding(.vertical, 16)
+                    if !size.isAccessibilitySize {
+                        let covers = Array(store.stories.prefix(2))
+                        HStack(spacing: 12) {
+                            if covers.isEmpty {
+                                ForEach([AddMode.create, .record]) { mode in
+                                    StoryAddArt(mode: mode).frame(maxWidth: .infinity).frame(height: 110)
+                                }
+                            } else {
+                                ForEach(covers) { story in
+                                    Color.clear.frame(maxWidth: .infinity).frame(height: 118)
+                                        .overlay { StoryCover(story: story, cornerRadius: 18) }
+                                        .clipShape(RoundedRectangle(cornerRadius: 18))
+                                }
+                            }
+                        }
+                        .accessibilityHidden(true)
+                        .padding(.bottom, 16)
+                    }
                     ForEach(Array(AddMode.allCases.enumerated()), id: \.element) { i, item in
-                        if i > 0 { Rectangle().fill(.white.opacity(0.08)).frame(height: 0.5) }
+                        if i > 0 { Divider() }
                         Button { mode = item } label: { AddOptionRow(mode: item) }
                             .buttonStyle(PressableStyle())
                     }
@@ -102,9 +122,9 @@ struct AddStoryView: View {
                 .padding(.horizontal, 20)
                 .padding(.bottom, 24)
             }
-            .ktNightBackground()
+            .storyPaper()
             .navigationTitle("Poveste nouă")
-            .navigationBarTitleDisplayMode(.large)
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Renunță") { dismiss() }
@@ -117,29 +137,28 @@ struct AddStoryView: View {
     }
 }
 
-/// One way to add: the drawing, the title in serif and what it does, a chevron.
 struct AddOptionRow: View {
     let mode: AddMode
+    @Environment(\.dynamicTypeSize) private var size
 
     var body: some View {
-        HStack(spacing: 16) {
-            StoryAddArt(mode: mode).frame(width: 58, height: 58)
-            VStack(alignment: .leading, spacing: 3) {
-                Text(mode.title)
-                    .font(.system(.title3, design: .serif, weight: .semibold))
-                    .foregroundStyle(Theme.text)
-                Text(mode.detail)
-                    .font(.system(.subheadline))
-                    .foregroundStyle(Theme.Night.muted)
-                    .multilineTextAlignment(.leading)
+        HStack(spacing: 12) {
+            if !size.isAccessibilitySize {
+                Image(systemName: mode.symbol)
+                    .font(.title3).foregroundStyle(FamilyPalette.stories.accent)
+                    .frame(width: 44, height: 44)
+                    .background(FamilyPalette.stories.secondarySurface, in: Circle())
+                    .accessibilityHidden(true)
             }
-            Spacer(minLength: 0)
-            Image(systemName: "chevron.right")
-                .font(.system(size: 14, weight: .semibold))
-                .foregroundStyle(Theme.text.opacity(0.45))
+            VStack(alignment: .leading, spacing: 5) {
+                Text(mode.title).font(.headline).foregroundStyle(FamilyPalette.stories.ink)
+                Text(mode.detail).font(.subheadline).foregroundStyle(FamilyPalette.stories.muted)
+            }
+            .multilineTextAlignment(.leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            Image(systemName: "chevron.right").font(.footnote.bold()).foregroundStyle(FamilyPalette.stories.muted)
         }
-        .padding(.vertical, 18)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.vertical, 16)
         .contentShape(Rectangle())
     }
 }
@@ -161,7 +180,7 @@ struct AddFlow: View {
                     FinishStoryView(draft: draft, onDone: { dismiss(); onAdded() })
                 }
         }
-        .environment(\.colorScheme, .dark)
+        .tint(FamilyPalette.stories.accent)
         .onAppear {
             if LaunchOptions.screen == "add-finish", draft == nil {
                 let demo = StoryDraft(source: .recording, collection: folder)
@@ -190,35 +209,35 @@ struct AddFlow: View {
 
     /// The web's "Încarcă un fișier": the question, then a dashed box to pick the file.
     private var uploadStart: some View {
-        VStack(alignment: .leading, spacing: 22) {
-            StoryQuestion(kicker: "Încarcă un fișier", title: "Adaugă o poveste de pe telefon", text: nil)
-            Button { picking = true } label: {
-                VStack(spacing: 8) {
-                    Image(systemName: "arrow.up")
-                        .font(.system(size: 22, weight: .bold))
-                        .foregroundStyle(Theme.Night.ink)
-                        .frame(width: 52, height: 52)
-                        .background(RoundedRectangle(cornerRadius: 16).fill(Color(hex: 0x74E0D0)))
-                    Text("Alege un fișier audio").font(.ktBodyEmphasis).foregroundStyle(Theme.text)
-                    Text("MP3, M4A sau WAV, din Fișiere, iCloud sau AirDrop")
-                        .font(.ktFootnote).foregroundStyle(Theme.Night.muted).multilineTextAlignment(.center)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 22) {
+                StoryQuestion(kicker: "Încarcă un fișier", title: "Adaugă o poveste de pe telefon", text: nil)
+                Button { picking = true } label: {
+                    VStack(spacing: 8) {
+                        Image(systemName: "arrow.up")
+                            .font(.system(size: 22, weight: .bold))
+                            .foregroundStyle(FamilyPalette.stories.onAccent)
+                            .frame(width: 52, height: 52)
+                            .background(RoundedRectangle(cornerRadius: 16).fill(FamilyPalette.stories.accent))
+                        Text("Alege un fișier audio").font(.ktBodyEmphasis).foregroundStyle(FamilyPalette.stories.ink)
+                        Text("MP3, M4A sau WAV, din Fișiere, iCloud sau AirDrop")
+                            .font(.ktFootnote).foregroundStyle(FamilyPalette.stories.muted).multilineTextAlignment(.center)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 34).padding(.horizontal, 16)
+                    .background(RoundedRectangle(cornerRadius: 24).fill(FamilyPalette.stories.surface))
+                    .overlay(RoundedRectangle(cornerRadius: 24).strokeBorder(FamilyPalette.stories.accent.opacity(0.45), style: StrokeStyle(lineWidth: 2, dash: [7, 5])))
                 }
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 34).padding(.horizontal, 16)
-                .background(RoundedRectangle(cornerRadius: 24).fill(Theme.Night.surface))
-                .overlay(RoundedRectangle(cornerRadius: 24).strokeBorder(.white.opacity(0.18), style: StrokeStyle(lineWidth: 2, dash: [7, 5])))
+                .buttonStyle(PressableStyle())
+                if let pickError {
+                    Text(pickError).font(.ktFootnote).foregroundStyle(Theme.danger)
+                }
             }
-            .buttonStyle(PressableStyle())
-            if let pickError {
-                Text(pickError).font(.ktFootnote).foregroundStyle(Theme.Night.danger)
-            }
-            Spacer()
+            .foregroundStyle(FamilyPalette.stories.ink)
+            .padding(.horizontal, 20)
+            .padding(.top, 8)
         }
-        .foregroundStyle(Theme.text)
-        .padding(.horizontal, 20)
-        .padding(.top, 8)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .ktNightBackground()
+        .storyPaper()
         .toolbar { ToolbarItem(placement: .topBarLeading) { CloseButton(symbol: "chevron.left") { dismiss() } } }
         .fileImporter(isPresented: $picking, allowedContentTypes: [.audio, .mp3, .mpeg4Audio, .wav]) { result in
             Task { await picked(result) }
@@ -255,8 +274,8 @@ struct CloseButton: View {
         Button(action: action) {
             Image(systemName: symbol)
                 .font(.system(size: 15, weight: .bold))
-                .foregroundStyle(Theme.text)
-                .frame(width: 36, height: 36)
+                .foregroundStyle(FamilyPalette.stories.ink)
+                .frame(width: 44, height: 44)
                 .background(.ultraThinMaterial, in: Circle())
         }
         .accessibilityLabel(symbol == "xmark" ? "Închide" : "Înapoi")

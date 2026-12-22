@@ -36,6 +36,47 @@ struct RecipeTests {
         #expect(RecipeText.scaleIngredient(line, factor: factor) == expected)
     }
 
+    @Test(arguments: [
+        ("500 g carne tocată", "carne tocată", "500 g"),
+        ("500g făină", "făină", "500 g"),
+        ("1,5 l apă", "apă", "1,5 l"),
+        ("2-3 căței de usturoi", "usturoi", "2-3 căței"),
+        ("3 linguri orez", "orez", "3 linguri"),
+        ("1 ½ linguri de ulei", "ulei", "1 ½ linguri"),
+        ("½ ceapă mare", "ceapă mare", "½"),
+        ("două ouă", "ouă", "două"),
+        ("Sare după gust", "Sare", "după gust")
+    ])
+    func ingredientColumnsPreserveAmounts(_ line: String, _ name: String, _ amount: String) {
+        let parts = RecipeText.ingredientColumns(line)
+        #expect(parts.name == name)
+        #expect(parts.amount == amount)
+    }
+
+    @Test(arguments: ["Sare și piper", "un pic de sare", "500 g", "2x400g roșii", "3-2", "Pentru sos:"])
+    func incompleteOrUnknownQuantitiesStayIntact(_ line: String) {
+        let parts = RecipeText.ingredientColumns(line)
+        #expect(parts.amount == nil)
+        #expect(parts.name == line)
+    }
+
+    @Test func shoppingUsesTheSelectedRowsAndIgnoresHeadings() {
+        let lines = ["Pentru sos:", "1 ou", "", " 2 cepe ", "Pentru aluat:", "1 ou", " "]
+        #expect(RecipeText.shoppingIngredients(lines, excluding: [1]) == ["2 cepe", "1 ou"])
+        #expect(RecipeText.shoppingIngredients(lines, excluding: [1, 3, 5]).isEmpty)
+        #expect(RecipeDetailView.listLabel(left: 0) == "Ai toate ingredientele")
+        #expect(RecipeDetailView.listLabel(left: 3) == "Pune în listă (3)")
+    }
+
+    @Test func servingSelectionAndNutritionFallbacks() {
+        #expect(RecipeText.servingFactor(base: 4, selected: 6) == 1.5)
+        #expect(RecipeText.servingFactor(base: 0, selected: 6) == 1)
+        #expect(RecipeText.servingFactor(base: nil, selected: nil) == 1)
+        #expect(RecipeFactsText.allergenSummary(nil).contains("nu sunt disponibile"))
+        #expect(RecipeFactsText.allergenSummary([]).contains("nu a identificat"))
+        #expect(RecipeFactsText.allergenSummary([AllergenHit(key: "oua", from: ["ou"])]).contains("ouă"))
+    }
+
     @Test func formatsQuantitiesInKitchenFractions() {
         #expect(RecipeText.formatQuantity(0.5) == "½")
         #expect(RecipeText.formatQuantity(2.0 / 3 * 4) == "2 ⅔")

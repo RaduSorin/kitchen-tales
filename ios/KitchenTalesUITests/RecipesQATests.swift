@@ -14,13 +14,37 @@ final class RecipesQATests: QABase {
 
     // MARK: Acasă
 
+    func testR01c_UnplannedDay() {
+        launch(area: "recipes", tab: "home", screen: "home-unplanned", extra: ["-kt-cook-last", "none"])
+        expect("Ce gătim azi?", .staticText)
+        expect("Deschide săptămâna", .button)
+        expect("Cumpărături", .button, exact: false)
+        shot("home-unplanned")
+        audit("home-unplanned")
+        tap("Deschide săptămâna", .button)
+        expect("Săptămâna mea", .staticText)
+    }
+
+    func testR01b_SearchAcrossCollections() {
+        launch(area: "recipes", tab: "home", screen: "search")
+        enter("Aladdin")
+        expect("Nimic nu se potrivește", .any, exact: false)
+        tap("Toate", .button)
+        tap("Aladdin", .button, exact: false)
+        expect("Ascultă", .button, exact: false)
+        goBack()
+        expect("Aladdin", .button, exact: false)
+        check(el("Toate", .button).isSelected, "returning keeps the selected search scope")
+    }
+
     func testR01_Home() {
-        launch(area: "recipes", tab: "home")
+        launch(area: "recipes", tab: "home", extra: ["-kt-recipes-view", "grid"])
         shot("home-azi")
         audit("home-azi")
         dumpTree("home-azi")
         unlabeledButtons("home-azi")
-        expect("Caietul de rețete", .button, "the Rețete / Povești title menu shows")
+        expect("Caută o rețetă", .button)
+        check(!el("Noapte bună", .button, exact: false).exists, "no bedtime shortcut on the cooking home")
         log("texts: " + screenTexts())
 
         // Hero: swipe between today's dishes.
@@ -29,24 +53,26 @@ final class RecipesQATests: QABase {
         settle(1)
         shot("home-hero-swiped")
 
-        tap("Săptămâna", .button, pick: .highest)
+        tap("Săptămâna mea", .button, exact: false)
         shot("home-saptamana")
-        tap("Rețete", .button, pick: .lowest)
+        expect("Săptămâna mea", .staticText)
+        tab("Rețete")
         shot("home-caiet")
-        expect("Recente", .staticText, exact: false)
-        app.swipeUp()
-        settle()
-        shot("home-caiet-scrolled")
-        expect("Caietul meu", .staticText, exact: false)
+        expect("Din colecția mea", .staticText)
+        tab("Acasă")
+        expect("Săptămâna mea", .staticText, "returning to Acasă keeps the week open")
+        goBack()
+        tap("Cumpărături", .button, exact: false)
+        expect("Cumpărături", .staticText)
+        goBack()
+        expect("Caută o rețetă", .button)
         if tap("Ciorbe și supe", .any, exact: false, optional: true) {
             shot("category-page")
             expect("Supă cremă de cartofi", .any, exact: false, "category page lists its recipes")
             goBack()
         }
-
-        // Search from the glass button.
-        app.swipeDown(); app.swipeDown()
-        tap("Caută", .button, pick: .lowest)
+        app.swipeDown(); app.swipeDown(); app.swipeDown(); app.swipeDown()
+        tap("Caută o rețetă", .button)
         shot("search-empty")
         dumpTree("search")
         enter("cartofi")
@@ -55,23 +81,23 @@ final class RecipesQATests: QABase {
         expect("Cartofi țărănești", .any, exact: false, "search 'cartofi' finds Cartofi țărănești")
         expect("Supă cremă de cartofi", .any, exact: false, "search 'cartofi' finds the soup by title")
         // Without diacritics, as people type on a phone.
-        app.textFields.firstMatch.clearAndType("ciorba")
+        app.searchFields.firstMatch.clearAndType("ciorba")
         settle(1)
         shot("search-ciorba-no-diacritics")
         expect("Ciorbă de perișoare", .any, exact: false, "search without diacritics ('ciorba') still finds 'Ciorbă'")
-        app.textFields.firstMatch.clearAndType("orez")
+        app.searchFields.firstMatch.clearAndType("orez")
         settle(1)
         shot("search-ingredient")
         expect("Roșii umplute", .any, exact: false, "search by ingredient ('orez') finds Roșii umplute")
-        app.textFields.firstMatch.clearAndType("xyzqw")
+        app.searchFields.firstMatch.clearAndType("xyzqw")
         settle(1)
         shot("search-nothing")
         expect("Nimic nu se potrivește", .staticText, exact: false, "empty search result message")
-        app.textFields.firstMatch.clearAndType("chifle")
+        app.searchFields.firstMatch.clearAndType("chifle")
         settle(1)
         if tap("Chifle de casă", .any, exact: false) {
             shot("search-opened-recipe")
-            expect("Gătește pas cu pas", .any, exact: false, "recipe opens from search")
+            expect("Începe să gătești", .any, exact: false, "recipe opens from search")
             goBack()
         }
         shot("search-after-back")
@@ -89,6 +115,8 @@ final class RecipesQATests: QABase {
         expect("4 porții", .staticText, exact: false)
         log("texts: " + screenTexts())
 
+        expect("Bifează ce ai deja acasă", .staticText, exact: false)
+        expect("Pune în listă (8)", .button)
         // Servings scale the amounts.
         tap("Mai multe porții", .button)
         tap("Mai multe porții", .button)
@@ -107,16 +135,19 @@ final class RecipesQATests: QABase {
 
         // Tick one ingredient that is not on the list yet: it must not go to the list.
         tap("3 linguri orez", .any, exact: false)
-        expect("Ce ai bifat nu ajunge", .staticText, exact: false, "hint after ticking an ingredient")
+        expect("Pune în listă (7)", .button)
         shot("recipe-ticked")
-        tap("Pune în listă", .button, pick: .lowest)
+        tap("Pune în listă (7)", .button, pick: .lowest)
         let added3 = toast(containing: "Am pus 3")
         let added4 = el("Am pus 4", .staticText, exact: false).exists
         shot("recipe-put-on-list")
         log("toast after Pune în listă: " + screenTexts(limit: 8))
         check(added3, "ticked ingredient is left out: expected 'Am pus 3 ingrediente' (3 new of 4, one ticked), got \(added4 ? "'Am pus 4'" : "other")")
         // The real proof: is the ticked "3 linguri orez" on the shopping list?
-        tab("Listă")
+        goBack()
+        tab("Acasă")
+        tap("Cumpărături", .button, exact: false)
+        expect("Cumpărături", .staticText)
         settle(1)
         shot("list-after-ticked-put")
         check(!el("orez", .any, exact: false).exists, "the ticked '3 linguri orez' is not on the shopping list")
@@ -138,7 +169,7 @@ final class RecipesQATests: QABase {
         tap("Adaugă o notă", .button)
         enter("Nota QA de test")
         shot("recipe-note-typing")
-        // The note's Salvează sits low on the screen, near the "Gătește pas cu pas" bar.
+        check(!app.buttons["recipe.cook"].exists, "the cook action stays clear of the note editor")
         let save = el("Salvează", .button)
         check(save.exists && save.isHittable, "the note's Salvează can be tapped with the keyboard up (frame \(save.frame))")
         check(el("Gata", .button).exists, "a 'Gata' button above the keyboard for the multi-line note")
@@ -162,6 +193,7 @@ final class RecipesQATests: QABase {
         tap("Pune la favorite", .button)
 
         // În săptămână
+        tap("Mai multe", .button)
         tap("Pune în săptămână", .button, pick: .lowest)
         shot("recipe-day-picker")
         expect("Când o gătești?", .any)
@@ -169,11 +201,11 @@ final class RecipesQATests: QABase {
         check(toast(containing: "Adăugată mâine"), "toast 'Adăugată mâine.'")
         shot("recipe-planned-tomorrow")
 
+        expect("Trimite", .button)
         // ⋯
         tap("Mai multe", .button, pick: .highest)
         shot("recipe-more-menu")
         expect("Editează rețeta", .button, exact: false)
-        expect("Trimite", .button, exact: false)
         expect("Șterge rețeta", .button, exact: false)
         expect("Oprește partajarea", .button, exact: false, "shared recipe offers 'Oprește partajarea'")
         tap("Editează rețeta", .button, exact: false)
@@ -185,14 +217,14 @@ final class RecipesQATests: QABase {
         goBack()
         settle(1)
         shot("recipe-after-editor")
-        expect("Gătește pas cu pas", .any, exact: false, "back on the recipe after closing the editor untouched")
+        expect("Începe să gătești", .any, exact: false, "back on the recipe after closing the editor untouched")
     }
 
     /// A recipe from another account: no edit or delete.
     func testR02b_OtherAccountRecipe() {
         openRecipe("Plăcinta Anei")
         shot("other-recipe")
-        expect("DE LA ANA", .staticText, exact: false, "kicker says it comes from Ana")
+        expect("de la Ana", .staticText, exact: false, "kicker says it comes from Ana")
         tap("Mai multe", .button, pick: .highest)
         shot("other-recipe-menu")
         check(!el("Editează rețeta", .button, exact: false).exists, "no 'Editează rețeta' for another account's recipe")
@@ -200,11 +232,26 @@ final class RecipesQATests: QABase {
         dismissMenu()
     }
 
+    func testR02c_RecipeFactsAndSelection() {
+        openRecipe("Ciorbă de perișoare")
+        tap("Mai multe porții", .button)
+        tap("3 ¾ linguri orez", .button)
+        expect("Pune în listă (7)", .button)
+        tap("Valori nutriționale pe porție", .button, exact: false)
+        expect("Valori nutriționale", .any)
+        tap("O porție", .button, exact: false)
+        tap("5 porții", .button)
+        expect("2050", .staticText, exact: false)
+        shot("recipe-facts-five")
+        tap("Gata", .button)
+        expect("Pune în listă (7)", .button)
+    }
+
     // MARK: Cooking mode
 
     func testR03_CookMode() {
         openRecipe("Ciorbă de perișoare")
-        tap("Gătește pas cu pas", .any, exact: false, pick: .lowest)
+        tap("Începe să gătești", .any, exact: false, pick: .lowest)
         settle(1)
         shot("cook-step1")
         audit("cook")
@@ -216,19 +263,21 @@ final class RecipesQATests: QABase {
         shot("cook-step3-timer")
         expect("3 din 6", .staticText, exact: false)
         // Step 3 says "15 minute": a timer shows.
-        let timer = el("Timer de", .any, exact: false)
+        let timer = el("Pornește timerul de 15 minute", .button, exact: false)
         if check(timer.waitForExistence(timeout: 3), "step with '15 minute' shows a timer") {
             timer.tap()
             allowSystemAlert()
             settle(2)
             shot("cook-timer-running")
-            expect("mai sunt", .any, exact: false, "timer runs")
+            expect("Mai sunt", .any, exact: false, "timer runs")
+            tap("Pauză timer", .button)
+            tap("Continuă timerul", .button)
         }
-        tap("Ingrediente", .any, exact: false)
+        tap("Toate ingredientele", .button)
         settle(1)
         shot("cook-ingredients")
-        expect("TOATĂ REȚETA", .any, exact: false)
-        swipeDownToClose()
+        expect("Toată rețeta", .any, exact: false)
+        tap("Înapoi la gătit", .button)
         tap("Pasul anterior", .any)
         expect("2 din 6", .staticText, exact: false, "previous step works")
         // Close in the middle, then the recipe offers to continue.
@@ -243,7 +292,7 @@ final class RecipesQATests: QABase {
         expect("2 din 6", .staticText, exact: false, "cook mode resumes on step 2")
         for _ in 0..<4 { tap("Pasul următor", .any) }
         shot("cook-last-step")
-        tap("Pasul următor", .any)
+        tap("Am terminat", .button)
         settle(1)
         shot("cook-finished")
         expect("Poftă bună!", .staticText, "finish page")
@@ -268,14 +317,21 @@ final class RecipesQATests: QABase {
         log("texts: " + screenTexts())
         expect("Săptămâna mea", .staticText)
 
-        // Add to today.
-        if tap("Adaugă o rețetă azi", .button, exact: false) {
+        // The demo already has three meals today. Add two more without losing the date.
+        tap("Săptămâna următoare", .button)
+        tap("Înapoi la azi", .button)
+        tap("Opțiuni pentru Suc de portocale", .button)
+        if tap("Adaugă o rețetă", .button) {
             shot("week-add-sheet")
             dumpTree("week-add")
-            tap("Pune Cartofi țărănești în ziua asta", .button, exact: false)
-            expect("Pusă în ziua asta", .button, exact: false, "+ turns into 'Pusă'")
+            enter("bacon", into: "Rețetă sau ingredient")
+            tap("Pune Cartofi țărănești în ziua asta", .button)
+            expect("Pusă în ziua asta, Cartofi țărănești", .button)
+            tap("Șterge căutarea", .button)
+            tap("Pune Plăcinta Anei în ziua asta", .button)
             shot("week-add-picked")
-            tap("Gata", .button)
+            tap("Gata · 2 rețete", .button)
+            expect("Opțiuni pentru Plăcinta Anei", .button)
         }
         shot("week-after-add")
 
@@ -296,14 +352,14 @@ final class RecipesQATests: QABase {
             tap("Scoate din ziua asta", .button, exact: false)
             settle(1)
             shot("week-removed")
-            check(!el("Suc de portocale", .staticText).exists, "Suc de portocale removed from the day")
+            check(!el("Opțiuni pentru Suc de portocale", .button).exists, "Suc de portocale removed from the day")
         }
 
         launch(area: "recipes", tab: "week")
         tap("Cumpărături", .button)
-        shot("week-list-menu")
-        dumpTree("week-list-menu")
-        tap("Pune în listă ce gătești în 7 zile", .button, exact: false)
+        expect("Cumpărături", .staticText)
+        goBack()
+        tap("Pune în listă ·", .button, exact: false)
         check(toast(containing: "în listă"), "toast after putting the week on the list")
         shot("week-put-week-on-list")
 
@@ -313,12 +369,11 @@ final class RecipesQATests: QABase {
         dumpTree("plan-week")
         audit("plan-week")
         log("texts: " + screenTexts())
-        tap("Mai departe", .button, exact: false, optional: true)
+        tap("Mai departe", .button, exact: false)
         shot("plan-week-2")
-        tap("Mai departe", .button, exact: false, optional: true)
-        shot("plan-week-3")
-        tap("Propune cinele", .button, exact: false, optional: true)
+        tap("Sari peste", .button)
         settle(3)
+        expect("Pune în săptămână", .button)
         shot("plan-week-result")
         log("texts: " + screenTexts())
     }
@@ -332,19 +387,18 @@ final class RecipesQATests: QABase {
         dumpTree("list")
         unlabeledButtons("list")
         log("texts: " + screenTexts())
-        expect("Listă", .staticText)
+        expect("Cumpărături", .staticText)
         expect("de luat", .staticText, exact: false)
-        expect("Listă, ", .button, exact: false, "Listă tab shows a count")
+        expect("7 de luat · 2 în coș", .staticText)
 
-        enter("1 l lapte", into: "Adaugă ceva, ex. 1 l lapte")
+        enter("1 l lapte", into: "Adaugă un produs")
         settle(0.6)
         shot("list-typing")
-        check(!(lowest("Profil", .button, exact: false)?.isHittable ?? false), "the tab bar steps aside while the keyboard is up")
+        check(el("Adaugă", .button).isHittable, "the add button is reachable above the keyboard")
         tap("Adaugă", .button, pick: .lowest)
         settle(1)
         shot("list-added-milk")
         log("after adding milk: " + screenTexts())
-        expect("lapte", .staticText, exact: false)
         // An empty line must not be added.
         app.textFields.firstMatch.tap()
         app.textFields.firstMatch.typeText("   \n")
@@ -353,27 +407,32 @@ final class RecipesQATests: QABase {
 
         hideKeyboard()
         shot("list-keyboard-hidden")
-        tap("Detergent de vase", .button, exact: false)
+        expect("7 de luat · 2 în coș", .staticText)
+        tap("Detergent de vase", .button)
         settle(1)
         shot("list-ticked")
-        expect("ÎN COȘ · 3", .any, exact: false, "basket shows 3 after ticking one")
+        expect("6 de luat · 3 în coș", .staticText, exact: false, "basket shows 3 after ticking one")
 
         tap("Pe rețete", .button)
         shot("list-by-recipe")
-        expect("CIORBĂ DE PERIȘOARE", .any, exact: false, "grouped by recipe")
+        expect("Ciorbă de perișoare", .any, exact: false, "grouped by recipe")
         tap("Pe raioane", .button)
         shot("list-by-aisle")
 
-        // Edit a line: a tap on its words opens a field in place; the circle still ticks.
-        if tap("Editează 1 l lapte", .button, exact: false) {
-            settle()
+        // A manual litre merges with the demo's 300 ml. Opening the editor must not collapse the sources.
+        if tap("Editează 1,3 l lapte", .button) {
+            expect("Acest produs combină 2 poziții", .staticText, exact: false)
             shot("list-editing")
-            let field = app.textFields.matching(NSPredicate(format: "value CONTAINS %@", "lapte")).firstMatch
-            if check(field.waitForExistence(timeout: 3), "a field with the line's words") {
-                field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 12) + "2 l lapte\n")
-                settle(1)
+            tap("Renunță", .button)
+            tap("Editează 1,3 l lapte", .button)
+            expect("Acest produs combină 2 poziții", .staticText, exact: false)
+            let field = app.descendants(matching: .any)["shopping.edit.product"]
+            if check(field.waitForExistence(timeout: 3), "the product field keeps the entire quantity") {
+                field.tap()
+                field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 16) + "2 l lapte")
+                tap("Salvează", .button)
                 shot("list-edited")
-                expect("2 l lapte", .any, exact: false, "line renamed")
+                expect("Editează 2 l lapte", .button)
             }
         }
 
@@ -388,16 +447,14 @@ final class RecipesQATests: QABase {
         }
 
         // Basket
-        tap("ÎN COȘ", .button, exact: false)
+        tap("În coș ·", .button, exact: false)
         shot("list-basket-open")
         tap("Golește coșul", .button, pick: .lowest)
         shot("list-empty-basket-confirm")
         tap("Da, golește", .button)
-        expectGone("ÎN COȘ", .any, exact: false, "basket emptied")
+        expectGone("În coș ·", .button, exact: false, "basket emptied")
 
         // Send
-        tap("Opțiuni listă", .button)
-        shot("list-menu")
         if tap("Trimite lista", .button, exact: false) {
             settle(2)
             shot("list-share-sheet")
@@ -417,7 +474,7 @@ final class RecipesQATests: QABase {
         settle(1)
         expect("Lista e goală.", .staticText, "empty list message")
         shot("list-empty")
-        tap("Pune în listă ce gătești în 7 zile", .button, exact: false)
+        tap("Pune în listă ·", .button, exact: false)
         settle(1)
         check(toast(containing: "în listă"), "toast after refilling from the week")
         shot("list-refilled")
@@ -439,12 +496,27 @@ final class RecipesQATests: QABase {
         shot("recipes-search")
         expect("Cartofi țărănești", .any, exact: false)
         check(!el("Ciorbă de perișoare", .any, exact: false).exists, "search hides recipes without 'cartofi'")
-        tap("Șterge căutarea", .button)
+        app.searchFields.firstMatch.clearAndType("")
+        hideKeyboard()
 
+        tap("Rapide", .button)
+        expect("Suc de portocale", .any, exact: false)
+        tap("Adaugă la favorite, Suc de portocale", .button)
+        expect("Scoate din favorite, Suc de portocale", .button)
+        tap("Favorite", .button)
+        expect("Suc de portocale", .any, exact: false)
+        tap("Scoate din favorite, Suc de portocale", .button)
+        expectGone("Suc de portocale", .any, exact: false)
+        tap("Rapide", .button)
+        check(!el("Ciorbă de perișoare", .any, exact: false).exists, "quick filter excludes the 90 minute soup")
+        tap("Toate", .button)
+        let desserts = el("Deserturi", .button, exact: false)
+        if !desserts.isHittable { el("Rapide", .button).swipeLeft() }
         tap("Deserturi", .button, exact: false)
         shot("recipes-category")
         expect("Plăcinta Anei", .any, exact: false)
-        tap("Favorite", .button, exact: false, optional: true)
+        if !el("Favorite", .button).isHittable { desserts.swipeRight() }
+        tap("Favorite", .button)
         shot("recipes-favorites")
         tap("Toate", .button, exact: false, optional: true)
 
@@ -478,7 +550,42 @@ final class RecipesQATests: QABase {
         }
     }
 
+    func testR06b_MagazineLargeText() {
+        launch(area: "recipes", tab: "recipes", extra: [
+            "-kt-recipes-view", "magazine", "-kt-recipes-sort", "az",
+            "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXL"
+        ])
+        let card = app.buttons["magazine.recipe.r2"]
+        guard check(card.waitForExistence(timeout: 5), "the first magazine recipe is available") else { return }
+        check(card.label.contains("Cartofi cu ardei la tigaie"), "the photo button includes the recipe name")
+        shot("magazine-ax3")
+        let plan = app.buttons["Pune Cartofi cu ardei la tigaie în săptămână"]
+        let cart = app.buttons["Pune ingredientele pentru Cartofi cu ardei la tigaie în listă"]
+        for _ in 0..<3 where !plan.isHittable { app.swipeUp(); settle() }
+        guard check(plan.isHittable && cart.isHittable, "both recipe actions are reachable") else { return }
+        check(!plan.frame.intersects(cart.frame), "planning and shopping are separate")
+        shot("magazine-actions-ax3")
+        check(audit("magazine-actions-ax3"), "magazine audit ran")
+    }
+
     // MARK: Editor
+
+    func testR07b_ImportRecovery() {
+        launch(area: "recipes", tab: "recipes", screen: "editor-import-failed")
+        expect("Import întrerupt", .staticText)
+        let source = app.textViews["Sursa rețetei"]
+        guard check(source.waitForExistence(timeout: 3), "editable source after failed import") else { return }
+        let link = "https://example.org/paste-cu-rosii"
+        check(source.value as? String == link, "failed import keeps original URL")
+        shot("editor-import-failed")
+        audit("editor-import-failed")
+        tap("Reîncearcă", .button)
+        // The demo has no server. A second failure must still preserve the source.
+        expect("Import întrerupt", .staticText)
+        check(source.value as? String == link, "retry keeps original URL")
+        tap("Alte variante", .button)
+        expect("Din link sau text", .any, exact: false)
+    }
 
     func testR07_EditorNewRecipe() {
         launch(area: "recipes", tab: "recipes")
@@ -585,6 +692,6 @@ extension XCUIElement {
         if let value = value as? String, !value.isEmpty, value != placeholderValue {
             typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: value.count + 2))
         }
-        typeText(text)
+        if !text.isEmpty { typeText(text) }
     }
 }

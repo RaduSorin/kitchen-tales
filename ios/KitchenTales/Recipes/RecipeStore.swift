@@ -6,15 +6,21 @@ import Observation
 /// AppSync tables as the web app).
 @MainActor @Observable
 final class RecipeStore {
-    enum Phase: Equatable { case idle, loading, loaded, failed(String) }
+    typealias Phase = LibraryPhase
 
     private(set) var recipes: [Recipe] = []
     private(set) var plan: [PlanEntry] = []
     private(set) var shopping: [ShoppingLine] = []
     private(set) var logs: [RecipeLog] = []
     private(set) var phase: Phase = .idle
-    /// True when the list shown is the phone's copy because the server could not be reached.
-    private(set) var showingCopy = false
+    private var missingPlan = false
+    private var missingShopping = false
+    private var missingLogs = false
+
+    var recipeState: Phase.Display { phase.display(hasContent: !recipes.isEmpty) }
+    var planState: Phase.Display { phase.display(hasContent: !plan.isEmpty, incomplete: missingPlan) }
+    var shoppingState: Phase.Display { phase.display(hasContent: !shopping.isEmpty, incomplete: missingShopping) }
+    var logState: Phase.Display { phase.display(hasContent: !logs.isEmpty, incomplete: missingLogs) }
 
     let links: FileLinks?
     private let client: GraphQLClient?
@@ -41,6 +47,9 @@ final class RecipeStore {
         if demo {
             recipes = DemoKitchen.recipes
             plan = DemoKitchen.plan()
+            if LaunchOptions.screen == "home-unplanned" {
+                plan.removeAll { $0.day == RecipeText.dayKey(Date()) }
+            }
             logs = DemoKitchen.logs
             shopping = DemoKitchen.shopping
             phase = .loaded
@@ -132,7 +141,7 @@ final class RecipeStore {
 
     func isFavorite(_ recipeId: String) -> Bool { log(recipeId)?.favorite ?? false }
 
-    func toggleFavorite(_ recipeId: String) async {
+    @discardableResult func toggleFavorite(_ recipeId: String) async -> Bool {
         await changeLog(recipeId) { $0.favorite.toggle() }
     }
 
@@ -144,21 +153,22 @@ final class RecipeStore {
         trackBadge(.cooked(recipeId: recipeId))
     }
 
-    func addNote(_ recipeId: String, text: String) async {
+    @discardableResult func addNote(_ recipeId: String, text: String) async -> Bool {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return }
+        guard !trimmed.isEmpty else { return false }
         let note = CookNote(day: RecipeText.dayKey(Date()), text: trimmed, by: myName())
-        await changeLog(recipeId) { $0.notes.append(note) }
+        guard await changeLog(recipeId, { $0.notes.append(note) }) else { return false }
         trackBadge(.cookNote)
+        return true
     }
 
-    func removeNote(_ recipeId: String, _ note: CookNote) async {
+    @discardableResult func removeNote(_ recipeId: String, _ note: CookNote) async -> Bool {
         await changeLog(recipeId) { log in
             if let i = log.notes.firstIndex(of: note) { log.notes.remove(at: i) }
         }
     }
 
-    private func changeLog(_ recipeId: String, _ edit: (inout RecipeLog) -> Void) async {
+    @discardableResult private func changeLog(_ recipeId: String, _ edit: (inout RecipeLog) -> Void) async -> Bool {
         var next = log(recipeId) ?? RecipeLog(id: UUID().uuidString.lowercased(), recipeId: recipeId)
         let isNewRow = !logs.contains { $0.id == next.id }
         edit(&next)
@@ -166,7 +176,7 @@ final class RecipeStore {
         logs.removeAll { $0.recipeId == recipeId }
         logs.append(next)
         save()
-        guard !demo, let client else { return }
+        guard !demo, let client else { return true }
         do {
             var input: [String: Any] = ["id": next.id, "favorite": next.favorite, "cooked": next.cooked, "notes": next.noteStrings]
             if isNewRow {
@@ -184,10 +194,12 @@ final class RecipeStore {
                                               variables: ["input": ["id": extra.id]])
                 }
             }
+            return true
         } catch {
             logs = before
             save()
             Haptics.warning()
+            return false
         }
     }
 
@@ -236,10 +248,10 @@ final class RecipeStore {
     /// not bought; the same recipe at other servings replaces its amounts. Returns lines added,
     /// or nil when the server refused.
     /// `skip`: lines already at home ("Ce ai deja acasă?" in the week plan).
-    func addToShopping(_ recipe: Recipe, servings: Int? = nil, skip: ((String) -> Bool)? = nil) async -> Int? {
-        let factor = recipe.servings.flatMap { base in servings.map { Double($0) / Double(base) } } ?? 1
-        let lines = recipe.ingredients.map { $0.trimmingCharacters(in: .whitespaces) }
-            .filter { !$0.isEmpty && !RecipeText.isHeading($0) && !(skip?($0) ?? false) }
+    func addToShopping(_ recipe: Recipe, servings: Int? = nil, excluding: Set<Int> = [], skip: ((String) -> Bool)? = nil) async -> Int? {
+        let factor = RecipeText.servingFactor(base: recipe.servings, selected: servings)
+        let lines = RecipeText.shoppingIngredients(recipe.ingredients, excluding: excluding)
+            .filter { !(skip?($0) ?? false) }
             .map { RecipeText.scaleIngredient($0, factor: factor) }
         var mine = shopping.filter { !$0.checked && $0.recipeId == recipe.id }
         var toRemove: [ShoppingLine] = []
@@ -436,31 +448,30 @@ final class RecipeStore {
     /// The servings a planned cooking is for.
     func servings(of entry: PlanEntry) -> Int? { entry.servings ?? recipe(entry.recipeId)?.servings }
 
-    /// What the next 7 days need, on the list: each planned cooking counts (twice planned, twice
-    /// the amounts), scaled to its servings; a recipe's open lines are replaced by the new totals.
-    /// Returns the lines added, or nil when the server refused.
-    /// Whether the seven days from `start` have a dish to shop for (leftovers need nothing).
-    func hasPlanToShop(from start: Date = Date()) -> Bool {
-        let first = Calendar.current.startOfDay(for: start)
-        let days = Set((0..<7).compactMap { Calendar.current.date(byAdding: .day, value: $0, to: first) }.map { RecipeText.dayKey($0) })
-        return plan.contains { days.contains($0.day) && !$0.leftovers && recipe($0.recipeId) != nil }
+    /// One factor per recipe across seven local dates. Multiple dinners add their respective amounts.
+    static func shoppingFactors(_ plan: [PlanEntry], from start: Date, lookup: (String) -> Recipe?) -> [String: Double] {
+        let days = Set(RecipeText.shoppingDays(from: start).map { RecipeText.dayKey($0) })
+        var factors: [String: Double] = [:]
+        for entry in plan where days.contains(entry.day) && !entry.leftovers {
+            guard let r = lookup(entry.recipeId), !RecipeText.shoppingIngredients(r.ingredients).isEmpty else { continue }
+            factors[r.id, default: 0] += RecipeText.servingFactor(base: r.servings, selected: entry.servings)
+        }
+        return factors
     }
 
+    func hasPlanToShop(from start: Date = Date()) -> Bool {
+        !Self.shoppingFactors(plan, from: start, lookup: recipe).isEmpty
+    }
+
+    /// Replace open lines with the new totals. Returns nil when the server refused.
     func addPlanToShopping(from start: Date = Date()) async -> Int? {
-        let first = Calendar.current.startOfDay(for: start)
-        let days = Set((0..<7).compactMap { Calendar.current.date(byAdding: .day, value: $0, to: first) }.map { RecipeText.dayKey($0) })
-        var factors: [String: Double] = [:]
-        for e in plan where days.contains(e.day) && !e.leftovers {
-            guard let r = recipe(e.recipeId) else { continue }
-            let one = r.servings.flatMap { base in e.servings.map { Double($0) / Double(base) } } ?? 1
-            factors[r.id, default: 0] += one
-        }
+        let factors = Self.shoppingFactors(plan, from: start, lookup: recipe)
         var toRemove: [ShoppingLine] = []
         var toAdd: [ShoppingLine] = []
         for (id, factor) in factors.sorted(by: { $0.key < $1.key }) {
             guard let r = recipe(id) else { continue }
             var want: [String] = []
-            for line in r.ingredients.map({ $0.trimmingCharacters(in: .whitespaces) }) where !line.isEmpty && !RecipeText.isHeading(line) {
+            for line in RecipeText.shoppingIngredients(r.ingredients) {
                 let text = RecipeText.scaleIngredient(line, factor: factor)
                 if !want.contains(text) { want.append(text) }
             }
@@ -504,23 +515,32 @@ final class RecipeStore {
     @discardableResult
     func toggleChecked(_ lineId: String) async -> Bool {
         guard let line = shopping.first(where: { $0.id == lineId }) else { return false }
-        let checked = !line.checked
-        defer { if checked, shopping.allSatisfy(\.checked) { trackBadge(.shoppingDone) } }
-        return await change({ if let i = shopping.firstIndex(where: { $0.id == lineId }) { shopping[i].checked = checked } }) {
-            try await mutate("updateShoppingItem", "UpdateShoppingItemInput", ["id": lineId, "text": line.text, "checked": checked])
-        }
+        return await setChecked([lineId], !line.checked)
     }
 
-    /// Ticks (or unticks) every stored line of a merged row.
+    /// Only touch these checkmarks. Another product may have finished syncing while this one was pending.
+    static func applyChecked(_ checked: Bool, ids: Set<String>, to lines: inout [ShoppingLine]) {
+        for i in lines.indices where ids.contains(lines[i].id) { lines[i].checked = checked }
+    }
+
     @discardableResult
     func setChecked(_ ids: [String], _ checked: Bool) async -> Bool {
         let lines = shopping.filter { ids.contains($0.id) && $0.checked != checked }
         guard !lines.isEmpty else { return true }
-        defer { if checked, shopping.allSatisfy(\.checked) { trackBadge(.shoppingDone) } }
-        return await change({ for i in shopping.indices where ids.contains(shopping[i].id) { shopping[i].checked = checked } }) {
+        let changed = Set(lines.map(\.id))
+        Self.applyChecked(checked, ids: changed, to: &shopping)
+        save()
+        do {
             for line in lines {
                 try await mutate("updateShoppingItem", "UpdateShoppingItemInput", ["id": line.id, "text": line.text, "checked": checked])
             }
+            if checked, shopping.allSatisfy(\.checked) { trackBadge(.shoppingDone) }
+            return true
+        } catch {
+            Self.applyChecked(!checked, ids: changed, to: &shopping)
+            save()
+            Haptics.warning()
+            return false
         }
     }
 
@@ -564,19 +584,20 @@ final class RecipeStore {
         do {
             let space = mySpace()
             let rows = try await client.listAll("listRecipes", fields: Recipe.fields)
-            let planRows = (try? await client.listAll("listMealPlanEntries", fields: PlanEntry.fields)) ?? []
-            let logRows = (try? await client.listAll("listRecipeLogs", fields: RecipeLog.fields)) ?? []
-            let shopRows = (try? await client.listAll("listShoppingItems", fields: ShoppingLine.fields)) ?? []
+            let planRows = try? await client.listAll("listMealPlanEntries", fields: PlanEntry.fields)
+            let logRows = try? await client.listAll("listRecipeLogs", fields: RecipeLog.fields)
+            let shopRows = try? await client.listAll("listShoppingItems", fields: ShoppingLine.fields)
             recipes = rows.compactMap { Recipe(row: $0, mySpace: space) }.sorted { ($0.createdAt ?? "") > ($1.createdAt ?? "") }
-            plan = planRows.compactMap(PlanEntry.init(row:))
-            logs = logRows.compactMap(RecipeLog.init(row:))
-            shopping = shopRows.compactMap(ShoppingLine.init(row:))
+            missingPlan = planRows == nil
+            missingLogs = logRows == nil
+            missingShopping = shopRows == nil
+            if let planRows { plan = planRows.compactMap(PlanEntry.init(row:)) }
+            if let logRows { logs = logRows.compactMap(RecipeLog.init(row:)) }
+            if let shopRows { shopping = shopRows.compactMap(ShoppingLine.init(row:)) }
             save()
             trackOwnedRecipes()
-            showingCopy = false
             phase = .loaded
         } catch {
-            showingCopy = !recipes.isEmpty
             phase = .failed((error as? LocalizedError)?.errorDescription ?? "Nu am putut încărca rețetele.")
         }
     }

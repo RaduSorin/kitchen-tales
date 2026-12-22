@@ -11,6 +11,7 @@ final class AppCommands {
         case openRecipe(String)
         case openList
         case openWeek
+        case openStories
         /// "Ora de culcare": the night screen.
         case bedtime
     }

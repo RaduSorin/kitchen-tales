@@ -147,6 +147,12 @@ enum StoryLibrary {
         return s.collection ?? sourceFolder[s.source] ?? "Fișierele mele"
     }
 
+    nonisolated static func permitted(_ stories: [Story], folders: [String]) -> [Story] {
+        guard !folders.isEmpty else { return stories }
+        let allowed = Set(folders)
+        return stories.filter { allowed.contains(folderOf($0)) }
+    }
+
     static func groupFolders(_ stories: [Story], rows: [StoryFolderRow] = []) -> [StoryFolder] {
         var order: [String] = []
         var map: [String: [Story]] = [:]
@@ -253,11 +259,14 @@ enum PlaybackMemory {
     static var lastStoryId: String? { UserDefaults.standard.string(forKey: "kt-last-story") }
 
     /// Stories started on this phone (the web's kt-played-stories), so "Nou" goes away.
-    static var played: Set<String> { Set(UserDefaults.standard.stringArray(forKey: "kt-played-stories") ?? []) }
+    static var playedIDs: [String] { UserDefaults.standard.stringArray(forKey: "kt-played-stories") ?? [] }
+    static var played: Set<String> { Set(playedIDs) }
 
     static func markPlayed(_ id: String) {
-        var list = UserDefaults.standard.stringArray(forKey: "kt-played-stories") ?? []
-        guard !list.contains(id) else { return }
+        // Keep the existing unique list, moving replays to the newest end.
+        var list = playedIDs
+        guard list.last != id else { return }
+        list.removeAll { $0 == id }
         list.append(id)
         UserDefaults.standard.set(Array(list.suffix(2000)), forKey: "kt-played-stories")
     }

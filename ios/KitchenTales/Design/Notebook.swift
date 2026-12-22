@@ -1,35 +1,23 @@
 import SwiftUI
 
-// Building blocks of style B "Caiet de familie": grouped lists on paper, a polaroid photo, the
-// yellow sticky note for family notes and the side menu in the navigation title. Controls stay
-// the system's; only the paper, the photos and the notes are playful.
+// Shared grouped sections and legacy recipe stationery.
 
-/// A grouped list section on a ScrollView page: an uppercase header and rows on a card, with
-/// hairlines between them, like an inset grouped `List`.
+/// A grouped list on the paper of its parent section.
 struct NotebookGroup<Content: View>: View {
     var title: String?
     var trailing: String?
+    var palette: FamilyPalette = .kitchen
     @ViewBuilder var content: Content
 
     var body: some View {
         VStack(alignment: .leading, spacing: 7) {
             if let title {
-                HStack(alignment: .firstTextBaseline) {
-                    Text(title.uppercased(with: Locale(identifier: "ro")))
-                        .font(.ktLabel)
-                        .tracking(0.8)
-                        .foregroundStyle(Theme.muted)
-                        .accessibilityAddTraits(.isHeader)
-                    Spacer()
-                    if let trailing {
-                        Text(trailing).font(.ktHand).foregroundStyle(Theme.muted)
-                    }
+                FamilyHeading(title: title, palette: palette) {
+                    if let trailing { Text(trailing).monospacedDigit() }
                 }
-                .padding(.horizontal, 16)
             }
             VStack(spacing: 0) { content }
-                .background(Theme.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Theme.border.opacity(0.7), lineWidth: 0.5))
+                .background(palette.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.card))
         }
     }
 }
@@ -37,17 +25,19 @@ struct NotebookGroup<Content: View>: View {
 /// The hairline between two rows of a `NotebookGroup`, inset from the leading edge.
 struct NotebookDivider: View {
     var inset: CGFloat = 16
+    var palette: FamilyPalette = .kitchen
     var body: some View {
-        Rectangle().fill(Theme.border).frame(height: 0.5).padding(.leading, inset)
+        Rectangle().fill(palette.ink.opacity(0.16)).frame(height: 0.5).padding(.leading, inset)
     }
 }
 
 /// The chevron at the end of a row that opens something.
 struct RowChevron: View {
+    var palette: FamilyPalette = .kitchen
     var body: some View {
         Image(systemName: "chevron.right")
             .font(.system(.footnote, weight: .semibold))
-            .foregroundStyle(Theme.muted.opacity(0.7))
+            .foregroundStyle(palette.muted)
             .accessibilityHidden(true)
     }
 }
@@ -100,20 +90,6 @@ struct StickyNote: View {
     }
 }
 
-/// The side switch in the navigation title of Acasă ("Caietul de rețete ⌄"): the system title
-/// menu with Povești and Rețete.
-struct AreaTitleMenu: View {
-    @Environment(AreaModel.self) private var area
-
-    var body: some View {
-        @Bindable var area = area
-        Picker("Partea aplicației", selection: $area.current) {
-            Label("Rețete", systemImage: "fork.knife").tag(AppArea.recipes)
-            Label("Povești", systemImage: "moon.stars").tag(AppArea.stories)
-        }
-    }
-}
-
 /// Today in words, for the handwritten line under a title: "marți, 1 decembrie".
 enum NotebookDate {
     static func today(_ date: Date = Date()) -> String {
@@ -121,58 +97,5 @@ enum NotebookDate {
         f.locale = Locale(identifier: "ro_RO")
         f.dateFormat = "EEEE, d MMMM"
         return f.string(from: date)
-    }
-}
-
-/// The title of Acasă on both sides, with the side switch on it: tap "Caietul de rețete ⌄" or
-/// "Cartea de seară ⌄" for the system menu with Povești and Rețete. Large at the top of the page,
-/// small in the bar once the page scrolls. In kid mode it is only the title.
-struct AreaSwitchTitle: View {
-    let title: String
-    var italic = false
-    var large = true
-    @Environment(KidMode.self) private var kid
-    @Environment(AreaModel.self) private var area
-
-    var body: some View {
-        if kid.active {
-            label(chevron: false)
-        } else {
-            Menu { AreaTitleMenu() } label: { label(chevron: true) }
-                .accessibilityLabel(title)
-                .accessibilityHint("Alege între Povești și Rețete")
-                // The other side takes a moment to appear: the tap is felt at once.
-                .sensoryFeedback(.selection, trigger: area.current)
-        }
-    }
-
-    private func label(chevron: Bool) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 6) {
-            Text(title)
-                .font(Self.font(large: large, italic: italic))
-                .foregroundStyle(Theme.text)
-                .lineLimit(1)
-                .minimumScaleFactor(0.75)
-                .accessibilityAddTraits(.isHeader)
-            if chevron {
-                // In a tinted circle, so it reads as a control and not as part of the title.
-                Image(systemName: "chevron.down")
-                    .font(Self.chevronFont(large: large))
-                    .foregroundStyle(Theme.accent)
-                    .frame(width: large ? 28 : 20, height: large ? 28 : 20)
-                    .background(Circle().fill(Theme.accent.opacity(0.14)))
-                    .alignmentGuide(.firstTextBaseline) { d in d[VerticalAlignment.center] + (large ? 11 : 5) }
-            }
-        }
-        .contentShape(Rectangle())
-    }
-
-    static func font(large: Bool, italic: Bool) -> Font {
-        let base = Font.system(large ? .largeTitle : .headline, design: .serif, weight: .semibold)
-        return italic ? base.italic() : base
-    }
-
-    static func chevronFont(large: Bool) -> Font {
-        .system(large ? .footnote : .caption2, weight: .bold)
     }
 }

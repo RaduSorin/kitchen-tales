@@ -11,6 +11,10 @@ struct BookShelfView: View {
     @Environment(StoryStore.self) private var store
     @Environment(StoryPlayer.self) private var player
     @AppStorage(PhoneSettings.shelfClickKey) private var shelfClick = true
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var size
+    @Environment(\.verticalSizeClass) private var heightClass
+    @Environment(\.accessibilityReduceTransparency) private var opaque
     @State private var chosen: String?
     @State private var width: CGFloat = 0
     /// Where each spine stands, in the shelves' own space, so a slide knows which book is under the finger.
@@ -18,6 +22,7 @@ struct BookShelfView: View {
     /// The window is pinned at the top of the page (it gets its frosted background).
     @State private var pinned = false
 
+    static let sheen = 0.06
     private static let gap: CGFloat = 3
     private static let full: CGFloat = 180
 
@@ -25,16 +30,21 @@ struct BookShelfView: View {
         let sel = stories.first { $0.id == (chosen ?? Self.pick(folderName)) } ?? stories.first
         // As on the web, the window with the chosen cover stays pinned at the top and the shelves
         // scroll beneath it; once pinned it gets a frosted background so the books don't show through.
-        LazyVStack(spacing: 18, pinnedViews: [.sectionHeaders]) {
+        LazyVStack(spacing: 18, pinnedViews: size.isAccessibilitySize || heightClass == .compact ? [] : [.sectionHeaders]) {
             Section {
                 VStack(spacing: 0) {
                     ForEach(Array(rows().enumerated()), id: \.offset) { _, row in
                         shelf(row, sel: sel)
                     }
                 }
+                .frame(maxWidth: .infinity)
                 .coordinateSpace(.named(Self.space))
                 .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
                 .gesture(SidewaysSlide { p in if let id = book(at: p) { choose(id) } })
+                .onChange(of: stories.map(\.id)) { _, ids in
+                    let visible = Set(ids)
+                    frames = frames.filter { visible.contains($0.key) }
+                }
             } header: {
                 if let sel { pinnedWindow(sel) }
             }
@@ -51,8 +61,8 @@ struct BookShelfView: View {
             .background {
                 // Reaches up under the status bar too, so nothing shows above the window.
                 ZStack {
-                    Rectangle().fill(.ultraThinMaterial)
-                    Theme.Night.top.opacity(0.72)
+                    if !opaque { Rectangle().fill(.ultraThinMaterial) }
+                    FamilyPalette.stories.paper.opacity(opaque ? 1 : 0.94)
                 }
                 .clipShape(UnevenRoundedRectangle(bottomLeadingRadius: 26, bottomTrailingRadius: 26))
                 .shadow(color: .black.opacity(0.18), radius: 12, y: 10)
@@ -62,7 +72,7 @@ struct BookShelfView: View {
                 .allowsHitTesting(false)
             }
             .onGeometryChange(for: Bool.self) { $0.frame(in: .scrollView).minY < 1 } action: { pinned = $0 }
-            .animation(.easeInOut(duration: 0.2), value: pinned)
+            .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: pinned)
     }
 
     // MARK: The window
@@ -70,12 +80,12 @@ struct BookShelfView: View {
     private func window(_ s: Story) -> some View {
         let i = stories.firstIndex { $0.id == s.id } ?? 0
         return VStack(spacing: 8) {
-            HStack(spacing: 18) {
+            HStack(spacing: 8) {
                 arrow("chevron.left", enabled: i > 0) { choose(stories[i - 1].id) }
                 Button { open(s) } label: {
                     StoryCover(story: s, cornerRadius: 24)
-                        .frame(width: 180, height: 180)
-                        .shadow(color: .black.opacity(0.4), radius: 17, y: 16)
+                        .frame(width: size.isAccessibilitySize ? 124 : 172, height: size.isAccessibilitySize ? 124 : 172)
+                        .shadow(color: FamilyPalette.stories.photoInk.opacity(0.22), radius: 10, y: 6)
                         .id(s.id)
                         .transition(.opacity.combined(with: .scale(scale: 0.96)))
                 }
@@ -86,22 +96,22 @@ struct BookShelfView: View {
             }
             Text(s.title)
                 .font(.ktStoryTitle)
-                .foregroundStyle(Theme.text)
+                .foregroundStyle(FamilyPalette.stories.ink)
                 .multilineTextAlignment(.center)
-                .lineLimit(2)
+                .lineLimit(size.isAccessibilitySize ? nil : 2)
             Text(Self.meta(s))
                 .font(.system(.footnote))
-                .foregroundStyle(Theme.Night.muted)
+                .foregroundStyle(FamilyPalette.stories.muted)
         }
-        .animation(.snappy, value: s.id)
+        .animation(reduceMotion ? nil : .snappy, value: s.id)
     }
 
     private func arrow(_ symbol: String, enabled: Bool, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: symbol)
                 .font(.system(size: 18, weight: .semibold))
-                .foregroundStyle(Theme.text.opacity(enabled ? 0.8 : 0.2))
-                .frame(width: 36, height: 44)
+                .foregroundStyle(FamilyPalette.stories.accent.opacity(enabled ? 1 : 0.35))
+                .frame(width: 44, height: 44)
         }
         .disabled(!enabled)
         .accessibilityLabel(symbol == "chevron.left" ? "Povestea dinainte" : "Povestea următoare")
@@ -110,7 +120,7 @@ struct BookShelfView: View {
     // MARK: The shelves
 
     private func rows() -> [[Story]] {
-        guard width > 0 else { return [stories] }
+        guard width > 0 else { return stories.map { [$0] } }
         var rows: [[Story]] = []
         var cur: [Story] = []
         var used: CGFloat = 0
@@ -140,6 +150,8 @@ struct BookShelfView: View {
                     .offset(y: on ? -18 : 0)
                     .zIndex(on ? 1 : 0)
                     .accessibilityLabel(s.title)
+                    .accessibilityHint(on ? "Ascultă povestea" : "Arată coperta și detaliile")
+                    .accessibilityIdentifier("shelf.spine." + s.id)
                     .accessibilityAddTraits(on ? .isSelected : [])
                 }
             }
@@ -147,7 +159,7 @@ struct BookShelfView: View {
             .padding(.top, 22)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(alignment: .bottom) {
-                EllipticalGradient(colors: [Theme.accent.opacity(0.14), Theme.accent.opacity(0.04), .clear],
+                EllipticalGradient(colors: [FamilyPalette.stories.accent.opacity(0.14), FamilyPalette.stories.accent.opacity(0.04), .clear],
                                    center: .bottom, endRadiusFraction: 0.75)
                     .frame(height: Self.full * 0.75)
                     .allowsHitTesting(false)
@@ -155,11 +167,11 @@ struct BookShelfView: View {
             // The plank the books stand on.
             RoundedRectangle(cornerRadius: 3)
                 .fill(LinearGradient(colors: [Color(hex: 0x3A2C22), Color(hex: 0x1D1611)], startPoint: .top, endPoint: .bottom))
-                .overlay(alignment: .top) { Rectangle().fill(Theme.accent.opacity(0.55)).frame(height: 1) }
+                .overlay(alignment: .top) { Rectangle().fill(FamilyPalette.coverGold.opacity(0.55)).frame(height: 1) }
                 .frame(height: 13)
-                .shadow(color: .black.opacity(0.6), radius: 9, y: 10)
+                .shadow(color: FamilyPalette.stories.photoInk.opacity(0.23), radius: 6, y: 5)
         }
-        .animation(.spring(response: 0.35, dampingFraction: 0.7), value: sel?.id)
+        .animation(reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.7), value: sel?.id)
     }
 
     /// The book under the finger: on the shelf the finger is over (from a little above the tallest
@@ -192,11 +204,11 @@ struct BookShelfView: View {
     private static func pickKey(_ folder: String) -> String { "kt-shelf-pick-\(folder)" }
     static func pick(_ folder: String) -> String? { UserDefaults.standard.string(forKey: pickKey(folder)) }
 
-    /// Thicker for a longer story: 22 pt up to 3 minutes, 2.5 pt more per minute, 52 pt from 15.
-    nonisolated static func spineWidth(_ s: Story) -> CGFloat {
-        guard let d = s.durationSec, d > 0 else { return 36 }
-        let min = Swift.min(15, Swift.max(3, d / 60))
-        return CGFloat((22 + (min - 3) * 2.5).rounded())
+    /// Keep a full touch target even for the shortest recording.
+    static func spineWidth(_ s: Story) -> CGFloat {
+        guard let seconds = s.durationSec, seconds > 0 else { return FamilyLayout.target + 6 }
+        let minutes = min(15, max(3, seconds / 60))
+        return FamilyLayout.target + CGFloat((minutes - 3).rounded())
     }
 
     /// 86–100% of the shelf's book height, from the title (FNV-1a, like the web).
@@ -224,12 +236,12 @@ private struct Spine: View {
     let on: Bool
 
     var body: some View {
-        let c = Color(hex: CoverScene.of(story).top)
+        let scene = CoverScene.of(story)
         ZStack(alignment: .topTrailing) {
             UnevenRoundedRectangle(topLeadingRadius: 4, bottomLeadingRadius: 2, bottomTrailingRadius: 2, topTrailingRadius: 4)
-                .fill(LinearGradient(colors: [c.mix(with: .black, by: 0.38), c.mix(with: .black, by: 0.6)], startPoint: .top, endPoint: .bottom))
+                .fill(LinearGradient(colors: [Color(hex: scene.bottom), Color(hex: scene.hill)], startPoint: .top, endPoint: .bottom))
                 .overlay {
-                    LinearGradient(stops: [.init(color: .white.opacity(0.12), location: 0), .init(color: .clear, location: 0.25),
+                    LinearGradient(stops: [.init(color: .white.opacity(BookShelfView.sheen), location: 0), .init(color: .clear, location: 0.25),
                                            .init(color: .clear, location: 0.6), .init(color: .black.opacity(0.45), location: 1)],
                                    startPoint: .leading, endPoint: .trailing)
                         .clipShape(UnevenRoundedRectangle(topLeadingRadius: 4, bottomLeadingRadius: 2, bottomTrailingRadius: 2, topTrailingRadius: 4))
@@ -240,6 +252,7 @@ private struct Spine: View {
                 GeometryReader { g in
                     Text(story.title)
                         .font(.system(.caption, design: .serif, weight: .semibold))
+                        .foregroundStyle(FamilyPalette.coverIvory)
                         .tracking(0.3)
                         .lineLimit(1)
                         .truncationMode(.tail)
@@ -255,23 +268,24 @@ private struct Spine: View {
                 if let d = story.durationSec, d > 0 {
                     Text("\(max(1, Int((d / 60).rounded())))′")
                         .font(.system(.caption2, weight: .bold))
-                        .opacity(0.8)
                 }
             }
-            .foregroundStyle(Theme.accent)
+            .foregroundStyle(FamilyPalette.coverGold)
+            // The full title and duration scale without a cap above the shelf.
+            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
             .padding(.top, 10)
             .padding(.bottom, 8)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .clipped()
             if PlaybackMemory.position(story.id) > 5 {
-                Rectangle().fill(Theme.accent).frame(width: 7, height: 28).padding(.trailing, 4)
+                Rectangle().fill(FamilyPalette.coverGold).frame(width: 7, height: 28).padding(.trailing, 4)
                     .shadow(color: .black.opacity(0.5), radius: 1, y: 1)
             }
         }
         .overlay {
             if on {
                 UnevenRoundedRectangle(topLeadingRadius: 4, bottomLeadingRadius: 2, bottomTrailingRadius: 2, topTrailingRadius: 4)
-                    .strokeBorder(Theme.accent, lineWidth: 1.5)
+                    .strokeBorder(FamilyPalette.coverGold, lineWidth: 2)
             }
         }
         .shadow(color: .black.opacity(on ? 0.6 : 0.4), radius: on ? 12 : 0, x: on ? 0 : 1, y: on ? 14 : 0)

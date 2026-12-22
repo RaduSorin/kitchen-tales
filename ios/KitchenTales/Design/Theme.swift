@@ -1,27 +1,25 @@
 import SwiftUI
 import UIKit
 
-/// Design tokens for style B "Caiet de familie". Every color has a day and a night value:
-/// the recipes side is drawn in light mode (paper, ink, olive) and the stories side in dark
-/// mode (plum, cream, gold), so one token serves both sides.
+/// C3 system colors. Night remains available for immersive audio screens.
 enum Theme {
-    static let background = Color(light: 0xF3EEE3, dark: 0x2A2236)
-    static let surface = Color(light: 0xFBF8F1, dark: 0x352C44)
-    static let surface2 = Color(light: 0xECE5D6, dark: 0x403552)
-    static let text = Color(light: 0x2B2A26, dark: 0xF1E9DA)
-    static let muted = Color(light: 0x6F6A5C, dark: 0xB9AEC6)
-    static let border = Color(light: 0xE3DAC7, dark: 0x463B57)
-    static let accent = Color(light: 0x4F5B2E, dark: 0xE9C46A)
-    static let accentHi = Color(light: 0x6B7A3E, dark: 0xF5D98C)
-    static let accentSoft = Color(light: 0x4F5B2E, dark: 0xE9C46A).opacity(0.14)
-    static let onAccent = Color(light: 0xFFFFFF, dark: 0x2A2236)
+    static let background = Color(light: 0xFCF5E9, dark: 0x241D1A)
+    static let surface = Color(light: 0xFFFCF6, dark: 0x332925)
+    static let surface2 = Color(light: 0xF3E9DC, dark: 0x493A34)
+    static let text = Color(light: 0x2B211D, dark: 0xFFF6E9)
+    static let muted = Color(light: 0x705747, dark: 0xD2BEB0)
+    static let border = Color(light: 0xDED1BF, dark: 0x564840)
+    static let accent = Color(light: 0x984425, dark: 0xFFB08A)
+    static let accentHi = Color(light: 0x81351D, dark: 0xFFD1BD)
+    static let accentSoft = Color(light: 0x984425, dark: 0xFFB08A).opacity(0.14)
+    static let onAccent = Color(light: 0xFFFFFF, dark: 0x241D1A)
     static let danger = Color(light: 0xB3412E, dark: 0xFF8FA3)
     /// The yellow sticky note for family notes.
     static let sticky = Color(hex: 0xFFF3BF)
     static let stickyInk = Color(hex: 0x4A3F1E)
     /// Ink for thin fills and strokes that must show on paper and on plum alike
     /// (use with a low opacity, like `.white.opacity(0.07)` was used on the dark theme).
-    static let ink = Color(light: 0x2B2A26, dark: 0xFFFFFF)
+    static let ink = Color(light: 0x2B211D, dark: 0xFFFFFF)
 
     /// Stories side: the night plum of the family notebook, with gold accents.
     enum Night {
@@ -46,26 +44,18 @@ enum Theme {
         static let sheet: CGFloat = 24
     }
 
-    /// UIKit appearance for the parts SwiftUI does not style directly: serif navigation titles.
+    /// UIKit appearance for the parts SwiftUI does not style directly: navigation titles.
     /// Segmented controls stay the system's.
     @MainActor static func applyAppearance() {
         let nav = UINavigationBarAppearance()
         if #available(iOS 26, *) {
-            // Keep the system's Liquid Glass bar; only the fonts change.
+            // Keep the system's Liquid Glass bar; use its default fonts.
             nav.configureWithDefaultBackground()
         } else {
             nav.configureWithTransparentBackground()
             nav.backgroundColor = UIColor(Theme.background).withAlphaComponent(0.6)
             nav.backgroundEffect = UIBlurEffect(style: .systemUltraThinMaterial)
         }
-        nav.largeTitleTextAttributes = [
-            .font: AppFont.uiSerif(size: 34, weight: .semibold, textStyle: .largeTitle),
-            .foregroundColor: UIColor(Theme.text),
-        ]
-        nav.titleTextAttributes = [
-            .font: AppFont.uiSerif(size: 17, weight: .semibold, textStyle: .headline),
-            .foregroundColor: UIColor(Theme.text),
-        ]
         let scrollEdge = UINavigationBarAppearance()
         scrollEdge.configureWithTransparentBackground()
         scrollEdge.largeTitleTextAttributes = nav.largeTitleTextAttributes

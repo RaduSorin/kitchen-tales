@@ -1,107 +1,246 @@
+import Accessibility
 import CoreText
 import SwiftUI
 import UIKit
 
-/// "Caietul de rețete": every recipe (or the favourites) in a PDF made on the phone, A5 or A4,
-/// light paper or the evening style, with or without photos; sent from the share sheet.
+/// One immutable snapshot for photo loading, rendering and the final share action.
+struct CookbookRequest: Equatable {
+    struct Options: Equatable {
+        var favoritesOnly = false
+        var evening = false
+        var a4 = false
+        var photos = true
+    }
+
+    let options: Options
+    let authors: String
+    let recipes: [Recipe]
+
+    init(options: Options, authors: String, recipes: [Recipe], logs: [RecipeLog]) {
+        self.options = options
+        self.authors = authors
+        let favorites = Set(logs.filter(\.favorite).map(\.recipeId))
+        self.recipes = recipes.filter { !options.favoritesOnly || favorites.contains($0.id) }
+            .sorted { $0.title.localizedCompare($1.title) == .orderedAscending }
+    }
+
+    var photoSources: [Recipe] {
+        options.photos ? recipes.filter(\.hasPhoto) : []
+    }
+}
+
 struct CookbookSheet: View {
     @Environment(RecipeStore.self) private var store
     @Environment(AuthModel.self) private var auth
     @Environment(ProfileStore.self) private var profile
     @Environment(\.dismiss) private var dismiss
-    @State private var favoritesOnly = false
-    @State private var evening = false
-    @State private var a4 = false
-    @State private var photos = true
-    @State private var making = false
+    @Environment(\.profileNight) private var night
+    @Environment(\.dynamicTypeSize) private var size
+    @State private var options = CookbookRequest.Options()
+    @State private var work: Task<Void, Never>?
+    @State private var progress = 0
+    @State private var missing = 0
     @State private var file: URL?
     @State private var error: String?
-
-    var body: some View {
-        NavigationStack {
-            List {
-                Section {
-                    Picker("Ce intră", selection: $favoritesOnly) {
-                        Text("Toate · \(store.recipes.count)").tag(false)
-                        Text("Favorite · \(favorites.count)").tag(true)
-                    }
-                    Picker("Stil", selection: $evening) {
-                        Text("Clasic").tag(false)
-                        Text("Seară").tag(true)
-                    }
-                    Picker("Mărime", selection: $a4) {
-                        Text("A5").tag(false)
-                        Text("A4").tag(true)
-                    }
-                    Picker("Poze", selection: $photos) {
-                        Text("Cu poze").tag(true)
-                        Text("Fără poze").tag(false)
-                    }
-                } footer: {
-                    Text(error ?? "Pozele se iau de pe server; fără internet caietul iese fără ele.")
-                }
-                .listRowBackground(Theme.surface)
-                Section {
-                    if let file {
-                        ShareLink(item: file) { Label("Partajează caietul", systemImage: "square.and.arrow.up") }
-                            .buttonStyle(.ktPrimaryWide)
-                    } else {
-                        Button { make() } label: {
-                            if making { ProgressView().tint(Theme.onAccent) } else { Text("Creează PDF-ul") }
-                        }
-                        .buttonStyle(.ktPrimaryWide)
-                        .disabled(making || chosen.isEmpty)
-                    }
-                }
-                .listRowBackground(Color.clear)
-            }
-            .scrollContentBackground(.hidden)
-            .background(Theme.background.ignoresSafeArea())
-            .navigationTitle("Caietul de rețete")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Închide") { dismiss() } } }
-            .onChange(of: [favoritesOnly, evening, a4, photos]) { file = nil }
-        }
-        .presentationDetents([.medium, .large])
+    private var palette: FamilyPalette { night ? .stories : .kitchen }
+    private var making: Bool { work != nil }
+    private var request: CookbookRequest {
+        CookbookRequest(options: options, authors: authors, recipes: store.recipes, logs: store.logs)
     }
 
-    private var favorites: [Recipe] { store.recipes.filter { store.isFavorite($0.id) } }
-    private var chosen: [Recipe] {
-        (favoritesOnly ? favorites : store.recipes).sorted { $0.title.localizedCompare($1.title) == .orderedAscending }
+    var body: some View {
+        let selection = request
+        return NavigationStack {
+            List {
+                cover(selection)
+                if store.recipeState != .ready {
+                    notice(store.recipeState, subject: "rețetele")
+                } else if options.favoritesOnly && store.logState != .ready {
+                    notice(store.logState, subject: "favoritele")
+                }
+                settings.disabled(making)
+                actions(selection)
+            }
+            .ktProfileList(night: night)
+            .navigationTitle("Caietul de rețete")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Închide") { cancel(); dismiss() }
+                }
+            }
+            .onChange(of: selection) { cancel() }
+            .onDisappear { stopWork() }
+        }
+        .tint(palette.accent)
+        .presentationDragIndicator(.visible)
+    }
+
+    private func notice(_ state: LibraryPhase.Display, subject: String) -> some View {
+        FamilyLoadNotice(state: state, subject: subject, palette: palette) { await store.refresh() }
+            .disabled(making)
+            .listRowBackground(Color.clear)
+    }
+
+    private func cover(_ selection: CookbookRequest) -> some View {
+        FamilyLayout.row(size) {
+            CookbookCover(evening: options.evening)
+            VStack(alignment: .leading, spacing: 5) {
+                Text("Rețetele noastre").font(.ktTitle2).foregroundStyle(palette.ink)
+                if !selection.authors.isEmpty {
+                    Text(selection.authors).font(.ktCallout).foregroundStyle(palette.muted)
+                }
+                Text([selection.recipes.count.ro("rețetă", "rețete"), options.a4 ? "A4" : "A5",
+                      options.photos ? "Cu poze" : "Fără poze"].joined(separator: " · "))
+                    .font(.ktFootnote).foregroundStyle(palette.accent)
+            }
+            .fixedSize(horizontal: false, vertical: true)
+        }
+        .accessibilityElement(children: .combine)
+        .listRowBackground(Color.clear)
+        .listRowSeparator(.hidden)
+    }
+
+    private var settings: some View {
+        Section {
+            choice("Ce intră în caiet", $options.favoritesOnly, "Toate", "Favorite")
+            choice("Stil", $options.evening, "Clasic", "Seară")
+            choice("Format", $options.a4, "A5", "A4")
+            Toggle("Include pozele", isOn: $options.photos)
+                .foregroundStyle(palette.ink)
+                .frame(minHeight: FamilyLayout.target)
+        } footer: {
+            if options.photos {
+                Text("Dacă o poză nu se poate încărca, rețeta rămâne în caiet fără ea.")
+                    .foregroundStyle(palette.muted)
+            }
+        }
+        .profileRows(night)
+    }
+
+    private func choice(_ label: String, _ binding: Binding<Bool>, _ first: String, _ second: String) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(label).font(.ktBodyEmphasis).foregroundStyle(palette.ink)
+                .accessibilityAddTraits(.isHeader)
+            FamilySections(palette: palette, items: [false, true], selection: binding.wrappedValue,
+                           label: { $0 ? second : first }) { binding.wrappedValue = $0 }
+        }
+        .padding(.vertical, 4)
+    }
+
+    @ViewBuilder private func actions(_ selection: CookbookRequest) -> some View {
+        Section {
+            if making {
+                let total = selection.photoSources.count
+                if progress < total {
+                    ProgressView("Poze · \(progress) din \(total)", value: Double(progress), total: Double(total))
+                } else {
+                    ProgressView("Se creează PDF-ul…")
+                }
+                Button("Oprește generarea", action: cancel).frame(minHeight: FamilyLayout.target)
+            } else if let file {
+                if missing > 0 {
+                    Text("Poze care nu s-au încărcat · \(missing)").font(.ktCallout).foregroundStyle(palette.muted)
+                    Button("Reîncearcă generarea") { make(selection) }.frame(minHeight: FamilyLayout.target)
+                }
+                ShareLink(item: file) { Label("Partajează caietul", systemImage: "square.and.arrow.up") }
+                    .buttonStyle(PrimaryButtonStyle(fullWidth: true, palette: palette))
+            } else if selection.recipes.isEmpty {
+                if store.recipeState == .ready && (!options.favoritesOnly || store.logState == .ready) {
+                    Text(options.favoritesOnly ? "Nu ai rețete favorite. Alege „Toate” pentru a crea caietul."
+                                              : "Adaugă o rețetă pentru a crea caietul.")
+                        .foregroundStyle(palette.muted)
+                }
+            } else {
+                if let error { Text(error).font(.ktCallout).foregroundStyle(Theme.danger) }
+                Button(error == nil ? "Creează PDF-ul" : "Reîncearcă generarea") { make(selection) }
+                    .buttonStyle(PrimaryButtonStyle(fullWidth: true, palette: palette))
+            }
+        }
+        .listRowBackground(Color.clear)
     }
 
     private var authors: String {
         let me = auth.account?.displayName ?? ""
         let others = profile.members.filter { $0.sameSpace && $0.email.lowercased() != auth.account?.email?.lowercased() }.map(\.name)
         let names = ([me] + others).filter { !$0.isEmpty }
-        if names.count < 2 { return names.first ?? "" }
-        return names.dropLast().joined(separator: ", ") + " și " + names.last!
+        guard names.count > 1, let last = names.last else { return names.first ?? "" }
+        return names.dropLast().joined(separator: ", ") + " și " + last
     }
 
-    private func make() {
-        making = true
+    private func stopWork() {
+        work?.cancel()
+        work = nil
+    }
+
+    private func cancel() {
+        stopWork()
         error = nil
-        let recipes = chosen
-        Task {
+        file = nil
+        missing = 0
+        progress = 0
+    }
+
+    private func make(_ selection: CookbookRequest) {
+        guard !making, !selection.recipes.isEmpty else { return }
+        cancel()
+        work = Task {
+            defer { if !Task.isCancelled { work = nil } }
             var images: [String: UIImage] = [:]
-            if photos {
-                for r in recipes {
-                    if let demo = r.demoPhoto, let image = DemoPhotos.image(demo) { images[r.id] = image; continue }
-                    guard let key = r.photoKey, let links = store.links, let url = await links.url(for: key, ref: r.fileRef),
-                          let reply = try? await URLSession.shared.data(from: url), let image = UIImage(data: reply.0) else { continue }
-                    images[r.id] = image
-                }
+            for recipe in selection.photoSources {
+                guard !Task.isCancelled else { return }
+                let image = await photo(recipe)
+                guard !Task.isCancelled else { return }
+                if let image { images[recipe.id] = image } else { missing += 1 }
+                progress += 1
             }
-            let book = Cookbook(recipes: recipes, images: images, authors: authors, evening: evening, a4: a4)
+            guard !Task.isCancelled, selection == request else { return }
+            let book = Cookbook(recipes: selection.recipes, images: images, authors: selection.authors,
+                                evening: selection.options.evening, a4: selection.options.a4)
             do {
                 file = try book.write()
-                trackBadge(.cookbook(a4: a4, recipes: recipes.count))
+                trackBadge(.cookbook(a4: selection.options.a4, recipes: selection.recipes.count))
                 Haptics.success()
+                AccessibilityNotification.Announcement("Caietul este gata pentru partajare.").post()
             } catch {
-                self.error = "Nu am putut face PDF-ul: \(error.localizedDescription)"
+                let message = "Nu am putut crea PDF-ul. \(error.localizedDescription)"
+                self.error = message
+                AccessibilityNotification.Announcement(message).post()
             }
-            making = false
         }
+    }
+
+    private func photo(_ recipe: Recipe) async -> UIImage? {
+        if let demo = recipe.demoPhoto, let image = DemoPhotos.image(demo) { return image }
+        guard let key = recipe.photoKey, let links = store.links,
+              let url = await links.url(for: key, ref: recipe.fileRef), !Task.isCancelled,
+              let reply = try? await URLSession.shared.data(from: url) else { return nil }
+        return UIImage(data: reply.0)
+    }
+}
+
+/// A decorative miniature of the two paper styles. The adjacent summary
+/// carries the title, author and format at the user's chosen text size.
+private struct CookbookCover: View {
+    let evening: Bool
+
+    var body: some View {
+        let paper = Color(hex: evening ? 0x13100E : 0xFCF7ED)
+        let foil = Color(hex: evening ? 0xF2C779 : 0x9E6B29)
+        ZStack {
+            RoundedRectangle(cornerRadius: 6).fill(paper)
+            RoundedRectangle(cornerRadius: 4).strokeBorder(foil.opacity(0.65)).padding(5)
+            VStack(spacing: 7) {
+                Image(systemName: "fork.knife").font(.system(size: 15))
+                Text("Rețetele\nnoastre").font(.system(size: 12, weight: .semibold, design: .serif))
+                    .multilineTextAlignment(.center)
+                Rectangle().frame(width: 20, height: 1)
+            }
+            .foregroundStyle(foil)
+        }
+        .frame(width: 78, height: 110)
+        .shadow(color: .black.opacity(0.15), radius: 5, y: 3)
+        .accessibilityHidden(true)
     }
 }
 

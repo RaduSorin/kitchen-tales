@@ -121,8 +121,10 @@ class QABase: XCTestCase {
 
     /// Apple's accessibility audit (contrast, hit areas, Dynamic Type, missing labels) of the
     /// current screen. Every issue is logged as `A11Y`, none fails the test.
-    func audit(_ name: String) {
-        guard #available(iOS 17.0, *) else { return }
+    /// The result indicates whether the audit ran. Review reported findings separately.
+    @discardableResult
+    func audit(_ name: String) -> Bool {
+        guard #available(iOS 17.0, *) else { return false }
         do {
             var lines: [String] = []
             try app.performAccessibilityAudit { issue in
@@ -136,8 +138,10 @@ class QABase: XCTestCase {
             }
             lines.forEach { log($0) }
             if lines.isEmpty { log("A11Y \(name): no issues") }
+            return true
         } catch {
             log("A11Y \(name): audit could not run: \(error)")
+            return false
         }
     }
 
@@ -198,16 +202,6 @@ class QABase: XCTestCase {
     }
 
     // MARK: Doing things
-
-    /// Switches between Rețete and Povești through the title menu on Acasă ("Caietul de rețete ⌄",
-    /// "Cartea de seară ⌄"); the five-tab navigation has no Rețete / Povești buttons any more.
-    @discardableResult
-    func switchArea(to side: String) -> Bool {
-        let title = side == "Povești" ? "Caietul de rețete" : "Cartea de seară"
-        guard tap(title, .button, pick: .highest, note: "the title menu") else { return false }
-        settle(0.5)
-        return tap(side, .any, pick: .lowest)
-    }
 
     /// Taps the element with this label; scrolls up to 4 times to find it. Logs a FAIL if it is
     /// not there (unless `optional`). Returns whether it tapped.
@@ -307,6 +301,7 @@ class QABase: XCTestCase {
             if !field.exists { field = app.secureTextFields.matching(p).firstMatch }
         } else {
             field = secure ? app.secureTextFields.firstMatch : app.textFields.firstMatch
+            if !field.exists { field = app.searchFields.firstMatch }
             if !field.exists { field = app.textViews.firstMatch }
         }
         guard field.waitForExistence(timeout: 4) else {

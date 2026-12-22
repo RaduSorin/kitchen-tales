@@ -11,7 +11,7 @@ final class ProfileQATests: QABase {
         dumpTree("profile")
         unlabeledButtons("profile")
         log("texts: " + screenTexts())
-        expect("Sorin", .staticText, exact: false)
+        expect("Sorin", .button, exact: false)
         app.swipeUp()
         settle()
         shot("profile-scrolled")
@@ -25,7 +25,7 @@ final class ProfileQATests: QABase {
             field.clearAndType("Sorin QA")
             tap("Salvează", .button)
             settle(1)
-            expect("Sorin QA", .staticText, exact: false, "new name shows on Profil")
+            expect("Sorin QA", .button, exact: false, "new name shows on Profil")
             shot("renamed")
         }
 
@@ -36,52 +36,86 @@ final class ProfileQATests: QABase {
         let cancel = el("Cancel", .button).exists ? el("Cancel", .button) : el("Renunță", .button)
         if cancel.exists { cancel.tap() } else { dismissMenu() }
         settle()
-        check(el("Profil", .button, exact: false).exists, "still signed in after cancelling sign-out")
+        check(app.navigationBars["Profil"].exists, "still signed in after cancelling sign-out")
     }
 
     func testP02_FamilyAndInvite() {
         launch(area: "recipes", tab: "profile")
-        tap("Familie și partajare", .any, exact: false)
-        settle(1)
+        tap("Familie și invitații", .any, exact: false)
         shot("family")
         audit("family")
         dumpTree("family")
-        log("texts: " + screenTexts())
-        tap("Invită pe cineva", .button)
-        settle(1)
+        tap("family.invite", .button)
         shot("invite")
         audit("invite")
         let send = el("Trimite", .button)
         check(send.exists && !send.isEnabled, "Trimite is disabled with no e-mail")
-        enter("nu-e-email")
-        check(!el("Trimite", .button).isEnabled, "Trimite stays disabled for text without @")
-        app.textFields.firstMatch.clearAndType("a@")
+        let field = app.textFields["invite.email"]
+        guard check(field.waitForExistence(timeout: 3), "invitation e-mail field") else { return }
+        field.clearAndType("a@")
         shot("invite-bad-email")
-        log("Trimite enabled for 'a@': \(el("Trimite", .button).isEnabled)")
+        check(!send.isEnabled, "an incomplete domain cannot be submitted")
+        field.clearAndType("test@example.org")
+        check(send.isEnabled, "a complete address enables Trimite")
+        hideKeyboard()
+        check(app.buttons["invite.separate"].isSelected, "separate space is the default")
+        tap("invite.together", .button)
+        check(app.buttons["invite.together"].isSelected, "full access can be selected explicitly")
         tap("Renunță", .button, pick: .highest)
-        settle()
-        tap("Persoane", .any, exact: false, optional: true)
-        settle(1)
+        tap("family.people", .any)
+        expect("Spațiul tău", .staticText, exact: false)
+        expect("Retrimite invitația", .button, exact: false)
         shot("people")
-        log("people: " + screenTexts())
+        audit("people")
         goBack()
-        if tap("Ce partajez", .any, exact: false, optional: true) || tap("Partajare", .any, exact: false, optional: true) {
-            settle(1)
-            shot("sharing")
-            dumpTree("sharing")
-            log("sharing: " + screenTexts())
-        }
+        tap("family.sharing", .any)
+        shot("sharing")
+        audit("sharing")
+        dumpTree("sharing")
+    }
+
+    func testP02b_SharingSearch() {
+        launch(area: "stories", tab: "profile", screen: "profile-sharing")
+        let search = app.searchFields.firstMatch
+        guard check(search.waitForExistence(timeout: 4), "sharing search available") else { return }
+        search.tap()
+        search.typeText("taranesti")
+        hideKeyboard()
+        expect("Cartofi țărănești", .switch)
+        tap("Partajate", .button)
+        expect("Niciun titlu găsit", .staticText, exact: false)
+        shot("sharing-no-results")
+        tap("Toate", .button)
+        expect("Cartofi țărănești", .switch)
+        search.clearAndType("Placinta Anei")
+        expect("Niciun titlu găsit", .staticText, exact: false, "received recipes cannot be shared again")
+        search.clearAndType("cantec")
+        expect("Cântec de leagăn", .switch)
+        shot("sharing-stories")
+    }
+
+    func testP02c_InviteLargeText() {
+        launch(area: "stories", tab: "profile", screen: "profile-invite",
+               extra: ["-kt-qa-appearance", "dark", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+        expect("invite.email", .textField)
+        shot("invite-ax5-dark")
+        check(audit("invite-ax5-dark"), "invite audit ran")
+        tap("invite.together", .button)
+        expect("invite.together", .button)
+        shot("invite-access-ax5")
+        tap("Renunță", .button, pick: .highest)
+        expect("family.invite", .button)
     }
 
     func testP03_PrefsAndCookbook() {
         launch(area: "recipes", tab: "profile")
-        tap("Bucătărie și povești", .any, exact: false)
+        tap("Preferințe", .any, exact: false)
         settle(1.5)
         shot("prefs")
         audit("prefs")
         dumpTree("prefs")
         log("texts: " + screenTexts())
-        if tap("+ Alt aparat", .any, exact: false, optional: true) {
+        if tap("prefs.addTool", .button) {
             shot("prefs-add-tool")
             let f = app.alerts.textFields.firstMatch
             if f.waitForExistence(timeout: 2) { f.typeText("Wok electric"); tap("Adaugă", .button, pick: .lowest) }
@@ -99,6 +133,67 @@ final class ProfileQATests: QABase {
             dumpTree("cookbook")
             log("cookbook: " + screenTexts())
         }
+    }
+
+    func testP03b_CookbookFromProfile() {
+        launch(area: "stories", tab: "profile")
+        tap("Caietul de rețete", .button, exact: false)
+        tap("Favorite", .button)
+        tap("Seară", .button)
+        tap("A4", .button)
+        shot("cookbook-favorites")
+        tap("Creează PDF-ul", .button)
+        expect("Partajează caietul", .button, exact: false, timeout: 12)
+        shot("cookbook-ready")
+        tap("Clasic", .button)
+        expectGone("Partajează caietul", .button, exact: false)
+        expect("Creează PDF-ul", .button)
+        tap("Închide", .button)
+        expect("Colecțiile noastre", .staticText)
+    }
+
+    func testP03c_DietDraft() {
+        launch(area: "stories", tab: "profile", screen: "profile-prefs", extra: ["-kt-qa-appearance", "dark"])
+        guard tap("prefs.rule.nuci", .button) else { return }
+        expect("diet.who", .textField)
+        check(app.buttons["Alergie"].isSelected, "the demo rule is marked as an allergy")
+        tap("Evităm", .button)
+        app.textFields["diet.who"].clearAndType("Test")
+        shot("diet-draft")
+        tap("Renunță", .button, pick: .highest)
+        guard tap("prefs.rule.nuci", .button) else { return }
+        check(app.buttons["Alergie"].isSelected, "cancelling preserved the strict rule")
+        check(app.textFields["diet.who"].value as? String == "Ana", "cancelling preserved the person")
+        shot("diet-restored")
+        check(audit("diet-restored"), "diet audit ran")
+        tap("Renunță", .button, pick: .highest)
+    }
+
+    func testP03d_VoiceSampleRecovery() {
+        launch(area: "recipes", tab: "profile", screen: "profile-prefs")
+        guard tap("Ascultă Bunica Ileana", .button) else { return }
+        expect("Reîncearcă mostra", .button)
+        check(app.buttons["Carmen"].isSelected, "sample failure did not change the default voice")
+        shot("voice-sample-failed")
+        tap("Reîncearcă mostra", .button)
+        expect("Mostrele nu merg în modul demo.", .staticText)
+        tap("Bunica Ileana", .button)
+        check(app.buttons["Bunica Ileana"].isSelected, "explicit choice changes the selected voice")
+    }
+
+    func testP04b_OfflineCopies() {
+        launch(area: "stories", tab: "profile", screen: "profile-phone",
+               extra: ["-kt-qa-appearance", "dark", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXL"])
+        guard tap("phone.savedStories", .any) else { return }
+        expect("Aladdin", .any, exact: false)
+        shot("offline-stories")
+        check(audit("offline-stories"), "saved stories audit ran")
+        guard tap("phone.clearCopies", .button) else { return }
+        expect("Șterge de pe telefon", .button)
+        shot("offline-confirm")
+        if !tap("Renunță", .button, optional: true, scroll: false) { dismissMenu() }
+        expectGone("Șterge de pe telefon", .button)
+        expect("phone.clearCopies", .button)
     }
 
     func testP04_PhoneAndCatalog() {
@@ -125,7 +220,7 @@ final class ProfileQATests: QABase {
 
     func testP05_ChildSettings() {
         launch(area: "recipes", tab: "profile")
-        tap("5 ani", .any, exact: false, note: "the child row (Ana, 5 ani)")
+        tap("Copil și ora de culcare", .button)
         settle(1)
         shot("child")
         audit("child")
@@ -139,6 +234,23 @@ final class ProfileQATests: QABase {
             dumpTree("child-pin")
             tap("Renunță", .button, optional: true)
         }
+    }
+
+    func testP05c_FolderAccessConfirmation() {
+        launch(area: "recipes", tab: "profile", screen: "profile-child")
+        tap("Dosare", .any, exact: false)
+        tap("Toate dosarele", .button, exact: false)
+        expect("Permiți toate dosarele?", .any)
+        tap("Renunță", .button)
+        // Cancelling must leave the restriction in place.
+        tap("Toate dosarele", .button, exact: false)
+        tap("Permite toate dosarele", .button)
+        tap("Povești de seară", .button, exact: false)
+        tap("Povești de seară", .button, exact: false)
+        expect("Permiți toate dosarele?", .any)
+        tap("Renunță", .button)
+        goBack()
+        expect("Povești de seară", .any, exact: false)
     }
 
     /// qa-1: the app stopped twice while Apple's accessibility audit ran over the "Numele tău"
@@ -161,36 +273,23 @@ final class ProfileQATests: QABase {
 
     func testP06_Badges() {
         launch(area: "recipes", tab: "profile")
-        // The badge cards under the name: the passport (recipes) and the album (stories).
-        let cards = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", " din "))
-        log("badge cards: " + cards.allElementsBoundByIndex.map(\.label).joined(separator: " | "))
-        if cards.count > 0 {
-            cards.element(boundBy: 0).tap()
-            settle(1.5)
-            shot("badges-1")
-            audit("badges-1")
-            dumpTree("badges-1")
-            let page = app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5))
-            page.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.5)))
-            settle(1.5)
-            shot("badges-1-page2")
-            page.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.5)))
-            settle(1.5)
-            shot("badges-1-page3")
-            goBack()
+        tap("Insigne", .button, exact: false)
+        settle(1)
+        shot("badges-1")
+        audit("badges-1")
+        dumpTree("badges-1")
+        for (title, name) in [("Pașaportul culinar", "passport"), ("Albumul meu", "album")] {
+            tap(title, .button, exact: false)
+            settle(1)
+            shot(name)
+            audit(name)
+            app.swipeLeft()
+            settle(1)
+            shot(name + "-page2")
+            tap("Închide", .button)
         }
-        if cards.count > 1 {
-            cards.element(boundBy: 1).tap()
-            settle(1.5)
-            shot("badges-2")
-            audit("badges-2")
-            let page = app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5))
-            page.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.5)))
-            settle(1.5)
-            shot("badges-2-page2")
-            goBack()
-        }
-        // Profil on the stories side (night look).
+        goBack()
+
         launch(area: "stories", tab: "profile")
         shot("stories-profile")
         audit("stories-profile")

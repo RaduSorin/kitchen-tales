@@ -15,7 +15,7 @@ export const MONTHLY_AI_LIMITS = {
   voice: 150,
   /** Recipe work with Claude: import, ideas, week plan, nutrition. */
   recipe: 400,
-  /** Recipe photos drawn by AI. */
+  /** Recipe photos drawn by AI (OpenAI, about 0.035 USD each). */
   photo: 60,
   /** Story covers drawn by AI (OpenAI, about 0.05 USD each). */
   cover: 40,

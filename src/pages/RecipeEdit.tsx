@@ -290,11 +290,11 @@ export default function RecipeEdit() {
     factsFor.current = `${clean(x.ingredients).join('\n')}|${x.servings ?? ''}`
   }
 
-  const makeAiPhoto = (title: string, ingredients: string[]) => {
+  const makeAiPhoto = (title: string, ingredients: string[], how: string[]) => {
     if (!title.trim() || aiJob.current) return
     setAiBusy(true)
     const before = picked.current
-    const job = generateRecipePhoto(title.trim(), ingredients)
+    const job = generateRecipePhoto(title.trim(), ingredients, how)
       .then((key) => {
         // You picked your own photo while the AI was drawing: yours stays.
         if (picked.current !== before) { removeFile(key).catch(() => {}); return undefined }
@@ -317,7 +317,7 @@ export default function RecipeEdit() {
       applyImport(x)
       way.current = how
       // No photo from the source (generated or text-only recipes): draw one with AI in the background.
-      if (!x.photoKey && !r.photoKey && !photo) makeAiPhoto(x.title, x.ingredients.filter((v): v is string => !!v))
+      if (!x.photoKey && !r.photoKey && !photo) makeAiPhoto(x.title, x.ingredients.filter((v): v is string => !!v), x.steps.filter((v): v is string => !!v))
     } catch (err) { setError(`Importul nu a reușit: ${errorText(err)}`) }
     setImporting('')
   }
@@ -674,7 +674,7 @@ export default function RecipeEdit() {
             <PopMenu label="Poza rețetei" onClose={closePhotoMenu}>
               <MenuRow icon={MENU_ICON.image} onClick={() => { closePhotoMenu(); photoInput.current?.click() }}>{photoLabel}</MenuRow>
               {r.title.trim()
-                ? <MenuRow icon={IC.sparkle} disabled={aiBusy} onClick={() => { closePhotoMenu(); makeAiPhoto(r.title, lines(ing)) }}>{img ? 'Altă poză AI' : 'Poză AI'}</MenuRow>
+                ? <MenuRow icon={IC.sparkle} disabled={aiBusy} onClick={() => { closePhotoMenu(); makeAiPhoto(r.title, lines(ing), steps.map((s) => s.text.trim()).filter(Boolean)) }}>{img ? 'Altă poză AI' : 'Poză AI'}</MenuRow>
                 : <p className="menu-note">Scrie numele rețetei și îți putem desena și o poză cu AI.</p>}
             </PopMenu>
           )}

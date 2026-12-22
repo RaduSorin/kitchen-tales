@@ -1,5 +1,5 @@
 import { defineFunction, secret } from '@aws-amplify/backend'
-import { MODEL_ID } from '../../shared/model'
+import { MODEL_ID, OPENAI_IMAGE_MODEL } from '../../shared/model'
 
 // Draws a cover for a story that has none: Claude picks the scene from the story, OpenAI's image
 // model paints it in the app's own style (style.ts). It takes about half a minute, so it only runs
@@ -14,6 +14,6 @@ export const storyCover = defineFunction({
   environment: {
     MODEL_ID,
     OPENAI_API_KEY: secret('OPENAI_API_KEY'),
-    OPENAI_IMAGE_MODEL: 'gpt-image-2.6-sunburst',
+    OPENAI_IMAGE_MODEL,
   },
 })

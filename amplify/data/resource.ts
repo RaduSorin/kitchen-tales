@@ -240,6 +240,13 @@ const schema = a.schema({
     .handler(a.handler.function(importRecipe).async()),
 
   // Draws a photo for a recipe that has none (AI) and returns its storage path.
+  // Draws a photo of the finished dish; the outcome file has its path (`photoKey`).
+  startRecipePhoto: a
+    .mutation()
+    .arguments({ jobId: a.string().required(), title: a.string().required(), ingredients: a.string().array(), steps: a.string().array() })
+    .authorization((allow) => [allow.authenticated()])
+    .handler(a.handler.function(importRecipe).async()),
+  // The same, answered directly: only for app versions from before startRecipePhoto.
   generateRecipePhoto: a
     .mutation()
     .arguments({ title: a.string().required(), ingredients: a.string().array() })

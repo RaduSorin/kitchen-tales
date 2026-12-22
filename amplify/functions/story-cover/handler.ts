@@ -4,8 +4,9 @@ import { countAi, refundAi } from '../../shared/aiUsage'
 import { newFilePath } from '../../shared/files'
 import { runJob } from '../../shared/jobResult'
 import { spaceOf } from '../../shared/spaces'
-import { apiKey, paint } from './openai'
-import { SCENE_SYSTEM, sceneBrief } from './style'
+import { apiKey, makePicture } from '../../shared/openai'
+import { DAY, NIGHT } from './references'
+import { imagePrompt, SCENE_SYSTEM, sceneBrief } from './style'
 
 const bedrock = new BedrockRuntimeClient({})
 const s3 = new S3Client({})
@@ -38,7 +39,12 @@ async function draw(title: string, text: string | null | undefined, space: strin
   if (!title) throw new Error('Povestea are nevoie de un titlu.')
   await countAi(s3, BUCKET, space, 'cover')
   try {
-    const image = await paint(key, IMAGE_MODEL, await describeScene(title, text))
+    const image = await makePicture(key, IMAGE_MODEL, {
+      prompt: imagePrompt(await describeScene(title, text)),
+      size: '1024x1024',
+      references: [{ name: 'day', data: DAY }, { name: 'night', data: NIGHT }],
+      timeoutMs: 130_000,
+    })
     const coverKey = newFilePath('story-covers', space, 'jpg')
     await s3.send(new PutObjectCommand({ Bucket: BUCKET, Key: coverKey, Body: image, ContentType: 'image/jpeg' }))
     return { coverKey }

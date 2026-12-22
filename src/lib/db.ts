@@ -599,11 +599,10 @@ export async function planWeek(args: { days: string; recipes: string; recent: st
 }
 
 /** Draws a photo for a recipe with AI and returns its storage path. */
-export async function generateRecipePhoto(title: string, ingredients: string[]): Promise<string> {
-  const res = await client.mutations.generateRecipePhoto({ title, ingredients })
-  if (res.errors?.length) throw new Error(res.errors.map((e) => e.message).join('; '))
-  if (!res.data) throw new Error('Nu am putut genera poza.')
-  return res.data
+export async function generateRecipePhoto(title: string, ingredients: string[], steps: string[]): Promise<string> {
+  const data = await runJob<{ photoKey?: string } | null>((jobId) => client.mutations.startRecipePhoto({ jobId, title, ingredients, steps }), RECIPE_JOB_MS)
+  if (!data?.photoKey) throw new Error('Nu am putut genera poza.')
+  return data.photoKey
 }
 
 /** One recipe from one or more photos (pages of a book, both sides of a note), read together. */

@@ -69,9 +69,10 @@ struct PinStatus {
     }
 
     static func closest(_ state: BadgeState) -> [Badge] {
-        BadgeCatalog.all.map { PinStatus($0, state) }
-            .filter { $0.counting && $0.have < $0.need }
-            .sorted { $0.fraction > $1.fraction }.map(\.badge)
+        let all: [PinStatus] = BadgeCatalog.all.map { PinStatus($0, state) }
+        let counting: [PinStatus] = all.filter { $0.counting && $0.have < $0.need }
+        let ordered: [PinStatus] = counting.sorted { $0.fraction > $1.fraction }
+        return ordered.map(\.badge)
     }
 
     static func search(_ items: [Badge], query: String, state: BadgeState) -> [Badge] {

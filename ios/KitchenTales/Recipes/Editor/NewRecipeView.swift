@@ -43,44 +43,14 @@ struct NewRecipeWaysView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                HStack {
-                    EditorBackButton(label: draft.mode == .choose ? "Renunță" : "Alte variante") {
-                        if draft.mode == .choose { onClose(nil) } else {
-                            draft.cancelImport()
-                            draft.mode = .choose
-                            draft.pages = []
-                            draft.error = ""
-                        }
-                    }
-                    Text("Rețetă nouă").font(.headline).frame(maxWidth: .infinity)
-                    Color.clear.frame(width: 44, height: 1)
-                }
-                .padding(.bottom, 20)
+                topBar
                 Text(heading)
                     .font(.ktTitle)
                     .foregroundStyle(Theme.text)
                     .accessibilityAddTraits(.isHeader)
                     .padding(.bottom, 20)
                 if !draft.importing.isEmpty {
-                    if draft.mode == .paste, let link = EditorText.asLink(draft.paste),
-                       let host = URL(string: link)?.host {
-                        VStack(alignment: .leading, spacing: 6) {
-                            Text("Sursa rețetei").font(.footnote).foregroundStyle(Theme.muted)
-                            Label(host, systemImage: "link").font(.headline)
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .ktCard()
-                    }
-                    VStack(spacing: 16) {
-                        ProgressView().controlSize(.large).tint(Theme.accent)
-                        Text(draft.importing).font(.ktTitle2)
-                        Text("Vei putea verifica ingredientele și pașii înainte de salvare.")
-                            .foregroundStyle(Theme.muted)
-                        Button("Oprește") { draft.cancelImport() }.buttonStyle(.ktSecondary)
-                    }
-                    .multilineTextAlignment(.center)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 40)
+                    importProgress
                 } else {
                     switch draft.mode {
                     case .paste: pastePanel
@@ -113,6 +83,44 @@ struct NewRecipeWaysView: View {
                     .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Gata") { showsPrefs = false } } }
             }
         }
+    }
+
+    private var topBar: some View {
+        HStack {
+            EditorBackButton(label: draft.mode == .choose ? "Renunță" : "Alte variante") {
+                if draft.mode == .choose { onClose(nil) } else {
+                    draft.cancelImport()
+                    draft.mode = .choose
+                    draft.pages = []
+                    draft.error = ""
+                }
+            }
+            Text("Rețetă nouă").font(.headline).frame(maxWidth: .infinity)
+            Color.clear.frame(width: 44, height: 1)
+        }
+        .padding(.bottom, 20)
+    }
+
+    @ViewBuilder private var importProgress: some View {
+        if draft.mode == .paste, let link = EditorText.asLink(draft.paste),
+           let host = URL(string: link)?.host {
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Sursa rețetei").font(.footnote).foregroundStyle(Theme.muted)
+                Label(host, systemImage: "link").font(.headline)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .ktCard()
+        }
+        VStack(spacing: 16) {
+            ProgressView().controlSize(.large).tint(Theme.accent)
+            Text(draft.importing).font(.ktTitle2)
+            Text("Vei putea verifica ingredientele și pașii înainte de salvare.")
+                .foregroundStyle(Theme.muted)
+            Button("Oprește") { draft.cancelImport() }.buttonStyle(.ktSecondary)
+        }
+        .multilineTextAlignment(.center)
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 40)
     }
 
     private var importingSource: Bool { draft.mode == .paste || draft.mode == .photo }

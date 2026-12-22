@@ -25,9 +25,11 @@ enum FamilyLayout {
         return [GridItem(.adaptive(minimum: minimumTileWidth(size)), spacing: gap, alignment: .top)]
     }
 
-    static func row(_ size: DynamicTypeSize) -> AnyLayout {
-        size.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: gap))
-                                 : AnyLayout(HStackLayout(spacing: gap))
+    /// Side by side, or one under the other at the accessibility text sizes.
+    @MainActor static func row<Content: View>(_ size: DynamicTypeSize, @ViewBuilder content: () -> Content) -> some View {
+        let layout = size.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: gap))
+                                              : AnyLayout(HStackLayout(spacing: gap))
+        return layout { content() }
     }
 }
 

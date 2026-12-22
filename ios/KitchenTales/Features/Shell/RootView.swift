@@ -41,7 +41,28 @@ private struct SignedInRoot: View {
         _badges = State(initialValue: BadgeStore(auth: auth))
     }
 
+    // One short chain per concern: Xcode 26.3 gives up on type-checking them as one expression.
     var body: some View {
+        systemLinks
+        // Recipes the Share card left importing in the background.
+        .task { await collectShared() }
+        .onChange(of: scenePhase) {
+            if scenePhase == .active { Task { await collectShared() } } else { bedtime.dim(false) }
+        }
+        // "Ora de culcare": from the reminder, a Shortcut or Profil.
+        .fullScreenCover(isPresented: $bedtime.showsNight) {
+            // Attached outside the .environment(...) chain above, so it gets the stores itself.
+            BedtimeNightView()
+                .environment(stories).environment(recipes).environment(profile).environment(badges)
+                .environment(kid).environment(kitchen).environment(StoryPlayer.shared).environment(area)
+        }
+        .task {
+            if LaunchOptions.screen == "bedtime-night" { area.current = .stories; bedtime.open() }
+            await bedtime.schedule()
+        }
+    }
+
+    private var shell: some View {
         Group {
             if kid.active {
                 KidStoryTabs()
@@ -61,6 +82,10 @@ private struct SignedInRoot: View {
         .environment(kitchen)
         .environment(StoryPlayer.shared)
         .environment(area)
+    }
+
+    private var areaRules: some View {
+        shell
         .onAppear {
             if area.current != savedArea { area.current = savedArea }
         }
@@ -69,19 +94,15 @@ private struct SignedInRoot: View {
             savedArea = area.current
         }
         .onChange(of: kid.active, initial: true) {
-            if kid.active {
-                area.profileOpen = false
-                area.addingStory = false
-                stories.kidFolders = profile.settings.kidFolders
-                area.current = .stories
-            } else {
-                stories.kidFolders = []
-            }
-            StoryPlayer.shared.useLibrary(stories)
+            kidModeChanged()
         }
         .onChange(of: area.selection) { Haptics.select() }
         .task { await badges.start() }
         .onAppear { Bedtime.shared.restoreBrightnessIfLeftDim() }
+    }
+
+    private var systemLinks: some View {
+        areaRules
         // Siri, Shortcuts and Spotlight.
         .onAppear { commands.recipes = recipes; commands.stories = stories }
         // The widgets' copy of tonight's stories, the plan and the list.
@@ -92,22 +113,18 @@ private struct SignedInRoot: View {
             await SpotlightIndex.update(stories: stories.allStories, recipes: recipes.recipes)
         }
         .onDisappear { Task { await SpotlightIndex.clear() } }
-        // Recipes the Share card left importing in the background.
-        .task { await collectShared() }
-        .onChange(of: scenePhase) {
-            if scenePhase == .active { Task { await collectShared() } } else { bedtime.dim(false) }
+    }
+
+    private func kidModeChanged() {
+        if kid.active {
+            area.profileOpen = false
+            area.addingStory = false
+            stories.kidFolders = profile.settings.kidFolders
+            area.current = .stories
+        } else {
+            stories.kidFolders = []
         }
-        // "Ora de culcare": from the reminder, a Shortcut or Profil.
-        .fullScreenCover(isPresented: $bedtime.showsNight) {
-            // Attached outside the .environment(...) chain above, so it gets the stores itself.
-            BedtimeNightView()
-                .environment(stories).environment(recipes).environment(profile).environment(badges)
-                .environment(kid).environment(kitchen).environment(StoryPlayer.shared).environment(area)
-        }
-        .task {
-            if LaunchOptions.screen == "bedtime-night" { area.current = .stories; bedtime.open() }
-            await bedtime.schedule()
-        }
+        StoryPlayer.shared.useLibrary(stories)
     }
 
     private func collectShared() async {
@@ -190,7 +207,7 @@ private struct FamilyTabs: View {
             Tab("Acasă", systemImage: "house", value: FamilyTab.home) {
                 RecipesHomeView().miniPlayerInset()
             }
-            Tab("Rețete", systemImage: "book.open", value: FamilyTab.recipes) {
+            Tab("Rețete", systemImage: "book", value: FamilyTab.recipes) {
                 RecipesTabRoot().miniPlayerInset()
             }
             Tab("Povești", systemImage: "headphones", value: FamilyTab.stories) {

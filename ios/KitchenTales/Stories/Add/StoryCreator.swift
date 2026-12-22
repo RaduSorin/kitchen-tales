@@ -106,7 +106,9 @@ struct StoryCreator {
         if LaunchOptions.demoAccount == nil {
             _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])
         }
+        try Task.checkCancellation()
         let generated = try await runGenerate(title: title, brief: brief, ownText: ownText, voice: voice)
+        try Task.checkCancellation()
         NotificationRouter.storyReady(title: title)
         return generated
     }

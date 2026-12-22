@@ -30,46 +30,9 @@ struct StoriesHomeView: View {
         NavigationStack(path: $path) {
             ScrollView {
                 VStack(spacing: 0) {
-                    FamilyLead(palette: .stories, title: kid.active ? "Poveștile mele" : "Povești") {
-                        if let first = slides.first {
-                            StoryCover(story: first.story, cornerRadius: 0).id(first.id)
-                        } else {
-                            Image(systemName: "moon.stars").font(.system(size: 80)).foregroundStyle(.white.opacity(0.35))
-                        }
-                    } tools: {
-                        if kid.active {
-                            AlbumButton()
-                        } else {
-                            NavigationLink(value: StorySection.search) {
-                                Image(systemName: "magnifyingglass").familyCircle(.stories)
-                            }.accessibilityLabel("Caută o poveste")
-                            AddStoryButton()
-                        }
-                    } detail: {
-                        if let first = slides.first {
-                            StoryLeadActions(slide: first, queue: slides.map(\.story))
-                        }
-                    }
+                    lead(slides)
 
-                    VStack(alignment: .leading, spacing: FamilyLayout.section) {
-                        FamilyLoadNotice(state: store.storyState, subject: "poveștile", palette: .stories) { await store.refresh() }
-                        shortcuts
-                        if store.stories.isEmpty {
-                            if store.storyState == .ready { emptyState }
-                        } else {
-                            tonight(onTop: Set(slides.prefix(1).map(\.story.id)))
-                        }
-                        if !kid.active {
-                            HStack(spacing: 12) {
-                                AlbumButton()
-                                Text("Insigne").font(.headline)
-                                Spacer()
-                                ProfileButton()
-                            }
-                            .foregroundStyle(palette.ink)
-                        }
-                    }
-                    .familyPanel(palette)
+                    panel(slides)
                 }
             }
             .background(palette.paper.ignoresSafeArea())
@@ -98,6 +61,51 @@ struct StoriesHomeView: View {
             default: break
             }
         }
+    }
+
+    private func lead(_ slides: [StoryHomePlan.Slide]) -> some View {
+        FamilyLead(palette: .stories, title: kid.active ? "Poveștile mele" : "Povești") {
+            if let first = slides.first {
+                StoryCover(story: first.story, cornerRadius: 0).id(first.id)
+            } else {
+                Image(systemName: "moon.stars").font(.system(size: 80)).foregroundStyle(.white.opacity(0.35))
+            }
+        } tools: {
+            if kid.active {
+                AlbumButton()
+            } else {
+                NavigationLink(value: StorySection.search) {
+                    Image(systemName: "magnifyingglass").familyCircle(.stories)
+                }.accessibilityLabel("Caută o poveste")
+                AddStoryButton()
+            }
+        } detail: {
+            if let first = slides.first {
+                StoryLeadActions(slide: first, queue: slides.map(\.story))
+            }
+        }
+    }
+
+    private func panel(_ slides: [StoryHomePlan.Slide]) -> some View {
+        VStack(alignment: .leading, spacing: FamilyLayout.section) {
+            FamilyLoadNotice(state: store.storyState, subject: "poveștile", palette: .stories) { await store.refresh() }
+            shortcuts
+            if store.stories.isEmpty {
+                if store.storyState == .ready { emptyState }
+            } else {
+                tonight(onTop: Set(slides.prefix(1).map(\.story.id)))
+            }
+            if !kid.active {
+                HStack(spacing: 12) {
+                    AlbumButton()
+                    Text("Insigne").font(.headline)
+                    Spacer()
+                    ProfileButton()
+                }
+                .foregroundStyle(palette.ink)
+            }
+        }
+        .familyPanel(palette)
     }
 
     private func openLibrary() {

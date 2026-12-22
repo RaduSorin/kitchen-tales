@@ -46,8 +46,58 @@ struct RecipeDetailView: View {
         }
     }
 
+    // Three steps, not one chain: Xcode 26.3 gives up on type-checking the whole page at once.
     private func content(_ r: Recipe) -> some View {
         let photo = r.hasPhoto && !size.isAccessibilitySize
+        return page(r, photo: photo)
+        .confirmationDialog("Ștergi rețeta? Nu se mai poate recupera.", isPresented: $confirmDelete, titleVisibility: .visible) {
+            Button("Da, șterge", role: .destructive) { remove(r) }
+            Button("Nu", role: .cancel) {}
+        }
+        .fullScreenCover(item: $editing) { r in
+            RecipeEditorScreen(recipe: r, server: store.server) { saved in
+                editing = nil
+                if let saved { servings = saved.servings }
+            }
+        }
+        .sheet(isPresented: $planning) {
+            DayPickerSheet(recipe: r, servings: servings)
+        }
+        .onChange(of: r.ingredients) { ticked.removeAll(); listFailed = false }
+        .onChange(of: r.steps) { done.removeAll() }
+        .task {
+            if servings == nil { servings = r.servings }
+            if ["cook", "cook-ingredients"].contains(LaunchOptions.screen), kitchen.cooking == nil { kitchen.cook(r) }
+            if LaunchOptions.screen == "recipe-steps" { tab = .steps }
+            if LaunchOptions.screen == "recipe-notes" { tab = .notes }
+        }
+    }
+
+    private func page(_ r: Recipe, photo: Bool) -> some View {
+        let clearBar = photo && !scrolled
+        return scroll(r, photo: photo)
+        .scrollDismissesKeyboard(.interactively)
+        .background { FamilyPaper(palette: .kitchen).ignoresSafeArea() }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if !r.steps.isEmpty && !(tab == .notes && writing) {
+                cookBar(r).hiddenWhileTyping()
+            }
+        }
+        .navigationTitle(scrolled ? r.title : "")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItemGroup(placement: .topBarTrailing) { barButtons(r) }
+        }
+        .toolbarBackground(clearBar ? .hidden : .visible, for: .navigationBar)
+        .toolbarColorScheme(clearBar ? .dark : nil, for: .navigationBar)
+        .tint(clearBar ? Color.white : Theme.accent)
+        .keyboardDoneButton()
+        .hidesAppTabBar()
+    }
+
+    private func scroll(_ r: Recipe, photo: Bool) -> some View {
+        let edges: Edge.Set = photo ? .top : []
+        let limit: CGFloat = photo ? 190 : 50
         return ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 if photo {
@@ -73,48 +123,10 @@ struct RecipeDetailView: View {
                 .padding(.bottom, 12)
             }
         }
-        .ignoresSafeArea(edges: photo ? .top : [])
+        .ignoresSafeArea(edges: edges)
         .onScrollGeometryChange(for: Bool.self) {
-            $0.contentOffset.y + $0.contentInsets.top > (photo ? 190 : 50)
+            $0.contentOffset.y + $0.contentInsets.top > limit
         } action: { _, now in scrolled = now }
-        .scrollDismissesKeyboard(.interactively)
-        .background { FamilyPaper(palette: .kitchen).ignoresSafeArea() }
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            if !r.steps.isEmpty && !(tab == .notes && writing) {
-                cookBar(r).hiddenWhileTyping()
-            }
-        }
-        .navigationTitle(scrolled ? r.title : "")
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItemGroup(placement: .topBarTrailing) { barButtons(r) }
-        }
-        .toolbarBackground(scrolled || !photo ? .visible : .hidden, for: .navigationBar)
-        .toolbarColorScheme(photo && !scrolled ? .dark : nil, for: .navigationBar)
-        .tint(photo && !scrolled ? .white : Theme.accent)
-        .keyboardDoneButton()
-        .hidesAppTabBar()
-        .confirmationDialog("Ștergi rețeta? Nu se mai poate recupera.", isPresented: $confirmDelete, titleVisibility: .visible) {
-            Button("Da, șterge", role: .destructive) { remove(r) }
-            Button("Nu", role: .cancel) {}
-        }
-        .fullScreenCover(item: $editing) { r in
-            RecipeEditorScreen(recipe: r, server: store.server) { saved in
-                editing = nil
-                if let saved { servings = saved.servings }
-            }
-        }
-        .sheet(isPresented: $planning) {
-            DayPickerSheet(recipe: r, servings: servings)
-        }
-        .onChange(of: r.ingredients) { ticked.removeAll(); listFailed = false }
-        .onChange(of: r.steps) { done.removeAll() }
-        .task {
-            if servings == nil { servings = r.servings }
-            if ["cook", "cook-ingredients"].contains(LaunchOptions.screen), kitchen.cooking == nil { kitchen.cook(r) }
-            if LaunchOptions.screen == "recipe-steps" { tab = .steps }
-            if LaunchOptions.screen == "recipe-notes" { tab = .notes }
-        }
     }
 
     @ViewBuilder private func barButtons(_ r: Recipe) -> some View {

@@ -26,7 +26,7 @@ Pentru toate cele trei file se verifică încărcarea, conținutul gol, eroarea 
 
 - `Design/Theme.swift` și `Design/AppFont.swift` definesc culorile adaptive, titlurile și corpul de text. `Design/FamilyDesign.swift` reunește paletele, suprafețele, antetul cu imagine, comenzile rotunde, scurtăturile, bifele, filtrele și avertizarea pentru copia locală.
 - Grila folosește margini de 20 pt și intervale de 12 pt. La dimensiunile de accesibilitate cardurile trec pe o coloană, iar comenzile pot coborî sub text. Ținta pentru controale este de minimum 44 × 44 pt.
-- Desenul C3 din `FamilyPatterns.imageset` este separat în două dale la încărcare. Granulația și desenul dispar la contrast sporit sau transparență redusă. Reduce Motion oprește micșorarea la apăsare.
+- Desenul C3 din `FamilyPatterns.png` este separat în două dale la încărcare. Granulația și desenul dispar la contrast sporit sau transparență redusă. Reduce Motion oprește micșorarea la apăsare.
 - Catalogul din profil permite compararea componentelor în ambele teme. Biblioteca și detaliile audio păstrează fundalul de noapte. Mini-playerul folosește accesoriul de sistem de la iOS 26.1 și o zonă rezervată deasupra filelor pe versiunile anterioare sau la text de accesibilitate.
 
 ## 2 · Reguli de navigare și date

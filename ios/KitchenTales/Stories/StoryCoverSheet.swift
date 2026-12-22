@@ -39,40 +39,8 @@ struct StoryCoverSheet: View {
                             .frame(maxWidth: .infinity)
 
                         label("Desen")
-                        ScrollView(.horizontal) {
-                            HStack(spacing: 10) {
-                                ForEach(Array(CoverScene.all.enumerated()), id: \.offset) { i, sc in
-                                    SceneTile(scene: sc, emoji: emoji ?? s.emoji,
-                                              selected: (scene ?? (s.coverKey == nil ? s.scene ?? CoverScene.index(s.title) : -1)) == i) {
-                                        scene = i
-                                        if emoji == nil { emoji = s.emoji }
-                                        Haptics.select()
-                                    }
-                                }
-                            }
-                            .padding(.horizontal, 20)
-                        }
-                        .scrollIndicators(.hidden)
-                        .padding(.horizontal, -20)
-                        ScrollView(.horizontal) {
-                            HStack(spacing: 6) {
-                                ForEach(FinishStoryView.emojis, id: \.self) { e in
-                                    Button {
-                                        emoji = e
-                                        if scene == nil { scene = s.scene ?? CoverScene.index(s.title) }
-                                        Haptics.select()
-                                    } label: {
-                                        Text(e).font(.system(size: 24)).frame(width: 44, height: 44)
-                                            .background(Circle().fill((emoji ?? s.emoji) == e && drawing ? FamilyPalette.stories.accent.opacity(0.35) : .clear))
-                                    }
-                                    .buttonStyle(.plain)
-                                    .accessibilityAddTraits((emoji ?? s.emoji) == e && drawing ? .isSelected : [])
-                                }
-                            }
-                            .padding(.horizontal, 20)
-                        }
-                        .scrollIndicators(.hidden)
-                        .padding(.horizontal, -20)
+                        scenes(s)
+                        emojis(s, drawing: drawing)
                         if drawing {
                             Button(s.coverKey != nil ? "Folosește desenul" : "Salvează coperta") { saveDrawing(s) }
                                 .buttonStyle(StoryActionStyle())
@@ -109,6 +77,49 @@ struct StoryCoverSheet: View {
             Task { await usePhoto(item, s) }
         }
         .task { if s.coverKey != nil { await find(s) } }
+    }
+
+    private func scenes(_ s: Story) -> some View {
+        let saved: Int = s.coverKey == nil ? s.scene ?? CoverScene.index(s.title) : -1
+        let current: Int = scene ?? saved
+        return ScrollView(.horizontal) {
+            HStack(spacing: 10) {
+                ForEach(Array(CoverScene.all.enumerated()), id: \.offset) { i, sc in
+                    SceneTile(scene: sc, emoji: emoji ?? s.emoji,
+                              selected: current == i) {
+                        scene = i
+                        if emoji == nil { emoji = s.emoji }
+                        Haptics.select()
+                    }
+                }
+            }
+            .padding(.horizontal, 20)
+        }
+        .scrollIndicators(.hidden)
+        .padding(.horizontal, -20)
+    }
+
+    private func emojis(_ s: Story, drawing: Bool) -> some View {
+        ScrollView(.horizontal) {
+            HStack(spacing: 6) {
+                ForEach(FinishStoryView.emojis, id: \.self) { e in
+                    let on = drawing && (emoji ?? s.emoji) == e
+                    Button {
+                        emoji = e
+                        if scene == nil { scene = s.scene ?? CoverScene.index(s.title) }
+                        Haptics.select()
+                    } label: {
+                        Text(e).font(.system(size: 24)).frame(width: 44, height: 44)
+                            .background(Circle().fill(on ? FamilyPalette.stories.accent.opacity(0.35) : .clear))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(on ? .isSelected : [])
+                }
+            }
+            .padding(.horizontal, 20)
+        }
+        .scrollIndicators(.hidden)
+        .padding(.horizontal, -20)
     }
 
     private func label(_ text: String) -> some View {

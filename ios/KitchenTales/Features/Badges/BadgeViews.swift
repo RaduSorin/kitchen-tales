@@ -110,90 +110,113 @@ enum Postmark {
     }
 }
 
-/// A thin progress bar.
-struct BadgeBar: View {
-    let value: Double
-    var tint: Color = Theme.accent
-    var height: CGFloat = 6
-
+struct PinDate: View {
+    let date: Date
     var body: some View {
-        GeometryReader { geo in
-            ZStack(alignment: .leading) {
-                Capsule().fill(.white.opacity(0.1))
-                Capsule().fill(tint).frame(width: geo.size.width * min(1, max(0, value)))
-            }
-        }
-        .frame(height: height)
+        Label(date.formatted(.dateTime.day().month(.wide).year().locale(Locale(identifier: "ro_RO"))),
+              systemImage: "calendar").font(.subheadline.weight(.semibold))
     }
 }
 
-/// One badge's page: big, what earns it, the date or how far along it is, and its series.
-struct BadgeSheet: View {
-    let badge: Badge
-    @Environment(BadgeStore.self) private var badges
-    @State private var spoiler = false
-
-    private static let day: DateFormatter = {
-        let f = DateFormatter()
-        f.locale = Locale(identifier: "ro_RO")
-        f.setLocalizedDateFormatFromTemplate("d MMM yyyy")
-        return f
-    }()
+struct PinDisplay: View {
+    let key: String
+    var award = false
 
     var body: some View {
-        let earned = badges.earnedDate(badge)
-        let hidden = badge.secret && earned == nil
-        let p = BadgeEngine.progress(badge, badges.state)
-        let kid = badge.kind == .sticker
-        let series = badge.lvl != nil ? BadgeCatalog.stamps.filter { $0.art == badge.art } : []
-        VStack(spacing: 10) {
-            BadgeArt(badge: badge, earned: earned)
-                .frame(width: kid ? 170 : 220)
-                .padding(.top, 26)
-            Text(hidden ? "Surpriză" : badge.name)
-                .font(kid ? .system(.title2, design: .serif, weight: .semibold) : .system(.title2, design: .serif, weight: .semibold))
-                .foregroundStyle(Theme.text)
-            Text(hidden ? "O descoperi făcând ce faci de obicei în aplicație, doar puțin altfel." : badge.how)
-                .font(.ktCallout).foregroundStyle(Theme.muted)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-            if hidden {
-                if spoiler {
-                    VStack(spacing: 2) {
-                        Text("Cum o primești").font(.ktBodyEmphasis)
-                        Text(badge.how).font(.ktFootnote).multilineTextAlignment(.center)
-                    }
-                    .foregroundStyle(Theme.text)
-                    .padding(12)
-                    .background(RoundedRectangle(cornerRadius: 14).fill(.white.opacity(0.07)))
-                } else {
-                    Button { spoiler = true } label: { Label("Arată ce trebuie să faci", systemImage: "eye") }
-                        .font(.system(.callout, weight: .semibold))
-                        .foregroundStyle(Theme.accent)
-                }
+        ZStack {
+            RadialGradient(colors: [FamilyPalette.coverGold.opacity(0.43), .clear],
+                           center: .center, startRadius: 10, endRadius: 165)
+            EnamelPin(key: key, medallion: award)
+                .rotationEffect(.degrees(-5))
+                .padding(award ? 40 : 54)
+            ForEach(0..<10, id: \.self) { i in
+                Image(systemName: "sparkle")
+                    .font(.system(size: CGFloat([20, 10, 15, 9][i % 4])))
+                    .foregroundStyle(award ? FamilyPalette.coverGold : Color(hex: 0xC08A31))
+                    .frame(maxHeight: .infinity, alignment: .top)
+                    .rotationEffect(.degrees(Double(i * 36 + 10)))
             }
-            if let earned {
-                Text("Primit pe \(Self.day.string(from: earned).replacingOccurrences(of: ".", with: ""))")
-                    .font(.system(.footnote, weight: .semibold)).foregroundStyle(Theme.accent)
-            } else if !badge.secret, p.need > 1, p.have > 0, badge.id != "an" {
-                VStack(spacing: 6) {
-                    BadgeBar(value: Double(p.have) / Double(p.need))
-                    Text("\(p.have) din \(p.need)").font(.ktFootnote).foregroundStyle(Theme.muted)
-                }
-                .frame(maxWidth: 260)
-            }
-            if series.count > 1 {
-                HStack(spacing: 6) {
-                    ForEach(series) { b in BadgeArt(badge: b, earned: badges.earnedDate(b)).frame(width: 58) }
-                }
-                .padding(.top, 8)
-            }
-            Spacer(minLength: 0)
         }
-        .padding(.horizontal, 24)
-        .frame(maxWidth: .infinity)
-        .presentationDetents([.medium, .large])
-        .presentationDragIndicator(.visible)
-        .presentationBackground(Theme.Night.ink)
+        .aspectRatio(1, contentMode: .fit)
+        .frame(maxWidth: 320)
+        .accessibilityHidden(true)
+    }
+}
+
+struct BadgeSheet: View {
+    let badge: Badge
+    var visit: (() -> Void)? = nil
+    @Environment(BadgeStore.self) private var badges
+    @Environment(\.dismiss) private var dismiss
+    @State private var replay = false
+    private var palette: FamilyPalette { badge.book.palette }
+
+    var body: some View {
+        let status = PinStatus(badge, badges.state)
+        Group {
+            if replay {
+                PinMoment(badge: badge, replay: true) { show in
+                    if show { goToBook() } else { replay = false }
+                }
+            } else {
+                ScrollView {
+                    VStack(spacing: 16) {
+                        HStack {
+                            Text(badge.group).font(.headline).foregroundStyle(palette.muted)
+                            Spacer()
+                            Button { dismiss() } label: {
+                                Image(systemName: "xmark").font(.headline)
+                                    .frame(width: 44, height: 44).background(palette.secondarySurface, in: Circle())
+                            }
+                            .accessibilityLabel("Închide")
+                        }
+                        Label(status.earned ? "Insignă obținută" : status.hidden ? "Insignă secretă" : "În lucru",
+                              systemImage: status.earned ? "checkmark.circle" : status.hidden ? "lock" : "target")
+                            .textCase(.uppercase).tracking(1.3).font(.footnote.bold()).foregroundStyle(palette.accent)
+                            .padding(.top, 14)
+                        PinDisplay(key: status.picture)
+                        Text(status.name).font(.ktLargeTitle).accessibilityAddTraits(.isHeader)
+                        Text(status.hidden ? "Darul rămâne împachetat până îl descoperi." : badge.how)
+                            .font(.ktBody).fixedSize(horizontal: false, vertical: true)
+                        if let day = badges.earnedDate(badge) {
+                            PinDate(date: day).foregroundStyle(palette.muted)
+                        } else if !status.hidden && status.need > 1 {
+                            Text(status.progress).font(.headline.monospacedDigit())
+                            ProgressView(value: status.fraction).tint(palette.accent).accessibilityHidden(true)
+                            if status.have == status.need && badge.listen {
+                                Text("Poți primi câte o insignă de ascultare pe seară.").font(.ktFootnote)
+                            }
+                        }
+                    }
+                    .padding(22).frame(maxWidth: 510).frame(maxWidth: .infinity)
+                }
+                .safeAreaInset(edge: .bottom) {
+                    VStack(spacing: 6) {
+                        if status.earned {
+                            Button { replay = true } label: {
+                                Label("Revezi momentul", systemImage: "sparkles")
+                            }.buttonStyle(PrimaryButtonStyle(fullWidth: true, palette: palette))
+                        }
+                        if visit != nil {
+                            Button(badge.book.action, action: goToBook)
+                                .font(.headline).foregroundStyle(palette.accent).frame(minHeight: 44)
+                        }
+                    }
+                    .padding(.horizontal, 22).padding(.bottom, 8)
+                    .frame(maxWidth: 510)
+                }
+                .multilineTextAlignment(.center)
+                .foregroundStyle(palette.ink)
+                .background { FamilyPaper(palette: palette).ignoresSafeArea() }
+            }
+        }
+        .onAppear {
+            if badges.waiting(badge) { badges.markSeen(badge.id) }
+        }
+    }
+
+    private func goToBook() {
+        visit?()
+        dismiss()
     }
 }

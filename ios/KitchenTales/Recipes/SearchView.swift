@@ -24,8 +24,8 @@ struct SearchView: View {
     }
 
     var body: some View {
-        let recipes = words && scope != .stories ? store.search(query, category: nil).sorted { $0.title.compare($1.title, locale: Locale(identifier: "ro")) == .orderedAscending } : []
-        let found = words && scope != .recipes ? stories.stories.filter { RecipeText.matches($0.title, query: query) } : []
+        let recipes = foundRecipes
+        let found = foundStories
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 FamilySections(palette: palette, items: Scope.allCases, selection: scope, label: { $0.rawValue }) {
@@ -54,25 +54,7 @@ struct SearchView: View {
                         .font(.ktCallout).foregroundStyle(palette.muted)
                         .frame(maxWidth: .infinity).padding(.top, 40)
                 } else {
-                    if !recipes.isEmpty {
-                        heading(recipes.count.ro("rețetă", "rețete"))
-                        LazyVStack(spacing: 0) {
-                            ForEach(recipes) { r in
-                                NavigationLink(value: RecipeRoute.recipe(r.id)) { RecipeRow(recipe: r) }
-                                    .buttonStyle(.plain)
-                                    .recipeContextMenu(r)
-                            }
-                        }
-                    }
-                    if !found.isEmpty {
-                        heading(found.count.ro("poveste", "povești"))
-                        LazyVStack(spacing: 0) {
-                            ForEach(found) { story in
-                                StoryRow(story: story, queue: found)
-                                Divider()
-                            }
-                        }
-                    }
+                    results(recipes, found)
                 }
                 if scope != .stories {
                     Button { focused = false; fridge = true } label: {
@@ -92,7 +74,7 @@ struct SearchView: View {
         .tint(palette.accent)
         .navigationTitle("Caută")
         .navigationBarTitleDisplayMode(.inline)
-        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: scope == .stories ? "Titlul poveștii" : scope == .recipes ? "Rețetă sau ingredient" : "Rețetă, ingredient sau poveste")
+        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: prompt)
         .searchFocused($focused)
         .onAppear {
             if !didFocus && LaunchOptions.screen == nil { focused = true }
@@ -100,6 +82,47 @@ struct SearchView: View {
         }
         .fullScreenCover(isPresented: $fridge) {
             RecipeEditorScreen(recipe: nil, server: store.server, startMode: .ai) { _ in fridge = false }
+        }
+    }
+
+    private var foundRecipes: [Recipe] {
+        guard words, scope != .stories else { return [] }
+        let romanian = Locale(identifier: "ro")
+        return store.search(query, category: nil).sorted { $0.title.compare($1.title, locale: romanian) == .orderedAscending }
+    }
+
+    private var foundStories: [Story] {
+        guard words, scope != .recipes else { return [] }
+        return stories.stories.filter { RecipeText.matches($0.title, query: query) }
+    }
+
+    private var prompt: String {
+        switch scope {
+        case .recipes: "Rețetă sau ingredient"
+        case .stories: "Titlul poveștii"
+        case .all: "Rețetă, ingredient sau poveste"
+        }
+    }
+
+    @ViewBuilder private func results(_ recipes: [Recipe], _ found: [Story]) -> some View {
+        if !recipes.isEmpty {
+            heading(recipes.count.ro("rețetă", "rețete"))
+            LazyVStack(spacing: 0) {
+                ForEach(recipes) { r in
+                    NavigationLink(value: RecipeRoute.recipe(r.id)) { RecipeRow(recipe: r) }
+                        .buttonStyle(.plain)
+                        .recipeContextMenu(r)
+                }
+            }
+        }
+        if !found.isEmpty {
+            heading(found.count.ro("poveste", "povești"))
+            LazyVStack(spacing: 0) {
+                ForEach(found) { story in
+                    StoryRow(story: story, queue: found)
+                    Divider()
+                }
+            }
         }
     }
 

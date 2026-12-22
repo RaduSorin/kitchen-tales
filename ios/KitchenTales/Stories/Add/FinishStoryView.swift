@@ -15,51 +15,131 @@ struct FinishStoryView: View {
     @State private var photo: PhotosPickerItem?
     @State private var saving = false
     @State private var drawingAI = false
+    @State private var loadingPhoto = false
     @State private var error: String?
 
     static let emojis = ["🐻", "🦊", "🐰", "🦁", "🐉", "🧚", "👑", "🚀", "🌙", "⭐", "🐢", "🦄"]
 
+    @State private var choosingCover = false
+    @State private var reading = false
+    @FocusState private var editingTitle: Bool
+    private let colors = FamilyPalette.stories
+
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 24) {
-                PreviewPlayer(draft: draft)
-                StoryField(label: "Titlul", text: $draft.title, placeholder: "Titlul poveștii")
-                coverPicker
-                shelf
-                if draft.source != .generated {
-                    Text("Se salvează și pe acest telefon, merge și fără internet.")
-                        .font(.ktFootnote).foregroundStyle(FamilyPalette.stories.muted)
-                }
-                if let error {
-                    Text(error).font(.ktFootnote).foregroundStyle(Theme.danger)
-                }
-                Button { Task { await save() } } label: {
-                    if saving {
-                        HStack(spacing: 10) { ProgressView().tint(FamilyPalette.stories.onAccent); Text("Se încarcă…") }
-                    } else {
-                        Text("Pune pe raft")
+            VStack(spacing: 0) {
+                hero
+                VStack(alignment: .leading, spacing: 16) {
+                    if choosingCover { coverPicker.disabled(drawingAI || loadingPhoto) }
+                    heading
+                    PreviewPlayer(draft: draft)
+                    shelf
+                    if draft.source != .generated {
+                        Text("Se salvează și pe acest telefon, merge și fără internet.")
+                            .font(.ktFootnote).foregroundStyle(colors.muted)
+                    }
+                    if let error {
+                        Text(error).font(.ktFootnote).foregroundStyle(Theme.danger)
+                    }
+                    saveButton
+                    if let text = draft.text, !text.isEmpty {
+                        Button("Citește textul") { reading = true }
+                            .font(.ktBodyEmphasis).frame(maxWidth: .infinity, minHeight: 44)
                     }
                 }
-                .buttonStyle(StoryActionStyle())
-                .disabled(saving || drawingAI || draft.title.trimmingCharacters(in: .whitespaces).isEmpty)
+                .padding(FamilyLayout.gutter)
+                .background { FamilyPaper(palette: .stories) }
+                .clipShape(UnevenRoundedRectangle(topLeadingRadius: 28, topTrailingRadius: 28))
+                .padding(.top, -FamilyLayout.overlap)
             }
-            .padding(.horizontal, FamilyLayout.gutter)
-            .padding(.vertical, 16)
         }
+        .disabled(saving)
         .scrollDismissesKeyboard(.interactively)
         .keyboardDoneButton()
-        .foregroundStyle(FamilyPalette.stories.ink)
+        .foregroundStyle(colors.ink)
         .storyPaper()
-        .navigationTitle("Aproape gata")
-        .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden()
-        .toolbar {
-            ToolbarItem(placement: .topBarLeading) {
-                CloseButton(symbol: "chevron.left") { dismiss() }.disabled(saving)
+        .toolbar(.hidden, for: .navigationBar)
+        .interactiveDismissDisabled(saving || drawingAI)
+        .task(id: photo) { await loadPhoto() }
+        .sheet(isPresented: $reading) {
+            NavigationStack {
+                ScrollView {
+                    Text(draft.text ?? "").font(.ktBody).lineSpacing(6)
+                        .foregroundStyle(colors.ink).textSelection(.enabled).padding(FamilyLayout.gutter)
+                }
+                .storyPaper()
+                .navigationTitle(draft.title)
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .confirmationAction) { Button("Gata") { reading = false } }
+                }
             }
         }
-        .interactiveDismissDisabled(saving)
-        .onChange(of: photo) { Task { await loadPhoto() } }
+    }
+
+    private var hero: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            HStack {
+                Button { dismiss() } label: {
+                    Image(systemName: "chevron.left").frame(width: 44, height: 44)
+                        .background(.black.opacity(0.42), in: Circle())
+                }
+                .accessibilityLabel("Înapoi")
+                .disabled(drawingAI)
+                Text("Previzualizare").font(.ktBodyEmphasis)
+            }
+            Spacer(minLength: 80)
+            Button { choosingCover.toggle() } label: {
+                Label(choosingCover ? "Gata" : "Copertă", systemImage: choosingCover ? "checkmark" : "photo")
+                    .font(.ktBodyEmphasis).padding(.horizontal, 16).frame(minHeight: 44)
+                    .background(.black.opacity(0.62), in: Capsule())
+            }
+            .disabled(drawingAI)
+            .frame(maxWidth: .infinity, alignment: .trailing)
+        }
+        .foregroundStyle(FamilyPalette.coverIvory)
+        .padding(.horizontal, 16).padding(.top, 16).padding(.bottom, 42)
+        .frame(minHeight: 284)
+        .background {
+            ZStack {
+                if let image = draft.cover {
+                    Color.clear.overlay { Image(uiImage: image).resizable().scaledToFill() }.clipped()
+                } else {
+                    StoryCover(story: draft.preview, cornerRadius: 0)
+                }
+                LinearGradient(colors: [.black.opacity(0.72), .clear], startPoint: .top, endPoint: .center)
+            }
+        }
+    }
+
+    private var heading: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text("POVESTEA E GATA").font(.ktCaption.bold()).tracking(1).foregroundStyle(colors.muted)
+            HStack {
+                TextField("Titlul poveștii", text: $draft.title, axis: .vertical)
+                    .focused($editingTitle).font(.ktTitle)
+                Button { editingTitle.toggle() } label: {
+                    Image(systemName: editingTitle ? "checkmark" : "pencil").frame(width: 44, height: 44)
+                }
+                .accessibilityLabel(editingTitle ? "Gata" : "Editează titlul")
+            }
+            if let narrator = draft.narrator {
+                Text("Citită de \(narrator)").font(.ktCallout).foregroundStyle(colors.muted)
+            }
+        }
+    }
+
+    private var saveButton: some View {
+        Button { Task { await save() } } label: {
+            if saving {
+                HStack(spacing: 10) { ProgressView().tint(colors.onAccent); Text("Se încarcă…") }
+            } else {
+                Label("Pune pe raft", systemImage: "book")
+            }
+        }
+        .buttonStyle(StoryActionStyle())
+        .disabled(saving || drawingAI || loadingPhoto || draft.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
     }
 
     // MARK: Cover
@@ -97,9 +177,9 @@ struct FinishStoryView: View {
                 .padding(4)
             }
             .scrollIndicators(.hidden)
+            DrawCoverButton(busy: drawingAI) { Task { await drawWithAI() } }
+                .disabled(saving || draft.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             if draft.cover == nil {
-                DrawCoverButton(busy: drawingAI) { Task { await drawWithAI() } }
-                    .disabled(saving || draft.title.trimmingCharacters(in: .whitespaces).isEmpty)
                 ScrollView(.horizontal) {
                     HStack(spacing: 6) {
                         ForEach(Self.emojis, id: \.self) { emoji in
@@ -118,11 +198,20 @@ struct FinishStoryView: View {
         }
     }
 
-    private var currentScene: Int { draft.scene ?? CoverScene.index(draft.title.trimmingCharacters(in: .whitespaces)) }
+    private var currentScene: Int { draft.scene ?? CoverScene.index(draft.title.trimmingCharacters(in: .whitespacesAndNewlines)) }
 
     private func loadPhoto() async {
-        guard let photo, let data = try? await photo.loadTransferable(type: Data.self), let image = UIImage(data: data) else { return }
+        guard let photo else { return }
+        loadingPhoto = true
+        defer { loadingPhoto = false }
+        guard let data = try? await photo.loadTransferable(type: Data.self), let image = UIImage(data: data) else {
+            error = "Nu am putut deschide poza. Alege alta."
+            self.photo = nil
+            return
+        }
+        error = nil
         draft.cover = image.resized(maxSide: 800)
+        choosingCover = false
     }
 
     private func drawWithAI() async {
@@ -134,10 +223,11 @@ struct FinishStoryView: View {
         error = nil
         defer { drawingAI = false }
         do {
-            let title = draft.title.trimmingCharacters(in: .whitespaces)
+            let title = draft.title.trimmingCharacters(in: .whitespacesAndNewlines)
             let picture = try await creator.drawCoverPicture(title: title, text: draft.text)
-            // A photo picked while it was drawn stays.
-            if draft.cover == nil { draft.cover = picture.resized(maxSide: 800) }
+            draft.cover = picture.resized(maxSide: 800)
+            photo = nil
+            choosingCover = false
             Haptics.success()
         } catch {
             self.error = (error as? LocalizedError)?.errorDescription ?? "Nu am putut desena coperta. Încearcă din nou."
@@ -150,11 +240,10 @@ struct FinishStoryView: View {
     private var shelf: some View {
         let names = store.folders.filter { $0.mine && !$0.builtin }.map(\.name)
         return VStack(alignment: .leading, spacing: 10) {
-            FieldLabel("Pe raft")
             VStack(spacing: 0) {
                 if !names.isEmpty {
                     FamilyLayout.row(size) {
-                        Text("Dosar")
+                        Label("Raft", systemImage: "folder")
                         Spacer()
                         Picker("Dosar", selection: $draft.collection) {
                             Text("Automat").tag(String?.none)
@@ -168,7 +257,7 @@ struct FinishStoryView: View {
                 }
                 Toggle(isOn: $draft.shared) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Văzută și de celelalte conturi")
+                        Text("Vizibilă tuturor conturilor")
                         Text(draft.shared ? "O văd toți cei care au cont în aplicație" : "Doar în spațiul nostru")
                             .font(.ktFootnote).foregroundStyle(FamilyPalette.stories.muted)
                     }
@@ -204,7 +293,7 @@ struct FinishStoryView: View {
                 coverKey = try await creator.upload(file, prefix: "story-covers")
                 try? FileManager.default.removeItem(at: file)
             }
-            let title = draft.title.trimmingCharacters(in: .whitespaces)
+            let title = draft.title.trimmingCharacters(in: .whitespacesAndNewlines)
             let story = try await creator.create(.init(
                 title: title, emoji: draft.emoji, scene: coverKey == nil ? currentScene : nil, coverKey: coverKey,
                 collection: draft.collection, source: draft.source, audioKey: audioKey, durationSec: draft.duration,
@@ -246,14 +335,25 @@ struct SceneTile: View {
 @MainActor @Observable
 private final class PreviewModel {
     private(set) var playing = false
+    private(set) var ready = false
     private(set) var position: Double = 0
     @ObservationIgnored private let player = AVPlayer()
     @ObservationIgnored private var observer: Any?
 
     func load(_ url: URL) {
+        if let observer { player.removeTimeObserver(observer) }
+        ready = true
         player.replaceCurrentItem(with: AVPlayerItem(url: url))
         observer = player.addPeriodicTimeObserver(forInterval: CMTime(seconds: 0.25, preferredTimescale: 600), queue: .main) { [weak self] time in
-            MainActor.assumeIsolated { self?.position = time.seconds.isFinite ? time.seconds : 0 }
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                self.position = time.seconds.isFinite ? time.seconds : 0
+                if let duration = self.player.currentItem?.duration.seconds, duration.isFinite,
+                   duration > 0, self.position >= duration {
+                    self.stop()
+                    self.seek(0)
+                }
+            }
         }
     }
 
@@ -286,14 +386,14 @@ private struct PreviewPlayer: View {
             Button { model.toggle() } label: {
                 Image(systemName: model.playing ? "pause.fill" : "play.fill")
                     .font(.system(size: 18, weight: .bold))
-                    .foregroundStyle(FamilyPalette.stories.onAccent)
+                    .foregroundStyle(FamilyPalette.stories.photoInk)
                     .frame(width: 46, height: 46)
-                    .background(Circle().fill(FamilyPalette.stories.accent))
+                    .background(Circle().fill(FamilyPalette.coverGold))
             }
             .accessibilityLabel(model.playing ? "Pauză" : "Ascultă")
             VStack(spacing: 4) {
                 Slider(value: Binding(get: { min(model.position, total) }, set: { model.seek($0) }), in: 0...total)
-                    .tint(FamilyPalette.stories.accent)
+                    .tint(FamilyPalette.coverGold)
                     .accessibilityLabel("Poziția în poveste")
                     .accessibilityValue(clockTime(model.position))
                 HStack {
@@ -302,11 +402,12 @@ private struct PreviewPlayer: View {
                     Text(clockTime(draft.duration ?? 0))
                 }
                 .font(.ktCaption.monospacedDigit())
-                .foregroundStyle(FamilyPalette.stories.muted)
+                .foregroundStyle(FamilyPalette.coverIvory)
             }
         }
+        .disabled(!model.ready)
         .padding(12)
-        .background(FamilyPalette.stories.surface, in: RoundedRectangle(cornerRadius: 20))
+        .background(FamilyPalette.stories.photoInk, in: RoundedRectangle(cornerRadius: 20))
         .overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(FamilyPalette.stories.ink.opacity(0.15)))
         .task { await prepare() }
         .onDisappear { model.stop() }

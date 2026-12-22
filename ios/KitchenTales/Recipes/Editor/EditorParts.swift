@@ -2,7 +2,7 @@ import PhotosUI
 import SwiftUI
 import UIKit
 
-/// The round ‹ at the top of the editor pages (a glass circle over the photo).
+/// The round ‹ at the top of the editor pages (a dark glass circle, like "Poveste nouă").
 struct EditorBackButton: View {
     var label = "Renunță"
     let action: () -> Void
@@ -12,12 +12,36 @@ struct EditorBackButton: View {
             Image(systemName: "chevron.left")
                 .font(.system(size: 17, weight: .bold))
                 .foregroundStyle(Theme.text)
-                .frame(width: 44, height: 44)
+                .frame(width: 40, height: 40)
                 .background(.ultraThinMaterial, in: Circle())
                 .overlay(Circle().strokeBorder(Theme.ink.opacity(0.12)))
         }
         .buttonStyle(.plain)
         .accessibilityLabel(label)
+    }
+}
+
+/// The big gold button of the editor pages ("Completează rețeta", "Salvează rețeta"); dimmed
+/// while it can't be used, like the web's disabled `btn primary big`.
+struct EditorBigButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View { BigLabel(configuration: configuration) }
+
+    private struct BigLabel: View {
+        let configuration: Configuration
+        @Environment(\.isEnabled) private var enabled
+
+        var body: some View {
+            configuration.label
+                .font(.system(.body, weight: .bold))
+                .foregroundStyle(enabled ? Theme.onAccent : Theme.accent.opacity(0.55))
+                .frame(maxWidth: .infinity, minHeight: 54)
+                .background(Capsule().fill(enabled ? (configuration.isPressed ? Theme.accentHi : Theme.accent) : Theme.accent.opacity(0.16)))
+                .overlay(Capsule().strokeBorder(Theme.accent.opacity(enabled ? 0 : 0.18)))
+                .shadow(color: Theme.accent.opacity(enabled ? 0.28 : 0), radius: 16, y: 4)
+                .scaleEffect(configuration.isPressed ? 0.98 : 1)
+                .animation(.snappy(duration: 0.15), value: configuration.isPressed)
+                .contentShape(Capsule())
+        }
     }
 }
 
@@ -32,24 +56,33 @@ struct EditorStepper: View {
         HStack(spacing: 0) {
             stepButton("minus", "Mai puține", enabled: (value ?? 0) > min) { change(Swift.max(min, (value ?? min) - 1)) }
             Text(value.map(String.init) ?? "–")
-                .font(.kt(.body, .semibold)).monospacedDigit()
+                .font(.system(.body, weight: .semibold)).monospacedDigit()
                 .foregroundStyle(Theme.text)
                 .frame(minWidth: 34)
             stepButton("plus", "Mai multe", enabled: (value ?? 0) < max) { change(Swift.min(max, (value ?? 0) + 1)) }
         }
-        .background(Capsule().fill(Theme.surface))
-        .overlay(Capsule().strokeBorder(Theme.border))
+        .background(Capsule().fill(Theme.surface2))
     }
 
     private func stepButton(_ symbol: String, _ label: String, enabled: Bool, _ action: @escaping () -> Void) -> some View {
         Button { Haptics.select(); action() } label: {
             Image(systemName: symbol).font(.system(size: 14, weight: .bold))
                 .foregroundStyle(enabled ? Theme.text : Theme.muted.opacity(0.5))
-                .frame(width: 48, height: 44)
+                .frame(width: 44, height: 40)
         }
         .buttonStyle(.plain)
         .disabled(!enabled)
         .accessibilityLabel(label)
+    }
+}
+
+/// A small gold uppercase label ("REȚETĂ NOUĂ", "EDITEAZĂ").
+struct EditorEyebrow: View {
+    let text: String
+    var body: some View {
+        Text(text.uppercased(with: Locale(identifier: "ro")))
+            .font(.system(.caption, weight: .bold)).tracking(1.4)
+            .foregroundStyle(Theme.accent)
     }
 }
 

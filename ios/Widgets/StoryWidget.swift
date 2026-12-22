@@ -26,7 +26,7 @@ struct TonightStoryView: View {
         content
             .widgetURL(WLinks.story(first?.id ?? ""))
             .containerBackground(for: .widget) {
-                if family == .systemSmall || family == .systemMedium { WGlow(tale: true) } else { AccessoryWidgetBackground() }
+                if family == .systemSmall || family == .systemMedium { WGlow() } else { AccessoryWidgetBackground() }
             }
     }
 
@@ -69,21 +69,21 @@ private struct TonightSmall: View {
             WScrim()
             HStack(alignment: .bottom, spacing: 8) {
                 VStack(alignment: .leading, spacing: 4) {
-                    WKicker(text: story.progress == nil ? "Diseară" : "Continuă", color: Theme.Art.accent)
+                    WKicker(text: story.progress == nil ? "Diseară" : "Continuă")
                     Text(story.title)
                         .font(WFont.serif(17))
-                        .foregroundStyle(Theme.Art.text)
+                        .foregroundStyle(Theme.text)
                         .lineLimit(2)
-                    if let progress = story.progress { WBar(value: progress, onPhoto: true).padding(.top, 4) }
+                    if let progress = story.progress { WBar(value: progress).padding(.top, 4) }
                 }
                 if story.progress == nil, !story.id.isEmpty {
                     Spacer(minLength: 0)
                     Button(intent: PlayTonightIntent(storyId: story.id)) {
                         Image(systemName: "play.fill")
                             .font(.system(size: 13, weight: .bold))
-                            .foregroundStyle(Theme.Art.ink)
+                            .foregroundStyle(Theme.onAccent)
                             .frame(width: 34, height: 34)
-                            .background(Circle().fill(Theme.Art.text))
+                            .background(Circle().fill(Theme.accent))
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("Ascultă \(story.title)")
@@ -105,20 +105,20 @@ private struct TonightMedium: View {
             WPhoto(name: story.image)
                 .frame(width: 118)
                 .overlay(alignment: .trailing) {
-                    LinearGradient(colors: [.clear, Theme.Tale.background], startPoint: .leading, endPoint: .trailing)
+                    LinearGradient(colors: [.clear, Theme.background], startPoint: .leading, endPoint: .trailing)
                         .frame(width: 24)
                 }
             VStack(alignment: .leading, spacing: 0) {
-                WKicker(text: story.progress == nil ? kicker : "Continuă", color: Theme.Tale.accent)
+                WKicker(text: story.progress == nil ? kicker : "Continuă")
                 Text(story.title)
                     .font(WFont.serif(22))
-                    .foregroundStyle(Theme.Tale.text)
+                    .foregroundStyle(Theme.text)
                     .lineLimit(2)
                     .minimumScaleFactor(0.8)
                     .padding(.top, 6)
                 Text(story.detail)
                     .font(WFont.text(12.5))
-                    .foregroundStyle(Theme.Tale.muted)
+                    .foregroundStyle(Theme.muted)
                     .lineLimit(1)
                     .padding(.top, 3)
                 Spacer(minLength: 6)
@@ -132,7 +132,7 @@ private struct TonightMedium: View {
                     if let next {
                         Text("apoi \(next)")
                             .font(WFont.text(12.5))
-                            .foregroundStyle(Theme.Tale.muted)
+                            .foregroundStyle(Theme.muted)
                             .lineLimit(1)
                     }
                 }
@@ -152,11 +152,11 @@ private struct TonightRectangular: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 1) {
-            Text("Diseară").font(.kt(.headline, .semibold))
+            Text("Diseară").font(.headline)
             Text(story?.title ?? "Nicio poveste").lineLimit(1)
             Text(Self.line(story, bedtime: bedtime)).foregroundStyle(.secondary).lineLimit(1)
         }
-        .font(.kt(.subheadline))
+        .font(.subheadline)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         .padding(.horizontal, 10)
         .padding(.vertical, 6)

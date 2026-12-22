@@ -2,9 +2,8 @@ import AVFoundation
 import PhotosUI
 import SwiftUI
 
-/// "Aproape gata", laid out like the story's own page: its cover large, the title to write under
-/// it, a player to listen to what came out, then the cover choices, the folder and "Salvează
-/// povestea" (upload, save the row, keep a copy on the phone).
+/// "Aproape gata": listen to what came out, name it, pick the cover and the folder, then
+/// "Pune pe raft" (upload, save the row, keep a copy on the phone).
 struct FinishStoryView: View {
     @Bindable var draft: StoryDraft
     let onDone: () -> Void
@@ -14,7 +13,6 @@ struct FinishStoryView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var photo: PhotosPickerItem?
     @State private var saving = false
-    @FocusState private var writingTitle: Bool
     @State private var error: String?
 
     static let emojis = ["🐻", "🦊", "🐰", "🦁", "🐉", "🧚", "👑", "🚀", "🌙", "⭐", "🐢", "🦄"]
@@ -23,17 +21,16 @@ struct FinishStoryView: View {
         VStack(spacing: 0) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 24) {
-                    bigCover
-                    titleField
                     PreviewPlayer(draft: draft)
+                    NightField(label: "Titlul", text: $draft.title, placeholder: "Titlul poveștii")
                     coverPicker
                     shelf
                     if draft.source != .generated {
                         Text("Se salvează și pe acest telefon, merge și fără internet.")
-                            .font(.ktFootnote).foregroundStyle(Theme.Tale.muted)
+                            .font(.ktFootnote).foregroundStyle(Theme.Night.muted)
                     }
                     if let error {
-                        Text(error).font(.ktFootnote).foregroundStyle(Theme.danger)
+                        Text(error).font(.ktFootnote).foregroundStyle(Theme.Night.danger)
                     }
                 }
                 .padding(.horizontal, 20)
@@ -42,9 +39,9 @@ struct FinishStoryView: View {
             .scrollDismissesKeyboard(.interactively)
             Button { Task { await save() } } label: {
                 if saving {
-                    HStack(spacing: 10) { ProgressView().tint(Theme.Tale.onAccent); Text("Se încarcă…") }
+                    HStack(spacing: 10) { ProgressView().tint(Theme.onAccent); Text("Se încarcă…") }
                 } else {
-                    Text("Salvează povestea")
+                    Text("Pune pe raft")
                 }
             }
             .buttonStyle(.ktPrimaryWide)
@@ -52,7 +49,7 @@ struct FinishStoryView: View {
             .padding(.horizontal, 20)
             .padding(.bottom, 12)
         }
-        .foregroundStyle(Theme.Tale.text)
+        .foregroundStyle(Theme.text)
         .ktNightBackground()
         .navigationTitle("Aproape gata")
         .navigationBarTitleDisplayMode(.inline)
@@ -66,52 +63,18 @@ struct FinishStoryView: View {
         .onChange(of: photo) { Task { await loadPhoto() } }
     }
 
-    // MARK: Cover and title
-
-    private var bigCover: some View {
-        Group {
-            if let cover = draft.cover {
-                Color.clear.overlay { Image(uiImage: cover).resizable().scaledToFill() }.clipped()
-            } else {
-                DrawnCover(scene: CoverScene.all[currentScene], emoji: draft.emoji)
-            }
-        }
-        .frame(width: 210, height: 210)
-        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-        .shadow(color: .black.opacity(0.18), radius: 14, y: 8)
-        .frame(maxWidth: .infinity)
-        .padding(.top, 8)
-        .accessibilityHidden(true)
-    }
-
-    private var titleField: some View {
-        TextField("Titlul poveștii", text: $draft.title, axis: .vertical)
-            .font(.ktTitle)
-            .multilineTextAlignment(.center)
-            .foregroundStyle(Theme.Tale.text)
-            .submitLabel(.done)
-            .onChange(of: draft.title) { _, next in
-                // Return closes the keyboard instead of adding a line.
-                guard next.contains("\n") else { return }
-                draft.title = next.replacingOccurrences(of: "\n", with: "")
-                writingTitle = false
-            }
-            .focused($writingTitle)
-            .padding(.bottom, 10)
-            .overlay(alignment: .bottom) { PageRule() }
-    }
+    // MARK: Cover
 
     private var coverPicker: some View {
         VStack(alignment: .leading, spacing: 10) {
-            SectionHeading(title: "Coperta")
+            FieldLabel("Coperta")
             ScrollView(.horizontal) {
                 HStack(spacing: 10) {
                     if let cover = draft.cover {
                         Image(uiImage: cover).resizable().scaledToFill()
                             .frame(width: 76, height: 76)
-                            .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-                            .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Theme.Tale.accent, lineWidth: 3))
-                            .accessibilityLabel("Poza ta, aleasă")
+                            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                            .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Theme.accent, lineWidth: 3))
                     }
                     ForEach(CoverScene.all.indices, id: \.self) { index in
                         SceneTile(scene: CoverScene.all[index], emoji: draft.emoji,
@@ -126,9 +89,10 @@ struct FinishStoryView: View {
                             Image(systemName: "photo")
                             Text("Poză").font(.ktCaption)
                         }
-                        .foregroundStyle(Theme.Tale.muted)
+                        .foregroundStyle(Theme.Night.muted)
                         .frame(width: 76, height: 76)
-                        .fieldBox(tales: true)
+                        .background(RoundedRectangle(cornerRadius: 14).fill(Theme.Night.surface))
+                        .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(style: StrokeStyle(lineWidth: 1, dash: [4])).foregroundStyle(.white.opacity(0.3)))
                     }
                 }
                 .padding(4)
@@ -140,11 +104,10 @@ struct FinishStoryView: View {
                         ForEach(Self.emojis, id: \.self) { emoji in
                             Button { draft.emoji = emoji; Haptics.select() } label: {
                                 Text(emoji).font(.system(size: 24))
-                                    .frame(width: 44, height: 44)
-                                    .background(Circle().fill(draft.emoji == emoji ? Theme.Tale.accentSoft : .clear))
+                                    .frame(width: 40, height: 40)
+                                    .background(Circle().fill(draft.emoji == emoji ? Theme.accent.opacity(0.35) : .clear))
                             }
                             .buttonStyle(.plain)
-                            .accessibilityAddTraits(draft.emoji == emoji ? .isSelected : [])
                         }
                     }
                 }
@@ -160,36 +123,39 @@ struct FinishStoryView: View {
         draft.cover = image.resized(maxSide: 800)
     }
 
-    // MARK: Where it goes
+    // MARK: Shelf
 
     private var shelf: some View {
         let names = store.folders.filter { $0.mine && !$0.builtin }.map(\.name)
         return VStack(alignment: .leading, spacing: 10) {
-            SectionHeading(title: "Unde o păstrăm")
+            FieldLabel("Pe raft")
             VStack(spacing: 0) {
                 if !names.isEmpty {
                     HStack {
-                        Text("Folder")
+                        Text("Dosar")
                         Spacer()
-                        Picker("Folder", selection: $draft.collection) {
+                        Picker("Dosar", selection: $draft.collection) {
                             Text("Automat").tag(String?.none)
                             ForEach(names, id: \.self) { Text($0).tag(Optional($0)) }
                         }
-                        .tint(Theme.Tale.muted)
+                        .tint(Theme.Night.muted)
                     }
-                    .frame(minHeight: 54)
-                    PageRule()
+                    .padding(.horizontal, 14)
+                    .frame(minHeight: 50)
+                    Divider().overlay(Color.white.opacity(0.08))
                 }
                 Toggle(isOn: $draft.shared) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Văzută și de celelalte conturi")
                         Text(draft.shared ? "O văd toți cei care au cont în aplicație" : "Doar în spațiul nostru")
-                            .font(.ktFootnote).foregroundStyle(Theme.Tale.muted)
+                            .font(.ktFootnote).foregroundStyle(Theme.Night.muted)
                     }
                 }
-                .tint(Theme.Tale.accent)
+                .padding(.horizontal, 14)
                 .frame(minHeight: 60)
             }
+            .background(Theme.Night.surface, in: RoundedRectangle(cornerRadius: 14))
+            .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(.white.opacity(0.1)))
         }
     }
 
@@ -245,8 +211,8 @@ struct SceneTile: View {
         Button(action: action) {
             DrawnCover(scene: scene, emoji: emoji)
                 .frame(width: 76, height: 76)
-                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(selected ? Theme.Tale.accent : .clear, lineWidth: 3))
+                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(selected ? Theme.accent : .clear, lineWidth: 3))
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Copertă desenată")
@@ -254,7 +220,7 @@ struct SceneTile: View {
     }
 }
 
-/// Plays the new story before it is saved: a round play button and a bar you can drag.
+/// Plays the new story before it is saved: gold play button and a bar you can drag.
 @MainActor @Observable
 private final class PreviewModel {
     private(set) var playing = false
@@ -297,23 +263,26 @@ private struct PreviewPlayer: View {
             Button { model.toggle() } label: {
                 Image(systemName: model.playing ? "pause.fill" : "play.fill")
                     .font(.system(size: 18, weight: .bold))
-                    .foregroundStyle(Theme.Tale.onAccent)
+                    .foregroundStyle(Theme.onAccent)
                     .frame(width: 46, height: 46)
-                    .background(Circle().fill(Theme.Tale.action))
+                    .background(Circle().fill(Theme.accent))
             }
             .accessibilityLabel(model.playing ? "Pauză" : "Ascultă")
             VStack(spacing: 4) {
                 Slider(value: Binding(get: { min(model.position, total) }, set: { model.seek($0) }), in: 0...total)
-                    .tint(Theme.Tale.accent)
+                    .tint(Theme.accent)
                 HStack {
                     Text(clockTime(model.position))
                     Spacer()
                     Text(clockTime(draft.duration ?? 0))
                 }
                 .font(.ktCaption.monospacedDigit())
-                .foregroundStyle(Theme.Tale.muted)
+                .foregroundStyle(Theme.Night.muted)
             }
         }
+        .padding(12)
+        .background(Theme.Night.surface, in: RoundedRectangle(cornerRadius: 20))
+        .overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(.white.opacity(0.1)))
         .task { await prepare() }
         .onDisappear { model.stop() }
     }

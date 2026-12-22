@@ -422,8 +422,8 @@ final class StoryPlayer {
     /// The short message after adding a story ("Urmează după povestea asta").
     nonisolated static func message(_ result: QueueResult, playing: Bool) -> String {
         switch result {
-        case .first: playing ? "Urmează după povestea asta" : "Prima în coadă. O găsești la Ascultă."
-        case .added: playing ? "Adăugată la coadă" : "Adăugată la coadă. O găsești la Ascultă."
+        case .first: playing ? "Urmează după povestea asta" : "Prima în coadă. O găsești pe Acasă."
+        case .added: playing ? "Adăugată la coadă" : "Adăugată la coadă. O găsești pe Acasă."
         case .alreadyThere: "E deja în coadă"
         case .playingNow: "Se ascultă acum"
         case .kidFull: "Ai ales deja \(UpNext.kidLimit) povești"

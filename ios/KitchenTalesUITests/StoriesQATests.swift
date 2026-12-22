@@ -6,18 +6,34 @@ import XCTest
 @MainActor
 final class StoriesQATests: QABase {
 
-    /// Opens a library folder by its card.
+    /// Opens a library folder by tapping the middle of its card where a person would see it.
+    /// The cards' accessibility frames are far bigger than the cards (see qa-1), so XCUITest's own
+    /// tap (the frame's centre) misses; here the card's place is worked out from the first card
+    /// ("Cântece", empty, so its frame is right) and the 12-point gaps. Logs which folder opened.
     @discardableResult
     func openFolderCard(_ name: String) -> Bool {
-        tap(name, .button, exact: false)
+        let cards = app.buttons.matching(NSPredicate(format: "label CONTAINS %@ OR label CONTAINS %@", " povești", " poveste")).allElementsBoundByIndex
+        let labels = cards.map(\.label)
+        guard let index = labels.firstIndex(where: { $0.hasPrefix(name) }),
+              let first = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Cântece")).allElementsBoundByIndex.first,
+              first.frame.height < 200 else {
+            fail("cannot place the '\(name)' card (cards: \(labels.joined(separator: " | ")))")
+            return false
+        }
+        let cardIndex = index   // Cântece is card 0 and is in `cards` too ("0 povești")
+        let y = first.frame.minY + CGFloat(cardIndex) * 144 + 66
+        log("tap the '\(name)' card at its visible centre (y \(Int(y)); its accessibility frame is \(cards[index].frame))")
+        app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: first.frame.midX, dy: y)).tap()
         settle(1.2)
-        return check(app.navigationBars.firstMatch.identifier.contains(name) || el("Ascultă tot", .button).exists,
-                     "tapping the '\(name)' card opens the folder")
+        let title = app.navigationBars.firstMatch.identifier
+        log("opened: nav bar '\(title)' · " + screenTexts(limit: 6))
+        return check(title.contains(name) || el(name, .staticText, exact: false).exists && !el("Folder nou", .button).exists,
+                     "tapping the middle of the '\(name)' card opens '\(name)' (opened '\(title)')")
     }
 
-    /// Opens a story's player through Caută and the story's page.
+    /// Opens a story's player through the library search (does not depend on the folder cards).
     func openStory(_ title: String) {
-        launch(area: "stories", tab: "search")
+        launch(area: "stories", tab: "library")
         let field = app.searchFields.firstMatch
         if field.waitForExistence(timeout: 3) {
             field.tap()
@@ -26,8 +42,6 @@ final class StoriesQATests: QABase {
         }
         tap(title, .any, exact: false, pick: .lowest)
         settle(1.5)
-        tap("Ascultă „\(title)”", .button, optional: true)
-        settle(1)
     }
 
     func testS01_StoriesHome() {
@@ -37,20 +51,20 @@ final class StoriesQATests: QABase {
         dumpTree("stories-home")
         unlabeledButtons("stories-home")
         log("texts: " + screenTexts())
-        expect("Povești", .button, "the tab bar has Povești")
-        _ = expect("Pentru azi", .staticText, exact: false, timeout: 2) || expect("Urmează", .staticText, exact: false)
+        expect("Cartea de seară", .button, "the Rețete / Povești title menu shows")
+        _ = expect("Pentru diseară", .staticText, exact: false, timeout: 2) || expect("Pentru azi", .staticText, exact: false)
         shot("stories-tonight")
 
-        // Switch sides and back, with the tab bar.
+        // Switch sides and back, through the title menu.
         switchArea(to: "Rețete")
         settle(1)
         shot("switched-to-recipes")
-        expect("Zilele următoare", .staticText, "recipes Acasă after the switch")
+        expect("Caietul de rețete", .button, "recipes Acasă after the switch")
         switchArea(to: "Povești")
         settle(1)
-        expect("Povești", .button, "stories Acasă after switching back")
+        expect("Cartea de seară", .button, "stories Acasă after switching back")
 
-        tap("Caută o poveste", .button)
+        tap("Caută", .button, pick: .lowest)
         settle(1)
         shot("stories-search-button")
         log("'Caută povești' opened: " + screenTexts(limit: 15))
@@ -82,7 +96,6 @@ final class StoriesQATests: QABase {
             shot("player-playing")
             tap("Pauză", .button)
         }
-        // Speed and the sleep timer are menus with every choice in them.
         guard check(el("Viteză", .button, exact: false).waitForExistence(timeout: 3), "the player is open (Viteză button)") else { return }
         tap("Viteză", .button, exact: false)
         tap("1,5×", .any)
@@ -142,7 +155,7 @@ final class StoriesQATests: QABase {
         }
 
         // Close to the mini-player.
-        tap("Închide playerul", .button, pick: .highest)
+        tap("Înapoi la", .button, exact: false, pick: .highest)
         settle(1)
         shot("mini-player")
         expect("Înapoi 15 secunde", .button, "mini-player shows")
@@ -159,8 +172,8 @@ final class StoriesQATests: QABase {
             check(!el("Viteză", .button, exact: false).exists || !el("Viteză", .button, exact: false).isHittable, "drag down closes the player")
         }
         // The mini-player stays on the recipes side too.
-        tab("Povești")
-        switchArea(to: "Rețete")
+        tab("Acasă")
+        tap("Rețete", .button, pick: .highest)
         settle(1)
         shot("mini-player-on-recipes")
         expect("Înapoi 15 secunde", .button, "mini-player stays when switching to recipes")
@@ -267,15 +280,22 @@ final class StoriesQATests: QABase {
 
         tap("Creează o poveste", .any, exact: false)
         settle(1)
-        shot("create")
-        dumpTree("create")
+        shot("create-1")
+        dumpTree("create-1")
         audit("create")
         log("texts: " + screenTexts())
         tap("aventură", .button, exact: false, optional: true, scroll: false)
-        // One page: topics, length and the title; nothing else has to be chosen.
-        expect("Cât de lungă?", .any)
-        enter("prima zi de grădiniță", into: "Ex.: prima zi de grădiniță")
-        app.swipeUp()
+        tap("Mai departe", .button, exact: false)
+        shot("create-2")
+        log("texts: " + screenTexts())
+        tap("Mai departe", .button, exact: false)
+        shot("create-3")
+        log("texts: " + screenTexts())
+        tap("Mai departe", .button, exact: false)
+        shot("create-4")
+        dumpTree("create-4")
+        log("texts: " + screenTexts())
+        enter("Povestea de test")
         shot("create-title")
         tap("Creează povestea", .button, exact: false)
         settle(5)
@@ -315,7 +335,7 @@ final class StoriesQATests: QABase {
         settle(1)
         shot("upload")
         audit("upload")
-        // Fișiere opens by itself.
+        tap("Alege un fișier audio", .any, exact: false)
         settle(2)
         shot("upload-picker")
         let cancel = el("Cancel", .button)
@@ -334,7 +354,7 @@ final class StoriesQATests: QABase {
         dumpTree("kid-home")
         expect("Surpriză", .button, exact: false, "kid mode tab Surpriză")
         expect("Caută", .button, exact: false, "kid mode tab Caută")
-        check(!el("Rețete", .button).exists, "no recipes in kid mode")
+        check(!el("Rețete", .button).exists, "no Rețete / Povești switch in kid mode")
         check(!el("Profil", .button, exact: false).exists, "no Profil tab in kid mode")
         log("texts: " + screenTexts())
         // Only the kid folders (Povești de seară, Basme) should be shown.

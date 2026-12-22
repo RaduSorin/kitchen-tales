@@ -170,41 +170,6 @@ enum RecipeText {
         return amount + rest
     }
 
-    // MARK: Name and amount apart
-
-    private static let measures: Set<String> = ["g", "gr", "kg", "ml", "l", "dl", "cl", "litru", "litri", "gram", "grame"]
-    nonisolated(unsafe) private static let closing = try! NSRegularExpression(
-        pattern: #"^(.+?),?\s+(după gust|pentru (?:prăjit|uns|ornat|decor|servit|presărat))\s*$"#, options: .caseInsensitive)
-    nonisolated(unsafe) private static let joiner = try! NSRegularExpression(pattern: #"^\s*(?:de\s+)?"#)
-
-    /// An ingredient line as two columns: "300 g făină" → "făină" and "300 g", "sare după gust" →
-    /// "sare" and "după gust". Without a clear amount the whole line is the name.
-    static func splitQuantity(_ line: String) -> (name: String, amount: String?) {
-        let text = line.trimmingCharacters(in: .whitespaces)
-        if let q = parseQuantity(text) {
-            var rest = q.rest
-            // Only a word that is really a measure goes with the number: "2 ouă" is two eggs.
-            if let m = match(word, rest), let w = m.groups[1], isMeasure(ro(w)) {
-                rest = String(rest.dropFirst(m.whole.count))
-                if rest.hasPrefix(".") { rest = String(rest.dropFirst()) }
-            } else if text.first?.isNumber != true {
-                // "o ceapă": the word reads better inside the name.
-                return (text, nil)
-            }
-            let amount = String(text.dropLast(rest.count)).trimmingCharacters(in: .whitespaces)
-            let name = String(rest.dropFirst(match(joiner, rest)?.whole.count ?? 0)).trimmingCharacters(in: .whitespaces)
-            // "1 lingură cu vârf de zahăr", "1 kg (cca 5) cartofi": the parts belong together.
-            guard let first = name.first, first.isLetter, !name.lowercased().hasPrefix("cu ") else { return (text, nil) }
-            return (name, amount)
-        }
-        if let m = match(closing, text), let name = m.groups[0], let amount = m.groups[1] { return (name, amount) }
-        return (text, nil)
-    }
-
-    private static func isMeasure(_ word: String) -> Bool {
-        measures.contains(word) || units.contains { word == $0.0 || word == $0.1 }
-    }
-
     // MARK: Timers in steps
 
     private static let wordNumbers: [String: Double] = [

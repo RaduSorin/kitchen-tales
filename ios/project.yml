@@ -63,6 +63,8 @@ targets:
             CFBundleURLSchemes:
               - kitchentales
         ITSAppUsesNonExemptEncryption: false
+        # The app is always dark ("Seară de lux"), like the web app.
+        UIUserInterfaceStyle: Dark
         UILaunchScreen:
           UIColorName: LaunchBackground
         NSMicrophoneUsageDescription: Ca să înregistrezi povești citite cu vocea ta și să dictezi rețete.
@@ -84,10 +86,9 @@ targets:
           - UIInterfaceOrientationLandscapeLeft
           - UIInterfaceOrientationLandscapeRight
         UIAppFonts:
-          - Gelasio-400.ttf
-          - Gelasio-400-Italic.ttf
-          - Gelasio-600.ttf
-          - Gelasio-600-Italic.ttf
+          - Fraunces-400.ttf
+          - Fraunces-600.ttf
+          - Fraunces-600-Italic.ttf
           - Figtree-400.ttf
           - Figtree-600.ttf
           - Figtree-700.ttf
@@ -126,15 +127,7 @@ targets:
         buildPhase: resources
       - path: KitchenTales/Resources/Fonts/YoungSerif-400.ttf
         buildPhase: resources
-      - path: KitchenTales/Resources/Fonts/Figtree-800.ttf
-        buildPhase: resources
-      - path: KitchenTales/Resources/Fonts/Gelasio-400.ttf
-        buildPhase: resources
-      - path: KitchenTales/Resources/Fonts/Gelasio-400-Italic.ttf
-        buildPhase: resources
-      - path: KitchenTales/Resources/Fonts/Gelasio-600.ttf
-        buildPhase: resources
-      - path: KitchenTales/Resources/Fonts/Gelasio-600-Italic.ttf
+      - path: KitchenTales/Resources/Fonts/Fraunces-400.ttf
         buildPhase: resources
     entitlements:
       path: ShareExtension/Share.entitlements
@@ -163,11 +156,7 @@ targets:
           - Figtree-600.ttf
           - Figtree-700.ttf
           - YoungSerif-400.ttf
-          - Figtree-800.ttf
-          - Gelasio-400.ttf
-          - Gelasio-400-Italic.ttf
-          - Gelasio-600.ttf
-          - Gelasio-600-Italic.ttf
+          - Fraunces-400.ttf
         NSExtension:
           NSExtensionPointIdentifier: com.apple.share-services
           NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ShareViewController
@@ -197,16 +186,6 @@ targets:
         buildPhase: resources
       - path: KitchenTales/Resources/Fonts/YoungSerif-400.ttf
         buildPhase: resources
-      - path: KitchenTales/Resources/Fonts/Figtree-800.ttf
-        buildPhase: resources
-      - path: KitchenTales/Resources/Fonts/Gelasio-400.ttf
-        buildPhase: resources
-      - path: KitchenTales/Resources/Fonts/Gelasio-400-Italic.ttf
-        buildPhase: resources
-      - path: KitchenTales/Resources/Fonts/Gelasio-600.ttf
-        buildPhase: resources
-      - path: KitchenTales/Resources/Fonts/Gelasio-600-Italic.ttf
-        buildPhase: resources
     entitlements:
       path: Widgets/Widgets.entitlements
       properties:
@@ -234,11 +213,6 @@ targets:
           - Figtree-600.ttf
           - Figtree-700.ttf
           - YoungSerif-400.ttf
-          - Figtree-800.ttf
-          - Gelasio-400.ttf
-          - Gelasio-400-Italic.ttf
-          - Gelasio-600.ttf
-          - Gelasio-600-Italic.ttf
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
   KitchenTalesTests:

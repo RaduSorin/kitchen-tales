@@ -8,6 +8,7 @@ struct ChildView: View {
     @Environment(StoryStore.self) private var stories
     @Environment(KidMode.self) private var kid
     @Environment(AreaModel.self) private var area
+    @Environment(\.profileNight) private var night
     @State private var name = ""
     @State private var settingPin = false
 
@@ -34,11 +35,11 @@ struct ChildView: View {
                 }
                 Toggle("Știe să citească", isOn: Binding(get: { s.childCanRead }, set: { v in profile.update { $0.childCanRead = v } }))
             } header: {
-                ProfileHeader("Despre copil")
+                header("Despre copil")
             } footer: {
                 Text("Poveștile noi țin cont de vârstă și de nume.")
             }
-            .profileRows()
+            .profileRows(night)
 
             kidModeSection
 
@@ -46,13 +47,13 @@ struct ChildView: View {
                 NavigationLink(value: ProfileRoute.bedtime) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Ora de culcare").font(.ktBody)
-                        Text(bedtimeSummary).font(.ktFootnote).foregroundStyle(Theme.muted)
+                        Text(bedtimeSummary).font(.ktFootnote).foregroundStyle(Theme.muted).lineLimit(1)
                     }
                 }
             } header: {
-                ProfileHeader("Seara")
+                header("Seara")
             }
-            .profileRows()
+            .profileRows(night)
 
             Section {
                 DisclosureGroup("Cum funcționează") {
@@ -105,9 +106,9 @@ struct ChildView: View {
             }
             Toggle("Vibrație la răsfoit", isOn: shelfClick)
         } header: {
-            ProfileHeader("Modul copil")
+            header("Modul copil")
         }
-        .profileRows()
+        .profileRows(night)
     }
 
     @AppStorage(KidSafety.faceIDKey) private var faceID = true
@@ -162,6 +163,10 @@ struct ChildView: View {
         return age == 0 ? "sub 1 an" : age == 1 ? "1 an" : "\(age) ani"
     }
 
+    private func header(_ text: String) -> some View {
+        Text(text.uppercased(with: Locale(identifier: "ro"))).font(.ktLabel).tracking(1.1).foregroundStyle(Theme.accent)
+    }
+
     private func saveName() {
         let clean = name.trimmingCharacters(in: .whitespaces)
         profile.update { $0.childName = clean }
@@ -185,6 +190,7 @@ struct ChildView: View {
 private struct KidFoldersView: View {
     @Environment(ProfileStore.self) private var profile
     @Environment(StoryStore.self) private var stories
+    @Environment(\.profileNight) private var night
 
     var body: some View {
         let picked = Set(profile.settings.kidFolders)
@@ -202,7 +208,7 @@ private struct KidFoldersView: View {
             } footer: {
                 Text("În modul copil se văd doar poveștile din folderele bifate.")
             }
-            .profileRows()
+            .profileRows(night)
         }
     }
 
@@ -241,7 +247,7 @@ struct NewPinSheet: View {
                     message = "Cu el ieși din modul copil."
                 }
             }
-            .background { PaperBackground() }
+            .background(Theme.background.ignoresSafeArea())
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Renunță") { dismiss() } } }
         }
         .presentationDetents([.large])
@@ -290,7 +296,7 @@ struct PinPad: View {
                                 .font(.system(size: 30, weight: .regular, design: .rounded))
                                 .foregroundStyle(Theme.text)
                                 .frame(width: 76, height: 76)
-                                .background(Circle().fill(key == "⌫" ? Color.clear : Theme.ink.opacity(0.07)))
+                                .background(Circle().fill(key == "⌫" ? Color.clear : Color.white.opacity(0.09)))
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel(key == "⌫" ? "Șterge" : key)

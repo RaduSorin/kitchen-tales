@@ -33,9 +33,8 @@ struct StoryCoverSheet: View {
                             .font(.ktCallout).foregroundStyle(Theme.Night.muted)
                             .frame(maxWidth: .infinity).padding(.vertical, 40)
                     } else {
-                        StoryCover(story: preview, cornerRadius: 8)
-                            .frame(width: 190, height: 190)
-                            .shadow(color: .black.opacity(0.18), radius: 12, y: 7)
+                        StoryCover(story: preview, cornerRadius: 18)
+                            .frame(width: 150, height: 150)
                             .frame(maxWidth: .infinity)
 
                         label("Desen")
@@ -63,7 +62,7 @@ struct StoryCoverSheet: View {
                                         Haptics.select()
                                     } label: {
                                         Text(e).font(.system(size: 24)).frame(width: 44, height: 44)
-                                            .background(Circle().fill((emoji ?? s.emoji) == e && drawing ? Theme.Tale.accentSoft : .clear))
+                                            .background(Circle().fill((emoji ?? s.emoji) == e && drawing ? Theme.accent.opacity(0.35) : .clear))
                                     }
                                     .buttonStyle(.plain)
                                 }
@@ -83,8 +82,12 @@ struct StoryCoverSheet: View {
                         label("Poză")
                         PhotosPicker(selection: $photo, matching: .images) {
                             Label("Alege o poză", systemImage: "photo")
+                                .font(.system(.subheadline, weight: .bold))
+                                .foregroundStyle(Theme.text)
+                                .padding(.horizontal, 16)
+                                .frame(minHeight: 40)
+                                .background(Capsule().fill(.white.opacity(0.1)))
                         }
-                        .buttonStyle(.ktSecondary)
                         search(s)
                     }
                     if let message {
@@ -93,11 +96,12 @@ struct StoryCoverSheet: View {
                 }
                 .padding(20)
             }
-            .background { PaperBackground() }
+            .background(Theme.Night.ink.ignoresSafeArea())
             .navigationTitle("Coperta")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Renunță") { dismiss() } } }
         }
+        .environment(\.colorScheme, .dark)
         .onChange(of: photo) { _, item in
             guard let item else { return }
             Task { await usePhoto(item, s) }
@@ -106,7 +110,10 @@ struct StoryCoverSheet: View {
     }
 
     private func label(_ text: String) -> some View {
-        SectionHeading(title: text).padding(.top, 8)
+        Text(text.uppercased(with: Locale(identifier: "ro")))
+            .font(.ktLabel).tracking(1.2)
+            .foregroundStyle(Theme.Night.moon)
+            .padding(.top, 8)
     }
 
     @ViewBuilder private func search(_ s: Story) -> some View {
@@ -121,10 +128,10 @@ struct StoryCoverSheet: View {
                             AsyncImage(url: URL(string: c.url)) { image in
                                 image.resizable().scaledToFill()
                             } placeholder: {
-                                Theme.ink.opacity(0.06)
+                                Color.white.opacity(0.06)
                             }
                             .frame(width: 96, height: 96)
-                            .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                         }
                         .buttonStyle(PressableStyle())
                         .accessibilityLabel(c.label ?? "Copertă găsită")
@@ -137,9 +144,8 @@ struct StoryCoverSheet: View {
                     if searching { ProgressView().controlSize(.small) } else { Image(systemName: "magnifyingglass") }
                     Text("Caută coperta după titlu")
                 }
-                .font(.kt(.subheadline, .semibold))
-                .foregroundStyle(Theme.Tale.accent)
-                .frame(minHeight: 44)
+                .font(.system(.subheadline, weight: .bold))
+                .foregroundStyle(Theme.Night.moon)
             }
             .disabled(searching)
         }
@@ -241,11 +247,12 @@ struct RenarrateSheet: View {
                 }
             }
             .scrollContentBackground(.hidden)
-            .background { PaperBackground() }
+            .background(Theme.Night.ink.ignoresSafeArea())
             .navigationTitle("Recitește cu altă voce")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Renunță") { dismiss() }.disabled(working) } }
         }
+        .environment(\.colorScheme, .dark)
         .interactiveDismissDisabled(working)
         .task {
             await profile.loadVoices()
@@ -258,14 +265,14 @@ struct RenarrateSheet: View {
         return Button { voice = v; picked = true; Haptics.select() } label: {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(name.components(separatedBy: " - ").first ?? name).font(.ktBodyEmphasis).foregroundStyle(Theme.Tale.text)
+                    Text(name.components(separatedBy: " - ").first ?? name).font(.ktBodyEmphasis).foregroundStyle(Theme.text)
                     if let detail, !detail.isEmpty { Text(detail).font(.ktFootnote).foregroundStyle(Theme.Night.muted).lineLimit(2) }
                 }
                 Spacer()
                 if on { Image(systemName: "checkmark").foregroundStyle(Theme.Night.moon).fontWeight(.bold) }
             }
         }
-        .listRowBackground(Theme.ink.opacity(0.05))
+        .listRowBackground(Color.white.opacity(0.05))
     }
 
     private func renarrate() {

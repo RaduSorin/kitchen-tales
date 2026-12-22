@@ -29,6 +29,23 @@ enum AddMode: String, Identifiable, CaseIterable {
         case .upload: "folder"
         }
     }
+
+    var emoji: String {
+        switch self {
+        case .create: "✨"
+        case .record: "🎙️"
+        case .upload: "📁"
+        }
+    }
+
+    /// Card gradient and the glow behind the emoji (from the concept).
+    var colors: (top: UInt32, bottom: UInt32, glow: UInt32, rim: UInt32) {
+        switch self {
+        case .create: (0x6B4FC4, 0x2F2470, 0xFFE3A3, 0xC9973F)
+        case .record: (0xB4466A, 0x4E1D3C, 0xFFD1E3, 0xC4587A)
+        case .upload: (0x2F7A8A, 0x163A4A, 0xD3F5F9, 0x2F9A8E)
+        }
+    }
 }
 
 /// Something that is being added: the audio (a file on the phone, or already on the server
@@ -58,8 +75,8 @@ final class StoryDraft {
     }
 }
 
-/// Adaugă, as a sheet: the system bar with "Poveste nouă" and Renunță, and three rows with small
-/// line drawings.
+/// Adaugă, as a sheet: the system bar with "Poveste nouă" and Renunță, a handwritten note, and
+/// three plain rows with the small gold line drawings.
 struct AddStoryView: View {
     var folder: String?
     var onAdded: () -> Void = {}
@@ -72,16 +89,14 @@ struct AddStoryView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    Text("O găsești în Bibliotecă imediat ce o salvezi.")
-                        .font(.ktSerif(.body, .regular, italic: true))
-                        .foregroundStyle(Theme.Tale.muted)
-                        .padding(.bottom, 10)
+                    Text("apare pe raftul copilului imediat ce o salvezi")
+                        .font(.ktHand)
+                        .foregroundStyle(Theme.Night.muted)
+                        .padding(.bottom, 14)
                     ForEach(Array(AddMode.allCases.enumerated()), id: \.element) { i, item in
-                        if i > 0 { PageRule() }
-                        Button { mode = item } label: {
-                            PageLinkRow(title: item.title, detail: item.detail) { StoryAddArt(mode: item) }
-                        }
-                        .buttonStyle(PressableStyle())
+                        if i > 0 { Rectangle().fill(.white.opacity(0.08)).frame(height: 0.5) }
+                        Button { mode = item } label: { AddOptionRow(mode: item) }
+                            .buttonStyle(PressableStyle())
                     }
                 }
                 .padding(.horizontal, 20)
@@ -102,6 +117,33 @@ struct AddStoryView: View {
     }
 }
 
+/// One way to add: the drawing, the title in serif and what it does, a chevron.
+struct AddOptionRow: View {
+    let mode: AddMode
+
+    var body: some View {
+        HStack(spacing: 16) {
+            StoryAddArt(mode: mode).frame(width: 58, height: 58)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(mode.title)
+                    .font(.system(.title3, design: .serif, weight: .semibold))
+                    .foregroundStyle(Theme.text)
+                Text(mode.detail)
+                    .font(.system(.subheadline))
+                    .foregroundStyle(Theme.Night.muted)
+                    .multilineTextAlignment(.leading)
+            }
+            Spacer(minLength: 0)
+            Image(systemName: "chevron.right")
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(Theme.text.opacity(0.45))
+        }
+        .padding(.vertical, 18)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .contentShape(Rectangle())
+    }
+}
+
 /// One way of adding, full screen: its own first step, then "Aproape gata".
 struct AddFlow: View {
     let mode: AddMode
@@ -110,7 +152,6 @@ struct AddFlow: View {
     @Environment(\.dismiss) private var dismiss
     @State private var draft: StoryDraft?
     @State private var picking = false
-    @State private var offeredFiles = false
     @State private var pickError: String?
 
     var body: some View {
@@ -120,6 +161,7 @@ struct AddFlow: View {
                     FinishStoryView(draft: draft, onDone: { dismiss(); onAdded() })
                 }
         }
+        .environment(\.colorScheme, .dark)
         .onAppear {
             if LaunchOptions.screen == "add-finish", draft == nil {
                 let demo = StoryDraft(source: .recording, collection: folder)
@@ -146,31 +188,38 @@ struct AddFlow: View {
         }
     }
 
-    /// "Încarcă un fișier": Fișiere opens by itself; the page stays behind for another try.
+    /// The web's "Încarcă un fișier": the question, then a dashed box to pick the file.
     private var uploadStart: some View {
-        VStack(alignment: .leading, spacing: 24) {
-            PageQuestion(kicker: "Încarcă un fișier", title: "Alege povestea de pe telefon",
-                         text: "Un fișier MP3, M4A sau WAV, din Fișiere, iCloud sau AirDrop.")
-            Button { picking = true } label: { Label("Alege un fișier audio", systemImage: "folder") }
-                .buttonStyle(.ktPrimaryWide)
+        VStack(alignment: .leading, spacing: 22) {
+            StoryQuestion(kicker: "Încarcă un fișier", title: "Adaugă o poveste de pe telefon", text: nil)
+            Button { picking = true } label: {
+                VStack(spacing: 8) {
+                    Image(systemName: "arrow.up")
+                        .font(.system(size: 22, weight: .bold))
+                        .foregroundStyle(Theme.Night.ink)
+                        .frame(width: 52, height: 52)
+                        .background(RoundedRectangle(cornerRadius: 16).fill(Color(hex: 0x74E0D0)))
+                    Text("Alege un fișier audio").font(.ktBodyEmphasis).foregroundStyle(Theme.text)
+                    Text("MP3, M4A sau WAV, din Fișiere, iCloud sau AirDrop")
+                        .font(.ktFootnote).foregroundStyle(Theme.Night.muted).multilineTextAlignment(.center)
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 34).padding(.horizontal, 16)
+                .background(RoundedRectangle(cornerRadius: 24).fill(Theme.Night.surface))
+                .overlay(RoundedRectangle(cornerRadius: 24).strokeBorder(.white.opacity(0.18), style: StrokeStyle(lineWidth: 2, dash: [7, 5])))
+            }
+            .buttonStyle(PressableStyle())
             if let pickError {
-                Text(pickError).font(.ktCallout).foregroundStyle(Theme.danger)
+                Text(pickError).font(.ktFootnote).foregroundStyle(Theme.Night.danger)
             }
             Spacer()
         }
-        .foregroundStyle(Theme.Tale.text)
+        .foregroundStyle(Theme.text)
         .padding(.horizontal, 20)
         .padding(.top, 8)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .ktNightBackground()
         .toolbar { ToolbarItem(placement: .topBarLeading) { CloseButton(symbol: "chevron.left") { dismiss() } } }
-        .task {
-            // Lets the page slide in before Fișiere covers it.
-            guard LaunchOptions.screen == nil, !offeredFiles else { return }
-            offeredFiles = true
-            try? await Task.sleep(for: .milliseconds(450))
-            picking = true
-        }
         .fileImporter(isPresented: $picking, allowedContentTypes: [.audio, .mp3, .mpeg4Audio, .wav]) { result in
             Task { await picked(result) }
         }
@@ -197,7 +246,7 @@ struct AddFlow: View {
     }
 }
 
-/// The × or ‹ in the corner of the adding screens.
+/// The round × or ‹ in the corner of the adding screens.
 struct CloseButton: View {
     var symbol = "xmark"
     let action: () -> Void
@@ -205,10 +254,10 @@ struct CloseButton: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: symbol)
-                .font(.system(size: 17, weight: .semibold))
-                .foregroundStyle(Theme.Tale.text)
-                .frame(width: 44, height: 44)
-                .contentShape(Rectangle())
+                .font(.system(size: 15, weight: .bold))
+                .foregroundStyle(Theme.text)
+                .frame(width: 36, height: 36)
+                .background(.ultraThinMaterial, in: Circle())
         }
         .accessibilityLabel(symbol == "xmark" ? "Închide" : "Înapoi")
     }

@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// The steps on "Pași": a plain line each with the grip ⠿, the serif number, the text with its
-/// ingredients marked, the timer it found and the step's photo. Only the open step shows its tools
-/// (Poză, Dictează, Pas după, Șterge). Drag the grip to move a step; the others make room.
+/// The steps on "Pași": a plain line each with the grip ⠿, the gold number, the text with its
+/// ingredients marked, the timer it found and the step's photo. Only the open step shows its tools (Poză, Dictează, Pas după,
+/// Șterge). Drag the grip to move a step; the others make room.
 struct StepList: View {
     @Bindable var draft: RecipeDraft
     let pickPhoto: (UUID) -> Void
@@ -21,8 +21,8 @@ struct StepList: View {
                     .offset(y: offset(for: i, step.id))
                     .zIndex(dragging == step.id ? 1 : 0)
                     .scaleEffect(dragging == step.id ? 1.02 : 1)
-                    .shadow(color: .black.opacity(dragging == step.id ? 0.18 : 0), radius: 12, y: 4)
-                    .background { if dragging == step.id { RoundedRectangle(cornerRadius: 10).fill(Theme.surface) } }
+                    .shadow(color: .black.opacity(dragging == step.id ? 0.45 : 0), radius: 12, y: 4)
+                    .background { if dragging == step.id { RoundedRectangle(cornerRadius: 12).fill(Theme.surface) } }
                     .accessibilityAction(named: "Mută mai sus") { if i > 0 { draft.moveStep(from: i, to: i - 1) } }
                     .accessibilityAction(named: "Mută mai jos") { if i < draft.steps.count - 1 { draft.moveStep(from: i, to: i + 1) } }
             }
@@ -97,15 +97,15 @@ private struct StepRow<G: Gesture>: View {
                     .highPriorityGesture(grip)
                     .accessibilityLabel("Mută pasul \(number)")
                 Text("\(number)")
-                    .font(.ktSerif(.title3))
+                    .font(.system(.body, weight: .bold))
                     .foregroundStyle(Theme.accent)
                     .frame(minWidth: 18, alignment: .leading)
-                    .padding(.top, 2)
+                    .padding(.top, 4)
                 VStack(alignment: .leading, spacing: 4) {
                     textBox
                     if seconds > 0 {
                         Label(RecipeText.formatMinutes(max(1, Int((Double(seconds) / 60).rounded()))), systemImage: "timer")
-                            .font(.kt(.footnote, .semibold))
+                            .font(.system(.caption, weight: .bold))
                             .foregroundStyle(Theme.accent)
                     }
                 }
@@ -118,7 +118,7 @@ private struct StepRow<G: Gesture>: View {
             }
         }
         .padding(.vertical, 12)
-        .overlay(alignment: .bottom) { PageRule() }
+        .overlay(alignment: .bottom) { Rectangle().fill(Theme.border).frame(height: 0.5) }
         .contentShape(Rectangle())
         .onTapGesture { if !open { withAnimation(.snappy) { draft.openStep = step.id } } }
         .onDisappear { dictation.stop() }
@@ -162,16 +162,14 @@ private struct StepRow<G: Gesture>: View {
                 else if let key = step.photoKey { StoredPhoto(key: key) }
             }
             .frame(width: 52, height: 52)
-            .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
             .overlay(alignment: .topTrailing) {
                 if open {
                     Button { setPhoto(nil, key: nil) } label: {
                         Image(systemName: "xmark").font(.system(size: 10, weight: .heavy)).foregroundStyle(.white)
                             .frame(width: 22, height: 22).background(Circle().fill(.black.opacity(0.65)))
-                            .frame(width: 44, height: 44)
-                            .contentShape(Rectangle())
                     }
-                    .offset(x: 17, y: -17)
+                    .offset(x: 6, y: -6)
                     .accessibilityLabel("Scoate poza de la pasul \(number)")
                 }
             }
@@ -220,11 +218,11 @@ private struct StepRow<G: Gesture>: View {
     private func toolLabel(_ title: String, _ symbol: String, tint: Color) -> some View {
         VStack(spacing: 4) {
             Image(systemName: symbol).font(.system(size: 16, weight: .regular))
-            Text(title).font(.kt(.caption, .semibold)).monospacedDigit()
+            Text(title).font(.system(.caption, weight: .semibold)).monospacedDigit()
         }
         .foregroundStyle(tint)
         .frame(maxWidth: .infinity, minHeight: 52)
-        .fieldBox()
+        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.surface))
     }
 }
 

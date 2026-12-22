@@ -1,50 +1,40 @@
 import SwiftUI
 import UIKit
 
-// Shared building blocks. Screens use these instead of styling controls one by one,
+// Shared building blocks for style B. Screens use these instead of styling controls one by one,
 // so the look stays the same across the app.
 
-extension EnvironmentValues {
-    /// Buttons in the system font, for the cook mode screen.
-    @Entry var systemType = false
-}
-
 /// The main action on a screen ("Salvează", "Gătește"): the system prominent capsule button,
-/// brick or lime on the recipes side, lake green or amber on the stories side.
+/// olive by day and gold by night (with dark ink on gold).
 struct PrimaryButtonStyle: PrimitiveButtonStyle {
     var fullWidth = false
-    @Environment(\.systemType) private var systemType
-    @Environment(\.tales) private var tales
     func makeBody(configuration: Configuration) -> some View {
-        let palette = SidePalette.of(tales: tales)
         Button(role: configuration.role, action: configuration.trigger) {
             configuration.label
-                .font(systemType ? .body.weight(.semibold) : .ktButton)
-                .foregroundStyle(systemType ? Theme.Cook.onAccent : palette.onAccent)
+                .font(.ktButton)
+                .foregroundStyle(Theme.onAccent)
                 .frame(maxWidth: fullWidth ? .infinity : nil)
         }
         .buttonStyle(.borderedProminent)
         .buttonBorderShape(.capsule)
         .controlSize(.large)
-        .tint(systemType ? Theme.Cook.action : palette.action)
+        .tint(Theme.accent)
     }
 }
 
 /// The second action beside it ("Citește rețeta", "Pune în listă"): the system tinted capsule.
 struct SecondaryButtonStyle: PrimitiveButtonStyle {
     var fullWidth = false
-    @Environment(\.systemType) private var systemType
-    @Environment(\.tales) private var tales
     func makeBody(configuration: Configuration) -> some View {
         Button(role: configuration.role, action: configuration.trigger) {
             configuration.label
-                .font(systemType ? .body.weight(.semibold) : .ktButton)
+                .font(.ktButton)
                 .frame(maxWidth: fullWidth ? .infinity : nil)
         }
         .buttonStyle(.bordered)
         .buttonBorderShape(.capsule)
         .controlSize(.large)
-        .tint(systemType ? Theme.Cook.action : SidePalette.of(tales: tales).action)
+        .tint(Theme.accent)
     }
 }
 
@@ -72,38 +62,38 @@ struct SectionLabel: View {
     }
 }
 
-/// The rounded card used for groups of content.
+/// The rounded dark card used for groups of content.
 struct CardModifier: ViewModifier {
     var padding: CGFloat = 16
-    @Environment(\.tales) private var tales
     func body(content: Content) -> some View {
-        let palette = SidePalette.of(tales: tales)
         content
             .padding(padding)
-            .background(RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous).fill(palette.surface))
-            .overlay(RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous).strokeBorder(palette.border))
+            .background(RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous).fill(Theme.surface))
+            .overlay(RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous).strokeBorder(Theme.border))
     }
 }
 
 extension View {
     func ktCard(padding: CGFloat = 16) -> some View { modifier(CardModifier(padding: padding)) }
 
-    /// The page background, behind lists and scroll views.
+    /// The page background, behind lists and scroll views: the notebook paper.
     func ktBackground() -> some View {
         paperBackground()
     }
 
-    /// The stories-side background: the paper hills.
+    /// The stories-side background: the paper forest at night (plum, with the same grain).
     func ktNightBackground() -> some View {
         background { NightBackdrop() }
             .scrollContentBackground(.hidden)
     }
 }
 
-/// The stories background: the paper hills, by day or in the evening.
+/// The stories background, "Pădure de hârtie": a night sky over cut-paper hills with fir trees
+/// (see PaperForest). Screens that scroll can make the hills move at different speeds by putting a
+/// `NightParallax` in the environment.
 struct NightBackdrop: View {
     var body: some View {
-        PaperHills()
+        PaperForest()
             .ignoresSafeArea()
             .allowsHitTesting(false)
             .accessibilityHidden(true)
@@ -115,14 +105,12 @@ struct EmptyStateView: View {
     let symbol: String
     let title: String
     let message: String
-    @Environment(\.tales) private var tales
-    @Environment(\.systemType) private var systemType
     var body: some View {
         ContentUnavailableView {
             Label {
                 Text(title).font(.ktTitle2).foregroundStyle(Theme.text)
             } icon: {
-                Image(systemName: symbol).foregroundStyle(systemType ? Theme.Cook.accent : SidePalette.of(tales: tales).accent)
+                Image(systemName: symbol).foregroundStyle(Theme.accent)
             }
         } description: {
             Text(message).font(.ktCallout).foregroundStyle(Theme.muted)

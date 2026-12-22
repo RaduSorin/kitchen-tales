@@ -43,7 +43,7 @@ struct WeekView: View {
             }
             .sheet(isPresented: $picksDate) { datePicker }
             .fullScreenCover(isPresented: $planning) {
-                PlanWeekView(startStep: LaunchOptions.screen == "plan-week-result" ? 1 : 0)
+                PlanWeekView(startStep: LaunchOptions.screen == "plan-week-result" ? 2 : 0)
             }
         }
         .onAppear {
@@ -58,28 +58,39 @@ struct WeekView: View {
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .center, spacing: 4) {
-                HomeQuestion(start: "Săptămâna", end: "mea")
+            HStack(alignment: .center, spacing: 2) {
+                Text("Săptămâna mea")
+                    .font(.ktLargeTitle)
+                    .foregroundStyle(Theme.text)
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
+                    .accessibilityAddTraits(.isHeader)
                 Spacer(minLength: 0)
-                shopMenu
-                Button { planning = true } label: { HeaderIcon(symbol: "sparkles", filled: true) }
+                Button { planning = true } label: { headerIcon("sparkles") }
                     .buttonStyle(.plain)
                     .accessibilityLabel("Propune cinele săptămânii")
+                shopMenu
             }
             monthButton
         }
-        .padding(.leading, 21)
-        .padding(.trailing, 14)
+        .padding(.leading, 20)
+        .padding(.trailing, 10)
         .padding(.top, 6)
+    }
+
+    private func headerIcon(_ symbol: String) -> some View {
+        Image(systemName: symbol)
+            .font(.system(size: 20, weight: .medium))
+            .foregroundStyle(Theme.accent)
+            .frame(width: 44, height: 44)
+            .contentShape(Rectangle())
     }
 
     private var monthButton: some View {
         Button { jumpDate = shownDay; picksDate = true } label: {
             HStack(spacing: 6) {
                 Text(Self.monthTitle(shownDay))
-                    .font(.kt(.subheadline, .bold)).foregroundStyle(Theme.text)
+                    .font(.system(.subheadline, weight: .semibold)).foregroundStyle(Theme.muted)
                 Image(systemName: "chevron.down")
                     .font(.system(.caption, weight: .bold)).foregroundStyle(Theme.accent)
             }
@@ -93,9 +104,9 @@ struct WeekView: View {
     private var shopMenu: some View {
         Menu {
             Button { addWeekToList() } label: { Label("Pune în listă ce gătești în 7 zile", systemImage: "cart.badge.plus") }
-            Button { kitchen.tab = .list } label: { Label("Vezi lista de cumpărături", systemImage: "list.bullet") }
+            Button { kitchen.tab = .list } label: { Label("Vezi lista de cumpărături", systemImage: "checklist") }
         } label: {
-            HeaderIcon(symbol: "cart")
+            headerIcon("cart")
         }
         .accessibilityLabel("Cumpărături")
     }
@@ -144,7 +155,7 @@ struct WeekView: View {
                 withAnimation(.snappy) { self.visible = todayKey }
             } label: {
                 Label("Azi", systemImage: visible > todayKey ? "chevron.left" : "chevron.right")
-                    .font(.kt(.subheadline, .bold))
+                    .font(.system(.subheadline, weight: .semibold))
                     .foregroundStyle(Theme.accent)
                     .padding(.horizontal, 16)
                     .frame(height: 44)
@@ -180,15 +191,14 @@ struct WeekView: View {
 
     private func addWeekToList() {
         guard store.hasPlanToShop() else {
-            kitchen.say("Nicio rețetă în următoarele 7 zile")
+            kitchen.say("Nu ai nimic planificat în următoarele 7 zile")
             return
         }
         Task {
             if let added = await store.addPlanToShopping() {
                 Haptics.success()
-                kitchen.say(KitchenModel.addedToList(added))
+                kitchen.say(added == 0 ? "Ingredientele sunt deja în listă" : "Am pus \(added) ingrediente în listă")
             } else {
-                Haptics.warning()
                 kitchen.say("Nu am putut pune în listă. Verifică internetul.")
             }
         }
@@ -236,7 +246,7 @@ private struct DayColumn: View {
         VStack(spacing: 6) {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Text(today ? "Azi" : RecipeText.dayName(day))
-                    .font(.ktTitle2)
+                    .font(.ktTitle3)
                     .foregroundStyle(today ? Theme.accent : Theme.text)
                     .lineLimit(1).minimumScaleFactor(0.7)
                 Spacer(minLength: 0)
@@ -252,11 +262,11 @@ private struct DayColumn: View {
     private var addButton: some View {
         Button(action: add) {
             Label("Adaugă", systemImage: "plus")
-                .font(.kt(.subheadline, .bold))
+                .font(.system(.subheadline, weight: .semibold))
                 .foregroundStyle(Theme.accent)
                 .frame(maxWidth: .infinity, minHeight: 52)
                 .background(RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .strokeBorder(Theme.muted.opacity(0.5), style: StrokeStyle(lineWidth: 1, dash: [4, 4])))
+                    .strokeBorder(Theme.accent.opacity(0.5), style: StrokeStyle(lineWidth: 1, dash: [4, 4])))
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -271,7 +281,7 @@ enum WeekText {
 
     /// "35 min · 4 porții".
     static func cardMeta(minutes: Int?, servings: Int?) -> String {
-        [minutes.map(RecipeText.formatMinutes), servings.map(RecipeText.portions)].compactMap { $0 }.joined(separator: " · ")
+        [minutes.map(RecipeText.formatMinutes), servings.map { $0 == 1 ? "1 porție" : "\($0) porții" }].compactMap { $0 }.joined(separator: " · ")
     }
 
     /// "22 dec".
@@ -330,7 +340,7 @@ private struct PlannedCard: View {
     private var titles: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(WeekText.cardTitle(recipe.title, leftovers: entry.leftovers))
-                .font(.kt(.subheadline, .bold))
+                .font(.system(.subheadline, weight: .semibold))
                 .foregroundStyle(Theme.text)
                 .lineLimit(3)
                 .multilineTextAlignment(.leading)
@@ -356,16 +366,20 @@ private struct PlannedCard: View {
         } label: { Label("Porții: \(store.servings(of: entry).map(String.init) ?? "–")", systemImage: "person.2") }
         Menu {
             // Not the day it is already on.
-            ForEach(PlanDays.days().filter { RecipeText.dayKey($0) != entry.day }, id: \.self) { day in
-                Button(PlanDays.label(day)) {
+            ForEach(PlanDayMenu<EmptyView>.days().filter { RecipeText.dayKey($0) != entry.day }, id: \.self) { day in
+                Button(PlanDayMenu<EmptyView>.label(day)) {
                     Task {
-                        if await store.movePlan(entry.id, to: day) { kitchen.say("Mutată: \(PlanDays.label(day).lowercased())") }
+                        if await store.movePlan(entry.id, to: day) { kitchen.say("Mutată: \(PlanDayMenu<EmptyView>.label(day).lowercased())") }
                     }
                 }
             }
         } label: { Label("Mută în altă zi", systemImage: "arrow.left.arrow.right") }
         Button {
-            kitchen.putOnList(recipe, servings: store.servings(of: entry), store: store)
+            Task {
+                if let added = await store.addToShopping(recipe, servings: store.servings(of: entry)) {
+                    kitchen.say(added == 0 ? "Sunt deja în listă" : "Am pus \(added) ingrediente în listă")
+                }
+            }
         } label: { Label("Pune în listă", systemImage: "cart.badge.plus") }
         Button(role: .destructive) { Task { await store.removePlan(entry.id) } } label: {
             Label("Scoate din ziua asta", systemImage: "trash")
@@ -416,7 +430,7 @@ struct PickRecipeSheet: View {
             }
             .listStyle(.plain)
             .scrollContentBackground(.hidden)
-            .background { PaperBackground() }
+            .background(Theme.background)
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Caută o rețetă")
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
@@ -443,13 +457,11 @@ struct PickRecipeSheet: View {
                         filter = f
                     } label: {
                         Text(f.rawValue)
-                            .font(.kt(.subheadline, .semibold))
+                            .font(.system(.subheadline, weight: .semibold))
                             .foregroundStyle(filter == f ? Theme.onAccent : Theme.text)
                             .padding(.horizontal, 14)
                             .frame(height: 34)
-                            .background(Capsule().fill(filter == f ? Theme.action : Theme.surface2))
-                            .frame(minHeight: 44)
-                            .contentShape(Rectangle())
+                            .background(Capsule().fill(filter == f ? Theme.accent : Theme.surface2))
                     }
                     .buttonStyle(.plain)
                 }
@@ -460,9 +472,9 @@ struct PickRecipeSheet: View {
 
     private func row(_ r: Recipe) -> some View {
         HStack(spacing: 12) {
-            RecipePhoto(recipe: r, cornerRadius: 8).frame(width: 60, height: 60)
+            RecipePhoto(recipe: r, cornerRadius: 12).frame(width: 60, height: 60)
             VStack(alignment: .leading, spacing: 3) {
-                Text(r.title).font(.kt(.callout, .semibold)).foregroundStyle(Theme.text).lineLimit(2)
+                Text(r.title).font(.system(.callout, weight: .semibold)).foregroundStyle(Theme.text).lineLimit(2)
                 Text(hint(r)).font(.ktFootnote).foregroundStyle(Theme.muted).lineLimit(1)
             }
             Spacer(minLength: 4)

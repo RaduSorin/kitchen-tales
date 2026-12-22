@@ -10,8 +10,6 @@ import SwiftUI
 /// The player's ⋯, in the web's order: sharing, offline, cover, folder, text, voice, delete.
 struct StoryMoreMenu: View {
     let story: Story
-    /// In the player, beside the round close button.
-    var inPlayer = false
     @Environment(StoryStore.self) private var store
     @Environment(StoryPlayer.self) private var player
     @Environment(ProfileStore.self) private var profile
@@ -39,9 +37,9 @@ struct StoryMoreMenu: View {
             }
             Section {
                 if saved {
-                    Button { store.offline.remove([s.id]) } label: { Label("Șterge de pe telefon", systemImage: "iphone.slash") }
+                    Button { store.offline.remove([s.id]) } label: { Label("Șterge de pe dispozitiv", systemImage: "iphone.slash") }
                 } else {
-                    Button { Task { await store.offline.download(s, links: store.links) } } label: { Label("Descarcă", systemImage: "arrow.down.circle") }
+                    Button { Task { await store.offline.download(s, links: store.links) } } label: { Label("Salvează offline", systemImage: "arrow.down.circle") }
                 }
                 if s.mine {
                     Button { covering = true } label: { Label("Coperta", systemImage: "photo") }
@@ -58,7 +56,7 @@ struct StoryMoreMenu: View {
                 }
             }
         } label: {
-            if inPlayer { HeaderIcon(symbol: "ellipsis", filled: true) } else { Image(systemName: "ellipsis") }
+            Image(systemName: "ellipsis")
         }
         .accessibilityLabel("Mai multe")
         .disabled(busy)
@@ -110,14 +108,14 @@ struct StoryTextSheet: View {
             ScrollView {
                 Group {
                     if let text {
-                        Text(text).font(.ktSerif(.body, .regular)).lineSpacing(7)
+                        Text(text).font(.system(.body, design: .serif, weight: .semibold)).lineSpacing(6)
                     } else if loading {
                         ProgressView().tint(Theme.Night.moon).frame(maxWidth: .infinity).padding(.top, 40)
                     } else {
                         Text("Povestea nu are text, e doar înregistrarea.").font(.ktCallout).foregroundStyle(Theme.Night.muted)
                     }
                 }
-                .foregroundStyle(Theme.Tale.text)
+                .foregroundStyle(Theme.text)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(20)
             }
@@ -186,14 +184,15 @@ struct MoveToFolderSheet: View {
                 }
             }
             .disabled(busy)
-            .listStyle(.plain)
             .scrollContentBackground(.hidden)
+            .listRowBackground(Theme.Night.surface)
             .background(NightBackdrop().ignoresSafeArea())
             .navigationTitle("Mută în folder")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Renunță") { dismiss() } } }
         }
         .presentationDetents([.medium, .large])
+        .environment(\.colorScheme, .dark)
     }
 
     private func row(icon: String, name: String, note: String?, on: Bool, gold: Bool = false) -> some View {
@@ -201,10 +200,9 @@ struct MoveToFolderSheet: View {
             Text(icon).font(.system(size: gold ? 22 : 21, weight: gold ? .semibold : .regular))
                 .foregroundStyle(Theme.Night.moon)
                 .frame(width: 40, height: 40)
-                .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Theme.Tale.surface2))
-                .accessibilityHidden(true)
+                .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(.white.opacity(0.08)))
             VStack(alignment: .leading, spacing: 2) {
-                Text(name).font(.ktBody).foregroundStyle(gold ? Theme.Night.moon : Theme.Tale.text)
+                Text(name).font(.ktBody).foregroundStyle(gold ? Theme.Night.moon : Theme.text)
                 if let note { Text(note).font(.ktFootnote).foregroundStyle(Theme.Night.muted) }
             }
             Spacer()
@@ -273,25 +271,25 @@ struct FolderSheet: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("Numele folderului").font(.ktTitle3).foregroundStyle(Theme.Tale.text)
+                    Text("Numele folderului").font(.system(.footnote, weight: .semibold)).foregroundStyle(Theme.Night.muted)
                     TextField("Muzică pentru copii", text: $name)
                         .font(.ktBody)
-                        .padding(.horizontal, 14).frame(minHeight: 50)
-                        .fieldBox(tales: true)
+                        .padding(.horizontal, 14).frame(height: 50)
+                        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(.white.opacity(0.07)))
                         .focused($focused)
                         .submitLabel(.done)
                         .onSubmit(save)
                         .onChange(of: name) { error = nil }
                         .padding(.bottom, 10)
-                    Text("Iconiță").font(.ktTitle3).foregroundStyle(Theme.Tale.text)
+                    Text("Iconiță").font(.system(.footnote, weight: .semibold)).foregroundStyle(Theme.Night.muted)
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 5), spacing: 8) {
                         ForEach(StoryLibrary.folderIcons, id: \.self) { x in
                             Button { Haptics.select(); icon = x == icon ? nil : x } label: {
                                 Text(x).font(.system(size: 26))
                                     .frame(maxWidth: .infinity, minHeight: 52)
-                                    .background(RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                        .fill(x == icon ? Theme.Tale.accentSoft : Theme.Tale.surface2))
-                                    .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                    .background(RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                        .fill(x == icon ? Theme.Night.moon.opacity(0.2) : .white.opacity(0.07)))
+                                    .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
                                         .strokeBorder(Theme.Night.moon, lineWidth: x == icon ? 2 : 0))
                             }
                             .buttonStyle(.plain)
@@ -313,6 +311,7 @@ struct FolderSheet: View {
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Renunță") { dismiss() } } }
         }
         .presentationDetents([.large])
+        .environment(\.colorScheme, .dark)
         .onAppear {
             name = folder?.name ?? ""
             icon = folder.map(\.icon) ?? StoryLibrary.folderIcons[0]
@@ -327,22 +326,22 @@ struct FolderSheet: View {
             let fallback = sources.count == 1 ? sources.first! : "folderele lor de bază"
             VStack(alignment: .leading, spacing: 12) {
                 Text(n == 0 ? "Folderul dispare." : "Folderul dispare, \(n == 1 ? "povestea rămâne" : "cele \(n) povești rămân") în \(fallback).")
-                    .font(.ktCallout).foregroundStyle(Theme.Tale.text)
+                    .font(.ktCallout).foregroundStyle(Theme.text)
                 HStack(spacing: 10) {
                     Button("Da, șterge folderul") { remove(folder) }
                         .font(.ktButton).foregroundStyle(Theme.Night.ink)
                         .frame(maxWidth: .infinity, minHeight: 44)
                         .background(Capsule().fill(Theme.Night.danger))
                     Button("Nu") { confirm = false }
-                        .font(.ktButton).foregroundStyle(Theme.Tale.text)
+                        .font(.ktButton).foregroundStyle(Theme.text)
                         .frame(maxWidth: .infinity, minHeight: 44)
-                        .background(Capsule().fill(Theme.ink.opacity(0.1)))
+                        .background(Capsule().fill(.white.opacity(0.1)))
                 }
                 .buttonStyle(.plain)
                 .disabled(busy)
             }
             .padding(14)
-            .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Theme.Night.danger.opacity(0.08)))
+            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Theme.Night.danger.opacity(0.08)))
             .padding(.top, 18)
         } else {
             Button("Șterge folderul") { confirm = true }
@@ -392,5 +391,26 @@ struct FolderSheet: View {
                 busy = false
             }
         }
+    }
+}
+
+/// The last card of Dosare: "Folder nou · pentru povești sau muzică", gold dashed edge.
+struct NewFolderCard: View {
+    var body: some View {
+        HStack {
+            VStack(alignment: .leading, spacing: 3) {
+                Text("Folder nou").font(.system(.headline, design: .serif, weight: .semibold)).foregroundStyle(Theme.text)
+                Text("pentru povești sau muzică").font(.system(.footnote, weight: .semibold)).foregroundStyle(Theme.Night.muted)
+            }
+            Spacer()
+            Image(systemName: "plus").font(.system(size: 28, weight: .light)).foregroundStyle(Theme.Night.muted)
+                .frame(width: 60, height: 60)
+        }
+        .padding(.leading, 16)
+        .padding(.trailing, 14)
+        .frame(maxWidth: .infinity, minHeight: 96)
+        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous)
+            .strokeBorder(.white.opacity(0.16), style: StrokeStyle(lineWidth: 2, dash: [6, 5])))
+        .contentShape(Rectangle())
     }
 }

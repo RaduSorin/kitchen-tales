@@ -1,14 +1,14 @@
 import SwiftUI
 
-/// The two halves of the app: recipes, plan and list on one, stories on the other. Each has its own
-/// colours and page.
+/// The two halves of the app. Acasă on each side has the Rețete / Povești switch, like the web;
+/// each half has its own tab bar.
 enum AppArea: String, CaseIterable, Hashable {
     case recipes, stories
     var label: String { self == .recipes ? "Rețete" : "Povești" }
 }
 
-/// The places on the recipes side that other screens, Siri and the widgets can ask for. `recipes`
-/// and `search` are pages opened from the first one (see `RecipesHomeView`).
+/// The recipes-side tabs: Acasă, Săptămâna, Rețete, Listă and the search tab. Profil is not a tab
+/// any more: it opens from your initial at the top of Acasă (kept here so `-tab profile` still works).
 enum AppTab: String, CaseIterable, Hashable {
     case home, week, recipes, list, search, profile
 }
@@ -25,7 +25,6 @@ struct RootView: View {
 
 private struct SignedInRoot: View {
     @AppStorage("area") private var savedArea: AppArea = .recipes
-    @AppStorage(PhoneSettings.appearanceKey) private var appearance: AppAppearance = .phone
     @State private var stories: StoryStore
     @State private var recipes: RecipeStore
     @State private var profile: ProfileStore
@@ -46,17 +45,14 @@ private struct SignedInRoot: View {
 
     var body: some View {
         ZStack {
-            // The child sees only the stories, with tabs of their own.
-            if kid.active {
-                StoriesTabs().talesSide().transition(.opacity)
-            } else {
-                MainTabs().transition(.opacity)
+            switch area.current {
+            case .recipes: RecipesTabs().transition(.opacity)
+            case .stories: StoriesTabs().transition(.opacity)
             }
         }
-        .animation(.easeInOut(duration: 0.3), value: kid.active)
-        // Light by day and dark in the evening, like the phone, unless Profil says otherwise.
-        // Kid mode is always the calm evening.
-        .preferredColorScheme(kid.active ? .dark : appearance.scheme)
+        .animation(.easeInOut(duration: 0.3), value: area.current)
+        // Style B: the recipes side is the notebook by day, the stories side by night.
+        .preferredColorScheme(area.current == .recipes ? .light : .dark)
         .overlay { BadgeCelebration() }
         .environment(stories)
         .environment(recipes)
@@ -77,6 +73,7 @@ private struct SignedInRoot: View {
         .onChange(of: area.current) {
             if kid.active, area.current != .stories { area.current = .stories; return }
             savedArea = area.current
+            Haptics.select()
         }
         .onChange(of: kid.active) { if !kid.active { stories.kidFolders = [] } }
         .task { await badges.start() }
@@ -100,7 +97,6 @@ private struct SignedInRoot: View {
         .fullScreenCover(isPresented: $bedtime.showsNight) {
             // Attached outside the .environment(...) chain above, so it gets the stores itself.
             BedtimeNightView()
-                .talesSide()
                 .environment(stories).environment(recipes).environment(profile).environment(badges)
                 .environment(kid).environment(kitchen).environment(StoryPlayer.shared).environment(area)
         }
@@ -136,7 +132,7 @@ private struct SignedInRoot: View {
         case .openRecipe(let id):
             guard !kid.active else { return }
             area.current = .recipes
-            kitchen.tab = .home
+            kitchen.tab = .recipes
             kitchen.openRecipe = id
         case .bedtime:
             area.current = .stories
@@ -149,90 +145,63 @@ private struct SignedInRoot: View {
     }
 }
 
-/// Which side is showing, and the "Poveste nouă" sheet.
+/// Which side is showing (the menu in Acasă's title switches it), and the two sheets the top of
+/// Acasă opens on both sides: Profil and Poveste nouă.
 @MainActor @Observable
 final class AreaModel {
     var current: AppArea = LaunchOptions.area ?? .recipes
+    var profileOpen = false
     var addingStory = false
 }
 
-/// The app's one tab bar: Rețete, Plan, Listă, Povești, Profil.
-enum MainTab: Hashable {
-    case recipes, plan, list, stories, profile
-
-    /// The tab for the side and the place that are asked for.
-    static func of(_ area: AppArea, _ place: AppTab) -> MainTab {
-        guard area == .recipes else { return .stories }
-        switch place {
-        case .home, .recipes, .search: return .recipes
-        case .week: return .plan
-        case .list: return .list
-        case .profile: return .profile
-        }
-    }
-
-    /// The place on the recipes side a tap on this tab asks for (nil: the stories).
-    var place: AppTab? {
-        switch self {
-        case .recipes: .home
-        case .plan: .week
-        case .list: .list
-        case .profile: .profile
-        case .stories: nil
-        }
-    }
-}
-
-struct MainTabs: View {
+struct RecipesTabs: View {
     @Environment(KitchenModel.self) private var kitchen
     @Environment(RecipeStore.self) private var store
     @Environment(AreaModel.self) private var area
 
-    private var selection: Binding<MainTab> {
-        Binding(get: { MainTab.of(area.current, kitchen.tab) }, set: { choose($0) })
-    }
-
-    private func choose(_ tab: MainTab) {
-        if let place = tab.place {
-            kitchen.tab = place
-            area.current = .recipes
-        } else {
-            area.current = .stories
-        }
-    }
-
     var body: some View {
         @Bindable var kitchen = kitchen
         @Bindable var area = area
-        TabView(selection: selection) {
-            Tab("Rețete", systemImage: "fork.knife", value: MainTab.recipes) { RecipesHomeView().miniPlayerInset() }
-            Tab("Plan", systemImage: "calendar", value: MainTab.plan) { WeekView().miniPlayerInset() }
-            Tab("Listă", systemImage: "basket", value: MainTab.list) { ShoppingView().miniPlayerInset() }
+        // The system tab bar: Liquid Glass on iOS 26, the finger can slide along it, and search is
+        // the round button on its own at the right, like in Music.
+        TabView(selection: $kitchen.tab) {
+            Tab("Acasă", systemImage: "house", value: AppTab.home) { RecipesHomeView().miniPlayerInset() }
+            Tab("Săptămâna", systemImage: "calendar", value: AppTab.week) { WeekView().miniPlayerInset() }
+            Tab("Rețete", systemImage: "book.closed", value: AppTab.recipes) { RecipesTabRoot().miniPlayerInset() }
+            Tab("Listă", systemImage: "checklist", value: AppTab.list) { ShoppingView().miniPlayerInset() }
                 .badge(store.toBuyCount)
-            Tab("Povești", systemImage: "headphones", value: MainTab.stories) { StoriesHomeView().miniPlayerInset().talesSide() }
-            Tab("Profil", systemImage: "person.crop.circle", value: MainTab.profile) { ProfileView().miniPlayerInset() }
+            Tab("Caută", systemImage: "magnifyingglass", value: AppTab.search, role: .search) {
+                NavigationStack { SearchView(inTab: true).recipeDestinations() }.miniPlayerInset()
+            }
         }
-        .appShell(tales: area.current == .stories)
-        .sheet(item: $kitchen.planning) { ask in
-            DayPickerSheet(recipe: ask.recipe, servings: ask.servings)
+        .appShell()
+        .onChange(of: kitchen.tab, initial: true) {
+            // Profil opens as a sheet from your initial; a `-tab profile` launch lands there too.
+            if kitchen.tab == .profile { kitchen.tab = .home; area.profileOpen = true }
         }
-        .sheet(isPresented: $area.addingStory) {
-            AddStoryView(onAdded: { area.addingStory = false })
-                .talesSide()
-                .presentationDragIndicator(.visible)
-        }
+        .sheet(isPresented: $area.profileOpen) { ProfileView().presentationDragIndicator(.visible) }
         .kitchenToast()
-        .modifier(StoriesUpkeep())
         .storyPlayerSheet()
         .fullScreenCover(item: $kitchen.cooking) { session in
             CookModeView(session: session)
                 .environment(store)
-                // Cook mode has one look, in the evening too.
-                .preferredColorScheme(.light)
-                .tint(Theme.Cook.accent)
         }
-        .onAppear { if LaunchOptions.tab == "add" { area.addingStory = true } }
         .task { await store.refresh() }
+    }
+}
+
+struct PlaceholderScreen: View {
+    let title: String
+    let symbol: String
+    let message: String
+
+    var body: some View {
+        NavigationStack {
+            EmptyStateView(symbol: symbol, title: "În curând", message: message)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .ktKitchenBackground()
+                .navigationTitle(title)
+        }
     }
 }
 

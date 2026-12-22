@@ -5,6 +5,7 @@ import SwiftUI
 struct BedtimeSettingsView: View {
     @Environment(ProfileStore.self) private var profile
     @Environment(StoryStore.self) private var stories
+    @Environment(\.profileNight) private var night
     @Bindable private var bedtime = Bedtime.shared
     @State private var denied = false
 
@@ -17,20 +18,17 @@ struct BedtimeSettingsView: View {
                     DatePicker("Ora", selection: timeBinding, displayedComponents: .hourAndMinute)
                     VStack(alignment: .leading, spacing: 10) {
                         Text("Zilele").font(.ktBody)
-                        HStack(spacing: 0) {
+                        HStack(spacing: 8) {
                             ForEach(Bedtime.dayLetters, id: \.weekday) { day in
                                 let on = bedtime.settings.days.contains(day.weekday)
                                 Button {
                                     if on { bedtime.settings.days.remove(day.weekday) } else { bedtime.settings.days.insert(day.weekday) }
                                     Haptics.select()
                                 } label: {
-                                    Text(day.letter).font(.kt(.body, .bold))
+                                    Text(day.letter).font(.system(.body, weight: .bold))
                                         .foregroundStyle(on ? Theme.onAccent : Theme.text)
-                                        .frame(width: 38, height: 38)
-                                        .background(Circle().fill(on ? Theme.action : Theme.surface))
-                                        .overlay(Circle().strokeBorder(on ? Color.clear : Theme.border))
-                                        .frame(maxWidth: .infinity, minHeight: 44)
-                                        .contentShape(Rectangle())
+                                        .frame(width: 36, height: 36)
+                                        .background(Circle().fill(on ? Theme.accent : Color.white.opacity(0.1)))
                                 }
                                 .buttonStyle(.plain)
                                 .accessibilityLabel(day.name)
@@ -44,19 +42,19 @@ struct BedtimeSettingsView: View {
                     }
                 }
             } header: {
-                ProfileHeader("Rutina")
+                header("Rutina")
             } footer: {
                 Text(denied ? "Notificările sunt oprite pentru Bucătăria. Pornește-le din Configurări ca să primești mementoul."
                      : "\(name.isEmpty ? "Copilul" : name) primește un memento pe ecranul blocat, apoi ecranul de noapte cu poveștile la rând.")
             }
-            .profileRows()
+            .profileRows(night)
 
             if bedtime.settings.enabled {
                 Section {
                     Picker("Povești la rând", selection: $bedtime.settings.stories) {
                         ForEach(Bedtime.storyChoices, id: \.self) { n in Text("\(n)").tag(n) }
                     }
-                    Picker("Din folderul", selection: $bedtime.settings.folder) {
+                    Picker("Din dosarul", selection: $bedtime.settings.folder) {
                         Text("Favorite").tag(String?.none)
                         ForEach(stories.allFolders, id: \.self) { folder in Text(folder).tag(String?.some(folder)) }
                     }
@@ -64,13 +62,13 @@ struct BedtimeSettingsView: View {
                         .disabled(!profile.settings.hasPin)
                     Toggle("Pornește cu modul Somn", isOn: $bedtime.settings.withSleepFocus)
                 } header: {
-                    ProfileHeader("În timpul rutinei")
+                    header("În timpul rutinei")
                 } footer: {
                     Text(profile.settings.hasPin
                          ? "Pentru modul Somn: Configurări › Concentrare › Somn › Filtre de concentrare › Bucătăria."
                          : "Modul copil cere un PIN (mai sus, în Copilul). Pentru modul Somn: Configurări › Concentrare › Somn › Filtre › Bucătăria.")
                 }
-                .profileRows()
+                .profileRows(night)
 
                 Section {
                     Button { bedtime.open() } label: { Label("Încearcă acum ecranul de noapte", systemImage: "moon.stars.fill") }
@@ -96,6 +94,10 @@ struct BedtimeSettingsView: View {
             bedtime.settings.minute = c.minute ?? 30
         })
     }
+
+    private func header(_ text: String) -> some View {
+        Text(text.uppercased(with: Locale(identifier: "ro"))).font(.ktLabel).tracking(1.1).foregroundStyle(Theme.accent)
+    }
 }
 
 /// The night screen (concept part B, screen 3): the moon, "Noapte bună, Ana", three big steps the
@@ -118,7 +120,7 @@ struct BedtimeNightView: View {
                 HStack {
                     Spacer()
                     Button { close() } label: {
-                        Image(systemName: "xmark").font(.system(size: 15, weight: .bold)).foregroundStyle(Theme.Tale.text)
+                        Image(systemName: "xmark").font(.system(size: 15, weight: .bold)).foregroundStyle(Theme.text)
                             .frame(width: 36, height: 36).background(Circle().fill(Color.white.opacity(0.1)))
                     }
                     .accessibilityLabel("Închide")
@@ -130,7 +132,7 @@ struct BedtimeNightView: View {
                     .frame(width: 112, height: 112)
                     .shadow(color: Theme.Night.moon.opacity(0.45), radius: 40)
                     .padding(.top, 4)
-                Text(greeting).font(.ktSerif(.largeTitle)).foregroundStyle(Theme.Tale.text)
+                Text(greeting).font(.system(.largeTitle, design: .serif, weight: .semibold)).foregroundStyle(Theme.text)
                     .padding(.top, 22)
                 Text(subtitle(list)).font(.ktCallout).foregroundStyle(Theme.Night.muted).padding(.top, 4)
                 HStack(spacing: 0) {
@@ -141,10 +143,10 @@ struct BedtimeNightView: View {
                         } label: {
                             VStack(spacing: 6) {
                                 Image(systemName: on ? "checkmark" : step.1).font(.system(size: 18, weight: .bold))
-                                    .foregroundStyle(on ? Theme.Night.ink : Theme.Tale.text)
+                                    .foregroundStyle(on ? Theme.Night.ink : Theme.text)
                                     .frame(width: 50, height: 50)
                                     .background(Circle().fill(on ? Theme.Night.moon : Color.white.opacity(0.08)))
-                                Text(step.0).font(.kt(.footnote, on ? .semibold : .regular))
+                                Text(step.0).font(.system(.footnote, weight: on ? .semibold : .regular))
                                     .foregroundStyle(on ? Theme.Night.moon : Theme.Night.muted)
                             }
                             .frame(maxWidth: .infinity)
@@ -160,8 +162,8 @@ struct BedtimeNightView: View {
                             HStack(spacing: 12) {
                                 StoryCover(story: story, cornerRadius: 12).frame(width: 58, height: 58)
                                 VStack(alignment: .leading, spacing: 2) {
-                                    Text(story.title).font(.kt(.body, .semibold)).foregroundStyle(Theme.Tale.text).lineLimit(1)
-                                    Text(detail(story)).font(.kt(.footnote)).foregroundStyle(Theme.Night.muted)
+                                    Text(story.title).font(.system(.body, weight: .semibold)).foregroundStyle(Theme.text).lineLimit(1)
+                                    Text(detail(story)).font(.footnote).foregroundStyle(Theme.Night.muted)
                                 }
                                 Spacer()
                                 Text("\(i + 1)").font(.system(size: 13, weight: .bold)).foregroundStyle(Theme.Night.moon)
@@ -179,7 +181,7 @@ struct BedtimeNightView: View {
                 }
                 Button { start(list) } label: {
                     Label("Pornește poveștile", systemImage: "play.fill")
-                        .font(.kt(.body, .bold)).foregroundStyle(Theme.Night.ink)
+                        .font(.system(.body, weight: .bold)).foregroundStyle(Theme.Night.ink)
                         .frame(maxWidth: .infinity).frame(height: 54)
                         .background(Capsule().fill(Theme.Night.moon))
                 }

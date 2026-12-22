@@ -72,61 +72,17 @@ enum RecipeFactsText {
     }
 }
 
-/// The readable values of "this clashes" and "this is kept", by day and in the evening.
-enum RecipeFactsColor {
-    static let clash = Color(light: 0xA3400F, dark: 0xFFB08A)
-    static let kept = Color(light: 0x2F6B45, dark: 0x9FD3B4)
-}
-
-/// What clashes with the family's diet, above everything else on the recipe's page.
-struct RecipeClashNotice: View {
-    let recipe: Recipe
-    @Environment(RecipeStore.self) private var store
-    @Environment(ProfileStore.self) private var profile
-
-    var body: some View {
-        let list = RecipeFactsText.conflicts(store.facts(recipe).allergens, profile.settings.diet)
-        if let first = list.first {
-            let strict = first.rule.strict
-            HStack(alignment: .top, spacing: 10) {
-                Image(systemName: "exclamationmark.triangle")
-                    .font(.system(size: 15, weight: .bold))
-                    .foregroundStyle(strict ? RecipeFactsColor.clash : Theme.accent)
-                    .frame(width: 32, height: 32)
-                    .background(Circle().fill(strict ? RecipeFactsColor.clash.opacity(0.18) : Theme.accent.opacity(0.16)))
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Conține \(list.map { RecipeFactsText.label($0.rule.key) }.joined(separator: ", "))")
-                        .font(.ktBodyEmphasis).foregroundStyle(Theme.text)
-                    Text(list.map { c in
-                        "\(c.rule.strict ? "Alergie" : "Evitați")\(c.rule.who.map { " (\($0))" } ?? ""): \(RecipeFactsText.label(c.rule.key))\(c.from.isEmpty ? "" : ", din \(c.from.joined(separator: ", "))")."
-                    }.joined(separator: " "))
-                    .font(.ktCallout).foregroundStyle(Theme.muted)
-                    .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-            .padding(14)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 8, style: .continuous)
-                .fill(strict ? RecipeFactsColor.clash.opacity(0.1) : Theme.accent.opacity(0.08)))
-            .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous)
-                .strokeBorder(strict ? RecipeFactsColor.clash.opacity(0.4) : Theme.accent.opacity(0.3)))
-        }
-    }
-}
-
-/// The Valori tab: the values strip (tap: the full card), what clashes with the family's
+/// On the Ingrediente tab: the values strip (tap: the full card), what clashes with the family's
 /// diet, and the allergen chips.
 struct RecipeFactsView: View {
     let recipe: Recipe
     @Environment(RecipeStore.self) private var store
     @Environment(ProfileStore.self) private var profile
     @State private var open = LaunchOptions.screen == "recipe-facts"
-    /// Asked once already, so without values there is nothing more to wait for.
-    @State private var asked = false
+    @State private var busy = false
 
     var body: some View {
         let facts = store.facts(recipe)
-        let busy = store.analyzing.contains(recipe.id)
         let diet = profile.settings.diet
         VStack(alignment: .leading, spacing: 12) {
             if let n = facts.nutrition {
@@ -134,26 +90,23 @@ struct RecipeFactsView: View {
                     .buttonStyle(.plain)
                     .accessibilityLabel("Valori nutriționale pe porție, deschide fișa")
                 allergenLine(facts.allergens, diet)
-                    .font(.kt(.caption))
+                    .font(.system(.caption))
                     .multilineTextAlignment(.center)
                     .frame(maxWidth: .infinity)
                     .padding(.top, -4)
+                clashes(facts.allergens, diet)
             } else if busy {
                 HStack(spacing: 8) {
                     ProgressView().controlSize(.small)
                     Text("Calculez valorile nutriționale…").font(.ktCallout).foregroundStyle(Theme.muted)
                 }
-            } else if recipe.ingredients.isEmpty {
-                Text("Fără ingrediente nu pot calcula valorile.").font(.ktCallout).foregroundStyle(Theme.muted)
-            } else if asked {
-                Text("Nu am putut calcula valorile acum. Verifică internetul și deschide din nou rețeta.")
-                    .font(.ktCallout).foregroundStyle(Theme.muted)
             }
         }
         .task(id: recipe.id) {
             guard facts.nutrition == nil, !recipe.ingredients.isEmpty else { return }
+            busy = true
             await store.analyze(recipe)
-            asked = true
+            busy = false
         }
         .sheet(isPresented: $open) {
             if let n = facts.nutrition {
@@ -180,12 +133,41 @@ struct RecipeFactsView: View {
 
     private func cell(_ value: String, _ label: String) -> some View {
         VStack(spacing: 2) {
-            Text(value).font(.ktSerif(.headline)).monospacedDigit()
+            Text(value).font(.system(.headline, design: .serif, weight: .semibold)).monospacedDigit()
                 .foregroundStyle(Theme.text)
-            Text(label).font(.kt(.caption, .semibold)).foregroundStyle(Theme.muted)
+            Text(label).font(.system(.caption, weight: .semibold)).foregroundStyle(Theme.muted)
                 .lineLimit(1).minimumScaleFactor(0.8)
         }
         .frame(maxWidth: .infinity)
+    }
+
+    @ViewBuilder private func clashes(_ allergens: [AllergenHit]?, _ diet: Diet) -> some View {
+        let list = RecipeFactsText.conflicts(allergens, diet)
+        if let first = list.first {
+            let strict = first.rule.strict
+            HStack(alignment: .top, spacing: 10) {
+                Image(systemName: "exclamationmark.triangle")
+                    .font(.system(size: 15, weight: .bold))
+                    .foregroundStyle(strict ? Color(hex: 0xFFB08A) : Theme.accent)
+                    .frame(width: 32, height: 32)
+                    .background(Circle().fill(strict ? Color(hex: 0xFF9B6E).opacity(0.18) : Theme.accent.opacity(0.16)))
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Conține \(list.map { RecipeFactsText.label($0.rule.key) }.joined(separator: ", "))")
+                        .font(.ktBodyEmphasis).foregroundStyle(Theme.text)
+                    Text(list.map { c in
+                        "\(c.rule.strict ? "Alergie" : "Evitați")\(c.rule.who.map { " (\($0))" } ?? ""): \(RecipeFactsText.label(c.rule.key))\(c.from.isEmpty ? "" : ", din \(c.from.joined(separator: ", "))")."
+                    }.joined(separator: " "))
+                    .font(.ktCallout).foregroundStyle(Color(hex: 0xD9CFC4))
+                    .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .padding(14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .fill(strict ? Color(hex: 0xFF9B6E).opacity(0.1) : Theme.accent.opacity(0.08)))
+            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .strokeBorder(strict ? Color(hex: 0xFF9B6E).opacity(0.4) : Theme.accent.opacity(0.3)))
+        }
     }
 
     /// "pe porție · Alergeni: ouă, țelină" as one quiet line: allergens that clash with the
@@ -199,18 +181,18 @@ struct RecipeFactsView: View {
         guard allergens != nil || !diet.avoid.isEmpty else { return line }
         line = line + Text(" · Alergeni: ").foregroundStyle(Theme.muted)
         if list.isEmpty {
-            line = line + Text("niciunul din cei 14").foregroundStyle(RecipeFactsColor.kept)
+            line = line + Text("niciunul din cei 14").foregroundStyle(Color(hex: 0x9FD3B4))
         }
         for (i, a) in list.enumerated() {
             let hit = clash.contains { $0.rule.key == a.key || $0.from.contains { a.from.contains($0) } }
             if i > 0 { line = line + Text(", ").foregroundStyle(Theme.text) }
             line = line + Text(RecipeFactsText.label(a.key))
-                .font(.kt(.caption, .semibold))
-                .foregroundStyle(hit ? RecipeFactsColor.clash : Theme.text)
+                .font(.system(.caption, weight: .semibold))
+                .foregroundStyle(hit ? Color(hex: 0xFFB08A) : Theme.text)
         }
         for r in diet.avoid where !clash.contains(where: { $0.rule.key == r.key }) {
             let kept = " · fără " + RecipeFactsText.label(r.key)
-            line = line + Text(kept).foregroundStyle(RecipeFactsColor.kept)
+            line = line + Text(kept).foregroundStyle(Color(hex: 0x9FD3B4))
         }
         return line
     }
@@ -232,7 +214,7 @@ private struct NutritionSheet: View {
         let parts = [(n.protein * 4 / total, Theme.accent), (n.carbs * 4 / total, Color(hex: 0xE08A5A)), (n.fat * 9 / total, Color(hex: 0x8FB6E0))]
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 24) {
+                VStack(alignment: .leading, spacing: 16) {
                     if let s = recipe.servings, s > 1 {
                         Picker("Cât arătăm", selection: $whole) {
                             Text("O porție").tag(false)
@@ -240,7 +222,7 @@ private struct NutritionSheet: View {
                         }
                         .pickerStyle(.segmented)
                     }
-                    HStack(spacing: 24) {
+                    HStack(spacing: 18) {
                         ZStack {
                             Circle().stroke(Theme.surface2, lineWidth: 15)
                             ForEach(0..<3, id: \.self) { i in
@@ -250,28 +232,23 @@ private struct NutritionSheet: View {
                                     .rotationEffect(.degrees(-90))
                             }
                             VStack(spacing: 0) {
-                                Text("\(Int((n.kcal * k).rounded()))").font(.ktSerif(.title, .regular))
-                                Text("kcal").font(.kt(.caption, .bold)).foregroundStyle(Theme.muted)
+                                Text("\(Int((n.kcal * k).rounded()))").font(.system(.title, design: .serif))
+                                Text("kcal").font(.system(.caption, weight: .bold)).foregroundStyle(Theme.muted)
                             }
                         }
-                        .frame(width: 120, height: 120)
-                        // Half of the ring's line is drawn outside its frame.
-                        .padding(7.5)
+                        .frame(width: 128, height: 128)
                         VStack(alignment: .leading, spacing: 10) {
                             macro("Proteine", n.protein * k, parts[0].1)
                             macro("Carbohidrați", n.carbs * k, parts[1].1)
                             macro("Grăsimi", n.fat * k, parts[2].1)
                         }
                     }
-                    HStack(spacing: 0) {
+                    HStack(spacing: 8) {
                         more("Fibre", n.fiber.map { $0 * k })
                         more("Zaharuri", n.sugar.map { $0 * k })
                         more("Sare", n.salt.map { $0 * k })
                     }
-                    .padding(.vertical, 12)
-                    .overlay(alignment: .top) { PageRule() }
-                    .overlay(alignment: .bottom) { PageRule() }
-                    SectionHeading(title: "Alergeni")
+                    Text("ALERGENI").font(.ktLabel).tracking(1.2).foregroundStyle(Theme.accent).padding(.top, 2)
                     VStack(spacing: 0) {
                         ForEach(allergens, id: \.key) { a in
                             row(RecipeFactsText.label(a.key), a.from.joined(separator: ", "), "conține", clash: clashKeys.contains(a.key))
@@ -282,13 +259,13 @@ private struct NutritionSheet: View {
                                 "", "nu conține", clash: false, faint: true)
                         }
                     }
-                    .padding(.top, -14)
+                    .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Theme.ink.opacity(0.05)))
                     Text("Estimate din ingrediente. La o alergie severă, verifică și eticheta produselor.")
                         .font(.ktFootnote).foregroundStyle(Theme.muted)
                 }
-                .padding(20)
+                .padding(16)
             }
-            .background { PaperBackground() }
+            .background(Theme.background.ignoresSafeArea())
             .navigationTitle("Valori nutriționale")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Gata") { dismiss() } } }
@@ -307,23 +284,25 @@ private struct NutritionSheet: View {
 
     private func more(_ name: String, _ value: Double?) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(name).font(.kt(.caption, .semibold)).foregroundStyle(Theme.muted)
+            Text(name).font(.system(.caption, weight: .semibold)).foregroundStyle(Theme.muted)
             Text(RecipeFactsText.grams(value)).font(.ktBodyEmphasis).foregroundStyle(Theme.text)
         }
+        .padding(.horizontal, 12).padding(.vertical, 10)
         .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Theme.ink.opacity(0.05)))
     }
 
     private func row(_ title: String, _ detail: String, _ state: String, clash: Bool, faint: Bool = false) -> some View {
         HStack(alignment: .firstTextBaseline) {
             VStack(alignment: .leading, spacing: 1) {
-                Text(title).font(.ktCallout).foregroundStyle(clash ? RecipeFactsColor.clash : faint ? Theme.muted : Theme.text)
+                Text(title).font(.ktCallout).foregroundStyle(clash ? Color(hex: 0xFFB08A) : faint ? Theme.muted : Theme.text)
                 if !detail.isEmpty { Text(detail).font(.ktCaption).foregroundStyle(Theme.muted) }
             }
             Spacer()
-            Text(state).font(.kt(.subheadline, .bold))
-                .foregroundStyle(faint ? Theme.muted : clash ? RecipeFactsColor.clash : Theme.text)
+            Text(state).font(.system(.subheadline, weight: .bold))
+                .foregroundStyle(faint ? Theme.muted : clash ? Color(hex: 0xFFB08A) : Theme.text)
         }
-        .padding(.vertical, 13)
-        .overlay(alignment: .bottom) { PageRule() }
+        .padding(.horizontal, 14).padding(.vertical, 11)
+        .overlay(alignment: .bottom) { Rectangle().fill(Theme.border).frame(height: 0.5) }
     }
 }

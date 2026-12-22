@@ -2,16 +2,16 @@ import SwiftUI
 import UIKit
 import WidgetKit
 
-/// Fonts and pieces of the widgets, in the app's own colours,
-/// paprika, Young Serif titles and Figtree text, no boxes around symbols.
+/// Fonts and pieces of the widgets, in the app's "Seară de lux" style: near-black, gold, Young
+/// Serif titles and Figtree text, no boxes around symbols.
 enum WFont {
-    static func serif(_ size: CGFloat) -> Font { .custom(AppFont.displaySemibold, size: size) }
+    static func serif(_ size: CGFloat) -> Font { .custom(AppFont.storyDisplay, size: size) }
     static func text(_ size: CGFloat) -> Font { .custom(AppFont.body, size: size) }
     static func semibold(_ size: CGFloat) -> Font { .custom(AppFont.bodySemibold, size: size) }
     static func bold(_ size: CGFloat) -> Font { .custom(AppFont.bodyBold, size: size) }
 }
 
-/// The small coloured capitals over a title ("DISEARĂ · 20:30").
+/// The small gold capitals over a title ("DISEARĂ · 20:30").
 struct WKicker: View {
     let text: String
     var color: Color = Theme.accent
@@ -46,15 +46,12 @@ struct WPhoto: View {
     }
 }
 
-/// The widget background: the page with a breath of the accent.
+/// The widget background: near-black with a soft warm light, like the app.
 struct WGlow: View {
-    /// The stories side's colours.
-    var tale = false
-
     var body: some View {
         ZStack {
-            tale ? Theme.Tale.background : Theme.background
-            RadialGradient(colors: [(tale ? Theme.Tale.accent : Theme.accent).opacity(0.08), .clear], center: UnitPoint(x: 0.2, y: 0.3),
+            Theme.background
+            RadialGradient(colors: [Theme.accent.opacity(0.16), .clear], center: UnitPoint(x: 0.2, y: 0.3),
                            startRadius: 0, endRadius: 180)
         }
     }
@@ -95,7 +92,7 @@ struct WRecipeTag: View {
     }
 }
 
-/// The filled pill ("Ascultă").
+/// The gold pill ("Ascultă").
 struct WGoldPill: View {
     let title: String
     var play = false
@@ -105,23 +102,22 @@ struct WGoldPill: View {
             if play { Image(systemName: "play.fill").font(.system(size: 11, weight: .bold)) }
             Text(title).font(WFont.semibold(14))
         }
-        .foregroundStyle(Theme.Tale.onAccent)
+        .foregroundStyle(Theme.onAccent)
         .padding(.horizontal, 15)
         .padding(.vertical, 8)
-        .background(Capsule().fill(Theme.Tale.accent))
+        .background(Capsule().fill(Theme.accent))
     }
 }
 
-/// A thin progress line; `onPhoto` keeps it light over a picture.
+/// A thin gold progress line.
 struct WBar: View {
     let value: Double
-    var onPhoto = false
 
     var body: some View {
         GeometryReader { g in
             ZStack(alignment: .leading) {
-                Capsule().fill(onPhoto ? Color.white.opacity(0.3) : Theme.ink.opacity(0.12))
-                Capsule().fill(onPhoto ? Theme.Art.accent : Theme.accent).frame(width: g.size.width * min(1, max(0, value)))
+                Capsule().fill(Color.white.opacity(0.14))
+                Capsule().fill(Theme.accent).frame(width: g.size.width * min(1, max(0, value)))
             }
         }
         .frame(height: 3)

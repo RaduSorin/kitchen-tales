@@ -122,44 +122,62 @@ struct DrawnCover: View {
     }
 }
 
-/// A square cover with the title and "10 min" (or what is left) under it, for the rows on Ascultă.
+/// A square cover with the title under it, for the shelves on Acasă and in Favorite.
 struct CoverTile: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     let story: Story
-    var width: CGFloat = 136
+    var width: CGFloat = 132
+    /// The folder under the title (Acasă), or the length (inside a folder).
+    var showsFolder = true
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
-            StoryCover(story: story, cornerRadius: 8)
+            StoryCover(story: story)
                 .frame(width: width, height: width)
+                .overlay(alignment: .bottomTrailing) {
+                    if let minutes = story.minutesLabel {
+                        Text(minutes)
+                            .font(.system(.caption2, weight: .bold))
+                            .foregroundStyle(.white)
+                            .padding(.horizontal, 7)
+                            .padding(.vertical, 2)
+                            .background(Capsule().fill(.black.opacity(0.5)))
+                            .padding(7)
+                    }
+                }
                 .overlay(alignment: .topLeading) {
                     if PlaybackMemory.isNew(story) {
                         Text("Nou")
-                            .font(.kt(.caption2, .bold))
-                            .foregroundStyle(Theme.Art.ink)
+                            .font(.system(.caption2, weight: .heavy))
+                            .foregroundStyle(Theme.Night.ink)
                             .padding(.horizontal, 8)
-                            .padding(.vertical, 3)
-                            .background(Capsule().fill(Theme.Art.text))
-                            .padding(8)
+                            .padding(.vertical, 2)
+                            .background(Capsule().fill(Theme.Night.gold))
+                            .padding(7)
                     }
                 }
-                .shadow(color: .black.opacity(0.14), radius: 8, y: 4)
+                .shadow(color: .black.opacity(0.35), radius: 8, y: 4)
             if let p = StoryProgress.of(story) {
                 StoryProgressLine(value: p).padding(.top, 7)
             }
             Text(story.title)
-                .font(.kt(.subheadline, .semibold))
-                .foregroundStyle(Theme.Tale.text)
+                .font(.system(.subheadline, weight: .bold))
+                .foregroundStyle(Theme.text)
                 // More lines once the text is large, so a title is read and not just its start.
-                .lineLimit(typeSize.isAccessibilitySize ? 4 : 2)
-                .multilineTextAlignment(.leading)
-                .padding(.top, 8)
-            if let line = StoryProgress.left(story) ?? story.minutesLabel {
-                Text(line).font(.kt(.footnote)).foregroundStyle(Theme.Tale.muted)
+                .lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
+                .padding(.top, 6)
+            if let line = Self.line(story, showsFolder: showsFolder) {
+                Text(line).font(.system(.footnote)).foregroundStyle(Theme.Night.muted).lineLimit(1)
             }
         }
         .frame(width: width, alignment: .leading)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
+    }
+
+    /// "mai sunt 6 min" once started, else the folder (Acasă) or the length (inside a folder).
+    static func line(_ story: Story, showsFolder: Bool) -> String? {
+        if let left = StoryProgress.left(story) { return left }
+        return showsFolder ? StoryLibrary.folderOf(story) : story.minutesLabel
     }
 }

@@ -66,7 +66,7 @@ final class SystemQATests: QABase {
         settle(1.5)
         openLink("kitchentales://recipe/r1")
         shot("kid-link-recipe")
-        check(!el("Începe să gătești", .any, exact: false).exists, "a recipe link does not leave kid mode")
+        check(!el("Gătește pas cu pas", .any, exact: false).exists, "a recipe link does not leave kid mode")
         check(el("Surpriză", .button, exact: false).exists, "still in kid mode after a recipe link")
         openLink("kitchentales://list")
         shot("kid-link-list")
@@ -121,8 +121,8 @@ final class SystemQATests: QABase {
         shot("after-background")
         check(el("Aladdin", .staticText).exists, "player still shows Aladdin after going to the background and back")
         swipeDownToClose()
-        tab("Povești")
-        switchArea(to: "Rețete")
+        tab("Acasă")
+        tap("Rețete", .button, pick: .highest)
         settle(1)
         tab("Rețete")
         tap("Roșii umplute", .any, exact: false)
@@ -185,22 +185,6 @@ final class SystemQATests: QABase {
             settle(1)
             shot("key-\(name)")
         }
-        // The evening version of the pages that change the most.
-        let evening: [(String, String, String?, String)] = [
-            ("recipes", "home", nil, "home"),
-            ("recipes", "home", "recipe", "recipe"),
-            ("recipes", "home", "cook", "cook"),
-            ("recipes", "week", nil, "week"),
-            ("recipes", "list", nil, "list"),
-            ("stories", "home", nil, "stories-home"),
-            ("stories", "library", nil, "library"),
-            ("stories", "home", "player", "player"),
-        ]
-        for (area, tab, screen, name) in evening {
-            launch(area: area, tab: tab, screen: screen, extra: ["-kt-appearance", "evening"])
-            settle(1)
-            shot("key-evening-\(name)")
-        }
         launch(demo: false)
         shot("key-login")
     }
@@ -241,7 +225,7 @@ final class SystemQATests: QABase {
     func testX06_LaunchTime() {
         let start = Date()
         launch(area: "recipes", tab: "home")
-        let ready = el("Zilele următoare", .staticText).waitForExistence(timeout: 20)
+        let ready = el("Caietul de rețete", .button).waitForExistence(timeout: 20)
         let seconds = Date().timeIntervalSince(start)
         log(String(format: "launch to Acasă ready: %.1f s (demo data, simulator)", seconds))
         check(ready, "Acasă is ready after launch")

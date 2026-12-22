@@ -70,11 +70,10 @@ private struct RecipeSmall: View {
                 WPhoto(name: recipe.image)
                 WScrim()
                 VStack(alignment: .leading, spacing: 4) {
-                    // On the photo the words stay cream, by day too.
-                    WKicker(text: kicker, color: Theme.Art.accent)
+                    WKicker(text: kicker)
                     Text(recipe.title)
                         .font(WFont.serif(17))
-                        .foregroundStyle(Theme.Art.text)
+                        .foregroundStyle(Theme.text)
                         .lineLimit(2)
                 }
                 .padding(13)
@@ -188,11 +187,11 @@ private struct TodayRectangular: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 1) {
-            Text("Azi gătim").font(.kt(.headline, .semibold))
+            Text("Azi gătim").font(.headline)
             Text(recipe?.title ?? "Nimic în plan").lineLimit(1)
             if let minutes = recipe?.minutes { Text(minutes).foregroundStyle(.secondary) }
         }
-        .font(.kt(.subheadline))
+        .font(.subheadline)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         .padding(.horizontal, 10)
         .padding(.vertical, 6)

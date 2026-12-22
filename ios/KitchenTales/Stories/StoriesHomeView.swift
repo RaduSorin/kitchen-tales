@@ -1,110 +1,119 @@
 import SwiftUI
 
-/// Povești, the first page of the stories side: "Ce ascultăm azi?" with the story to continue (or the
-/// story of the day) as a big picture, then at most three rows: what comes next, what is new and the
-/// folders. The library and the search open from here.
+/// Acasă on the stories side, style B "Caiet de familie" by night: "Cartea de seară ⌄" in the
+/// italic serif (the side menu), bedtime in handwriting, the story to continue (or tonight's) on a
+/// card with a line from it, then tonight's covers, the newest, the queue, the collections as a
+/// grouped list and today's dish from the kitchen.
 struct StoriesHomeView: View {
-    /// Kid mode has a Bibliotecă tab; otherwise the library is pushed on this page.
-    var openLibrary: ((LibraryView.Filter) -> Void)?
+    let openLibrary: () -> Void
     @Environment(StoryStore.self) private var store
-    @Environment(StoryPlayer.self) private var player
     @Environment(KidMode.self) private var kid
     @Environment(ProfileStore.self) private var profile
-    @State private var path = NavigationPath()
-    @State private var queueOpen = false
-    @State private var topInset: CGFloat = 59
+    @State private var scrolled = false
+    @State private var parallax = NightParallax()
 
     var body: some View {
-        let hero = StoryHomePlan.hero(store.stories, continuing: player.current ?? StoryHomePlan.continuing(store.stories),
-                                      child: profile.settings.childName)
-        NavigationStack(path: $path) {
+        NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
-                    if let hero {
-                        StoryHomeTop(plan: hero, topInset: topInset, search: { path.append(StoryPage.search) })
-                            .id(hero.story.id)
-                        sections(hero.story)
-                            .padding(.horizontal, 20)
-                            .padding(.top, 30)
-                    } else {
-                        StoryHomeHeader(onArt: false, search: { path.append(StoryPage.search) })
+                VStack(alignment: .leading, spacing: 26) {
+                    header
+                    if store.stories.isEmpty {
                         emptyState
+                    } else {
+                        let slides = StoryHomePlan.slides(store.stories, child: profile.settings.childName)
+                        if let first = slides.first {
+                            ContinueCard(slide: first, queue: slides.map(\.story))
+                        }
+                        tonight(onTop: Set(slides.prefix(1).map(\.story.id)))
                     }
                 }
+                .padding(.horizontal, 20)
                 .padding(.bottom, 24)
             }
+            .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > 60 } action: { _, now in scrolled = now }
+            .onScrollGeometryChange(for: CGFloat.self) { Self.parallaxOffset($0) } action: { _, now in parallax.offset = now }
             .scrollIndicators(.hidden)
-            .statusBarVeil()
-            .readsTopInset($topInset)
             .ktNightBackground()
+            .environment(parallax)
             .refreshable { await store.refresh() }
-            .toolbar(.hidden, for: .navigationBar)
-            .navigationDestination(for: StoryPage.self) { page in
-                switch page {
-                case .library(let filter): LibraryPage(filter: filter)
-                case .search: StorySearchView(pushed: true)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .principal) {
+                    AreaSwitchTitle(title: "Cartea de seară", italic: true, large: false)
+                        .opacity(scrolled ? 1 : 0)
+                        .allowsHitTesting(scrolled)
+                        .accessibilityHidden(!scrolled)
                 }
+                ToolbarItem(placement: .topBarTrailing) { AlbumButton() }
+                ToolbarItem(placement: .topBarTrailing) { AddStoryButton() }
+                ToolbarItem(placement: .topBarTrailing) { ProfileButton() }
             }
             .navigationDestination(for: StoryFolder.self) { FolderView(folderName: $0.name) }
             .storyDetailDestination()
-            .sheet(isPresented: $queueOpen) { UpNextSheet() }
         }
-        .onAppear { openAskedPage() }
     }
 
-    private func show(_ filter: LibraryView.Filter) {
-        if let openLibrary { openLibrary(filter) } else { path.append(StoryPage.library(filter)) }
+    // MARK: Header
+
+    private var header: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            AreaSwitchTitle(title: "Cartea de seară", italic: true)
+            Text(Self.subtitle(Bedtime.shared.settings))
+                .font(.ktHand)
+                .foregroundStyle(Theme.Night.muted)
+        }
     }
 
-    /// Test launches: `-tab library`, `-tab favorites`, `-screen folder…`.
-    private func openAskedPage() {
-        guard !kid.active, path.isEmpty else { return }
-        if LaunchOptions.tab == "library" { path.append(StoryPage.library(.collections)) }
-        if LaunchOptions.tab == "favorites" { path.append(StoryPage.library(.favorites)) }
-        if LaunchOptions.screen == "folder-new" { path.append(StoryPage.library(.collections)) }
-        else if LaunchOptions.screen?.hasPrefix("folder") == true, let folder = LibraryView.screenshotFolder(store.folders) { path.append(folder) }
+    /// The scroll offset the forest follows, in whole points and capped, so scrolling past the
+    /// first screen stops updating the background.
+    static func parallaxOffset(_ geometry: ScrollGeometry) -> CGFloat {
+        min(max((geometry.contentOffset.y + geometry.contentInsets.top).rounded(), 0), 320)
+    }
+
+    /// "diseară la 20:30, culcarea", or today's date when no bedtime is set.
+    static func subtitle(_ bedtime: Bedtime.Settings) -> String {
+        bedtime.enabled ? "diseară la " + Bedtime.timeLabel(bedtime) + ", culcarea" : NotebookDate.today()
     }
 
     // MARK: Sections
 
-    private func sections(_ onTop: Story) -> some View {
-        let queued = player.queuedStories.map(\.story)
-        let next = queued.isEmpty ? StoryHomePlan.today(store.stories).filter { $0.id != onTop.id } : queued
-        let recent = StoryHomePlan.fresh(store.recent, without: [onTop.id] + next.prefix(4).map(\.id))
-        return VStack(alignment: .leading, spacing: 30) {
-            if queued.isEmpty {
-                StoryCoverRow(title: "Pentru azi", stories: next, link: StoryHomePlan.count(store.stories.count), action: { show(.all) })
-            } else {
-                StoryCoverRow(title: "Urmează", stories: next, link: "Coada", action: { queueOpen = true },
-                              play: { story in Task { await player.playFromQueue(story, store: store) } })
+    @ViewBuilder private func tonight(onTop: Set<String>) -> some View {
+        let tonightRow = StoryHomePlan.tonight(store.stories).filter { !onTop.contains($0.id) }
+        let recent = store.recent.filter { !onTop.contains($0.id) && !tonightRow.prefix(8).contains($0) }
+        let started = StoryProgress.started(store.stories).filter { !onTop.contains($0.id) }
+        QueueTonightCard()
+        StoryCoverRow(title: StoryHomePlan.evening ? "Pentru diseară" : "Pentru azi", stories: tonightRow, openAll: openLibrary)
+        StoryCoverRow(title: "Începute", stories: started, openAll: nil)
+        StoryCoverRow(title: "Adăugate recent", stories: recent, openAll: openLibrary)
+        collections
+        if !kid.active { FromTheKitchen() }
+    }
+
+    @ViewBuilder private var collections: some View {
+        let folders = store.folders.filter { !$0.items.isEmpty }
+        if !folders.isEmpty {
+            NotebookGroup(title: "Dosare") {
+                ForEach(Array(folders.enumerated()), id: \.element.id) { i, folder in
+                    if i > 0 { NotebookDivider(inset: 68) }
+                    NavigationLink(value: folder) { FolderRow(folder: folder) }
+                        .buttonStyle(.plain)
+                }
             }
-            StoryCoverRow(title: "Noi", stories: recent, link: "Toate", action: { show(.all) })
-            folders
         }
     }
 
-    @ViewBuilder private var folders: some View {
-        let list = StoryHomePlan.folders(store.folders)
-        if !list.isEmpty {
-            VStack(alignment: .leading, spacing: 4) {
-                SectionHeading(title: "Foldere", link: "Toate", opens: true, action: { show(.collections) })
-                FolderRows(folders: list)
-            }
-        }
-    }
-
-    private var emptyState: some View {
+    @ViewBuilder private var emptyState: some View {
         VStack(spacing: 16) {
             Spacer(minLength: 100)
             switch store.phase {
             case .loading, .idle:
-                ProgressView().tint(Theme.Tale.accent)
-                Text("Se încarcă poveștile…").font(.ktCallout).foregroundStyle(Theme.Tale.muted)
+                ProgressView().tint(Theme.Night.moon)
+                Text("Se încarcă poveștile…").font(.ktCallout).foregroundStyle(Theme.Night.muted)
             case .failed(let message):
                 EmptyStateView(symbol: "wifi.exclamationmark", title: "Nu am putut încărca", message: message)
                 Button("Încearcă din nou") { Task { await store.refresh() } }.buttonStyle(.ktPrimary)
             case .loaded:
-                EmptyStateView(symbol: "headphones", title: "Nicio poveste încă",
+                EmptyStateView(symbol: "moon.stars", title: "Nicio poveste încă",
                                message: "Cu + poți crea o poveste, o citești tu sau încarci un fișier audio.")
             }
         }
@@ -112,184 +121,142 @@ struct StoriesHomeView: View {
     }
 }
 
-/// The pages pushed from the first one.
-enum StoryPage: Hashable {
-    case library(LibraryView.Filter), search
-}
-
-/// The logo, search and + ("Poveste nouă"). In kid mode the lock sits at the left and the sticker
-/// album at the right; search has a tab there.
-private struct StoryHomeHeader: View {
-    let onArt: Bool
-    let search: () -> Void
-    @Environment(KidMode.self) private var kid
-    @Environment(AreaModel.self) private var area
+/// A folder as a grouped-list row: its first cover, the name and "23 de povești · 2 noi".
+struct FolderRow: View {
+    let folder: StoryFolder
 
     var body: some View {
-        HomeHeader(onArt: onArt, showsName: !kid.active) {
-            if kid.active {
-                AlbumButton()
-            } else {
-                Button(action: search) { HeaderIcon(symbol: "magnifyingglass", onArt: onArt) }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Caută o poveste")
-                Button { area.addingStory = true } label: { HeaderIcon(symbol: "plus", filled: true) }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Poveste nouă")
-            }
-        }
-    }
-}
-
-/// The top of the page: the logo, "Ce ascultăm azi?" and the story. By day the cover sits in a frame
-/// under the question; in the evening it melts into the night, with its own colours blurred behind the
-/// status bar. A tap on the cover opens the story's page.
-private struct StoryHomeTop: View {
-    let plan: StoryHomePlan.Hero
-    let topInset: CGFloat
-    let search: () -> Void
-    @Environment(StoryStore.self) private var store
-    @Environment(\.colorScheme) private var scheme
-
-    var body: some View {
-        let dark = scheme == .dark
-        VStack(alignment: .leading, spacing: 0) {
-            StoryHomeHeader(onArt: dark, search: search)
-            if dark {
-                cover { EveningCover(story: plan.story) }
-            } else {
-                HomeQuestion(start: "Ce ascultăm", end: "azi?")
-                    .padding(.horizontal, 20)
-                    .padding(.top, 4)
-                    .padding(.bottom, 12)
-                cover {
-                    StoryCover(story: plan.story, cornerRadius: 18)
-                        .frame(height: 226)
-                        .shadow(color: .black.opacity(0.16), radius: 8, y: 4)
-                }
-                .padding(.horizontal, 20)
-            }
-            StoryHeroWords(plan: plan)
-                .padding(.horizontal, 20)
-                .padding(.top, dark ? -34 : 14)
-        }
-        .background(alignment: .top) {
-            if dark { EveningGlow(story: plan.story, topInset: topInset) }
-        }
-    }
-
-    private func cover<Face: View>(@ViewBuilder _ face: @escaping () -> Face) -> some View {
-        StoryOpenLink(story: plan.story, queue: StoryDetailView.folderStories(store.stories, of: plan.story), zoom: "hero-" + plan.story.id) {
-            face().frame(maxWidth: .infinity).contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(plan.story.title)
-        .accessibilityHint("Deschide pagina poveștii")
-        .storyContextMenu(plan.story)
-    }
-}
-
-/// The cover in the evening: no frame, its edges fade into the glow behind it.
-private struct EveningCover: View {
-    let story: Story
-
-    var body: some View {
-        StoryCover(story: story, cornerRadius: 0)
-            .frame(height: 320)
-            .mask {
-                LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.12),
-                                       .init(color: .black, location: 0.7), .init(color: .clear, location: 1)],
-                               startPoint: .top, endPoint: .bottom)
-            }
-    }
-}
-
-/// The cover's colours, blurred and darkened, from behind the status bar down to the title.
-private struct EveningGlow: View {
-    let story: Story
-    let topInset: CGFloat
-
-    var body: some View {
-        StoryCover(story: story, cornerRadius: 0, showsEmoji: false)
-            .frame(height: topInset + 400)
-            .blur(radius: 34, opaque: true)
-            .overlay(Color.black.opacity(0.42))
-            .clipped()
-            .mask {
-                LinearGradient(stops: [.init(color: .black, location: 0.6), .init(color: .clear, location: 0.97)],
-                               startPoint: .top, endPoint: .bottom)
-            }
-            .padding(.top, -topInset)
-            .allowsHitTesting(false)
-    }
-}
-
-/// Why this story, its title, how much is left, and the round play button.
-private struct StoryHeroWords: View {
-    let plan: StoryHomePlan.Hero
-
-    var body: some View {
-        HStack(alignment: .center, spacing: 16) {
-            VStack(alignment: .leading, spacing: 6) {
-                PageKicker(text: plan.kicker)
-                Text(plan.story.title)
-                    .font(.ktTitle)
-                    .foregroundStyle(Theme.Tale.text)
-                    .lineLimit(3)
-                    .multilineTextAlignment(.leading)
-                    .accessibilityAddTraits(.isHeader)
-                Text(StoryProgress.left(plan.story) ?? StoryDetailView.meta(plan.story))
-                    .font(.kt(.subheadline))
-                    .foregroundStyle(Theme.Tale.muted)
-                    .lineLimit(2)
-                if let value = StoryProgress.of(plan.story) {
-                    StoryProgressLine(value: value, height: 5).padding(.top, 4)
+        HStack(spacing: 12) {
+            Group {
+                if let first = folder.items.first(where: { $0.coverKey != nil }) ?? folder.items.first {
+                    StoryCover(story: first, cornerRadius: 6, showsEmoji: false)
+                } else {
+                    Text(folder.icon ?? "📁").font(.title3)
                 }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            StoryHeroPlayButton(story: plan.story)
+            .frame(width: 40, height: 40)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(CollectionCard.title(folder)).font(.ktBody).foregroundStyle(Theme.text).lineLimit(1)
+                Text(folder.subtitle + CollectionCard.tags(folder)).font(.ktFootnote).foregroundStyle(Theme.Night.muted).lineLimit(1)
+            }
+            Spacer(minLength: 4)
+            RowChevron()
         }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
     }
 }
 
-private struct StoryHeroPlayButton: View {
-    let story: Story
+/// The story to continue (or tonight's), on a night card with a gold edge: the kicker, the
+/// cover, the title and a line from the story in the italic serif, the progress, then Ascultă /
+/// Continuă, the heart and the length in handwriting.
+private struct ContinueCard: View {
+    let slide: StoryHomePlan.Slide
+    let queue: [Story]
     @Environment(StoryStore.self) private var store
     @Environment(StoryPlayer.self) private var player
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        let playing = player.current?.id == story.id && player.isPlaying
-        let word = StoryPlayWord.of(story, playing: playing)
-        Button {
-            if player.current?.id == story.id { player.togglePlay() } else {
-                let queue = StoryDetailView.folderStories(store.stories, of: story)
-                Task { await player.play(story, queue: queue, store: store) }
-                player.showsPlayer = true
+        let story = slide.story
+        let isCurrent = player.current?.id == story.id
+        let playing = isCurrent && player.isPlaying
+        VStack(alignment: .leading, spacing: 14) {
+            Text(slide.kicker.uppercased(with: Locale(identifier: "ro")))
+                .font(.ktLabel).tracking(1.2)
+                .foregroundStyle(Theme.Night.moon)
+                .lineLimit(1)
+            StoryOpenLink(story: story, queue: queue) {
+                HStack(alignment: .top, spacing: 14) {
+                    StoryCover(story: story, cornerRadius: 6)
+                        .frame(width: 88, height: 110)
+                        .shadow(color: .black.opacity(0.35), radius: 8, y: 4)
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(story.title)
+                            .font(.ktTitle2)
+                            .foregroundStyle(Theme.text)
+                            .lineLimit(3)
+                            .multilineTextAlignment(.leading)
+                        if let quote = StoryQuote.opening(story) {
+                            Text(quote)
+                                .font(.system(.callout, design: .serif).italic())
+                                .foregroundStyle(Theme.Night.muted)
+                                .lineLimit(3)
+                                .multilineTextAlignment(.leading)
+                        }
+                    }
+                    Spacer(minLength: 0)
+                }
+                .contentShape(Rectangle())
             }
-        } label: {
-            RoundActionIcon(symbol: playing ? "pause.fill" : "play.fill")
+            .buttonStyle(.plain)
+            .storyContextMenu(story)
+            if let p = slide.progress {
+                ProgressView(value: p).tint(Theme.Night.moon)
+            }
+            // With the largest text the button gets a row of its own, so its word stays whole.
+            let actions = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10)) : AnyLayout(HStackLayout(spacing: 10))
+            actions {
+                Button {
+                    if isCurrent { player.togglePlay() } else {
+                        Task { await player.play(story, queue: queue, store: store) }
+                        player.showsPlayer = true
+                    }
+                } label: {
+                    Label(playing ? "Pauză" : slide.action, systemImage: playing ? "pause.fill" : "play.fill")
+                        .lineLimit(1)
+                        .fixedSize(horizontal: true, vertical: false)
+                }
+                .buttonStyle(.ktPrimary)
+                FavoriteButton(story: story, size: 44)
+                Spacer(minLength: 0)
+                if let minutes = story.minutesLabel {
+                    Text(minutes).font(.ktHand).foregroundStyle(Theme.Night.moon)
+                }
+            }
         }
-        .buttonStyle(PressableStyle())
-        .accessibilityLabel("\(word) „\(story.title)”")
+        .padding(18)
+        .background(Theme.Night.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .overlay(alignment: .leading) {
+            UnevenRoundedRectangle(topLeadingRadius: 16, bottomLeadingRadius: 16, style: .continuous)
+                .fill(Theme.Night.moon)
+                .frame(width: 4)
+        }
     }
 }
 
-/// The one word on a story's main button, the same everywhere.
-enum StoryPlayWord {
-    static func of(_ story: Story, playing: Bool) -> String {
-        if playing { return "Pauză" }
-        return PlaybackMemory.position(story.id) > 5 ? "Continuă" : "Ascultă"
+/// A line from the story for the italic quote: its opening words, in Romanian quotes.
+enum StoryQuote {
+    static func opening(_ story: Story, limit: Int = 90) -> String? {
+        let text = (story.text ?? "").split(whereSeparator: \.isNewline)
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .first { !$0.isEmpty && !$0.hasPrefix("#") }
+        guard let text else { return nil }
+        let short = text.count > limit ? String(text.prefix(limit)).trimmingCharacters(in: .whitespaces) + "…" : text
+        return "„" + short + "”"
     }
 }
 
-/// What the first page of the stories side shows.
+/// What the stories Acasă shows, by the web's rules (storiesOfTheDay and the slides in
+/// StoriesHome.tsx).
 enum StoryHomePlan {
-    struct Hero {
+    struct Slide: Identifiable {
         let story: Story
         let kicker: String
+        let action: String
+        var progress: Double?
+        var id: String { story.id }
     }
 
-    /// Local days since 1970, so the day's stories change at midnight here.
+    /// "Tonight" from 17:00 (the web follows the sunset over București).
+    static var evening: Bool {
+        let h = Calendar.current.component(.hour, from: Date())
+        return h >= 17 || h < 5
+    }
+
+    /// Local days since 1970, so tonight's stories change at midnight here.
     static var day: Int {
         let now = Date()
         return Int((now.timeIntervalSince1970 + Double(TimeZone.current.secondsFromGMT(for: now))) / 86400)
@@ -300,82 +267,189 @@ enum StoryHomePlan {
         return stories.first { $0.id == id }
     }
 
-    /// The story playing or left half-way, else the story of the day.
-    static func hero(_ stories: [Story], continuing: Story?, child: String, day: Int = StoryHomePlan.day) -> Hero? {
-        if let continuing { return Hero(story: continuing, kicker: "Continuă") }
-        guard let first = today(stories, day: day).first else { return nil }
-        return Hero(story: first, kicker: child.isEmpty ? "Povestea zilei" : "Povestea zilei pentru \(child)")
-    }
-
-    /// A different set each day, starting with the story of the day.
-    static func today(_ stories: [Story], n: Int = 8, day: Int = StoryHomePlan.day) -> [Story] {
+    /// A different set each day, starting with the story of the day, without the one to continue.
+    static func tonight(_ stories: [Story], n: Int = 8) -> [Story] {
+        let skip = continuing(stories)?.id
         // In a fixed order (not the order the list arrived in, which differs between the saved
         // copy and the server), so the day's pick stays the same all day.
         let sorted = stories.sorted { $0.id < $1.id }
-        guard !sorted.isEmpty else { return [] }
-        let start = day % sorted.count
-        return Array((sorted[start...] + sorted[..<start]).prefix(n))
+        let pool = sorted.count > 1 ? sorted.filter { $0.id != skip } : sorted
+        guard !pool.isEmpty else { return [] }
+        let start = day % pool.count
+        return Array((pool[start...] + pool[..<start]).prefix(n))
     }
-
-    /// The newest stories, without the ones already on the page.
-    static func fresh(_ recent: [Story], without shown: [String]) -> [Story] {
-        recent.filter { !shown.contains($0.id) }
-    }
-
-    /// The first few folders with something in them (ours come first); the rest are in Bibliotecă.
-    static func folders(_ all: [StoryFolder], limit: Int = 4) -> [StoryFolder] {
-        Array(all.filter { !$0.items.isEmpty }.prefix(limit))
-    }
-
-    /// "201 povești".
-    static func count(_ n: Int) -> String { TodayIdeas.count(n, "o poveste", "povești") }
 
     static func minutes(_ sec: Double) -> String { "\(max(1, Int((sec / 60).rounded()))) min" }
+
+    static func slides(_ stories: [Story], child: String) -> [Slide] {
+        var out: [Slide] = []
+        func add(_ s: Slide?) { if let s, !out.contains(where: { $0.id == s.id }) { out.append(s) } }
+        let forChild = child.isEmpty ? "" : " pentru \(child)"
+        if let c = continuing(stories) {
+            let pos = PlaybackMemory.position(c.id)
+            let kicker: String
+            if let d = c.durationSec, d > 0 { kicker = "Continuă · mai sunt " + minutes(max(0, d - pos)) }
+            else { kicker = "Continuă · de la " + clockTime(pos) }
+            add(Slide(story: c, kicker: kicker, action: "Continuă", progress: c.durationSec.map { min(1, pos / $0) }))
+        }
+        let night = tonight(stories)
+        if let first = night.first {
+            add(Slide(story: first, kicker: evening ? "Povestea de diseară" + forChild : "Povestea zilei", action: "Ascultă"))
+        }
+        if let newest = stories.first { add(Slide(story: newest, kicker: "Adăugată recent", action: "Ascultă")) }
+        for s in night where out.count < 3 {
+            add(Slide(story: s, kicker: evening ? "Tot pentru diseară" : "Tot pentru azi", action: "Ascultă"))
+        }
+        return out
+    }
 }
 
-/// Folders as rows on the page, with a hairline under each.
-struct FolderRows: View {
-    let folders: [StoryFolder]
+/// A section of covers: the title with "Toate", then a row of 132-point covers with the length,
+/// "Nou" and a gold progress line, the folder (or what is left) under the title. A tap opens the
+/// story's page.
+struct StoryCoverRow: View {
+    let title: String
+    let stories: [Story]
+    var openAll: (() -> Void)?
+    @Environment(StoryStore.self) private var store
+    @Environment(StoryPlayer.self) private var player
 
     var body: some View {
-        VStack(spacing: 0) {
-            ForEach(folders) { folder in
-                NavigationLink(value: folder) { FolderRow(folder: folder, inset: 0) }
-                    .buttonStyle(.plain)
-                PageRule()
+        if !stories.isEmpty {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text(title).font(.ktTitle3).foregroundStyle(Theme.text)
+                    Spacer()
+                    if let openAll {
+                        Button("Toate", action: openAll)
+                            .font(.system(.subheadline, weight: .semibold))
+                            .foregroundStyle(Theme.Night.moon)
+                    }
+                }
+                ScrollView(.horizontal) {
+                    LazyHStack(alignment: .top, spacing: 12) {
+                        ForEach(stories) { story in
+                            StoryOpenLink(story: story, queue: stories) {
+                                CoverTile(story: story, width: 132)
+                            }
+                            .buttonStyle(PressableStyle())
+                            .storyContextMenu(story)
+                        }
+                    }
+                    .padding(.horizontal, 20)
+                }
+                .scrollIndicators(.hidden)
+                .padding(.horizontal, -20)
             }
         }
     }
 }
 
-/// A folder as a row: its first cover, the name and "23 de povești · 2 noi".
-struct FolderRow: View {
-    let folder: StoryFolder
-    var inset: CGFloat = 12
-    @Environment(\.dynamicTypeSize) private var typeSize
+/// "Toată biblioteca Bibliotecă": a muted line with a gold link.
+struct NoteLink: View {
+    let text: String
+    let link: String
+    let action: () -> Void
 
     var body: some View {
+        Button(action: action) {
+            (Text(text + " ").foregroundStyle(Theme.Night.muted) + Text(link).foregroundStyle(Theme.Night.moon).bold())
+                .font(.system(.subheadline))
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+/// "Din bucătărie": today's dishes (or the newest recipe), one tap from the recipes side.
+private struct FromTheKitchen: View {
+    @Environment(RecipeStore.self) private var recipes
+    @Environment(KitchenModel.self) private var kitchen
+    @Environment(AreaModel.self) private var area
+
+    var body: some View {
+        let today = recipes.entries(on: Date()).filter { !$0.leftovers }.compactMap { recipes.recipe($0.recipeId) }
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .firstTextBaseline) {
+                Text("Din bucătărie").font(.ktTitle3).foregroundStyle(Theme.text)
+                Spacer()
+                Button("Săptămâna") { go(.week) }
+                    .font(.system(.subheadline, weight: .semibold))
+                    .foregroundStyle(Theme.Night.moon)
+            }
+            if !today.isEmpty {
+                ForEach(Array(today.prefix(2).enumerated()), id: \.offset) { _, r in peek(r, label: "Azi în meniu") }
+            } else if let r = recipes.recipes.first {
+                peek(r, label: "Rețetă recentă")
+            }
+        }
+    }
+
+    private func go(_ tab: AppTab) {
+        kitchen.tab = tab
+        area.current = .recipes
+    }
+
+    private func peek(_ r: Recipe, label: String) -> some View {
+        Button { go(.home) } label: {
+            HStack(spacing: 12) {
+                RecipePhoto(recipe: r, cornerRadius: 14).frame(width: 52, height: 52)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(label).font(.system(.caption)).foregroundStyle(Theme.Night.muted)
+                    Text(r.title).font(.system(.headline, design: .serif)).foregroundStyle(Theme.text).lineLimit(1)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                Image(systemName: "chevron.right").font(.system(size: 13, weight: .heavy)).foregroundStyle(Theme.Night.muted)
+            }
+            .padding(EdgeInsets(top: 8, leading: 8, bottom: 8, trailing: 12))
+            .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Theme.Night.surface))
+        }
+        .buttonStyle(PressableStyle())
+    }
+}
+
+/// A folder as a calm collection card: a faint neutral card, the name in serif, "4 povești ·
+/// 36 min" with "2 noi" or "1 în curs" in gold text, and three covers fanned on the right.
+struct CollectionCard: View {
+    let folder: StoryFolder
+    /// 104 points at the default text size, taller with bigger text so the title fits.
+    @ScaledMetric(relativeTo: .headline) private var height: CGFloat = 104
+
+    var body: some View {
+        let art = folder.items.filter { $0.coverKey != nil } + folder.items.filter { $0.coverKey == nil }
         HStack(spacing: 12) {
-            Group {
-                if let first = folder.items.first(where: { $0.coverKey != nil }) ?? folder.items.first {
-                    StoryCover(story: first, cornerRadius: 6, showsEmoji: false)
-                } else {
-                    Text(folder.icon ?? "📁").font(.kt(.title3, .semibold))
+            VStack(alignment: .leading, spacing: 4) {
+                Text(Self.title(folder))
+                    .font(.system(.headline, design: .serif, weight: .semibold))
+                    .foregroundStyle(Theme.text)
+                    .lineLimit(2)
+                    .multilineTextAlignment(.leading)
+                (Text(folder.items.isEmpty ? "gol" : folder.subtitle).foregroundStyle(Theme.Night.muted)
+                    + Text(Self.tags(folder)).foregroundStyle(Theme.Night.moon).bold())
+                    .font(.system(.footnote))
+                    .lineLimit(1)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if art.isEmpty {
+                Text(folder.icon ?? "📁").font(.system(size: 40))
+                    .frame(width: 76, height: 76)
+            } else {
+                HStack(spacing: -50) {
+                    ForEach(Array(art.prefix(3).reversed().enumerated()), id: \.offset) { _, s in
+                        StoryCover(story: s, cornerRadius: 9)
+                            .frame(width: 76, height: 76)
+                            .shadow(color: .black.opacity(0.5), radius: 8, x: -6, y: 6)
+                    }
                 }
             }
-            .frame(width: 44, height: 44)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(Self.title(folder)).font(.ktBody).foregroundStyle(Theme.Tale.text)
-                Text(folder.subtitle + Self.tags(folder)).font(.ktFootnote).foregroundStyle(Theme.Tale.muted)
-            }
-            .lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
-            Spacer(minLength: 4)
-            RowChevron()
         }
-        .padding(.horizontal, inset)
-        .padding(.vertical, 10)
-        .contentShape(Rectangle())
-        .accessibilityElement(children: .combine)
+        .padding(.leading, 16)
+        .padding(.trailing, 14)
+        .frame(minHeight: height)
+        .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(.white.opacity(0.055)))
+        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(.white.opacity(0.07)))
+        .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(folder.name), \(folder.subtitle)")
     }
 
     static func title(_ folder: StoryFolder) -> String {
@@ -393,83 +467,6 @@ struct FolderRow: View {
     }
 }
 
-/// A row of covers under a section title. A tap on a cover opens the story's page (it grows from
-/// the cover); the small button in the cover's corner plays it at once.
-struct StoryCoverRow: View {
-    let title: String
-    let stories: [Story]
-    var link: String?
-    var action: () -> Void = {}
-    /// What the small button does; by default the story plays with this row after it.
-    var play: ((Story) -> Void)?
-    @Environment(StoryStore.self) private var store
-    @Environment(StoryPlayer.self) private var player
-    @Environment(KidMode.self) private var kid
-
-    private static let side: CGFloat = 136
-
-    var body: some View {
-        if !stories.isEmpty {
-            VStack(alignment: .leading, spacing: 8) {
-                SectionHeading(title: title, link: link, opens: true, action: action)
-                ScrollView(.horizontal) {
-                    LazyHStack(alignment: .top, spacing: 14) {
-                        ForEach(stories) { story in tile(story) }
-                    }
-                    .padding(.horizontal, 20)
-                    .padding(.bottom, 6)
-                }
-                .scrollIndicators(.hidden)
-                .padding(.horizontal, -20)
-            }
-        }
-    }
-
-    private func tile(_ story: Story) -> some View {
-        StoryOpenLink(story: story, queue: stories, zoom: title + "-" + story.id) {
-            CoverTile(story: story, width: Self.side)
-        }
-        .buttonStyle(PressableStyle())
-        .storyContextMenu(story)
-        .overlay(alignment: .topLeading) {
-            // In kid mode the whole cover already plays.
-            if !kid.active {
-                CoverPlayButton(story: story) { start(story) }
-                    .frame(width: Self.side, height: Self.side, alignment: .bottomTrailing)
-            }
-        }
-    }
-
-    private func start(_ story: Story) {
-        if player.current?.id == story.id { player.togglePlay(); return }
-        if let play { play(story); return }
-        Task { await player.play(story, queue: stories, store: store) }
-    }
-}
-
-/// The small round play button in the corner of a cover (44 points to touch).
-struct CoverPlayButton: View {
-    let story: Story
-    let action: () -> Void
-    @Environment(StoryPlayer.self) private var player
-
-    var body: some View {
-        let playing = player.current?.id == story.id && player.isPlaying
-        Button(action: action) {
-            Image(systemName: playing ? "pause.fill" : "play.fill")
-                .font(.system(size: 12, weight: .bold))
-                .foregroundStyle(Theme.Art.ink)
-                .frame(width: 30, height: 30)
-                .background(Circle().fill(Theme.Art.text.opacity(0.94)))
-                .shadow(color: .black.opacity(0.2), radius: 3, y: 1)
-                .frame(width: 44, height: 44)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("\(StoryPlayWord.of(story, playing: playing)) „\(story.title)”")
-    }
-}
-
 /// A plain heart (no circle), gold when the story is a favourite.
 struct FavoriteButton: View {
     let story: Story
@@ -483,7 +480,7 @@ struct FavoriteButton: View {
         } label: {
             Image(systemName: favorite ? "heart.fill" : "heart")
                 .font(.system(size: size * 0.56, weight: .medium))
-                .foregroundStyle(favorite ? Theme.Night.moon : Theme.Tale.text)
+                .foregroundStyle(favorite ? Theme.Night.moon : Theme.text)
                 .frame(width: size, height: size)
                 .contentShape(Rectangle())
                 .contentTransition(.symbolEffect(.replace))
@@ -530,7 +527,7 @@ private struct StoryContextMenu: ViewModifier {
                 }
             } else {
                 Button { Task { await store.offline.download(story, links: store.links) } } label: {
-                    Label("Descarcă", systemImage: "arrow.down.circle")
+                    Label("Descarcă pentru offline", systemImage: "arrow.down.circle")
                 }
             }
             // Our own story can be deleted for good (audio, cover and the copy on the phone),

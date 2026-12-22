@@ -44,6 +44,11 @@ capsule. The stories side opens with a story's picture from edge to edge; the pa
 its colour from the bottom of the picture (`ArtColor`, which darkens it until cream text reads
 well). A story without a picture uses the drawn cover (`DrawnCover`) the same way.
 
+The recipes side is the same page without the coloured panel: a dish's photo from edge to edge, the
+title on the paper under it, rows with a hairline between them (`PageRule`) instead of cards. A
+recipe without a photo shows its category's drawing on tinted paper (`RecipeLabel`). Cook mode
+keeps its own look.
+
 Every token in `Theme` also has a night value (plum, cream, gold). The night look stays in the
 bedtime screen and kid mode; the player takes its colour from the story's picture (`ArtColor`).
 All text scales with Dynamic Type. Profil › Componente de design shows every component on one

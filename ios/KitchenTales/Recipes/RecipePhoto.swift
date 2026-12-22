@@ -7,13 +7,16 @@ struct RecipePhoto: View {
     let recipe: Recipe
     var key: String?
     var cornerRadius: CGFloat = 14
+    /// Without a photo, only the category's drawing: the title already stands next to it.
+    var drawingOnly = false
     @Environment(RecipeStore.self) private var store
     @State private var image: UIImage?
 
-    init(recipe: Recipe, key: String? = nil, cornerRadius: CGFloat = 14) {
+    init(recipe: Recipe, key: String? = nil, cornerRadius: CGFloat = 14, drawingOnly: Bool = false) {
         self.recipe = recipe
         self.key = key ?? recipe.photoKey
         self.cornerRadius = cornerRadius
+        self.drawingOnly = drawingOnly
     }
 
     var body: some View {
@@ -24,7 +27,7 @@ struct RecipePhoto: View {
                     Image(uiImage: image).resizable().scaledToFill()
                         .transition(.opacity)
                 } else {
-                    RecipeLabel(title: recipe.title, category: recipe.category)
+                    RecipeLabel(title: recipe.title, category: recipe.category, drawingOnly: drawingOnly)
                 }
             }
             .clipped()
@@ -64,13 +67,14 @@ struct RecipePhoto: View {
     }
 }
 
-/// A recipe without a photo, as drawn in the "Etichetă" concept: a dark card tinted by the recipe's
-/// category, with a thin gold frame, the category in small gold capitals, the title in the serif
-/// and a short gold rule. Below 90 pt wide only the category's gold line drawing is shown
+/// A recipe without a photo: a paper label tinted by the recipe's category, with a thin paprika
+/// frame, the category in small capitals, the title in the serif
+/// and a short rule. Below 90 pt wide only the category's line drawing is shown
 /// (a bowl, a pan, a loaf or a glass), so thumbnails stay readable.
 struct RecipeLabel: View {
     let title: String
     let category: String
+    var drawingOnly = false
 
     enum Kind: Equatable { case bowl, pan, bread, glass }
 
@@ -83,13 +87,13 @@ struct RecipeLabel: View {
         return .pan
     }
 
-    /// Warm, muted tints (light centre, dark edge) per drawing.
+    /// Warm paper tints (light centre, darker edge) per drawing.
     nonisolated static func tint(_ kind: Kind) -> (UInt32, UInt32) {
         switch kind {
-        case .bowl: (0x3A321A, 0x2A2413)
-        case .pan: (0x3D261A, 0x2B1B13)
-        case .bread: (0x3A2E1F, 0x2A2117)
-        case .glass: (0x1C323B, 0x14232A)
+        case .bowl: (0xF6EFD9, 0xEADFBE)
+        case .pan: (0xF8E9DC, 0xEFD6C2)
+        case .bread: (0xF7EDDD, 0xEBDBC0)
+        case .glass: (0xE8EFEE, 0xD2E0DF)
         }
     }
 
@@ -102,7 +106,7 @@ struct RecipeLabel: View {
             ZStack {
                 RadialGradient(colors: [Color(hex: light), Color(hex: dark)], center: UnitPoint(x: 0.5, y: 0.35),
                                startRadius: 0, endRadius: max(w, h) * 0.8)
-                if w < 90 {
+                if drawingOnly || w < 90 {
                     RecipeLabelDrawing(kind: kind).frame(width: s * 0.62, height: s * 0.62)
                 } else {
                     let inset: CGFloat = w < 160 ? 7 : 10
@@ -131,12 +135,12 @@ struct RecipeLabel: View {
             }
             .frame(width: w, height: h)
         }
-        // A dark card on a light page: cream and gold on it, not the page's ink.
-        .environment(\.colorScheme, .dark)
+        // Always paper, so always ink on it, also on a screen that stays dark.
+        .environment(\.colorScheme, .light)
     }
 }
 
-/// The small gold line drawing of a recipe label: bowl, pan, loaf or glass.
+/// The small line drawing of a recipe label: bowl, pan, loaf or glass.
 struct RecipeLabelDrawing: View {
     let kind: RecipeLabel.Kind
 

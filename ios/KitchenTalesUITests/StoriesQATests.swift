@@ -45,7 +45,7 @@ final class StoriesQATests: QABase {
         switchArea(to: "Rețete")
         settle(1)
         shot("switched-to-recipes")
-        expect("Caietul de rețete", .button, "recipes Acasă after the switch")
+        expect("Zilele următoare", .staticText, "recipes Acasă after the switch")
         switchArea(to: "Povești")
         settle(1)
         expect("Povești", .button, "stories Acasă after switching back")

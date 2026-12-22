@@ -4,6 +4,71 @@ import Testing
 
 @MainActor
 struct ProfileTests {
+    @Test func familyInvitationRequiresACompleteAddress() {
+        #expect(FamilyMember.invitationAddress("  TEST+QA@Example.org\n") == "test+qa@example.org")
+        for input in ["", "a@", "@example.org", "a@no-domain", "a@@example.org",
+                      "a@.org", "a@site.", "a b@example.org", "a@example.org\nx"] {
+            #expect(FamilyMember.invitationAddress(input) == nil)
+        }
+    }
+
+    @Test func familyListDistinguishesEmptyAndIncompleteResponses() {
+        let home: [String: Any] = ["email": "home@example.org", "pending": false, "sameSpace": true]
+        let away: [String: Any] = ["email": "away@example.org", "pending": true, "sameSpace": false]
+        #expect(FamilyMember.list(from: nil) == nil)
+        #expect(FamilyMember.list(from: [home, ["pending": true]]) == nil)
+        #expect(FamilyMember.list(from: [home, ["email": "invalid@example.org"]]) == nil)
+        #expect(FamilyMember.list(from: [home, home]) == nil)
+        #expect(FamilyMember.list(from: [[String: Any]]()) == [])
+        let list = FamilyMember.list(from: [away, home])
+        #expect(list?.map(\.email) == ["home@example.org", "away@example.org"])
+        #expect(list?.last?.pending == true)
+    }
+
+    @Test func sharingShowsOwnedTitlesAndDistinguishesCollections() throws {
+        let recipes = SharingItem.recipes([
+            Recipe(id: "same", title: "Cartofi țărănești", category: "", shared: false),
+            Recipe(id: "other", title: "Primită", category: "", mine: false, shared: true)
+        ])
+        let stories = SharingItem.stories([
+            Story(id: "same", title: "Cântec de leagăn", emoji: "", shared: true),
+            Story(id: "other", title: "Primită", emoji: "", mine: false, shared: true)
+        ])
+        #expect(recipes.count == 1)
+        #expect(stories.count == 1)
+        let recipe = try #require(recipes.first)
+        let story = try #require(stories.first)
+        #expect(recipe.id != story.id)
+        #expect(story.matches("cantec", sharedOnly: true, saving: false))
+        #expect(!story.matches("cartofi", sharedOnly: false, saving: false))
+        #expect(recipe.matches("taranesti", sharedOnly: false, saving: false))
+        #expect(!recipe.matches("", sharedOnly: true, saving: false))
+        #expect(recipe.matches("", sharedOnly: true, saving: true))
+    }
+
+    @Test func sharingFailureKeepsTheOriginalTargetAndOnlyBlocksTheAffectedRow() {
+        let recipe = SharingItem(id: .recipe("same"), title: "Supă", shared: true)
+        let story = SharingItem(id: .story("same"), title: "Luna", shared: false)
+        var updates = SharingUpdates()
+        let started = updates.begin(recipe, to: false)
+        let duplicate = updates.begin(recipe, to: false)
+        let other = updates.begin(story, to: true)
+        #expect(started && !duplicate && other)
+        updates.finish(recipe.id, saved: false)
+        #expect(updates.saving(story.id))
+        #expect(!updates.saving(recipe.id))
+        #expect(updates.retryTarget(for: recipe) == false)
+        #expect(updates.retryTarget(for: story) == nil)
+        let refreshed = SharingItem(id: recipe.id, title: recipe.title, shared: false)
+        #expect(updates.retryTarget(for: refreshed) == nil)
+        let retried = updates.begin(recipe, to: false)
+        #expect(retried)
+        updates.finish(recipe.id, saved: true)
+        updates.finish(story.id, saved: true)
+        #expect(!updates.busy)
+        #expect(updates.retryTarget(for: recipe) == nil)
+    }
+
     @Test func emptyAndUnavailableFolderSelectionsHaveDifferentMeanings() {
         let names = ["Basme", "De seară"]
         #expect(ChildView.folderSummary(selected: [], available: names) == "Toate dosarele")

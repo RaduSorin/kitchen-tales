@@ -94,6 +94,7 @@ struct FamilyShortcut: View {
     let icon: String
     let title: String
     let subtitle: String
+    var showsChevron = true
 
     var body: some View {
         HStack(spacing: FamilyLayout.gap) {
@@ -107,7 +108,9 @@ struct FamilyShortcut: View {
                 Text(subtitle).font(.subheadline).foregroundStyle(palette.muted)
             }
             Spacer(minLength: 0)
-            Image(systemName: "chevron.right").font(.footnote.bold()).foregroundStyle(palette.muted)
+            if showsChevron {
+                Image(systemName: "chevron.right").font(.footnote.bold()).foregroundStyle(palette.muted)
+            }
         }
         .multilineTextAlignment(.leading)
         .padding(.vertical, 8)

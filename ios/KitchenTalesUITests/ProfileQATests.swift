@@ -42,35 +42,69 @@ final class ProfileQATests: QABase {
     func testP02_FamilyAndInvite() {
         launch(area: "recipes", tab: "profile")
         tap("Familie și invitații", .any, exact: false)
-        settle(1)
         shot("family")
         audit("family")
         dumpTree("family")
-        log("texts: " + screenTexts())
-        tap("Invită pe cineva", .button)
-        settle(1)
+        tap("family.invite", .button)
         shot("invite")
         audit("invite")
         let send = el("Trimite", .button)
         check(send.exists && !send.isEnabled, "Trimite is disabled with no e-mail")
-        enter("nu-e-email")
-        check(!el("Trimite", .button).isEnabled, "Trimite stays disabled for text without @")
-        app.textFields.firstMatch.clearAndType("a@")
+        let field = app.textFields["invite.email"]
+        guard check(field.waitForExistence(timeout: 3), "invitation e-mail field") else { return }
+        field.clearAndType("a@")
         shot("invite-bad-email")
-        log("Trimite enabled for 'a@': \(el("Trimite", .button).isEnabled)")
+        check(!send.isEnabled, "an incomplete domain cannot be submitted")
+        field.clearAndType("test@example.org")
+        check(send.isEnabled, "a complete address enables Trimite")
+        hideKeyboard()
+        check(app.buttons["invite.separate"].isSelected, "separate space is the default")
+        tap("invite.together", .button)
+        check(app.buttons["invite.together"].isSelected, "full access can be selected explicitly")
         tap("Renunță", .button, pick: .highest)
-        settle()
-        tap("Persoane", .any, exact: false, optional: true)
-        settle(1)
+        tap("family.people", .any)
+        expect("Spațiul tău", .staticText, exact: false)
+        expect("Retrimite invitația", .button, exact: false)
         shot("people")
-        log("people: " + screenTexts())
+        audit("people")
         goBack()
-        if tap("Ce partajez", .any, exact: false, optional: true) || tap("Partajare", .any, exact: false, optional: true) {
-            settle(1)
-            shot("sharing")
-            dumpTree("sharing")
-            log("sharing: " + screenTexts())
-        }
+        tap("family.sharing", .any)
+        shot("sharing")
+        audit("sharing")
+        dumpTree("sharing")
+    }
+
+    func testP02b_SharingSearch() {
+        launch(area: "stories", tab: "profile", screen: "profile-sharing")
+        let search = app.searchFields.firstMatch
+        guard check(search.waitForExistence(timeout: 4), "sharing search available") else { return }
+        search.tap()
+        search.typeText("taranesti")
+        hideKeyboard()
+        expect("Cartofi țărănești", .switch)
+        tap("Partajate", .button)
+        expect("Niciun titlu găsit", .staticText, exact: false)
+        shot("sharing-no-results")
+        tap("Toate", .button)
+        expect("Cartofi țărănești", .switch)
+        search.clearAndType("Placinta Anei")
+        expect("Niciun titlu găsit", .staticText, exact: false, "received recipes cannot be shared again")
+        search.clearAndType("cantec")
+        expect("Cântec de leagăn", .switch)
+        shot("sharing-stories")
+    }
+
+    func testP02c_InviteLargeText() {
+        launch(area: "stories", tab: "profile", screen: "profile-invite",
+               extra: ["-kt-qa-appearance", "dark", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+        expect("invite.email", .textField)
+        shot("invite-ax5-dark")
+        check(audit("invite-ax5-dark"), "invite audit ran")
+        tap("invite.together", .button)
+        expect("invite.together", .button)
+        shot("invite-access-ax5")
+        tap("Renunță", .button, pick: .highest)
+        expect("family.invite", .button)
     }
 
     func testP03_PrefsAndCookbook() {

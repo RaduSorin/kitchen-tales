@@ -49,6 +49,8 @@ for the reference artwork and routing rules. The [Milestone 6 checklist](../docs
 covers interrupted imports, partial refreshes, accessibility and remaining device checks.
 The [Milestone 8 checklist](../docs/qa/ios-c3-milestone-8.md) covers the mini-player while
 typing, with local XCUITest runs for shopping and search in the demo account.
+The [Milestone 9 checklist](../docs/qa/ios-c3-milestone-9.md) covers family members,
+invitation access, searching shared titles and retrying an individual change.
 
 Fonts are Google Fonts static instances (SIL Open Font License), subset to Latin and Latin
 Extended so they include ă â î ș ț.

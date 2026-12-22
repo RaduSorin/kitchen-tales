@@ -28,6 +28,7 @@ struct ProfileView: View {
         case "bedtime-settings": [.child, .bedtime]
         case "profile-family", "profile-invite": [.family]
         case "profile-people": [.family, .people]
+        case "profile-sharing": [.family, .sharing]
         case "profile-prefs": [.prefs]
         case "passport", "album", "insigne": [.insigne]
         default: []
@@ -71,7 +72,8 @@ struct ProfileView: View {
         case .child: ChildView()
         case .bedtime: BedtimeSettingsView()
         case .family: FamilyView()
-        case .people: PeopleView()
+        case .people:
+            if auth.account?.isAdmin == true { PeopleView() }
         case .sharing: SharingView()
         case .prefs: PrefsView()
         case .phone: PhoneView()
@@ -232,13 +234,9 @@ struct ProfileView: View {
         return [Self.childTitle(s.childName), s.childAge.map { $0 == 1 ? "1 an" : "\($0) ani" }, mode].compactMap { $0 }.joined(separator: " · ")
     }
 
-    private var sharedCount: Int {
-        recipes.recipes.filter { $0.mine && $0.shared }.count + stories.allStories.filter { $0.mine && $0.shared }.count
-    }
-
     private var familyLine: String {
         let people = auth.account?.isAdmin == true && !profile.members.isEmpty ? profile.members.count.ro("persoană", "persoane") : nil
-        let shared = sharedCount == 0 ? "nimic partajat" : sharedCount.ro("lucru partajat", "lucruri partajate")
+        let shared = SharingView.summary(recipes: recipes, stories: stories)
         return [people, shared].compactMap { $0 }.joined(separator: " · ")
     }
 

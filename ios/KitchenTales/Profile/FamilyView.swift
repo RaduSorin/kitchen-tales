@@ -1,281 +1,220 @@
+import Accessibility
 import SwiftUI
 
-/// "Familie și invitații": the people who can sign in (only admins see them and invite), the
-/// space's name and what this space shares with every account.
 struct FamilyView: View {
-    @Environment(\.dynamicTypeSize) private var size
     @Environment(AuthModel.self) private var auth
     @Environment(ProfileStore.self) private var profile
     @Environment(RecipeStore.self) private var recipes
     @Environment(StoryStore.self) private var stories
-    @Environment(KitchenModel.self) private var kitchen
     @Environment(\.profileNight) private var night
-    @State private var inviting = LaunchOptions.screen == "profile-invite"
+    @State private var inviting = LaunchOptions.demoAccount != nil && LaunchOptions.screen == "profile-invite"
+    @State private var sent = false
     @State private var renaming = false
     @State private var spaceName = ""
 
+    private var admin: Bool { auth.account?.isAdmin == true }
+    private var palette: FamilyPalette { night ? .stories : .kitchen }
+    private var name: String { profile.settings.spaceName ?? auth.account?.displayName ?? "" }
+
+    private var peopleLine: String {
+        switch profile.memberState {
+        case .unavailable: return "Lista nu este disponibilă"
+        case .loading: return "Se încarcă lista…"
+        case .cached: return "Lista salvată pe telefon"
+        case .ready:
+            let count = profile.members.count.ro("persoană", "persoane")
+            let waiting = profile.members.filter(\.pending).count
+            return waiting == 0 ? count : "\(count) · \(waiting) în așteptare"
+        }
+    }
+
     var body: some View {
-        let admin = auth.account?.isAdmin ?? false
-        let shared = recipes.recipes.filter { $0.mine && $0.shared }.count + stories.allStories.filter { $0.mine && $0.shared }.count
-        // Like the web: one row each for the people, inviting, the space's name and what is shared.
         ProfilePage(title: admin ? "Familie și partajare" : "Partajare") {
-            Section {
-                if admin {
-                    NavigationLink(value: ProfileRoute.people) { row("person.2", "Persoane", value: "\(profile.members.count)") }
-                    Button { inviting = true } label: { row("envelope", "Invită pe cineva", value: nil) }
-                        .buttonStyle(.plain)
+            if admin {
+                Section {
+                    NavigationLink(value: ProfileRoute.people) {
+                        shortcut("person.2", "Persoane", peopleLine)
+                    }
+                    .accessibilityIdentifier("family.people")
+                    Button { sent = false; inviting = true } label: {
+                        shortcut("envelope", "Invită pe cineva", "Alege ce poate vedea și modifica.")
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("family.invite")
+                    if sent { InvitationSent() }
+                } header: {
+                    Text("Familia mea").textCase(nil).font(.headline).foregroundStyle(palette.ink)
                 }
+                .profileRows(night)
+            }
+            Section {
                 Button {
                     spaceName = profile.settings.spaceName ?? ""
                     renaming = true
-                } label: { row("house", "Numele spațiului", value: profile.settings.spaceName ?? "", chevron: true) }
-                    .buttonStyle(.plain)
-                NavigationLink(value: ProfileRoute.sharing) { row("square.and.arrow.up", "Ce partajez", value: shared == 0 ? "nimic" : "\(shared)") }
+                } label: {
+                    shortcut("house", "Numele spațiului", name)
+                }
+                .buttonStyle(.plain)
+                NavigationLink(value: ProfileRoute.sharing) {
+                    shortcut("square.and.arrow.up", "Ce partajez", SharingView.summary(recipes: recipes, stories: stories))
+                }
+                .accessibilityIdentifier("family.sharing")
+            } header: {
+                Text("Spațiul nostru").textCase(nil).font(.headline).foregroundStyle(palette.ink)
             } footer: {
-                Text("Ce partajezi apare la ceilalți ca „De la \(profile.settings.spaceName ?? auth.account?.displayName ?? "")”.")
+                Text("Ce partajezi apare la ceilalți ca „De la \(name)”.").foregroundStyle(palette.muted)
             }
             .profileRows(night)
         }
-        .sheet(isPresented: $inviting) { InviteSheet() }
+        .sheet(isPresented: $inviting) {
+            if admin { InviteSheet(sent: $sent) }
+        }
         .alert("Numele spațiului", isPresented: $renaming) {
-            TextField("Sorin", text: $spaceName)
+            TextField("Numele spațiului", text: $spaceName)
             Button("Renunță", role: .cancel) {}
             Button("Salvează") {
                 let name = spaceName
                 Task { await profile.renameSpace(name, recipes: recipes, stories: stories) }
             }
+            .disabled(spaceName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
         } message: {
-            Text("Ce partajezi apare la ceilalți ca „De la …”.")
+            Text("Numele apare pe rețetele și poveștile partajate. Poți folosi până la 40 de caractere.")
         }
     }
 
-    private func row(_ symbol: String, _ title: String, value: String?, chevron: Bool = false) -> some View {
-        HStack(spacing: 14) {
-            Image(systemName: symbol)
-                .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(Theme.accent)
-                .frame(width: 34, height: 34)
-                .background(Circle().fill(Theme.accent.opacity(0.12)))
-                .accessibilityHidden(true)
-            FamilyLayout.row(size) {
-                Text(title).font(.ktBody).foregroundStyle(Theme.text)
-                if !size.isAccessibilitySize { Spacer(minLength: 0) }
-                if let value { Text(value).font(.ktBody).foregroundStyle(Theme.muted) }
-            }
-            if chevron { Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.muted).accessibilityHidden(true) }
-        }
-        .frame(minHeight: FamilyLayout.target)
-        .contentShape(Rectangle())
+    private func shortcut(_ icon: String, _ title: String, _ subtitle: String) -> some View {
+        FamilyShortcut(palette: palette, icon: icon, title: title, subtitle: subtitle, showsChevron: false)
     }
 }
 
-/// "Persoane", like the web: who is in our space, who has a separate account, resending an
-/// invitation that was not used yet, and "Invită pe cineva".
 struct PeopleView: View {
-    @Environment(\.dynamicTypeSize) private var size
     @Environment(AuthModel.self) private var auth
     @Environment(ProfileStore.self) private var profile
-    @Environment(KitchenModel.self) private var kitchen
     @Environment(\.profileNight) private var night
     @State private var inviting = false
+    @State private var sent = false
+
+    private var palette: FamilyPalette { night ? .stories : .kitchen }
+    private var me: String? { auth.account?.email?.lowercased() }
+    private var admin: Bool { auth.account?.isAdmin == true }
 
     var body: some View {
-        let me = auth.account?.email?.lowercased()
         ProfilePage(title: "Persoane") {
-            group("Spațiul tău", profile.members.filter { $0.sameSpace || $0.email.lowercased() == me }, me: me,
-                  hint: "Cei din spațiul tău văd și modifică toate rețetele, poveștile, săptămâna și lista de cumpărături.")
-            group("Conturi separate", profile.members.filter { !$0.sameSpace && $0.email.lowercased() != me }, me: me,
-                  hint: "Au rețetele și poveștile lor și văd doar ce partajezi tu.")
-            Section {
-                Button("Invită pe cineva") { inviting = true }
-                    .buttonStyle(.ktPrimaryWide)
+            if admin {
+                if profile.memberState != .ready {
+                    FamilyLoadNotice(state: profile.memberState, subject: "lista de persoane", palette: palette) {
+                        await profile.refreshMembers(isAdmin: admin)
+                    }
+                    .listRowBackground(Color.clear)
+                }
+                if profile.members.isEmpty && profile.memberState == .ready {
+                    Text("Nu sunt persoane în listă.").foregroundStyle(palette.muted)
+                        .profileRows(night)
+                }
+                group("Spațiul tău", people: profile.members.filter { $0.sameSpace || $0.email.lowercased() == me },
+                      hint: "Puteți vedea și modifica rețetele, poveștile, planul și lista de cumpărături.")
+                group("Conturi separate", people: profile.members.filter { !$0.sameSpace && $0.email.lowercased() != me },
+                      hint: "Au propriul spațiu. Din spațiul vostru văd doar ce partajați.")
+                Section {
+                    if sent { InvitationSent() }
+                    Button { sent = false; inviting = true } label: {
+                        Label("Invită pe cineva", systemImage: "person.badge.plus")
+                            .font(.ktBodyEmphasis)
+                            .frame(maxWidth: .infinity, minHeight: FamilyLayout.target)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(palette.accent)
+                    .foregroundStyle(palette.onAccent)
+                }
+                .listRowBackground(Color.clear)
             }
-            .listRowBackground(Color.clear)
-            .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
         }
-        .sheet(isPresented: $inviting) { InviteSheet() }
+        .refreshable { await profile.refreshMembers(isAdmin: admin) }
+        .sheet(isPresented: $inviting) {
+            if admin { InviteSheet(sent: $sent) }
+        }
     }
 
-    @ViewBuilder private func group(_ title: String, _ people: [FamilyMember], me: String?, hint: String) -> some View {
+    @ViewBuilder private func group(_ title: String, people: [FamilyMember], hint: String) -> some View {
         if !people.isEmpty {
             Section {
-                ForEach(people) { m in
-                    FamilyLayout.row(size) {
-                        Text(String(m.email.prefix(1)).uppercased())
-                            .font(.system(.body, weight: .semibold))
-                            .foregroundStyle(Theme.onAccent)
-                            .frame(minWidth: 44, minHeight: 44)
-                            .background(Theme.accent, in: Circle())
-                            .accessibilityHidden(true)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(m.email).font(.ktBody).foregroundStyle(Theme.text)
-                            Text(note(m, me: me)).font(.ktFootnote).foregroundStyle(Theme.muted)
-                        }
-                        Spacer()
-                        if m.pending && m.email.lowercased() != me {
-                            Button("Retrimite") { resend(m) }
-                                .font(.system(.footnote, weight: .semibold))
-                                .foregroundStyle(Theme.text)
-                                .padding(.horizontal, 12).frame(minHeight: 44)
-                                .background(Capsule().fill(Theme.ink.opacity(0.1)))
-                                .buttonStyle(.plain)
-                        }
-                    }
+                ForEach(people) { member in
+                    PersonRow(member: member, isMe: member.email.lowercased() == me, palette: palette)
                 }
             } header: {
-                Text(title).textCase(nil).font(.headline).foregroundStyle(Theme.text)
+                Text(title).textCase(nil).font(.headline).foregroundStyle(palette.ink)
             } footer: {
-                Text(hint)
+                Text(hint).foregroundStyle(palette.muted)
             }
             .profileRows(night)
         }
     }
+}
 
-    private func note(_ m: FamilyMember, me: String?) -> String {
-        if m.email.lowercased() == me { return "Tu · administrator" }
-        if m.pending { return "Invitat, încă nu s-a conectat" }
-        return m.sameSpace ? "Vede și modifică tot" : "Vede doar ce partajezi"
+private struct PersonRow: View {
+    let member: FamilyMember
+    let isMe: Bool
+    let palette: FamilyPalette
+    @Environment(ProfileStore.self) private var profile
+    @Environment(\.dynamicTypeSize) private var size
+    @State private var sending = false
+    @State private var feedback: String?
+    @State private var failed = false
+
+    private var status: String {
+        if isMe { return "Tu · administrator" }
+        if member.pending { return "Invitație în așteptare" }
+        return member.sameSpace ? "Vede și modifică tot" : "Vede doar ce partajezi"
     }
 
-    private func resend(_ member: FamilyMember) {
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 12) {
+                if !size.isAccessibilitySize {
+                    Text(String(member.email.prefix(1)).uppercased())
+                        .font(.headline).foregroundStyle(palette.accent)
+                        .frame(width: 44, height: 44)
+                        .background(palette.secondarySurface, in: Circle())
+                        .accessibilityHidden(true)
+                }
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(member.email).font(.ktBodyEmphasis).foregroundStyle(palette.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text(status).font(.ktFootnote).foregroundStyle(palette.muted)
+                }
+            }
+            .accessibilityElement(children: .combine)
+            if member.pending && !isMe {
+                if let feedback {
+                    Text(feedback).font(.ktFootnote).foregroundStyle(failed ? Theme.danger : palette.accent)
+                }
+                Button(action: resend) {
+                    Label(sending ? "Se retrimite…" : "Retrimite", systemImage: "paperplane")
+                        .frame(minHeight: FamilyLayout.target)
+                }
+                .buttonStyle(.borderless)
+                .disabled(sending)
+                .accessibilityLabel("Retrimite invitația pentru \(member.email)")
+            }
+        }
+        .padding(.vertical, 4)
+    }
+
+    private func resend() {
+        guard !sending else { return }
+        sending = true
+        feedback = nil
         Task {
+            defer { sending = false }
             do {
                 try await profile.resendInvite(member)
-                kitchen.say("Am retrimis invitația la \(member.email).")
+                failed = false
+                feedback = "Am retrimis invitația."
             } catch {
-                kitchen.say(error.localizedDescription)
+                failed = true
+                feedback = error.localizedDescription
             }
+            if let feedback { AccessibilityNotification.Announcement(feedback).post() }
         }
-    }
-}
-
-/// E-mail and what the person sees; the server creates the account and emails a password.
-private struct InviteSheet: View {
-    @Environment(ProfileStore.self) private var profile
-    @Environment(KitchenModel.self) private var kitchen
-    @Environment(\.dismiss) private var dismiss
-    @State private var email = ""
-    @State private var separate = true
-    @State private var sending = false
-    @State private var error: String?
-    @FocusState private var focused: Bool
-
-    var body: some View {
-        NavigationStack {
-            List {
-                Section {
-                    Text("E-mail").font(.headline).accessibilityHidden(true)
-                    TextField("E-mailul persoanei", text: $email)
-                        .keyboardType(.emailAddress)
-                        .textContentType(.emailAddress)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                        .focused($focused)
-                } footer: {
-                    if let error { Text(error).foregroundStyle(Theme.danger) }
-                }
-                .listRowBackground(Theme.surface)
-                Section {
-                    choice("Doar ce partajez", "un prieten, bunica", on: separate) { separate = true }
-                    choice("Tot, în spațiul nostru", "partenerul de viață", on: !separate) { separate = false }
-                } header: {
-                    Text("Ce vede").textCase(nil).font(.headline).foregroundStyle(Theme.text)
-                } footer: {
-                    Text("Primește un e-mail cu parola de început, apoi poate intra din aplicație.")
-                }
-                .listRowBackground(Theme.surface)
-            }
-            .ktProfileList(night: false)
-            .navigationTitle("Invită pe cineva")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Renunță") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    if sending { ProgressView() } else {
-                        Button("Trimite") { send() }.fontWeight(.bold).disabled(!email.contains("@"))
-                    }
-                }
-            }
-        }
-        .presentationDetents([.medium, .large])
-        .onAppear { focused = LaunchOptions.screen != "profile-invite" }
-    }
-
-    private func choice(_ title: String, _ detail: String, on: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: { action(); Haptics.select() }) {
-            HStack {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(title).font(.ktBody).foregroundStyle(Theme.text)
-                    Text(detail).font(.ktFootnote).foregroundStyle(Theme.muted)
-                }
-                Spacer()
-                if on { Image(systemName: "checkmark").font(.system(size: 15, weight: .bold)).foregroundStyle(Theme.accent) }
-            }
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(on ? .isSelected : [])
-    }
-
-    private func send() {
-        sending = true
-        error = nil
-        Task {
-            do {
-                try await profile.invite(email, separate: separate)
-                Haptics.success()
-                kitchen.say("Am trimis invitația")
-                dismiss()
-            } catch {
-                self.error = error.localizedDescription
-                Haptics.warning()
-            }
-            sending = false
-        }
-    }
-}
-
-/// "Ce partajez": every story and recipe of ours, each with its switch (on = every account sees it).
-struct SharingView: View {
-    @Environment(ProfileStore.self) private var profile
-    @Environment(RecipeStore.self) private var recipes
-    @Environment(StoryStore.self) private var stories
-    @Environment(\.profileNight) private var night
-
-    var body: some View {
-        let myStories = stories.allStories.filter(\.mine)
-        let myRecipes = recipes.recipes.filter(\.mine)
-        let name = profile.settings.spaceName
-        ProfilePage(title: "Ce partajez") {
-            Section {
-                ForEach(myStories) { story in
-                    Toggle(isOn: Binding(get: { story.shared }, set: { on in Task { _ = await stories.setShared(story.id, on, spaceName: name) } })) {
-                        Text("\(story.emoji)  \(story.title)").font(.ktBody)
-                    }
-                }
-                if myStories.isEmpty { Text("Nicio poveste încă.").foregroundStyle(Theme.muted) }
-            } header: {
-                header("Povești · \(myStories.filter(\.shared).count) din \(myStories.count) partajate")
-            }
-            .profileRows(night)
-            Section {
-                ForEach(myRecipes) { recipe in
-                    Toggle(isOn: Binding(get: { recipe.shared }, set: { on in Task { _ = await recipes.setShared(recipe.id, on, spaceName: name) } })) {
-                        Text(recipe.title).font(.ktBody)
-                    }
-                }
-                if myRecipes.isEmpty { Text("Nicio rețetă încă.").foregroundStyle(Theme.muted) }
-            } header: {
-                header("Rețete · \(myRecipes.filter(\.shared).count) din \(myRecipes.count) partajate")
-            } footer: {
-                Text("Ce partajezi văd toate conturile invitate. Cei din spațiul vostru văd oricum tot.")
-            }
-            .profileRows(night)
-        }
-        .tint(Theme.accent)
-    }
-
-    private func header(_ text: String) -> some View {
-        Text(text).textCase(nil).font(.headline).foregroundStyle(Theme.text)
     }
 }

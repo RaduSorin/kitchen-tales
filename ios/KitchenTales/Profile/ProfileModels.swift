@@ -139,14 +139,30 @@ struct FamilyMember: Codable, Hashable, Identifiable, Sendable {
     var id: String { email }
 
     init?(row: [String: Any]) {
-        guard let email = row["email"] as? String else { return nil }
+        guard let email = row["email"] as? String, !email.isEmpty,
+              let pending = row["pending"] as? Bool else { return nil }
         self.email = email
-        pending = row["pending"] as? Bool ?? false
+        self.pending = pending
         sameSpace = row["sameSpace"] as? Bool ?? false
     }
 
     init(email: String, pending: Bool, sameSpace: Bool) {
         self.email = email; self.pending = pending; self.sameSpace = sameSpace
+    }
+
+    /// Same normalization and shape check as the family invitation endpoint.
+    static func invitationAddress(_ input: String) -> String? {
+        let address = input.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let pattern = #"^[^\s@]+@[^\s@]+\.[^\s@]+$"#
+        return address.range(of: pattern, options: .regularExpression) == nil ? nil : address
+    }
+
+    /// Missing and partial responses must not replace a previously valid list.
+    static func list(from value: Any?) -> [FamilyMember]? {
+        guard let rows = value as? [[String: Any]] else { return nil }
+        let people = rows.compactMap(FamilyMember.init(row:))
+        guard people.count == rows.count, Set(people.map(\.id)).count == people.count else { return nil }
+        return people.sorted { ($0.sameSpace ? 0 : 1, $0.email) < ($1.sameSpace ? 0 : 1, $1.email) }
     }
 
     static let fields = "email pending createdAt space sameSpace"

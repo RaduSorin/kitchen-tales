@@ -177,7 +177,8 @@ targets:
       - path: KitchenTales/Design/Theme.swift
       - path: KitchenTales/Design/AppFont.swift
       - path: KitchenTales/Design/Paper.swift
-      - path: KitchenTales/Resources/Assets.xcassets/FamilyPatterns.imageset/FamilyPatterns.png
+      # A loose file, not in the asset catalog: Xcode cannot find a file listed from inside one.
+      - path: KitchenTales/Resources/FamilyPatterns.png
         buildPhase: resources
     entitlements:
       path: Widgets/Widgets.entitlements

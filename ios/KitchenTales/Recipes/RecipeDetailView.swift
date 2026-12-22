@@ -1,9 +1,9 @@
 import SwiftUI
 
-/// A recipe ("Revista"): the photo from edge to edge, the category and the serif title on the page,
-/// who it came from and how often it was cooked in italics, time, servings and calories between two
-/// rules, then a segmented control for Ingrediente, Pași and Note. Gătește, Planifică and Pune în
-/// listă stay at the bottom, under the thumb.
+/// A recipe. A good photo goes from edge to edge at the top; a frame of a video is a small print beside
+/// the title; without a photo there is a drawing of ingredients. Then time, portions and calories, and
+/// four tabs: Ingrediente, Pași, Valori and Note. Începe să gătești, Planifică and În listă stay at the
+/// bottom, under the thumb.
 struct RecipeDetailView: View {
     let recipeId: String
     @Environment(RecipeStore.self) private var store
@@ -34,21 +34,21 @@ struct RecipeDetailView: View {
     }
 
     private func content(_ r: Recipe) -> some View {
-        let photo = r.hasPhoto
+        let photo = r.hasPhoto && !r.photoFromVideo
+        let kcal = store.facts(r).nutrition?.kcal
         return ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 if photo { RecipePagePhoto(recipe: r) }
                 VStack(alignment: .leading, spacing: 20) {
-                    header(r, photo: photo)
-                    RecipeFigures(minutes: r.minutes, servings: servings ?? r.servings, kcal: store.facts(r).nutrition?.kcal)
+                    header(r)
+                    RecipeMetaLine(minutes: r.minutes, servings: servings ?? r.servings, kcal: kcal)
+                        .frame(maxWidth: .infinity, alignment: r.hasPhoto ? .leading : .center)
                     RecipeClashNotice(recipe: r)
-                    Picker("Secțiune", selection: $tab) {
-                        ForEach(RecipeTab.allCases, id: \.self) { Text($0.label).tag($0) }
-                    }
-                    .pickerStyle(.segmented)
+                    RecipeTabBar(tab: $tab)
                     switch tab {
                     case .ingredients: ingredients(r)
                     case .steps: steps(r)
+                    case .facts: RecipeFactsView(recipe: r)
                     case .notes: notes(r)
                     }
                 }
@@ -58,7 +58,7 @@ struct RecipeDetailView: View {
             .padding(.bottom, 32)
         }
         .ignoresSafeArea(edges: photo ? .top : [])
-        .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > (photo ? 330 : 70) } action: { _, now in scrolled = now }
+        .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > (photo ? 330 : 150) } action: { _, now in scrolled = now }
         .scrollIndicators(.hidden)
         .ktKitchenBackground()
         .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -76,6 +76,10 @@ struct RecipeDetailView: View {
         .barOverArt(photo && !scrolled)
         .keyboardDoneButton()
         .hidesAppTabBar()
+        // The calories in the header and the family's rules need the values, whichever tab is open.
+        .task(id: r.id) {
+            if store.facts(r).nutrition == nil, !r.ingredients.isEmpty, tab != .facts { await store.analyze(r) }
+        }
         .confirmationDialog("Ștergi rețeta? Nu se mai poate recupera.", isPresented: $confirmDelete, titleVisibility: .visible) {
             Button("Da, șterge", role: .destructive) { remove(r) }
             Button("Nu", role: .cancel) {}
@@ -91,6 +95,7 @@ struct RecipeDetailView: View {
             if ["cook", "cook-ingredients"].contains(LaunchOptions.screen), kitchen.cooking == nil { kitchen.cook(r) }
             if LaunchOptions.screen == "recipe-steps" { tab = .steps }
             if LaunchOptions.screen == "recipe-notes" { tab = .notes }
+            if LaunchOptions.screen == "recipe-facts" { tab = .facts }
         }
     }
 
@@ -118,18 +123,16 @@ struct RecipeDetailView: View {
 
     // MARK: Header and tabs
 
-    private func header(_ r: Recipe, photo: Bool) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            if !r.category.isEmpty {
-                Text(r.category.uppercased(with: Locale(identifier: "ro")))
-                    .font(.ktLabel).tracking(1.4)
-                    .foregroundStyle(Theme.accent)
+    @ViewBuilder private func header(_ r: Recipe) -> some View {
+        let centred = !r.hasPhoto
+        VStack(alignment: centred ? .center : .leading, spacing: 8) {
+            if r.photoFromVideo {
+                PrintHeader(recipe: r)
+            } else {
+                if centred { VignettePanel() }
+                if !r.category.isEmpty { PageKicker(text: r.category) }
+                RecipeTitle(text: r.title, italic: centred)
             }
-            Text(r.title)
-                .font(.ktLargeTitle)
-                .foregroundStyle(Theme.text)
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityAddTraits(.isHeader)
             if let note = r.pageNote {
                 Text(note)
                     .font(.ktSerif(.title3, .regular, italic: true))
@@ -142,7 +145,7 @@ struct RecipeDetailView: View {
                     .foregroundStyle(Theme.muted)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            if !photo && r.mine {
+            if centred && r.mine {
                 Button { editing = r } label: {
                     Label("Adaugă o poză sau fă una cu AI", systemImage: "camera")
                         .font(.kt(.subheadline, .semibold))
@@ -153,7 +156,8 @@ struct RecipeDetailView: View {
                 .buttonStyle(.plain)
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .multilineTextAlignment(centred ? .center : .leading)
+        .frame(maxWidth: .infinity, alignment: centred ? .center : .leading)
     }
 
     /// "Pune în listă", or "Pune 4 în listă" when some ingredients are marked as already home.
@@ -234,7 +238,7 @@ struct RecipeDetailView: View {
         kitchen.putOnList(r, servings: servings, store: store, skip: { have.contains($0) })
     }
 
-    // MARK: The three tabs
+    // MARK: The tabs
 
     private func ingredients(_ r: Recipe) -> some View {
         let factor = r.servings.flatMap { base in servings.map { Double($0) / Double(base) } } ?? 1
@@ -243,9 +247,13 @@ struct RecipeDetailView: View {
                 Text("Rețeta nu are ingrediente.").font(.ktCallout).foregroundStyle(Theme.muted)
             } else {
                 if let base = r.servings, let s = servings {
-                    ServingsStepper(servings: s) { n in
-                        servings = n
-                        if n >= 2 * base { trackBadge(.servings) }
+                    HStack(spacing: 12) {
+                        Text("Porții").font(.ktTitle2).foregroundStyle(Theme.text)
+                        Spacer(minLength: 0)
+                        ServingsStepper(servings: s) { n in
+                            servings = n
+                            if n >= 2 * base { trackBadge(.servings) }
+                        }
                     }
                 }
                 Text("Atinge ce ai deja acasă, ca să nu ajungă în listă.")
@@ -257,7 +265,6 @@ struct RecipeDetailView: View {
                     PageRule()
                 }
             }
-            RecipeFactsView(recipe: r).padding(.top, 24)
         }
     }
 
@@ -385,11 +392,12 @@ struct RecipeDetailView: View {
 }
 
 enum RecipeTab: Hashable, CaseIterable {
-    case ingredients, steps, notes
+    case ingredients, steps, facts, notes
     var label: String {
         switch self {
         case .ingredients: "Ingrediente"
         case .steps: "Pași"
+        case .facts: "Valori"
         case .notes: "Note"
         }
     }
@@ -453,7 +461,7 @@ struct DayPickerSheet: View {
     }
 }
 
-/// "− 4 porții +"
+/// "− 4 +", under the word "Porții"
 struct ServingsStepper: View {
     let servings: Int
     let change: (Int) -> Void
@@ -461,17 +469,18 @@ struct ServingsStepper: View {
     var body: some View {
         HStack(spacing: 2) {
             button("minus", label: "Mai puține porții", enabled: servings > 1) { change(servings - 1) }
-            Text(RecipeText.portions(servings))
-                .font(.kt(.subheadline, .semibold))
+            Text(servings, format: .number)
+                .font(.kt(.body, .bold))
                 .foregroundStyle(Theme.text)
                 .monospacedDigit()
                 .contentTransition(.numericText())
-                .frame(minWidth: 84)
+                .frame(minWidth: 30)
+                .accessibilityLabel(RecipeText.portions(servings))
             button("plus", label: "Mai multe porții", enabled: servings < 50) { change(servings + 1) }
         }
         .padding(.horizontal, 4)
         .frame(minHeight: 44)
-        .background(Capsule().fill(Theme.surface2))
+        .background(Capsule().fill(Theme.accentSoft))
         .accessibilityElement(children: .contain)
     }
 
@@ -491,30 +500,34 @@ struct ServingsStepper: View {
     }
 }
 
-/// An ingredient; a tap marks it with a small house, "already home" (a tick means "bought" in
-/// Listă), and it stays off the shopping list.
+/// An ingredient: a circle, the name, and the amount in bold at the right. A tap marks it with a small
+/// house, "already home" (a tick means "bought" in Listă), and it stays off the shopping list.
 struct IngredientRow: View {
     let text: String
     let ticked: Bool
     let toggle: () -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
+        let parts = RecipeText.splitQuantity(text)
+        let columns = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2)) : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 12))
         Button(action: toggle) {
-            HStack(spacing: 12) {
-                Text(text)
-                    .font(.ktBody)
-                    .foregroundStyle(ticked ? Theme.muted : Theme.text)
-                    .multilineTextAlignment(.leading)
-                Spacer(minLength: 0)
-                if ticked {
-                    Text("acasă").font(.ktFootnote).foregroundStyle(Theme.accent)
+            HStack(spacing: 14) {
+                Image(systemName: ticked ? "house.circle.fill" : "circle")
+                    .font(.system(size: 23, weight: .light))
+                    .foregroundStyle(ticked ? Theme.accent : Theme.muted)
+                    .contentTransition(.symbolEffect(.replace))
+                columns {
+                    Text(parts.name)
+                        .font(.ktBody)
+                        .foregroundStyle(ticked ? Theme.muted : Theme.text)
+                        .multilineTextAlignment(.leading)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    end(parts.amount)
                 }
-                Image(systemName: ticked ? "house.fill" : "house")
-                    .font(.system(size: 16, weight: .medium))
-                    .foregroundStyle(ticked ? Theme.accent : Theme.muted.opacity(0.7))
-                    .frame(width: 24)
             }
-            .padding(.vertical, 13)
+            .padding(.vertical, 10)
+            .frame(minHeight: 46)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -524,11 +537,125 @@ struct IngredientRow: View {
         .accessibilityAddTraits(ticked ? [.isButton, .isSelected] : .isButton)
         .accessibilityAction { toggle() }
     }
+
+    @ViewBuilder private func end(_ amount: String?) -> some View {
+        if ticked {
+            Text("acasă").font(.kt(.subheadline, .semibold)).foregroundStyle(Theme.accent)
+        } else if let amount {
+            Text(amount).font(.kt(.body, .bold)).foregroundStyle(Theme.text)
+                .contentTransition(.numericText())
+                .multilineTextAlignment(.trailing)
+        }
+    }
+}
+
+/// The four words over an underline: the open tab is in the accent, with a thick line under it.
+private struct RecipeTabBar: View {
+    @Binding var tab: RecipeTab
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        Group {
+            if typeSize.isAccessibilitySize {
+                ScrollView(.horizontal) { HStack(spacing: 24) { words } }.scrollIndicators(.hidden)
+            } else {
+                HStack(spacing: 0) { words }
+            }
+        }
+        .background(alignment: .bottom) { PageRule() }
+    }
+
+    private var words: some View {
+        ForEach(RecipeTab.allCases, id: \.self) { item in
+            let on = item == tab
+            Button {
+                Haptics.select()
+                withAnimation(.snappy(duration: 0.2)) { tab = item }
+            } label: {
+                Text(item.label)
+                    .font(.kt(.subheadline, on ? .bold : .semibold))
+                    .foregroundStyle(on ? Theme.accent : Theme.muted)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
+                    .padding(.horizontal, 4)
+                    .frame(minHeight: 44)
+                    .overlay(alignment: .bottom) {
+                        Capsule().fill(on ? Theme.accent : Color.clear).frame(height: 3)
+                    }
+                    .frame(maxWidth: typeSize.isAccessibilitySize ? nil : .infinity)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityAddTraits(on ? .isSelected : [])
+        }
+    }
+}
+
+private struct RecipeTitle: View {
+    let text: String
+    var italic = false
+    var style: Font.TextStyle = .largeTitle
+
+    var body: some View {
+        Text(text)
+            .font(.ktSerif(style, italic: italic))
+            .foregroundStyle(Theme.text)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// A frame of a video, as a small tilted print beside the title: too blurred for the whole width.
+private struct PrintHeader: View {
+    let recipe: Recipe
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 16)) : AnyLayout(HStackLayout(alignment: .center, spacing: 20))
+        layout {
+            photo
+            VStack(alignment: .leading, spacing: 6) {
+                if !recipe.category.isEmpty { PageKicker(text: recipe.category) }
+                RecipeTitle(text: recipe.title, style: .title2)
+            }
+        }
+        .padding(.top, 10)
+        .padding(.bottom, 8)
+    }
+
+    private var photo: some View {
+        let dark = scheme == .dark
+        return RecipePhoto(recipe: recipe, cornerRadius: dark ? 14 : 4)
+            .frame(width: 134, height: 150)
+            .padding(dark ? 0 : 6)
+            .background { if !dark { RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color.white) } }
+            .shadow(color: .black.opacity(0.16), radius: 7, y: 4)
+            .rotationEffect(.degrees(dark ? 0 : -3))
+    }
+}
+
+/// The ingredient drawing at the top of a recipe without a photo, on a peach panel by day.
+private struct VignettePanel: View {
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        RecipeVignette()
+            .padding(.vertical, scheme == .dark ? 6 : 26)
+            .background {
+                if scheme == .light {
+                    RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Theme.accentSoft.opacity(0.75))
+                }
+            }
+            .padding(.bottom, 10)
+    }
 }
 
 /// The photo at the top of the page: a shadow under the bar's icons, and it stretches when pulled.
+/// In the evening it melts into the page.
 private struct RecipePagePhoto: View {
     let recipe: Recipe
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         RecipePhoto(recipe: recipe, cornerRadius: 0)
@@ -538,6 +665,10 @@ private struct RecipePagePhoto: View {
                 LinearGradient(colors: [.black.opacity(0.45), .black.opacity(0.2), .clear], startPoint: .top, endPoint: .bottom)
                     .frame(height: 150)
             }
+            .mask {
+                LinearGradient(stops: [.init(color: .black, location: 0.62), .init(color: scheme == .dark ? .clear : .black, location: 1)],
+                               startPoint: .top, endPoint: .bottom)
+            }
             .visualEffect { content, proxy in
                 let pull: CGFloat = max(0, proxy.frame(in: .scrollView).minY)
                 let full: CGFloat = max(1, proxy.size.height)
@@ -546,55 +677,7 @@ private struct RecipePagePhoto: View {
     }
 }
 
-/// Time, servings and calories side by side between an ink rule and a hairline.
-private struct RecipeFigures: View {
-    let minutes: Int?
-    let servings: Int?
-    let kcal: Double?
-    @Environment(\.dynamicTypeSize) private var typeSize
-
-    var body: some View {
-        let cells = Self.cells(minutes: minutes, servings: servings, kcal: kcal)
-        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10)) : AnyLayout(HStackLayout(spacing: 0))
-        if !cells.isEmpty {
-            VStack(spacing: 0) {
-                Rectangle().fill(Theme.text).frame(height: 1).accessibilityHidden(true)
-                layout {
-                    ForEach(cells, id: \.name) { cell in
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(cell.name.uppercased(with: Locale(identifier: "ro")))
-                                .font(.ktLabel).tracking(1)
-                                .foregroundStyle(Theme.muted)
-                            Text(cell.value)
-                                .font(.ktSerif(.title3, .regular))
-                                .foregroundStyle(Theme.text)
-                                .contentTransition(.numericText())
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .accessibilityElement(children: .combine)
-                    }
-                }
-                .padding(.vertical, 12)
-                PageRule()
-            }
-        }
-    }
-
-    struct Cell {
-        let name: String
-        let value: String
-    }
-
-    static func cells(minutes: Int?, servings: Int?, kcal: Double?) -> [Cell] {
-        var out: [Cell] = []
-        if let minutes { out.append(Cell(name: "Timp", value: RecipeText.formatMinutes(minutes))) }
-        if let servings { out.append(Cell(name: "Porții", value: String(servings))) }
-        if let kcal { out.append(Cell(name: "Kcal / porție", value: String(Int(kcal.rounded())))) }
-        return out
-    }
-}
-
-/// Always in reach at the bottom: Gătește pas cu pas, Planifică and Pune în listă.
+/// Always in reach at the bottom: Începe să gătești, Planifică and Pune în listă.
 private struct RecipeBar: View {
     let recipe: Recipe
     let servings: Int?
@@ -636,9 +719,9 @@ private struct RecipeBar: View {
     }
 
     private var cookButton: some View {
-        let word = CookProgress.step(recipe.id) == nil ? "Gătește pas cu pas" : "Continuă să gătești"
+        let word = CookProgress.step(recipe.id) == nil ? "Începe să gătești" : "Continuă să gătești"
         return Button { kitchen.cook(recipe, servings: servings) } label: {
-            Text(word).lineLimit(typeSize.isAccessibilitySize ? 2 : 1).minimumScaleFactor(0.8)
+            Text(word).lineLimit(typeSize.isAccessibilitySize ? 2 : 1).minimumScaleFactor(0.75)
         }
         .buttonStyle(.ktPrimaryWide)
     }

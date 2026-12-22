@@ -2,8 +2,6 @@ import SwiftUI
 
 /// "Caută" on the recipes side: recipes by name, category or ingredient. Empty, it shows the categories and "Nu știi ce să gătești?".
 struct SearchView: View {
-    /// Shown as the search tab rather than pushed from Acasă.
-    var inTab = false
     @Environment(RecipeStore.self) private var store
     @State private var query = LaunchOptions.screen == "search-results" ? "cartofi" : ""
     @State private var fridge = false

@@ -1,16 +1,16 @@
 import SwiftUI
 import UIKit
 
-/// The app's typefaces, the same as on the web: titles and quotes in Fraunces, body text in
-/// Figtree, kids mode in Baloo 2 and family notes in Caveat. The cook mode screen keeps the
+/// The app's typefaces: titles and quotes in Gelasio (a free serif with the shapes of Georgia),
+/// body text in Figtree, kids mode in Baloo 2 and family notes in Caveat. The cook mode screen keeps the
 /// system fonts it was designed with.
 /// Every style scales with Dynamic Type through `relativeTo:`.
 enum AppFont {
     // PostScript names of the bundled fonts (Resources/Fonts, listed in UIAppFonts).
-    static let display = "Fraunces-Regular"
-    static let displaySemibold = "Fraunces-SemiBold"
-    static let displayItalic = "Fraunces-SemiBoldItalic"
-    static let displayRegularItalic = "Fraunces-Italic"
+    static let display = "Gelasio-Regular"
+    static let displaySemibold = "Gelasio-SemiBold"
+    static let displayItalic = "Gelasio-SemiBoldItalic"
+    static let displayRegularItalic = "Gelasio-Italic"
     static let body = "Figtree-Regular"
     static let bodySemibold = "Figtree-SemiBold"
     static let bodyBold = "Figtree-Bold"
@@ -33,7 +33,7 @@ enum AppFont {
 
     /// The title serif for UIKit titles, following Dynamic Type.
     static func uiSerif(size: CGFloat, textStyle: UIFont.TextStyle) -> UIFont {
-        uiFont(displaySemibold, size: size, textStyle: textStyle)
+        uiFont(display, size: size, textStyle: textStyle)
     }
 
     /// The bundled Figtree cut for a weight (each weight is its own file).
@@ -46,7 +46,7 @@ enum AppFont {
         }
     }
 
-    /// The bundled Fraunces cut for a weight.
+    /// The bundled Gelasio cut for a weight.
     static func displayName(_ weight: Font.Weight, italic: Bool) -> String {
         let light = weight == .regular || weight == .light
         if italic { return light ? displayRegularItalic : displayItalic }
@@ -76,8 +76,8 @@ extension Font {
         .custom(AppFont.bodyName(weight), size: AppFont.size(style), relativeTo: style)
     }
 
-    /// Titles and quotes: Fraunces at a system text style, following Dynamic Type.
-    static func ktSerif(_ style: Font.TextStyle, _ weight: Font.Weight = .semibold, italic: Bool = false) -> Font {
+    /// Titles and quotes: Gelasio at a system text style, following Dynamic Type.
+    static func ktSerif(_ style: Font.TextStyle, _ weight: Font.Weight = .regular, italic: Bool = false) -> Font {
         .custom(AppFont.displayName(weight, italic: italic), size: AppFont.size(style), relativeTo: style)
     }
 

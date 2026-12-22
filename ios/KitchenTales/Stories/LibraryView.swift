@@ -1,9 +1,9 @@
 import SwiftUI
 
-/// Bibliotecă ("Revista"): the large title with + (new folder) and the view menu in the bar, a row
+/// Bibliotecă: the large title with + (new folder) and the view menu in the bar, a row
 /// of filters (Foldere, Toate, Favorite, În curs, Descărcate), then the folders as covers or rows,
 /// or the filtered stories. How they look (Pătrate, Listă, Raft, Cover Flow) is the same choice as
-/// inside a folder. Searching is the Caută tab's job.
+/// inside a folder. A tab of its own in kid mode, otherwise a page opened from Povești (`pushed`).
 struct LibraryView: View {
     enum Filter: String, CaseIterable { case collections = "Foldere", all = "Toate", favorites = "Favorite", started = "În curs", offline = "Descărcate" }
 
@@ -11,63 +11,72 @@ struct LibraryView: View {
     @Environment(KidMode.self) private var kid
     @Environment(\.dynamicTypeSize) private var typeSize
     @Binding var filter: Filter
+    /// Inside the navigation stack of the page that opened it.
+    var pushed = false
     @State private var creating = LaunchOptions.screen == "folder-new"
     @State private var path = NavigationPath()
     @AppStorage("folder-look") private var look: FolderView.Look = .squares
 
     var body: some View {
-        NavigationStack(path: $path) {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    header
-                    if store.showingCopy {
-                        Label("Fără internet: se vede copia de pe telefon.", systemImage: "icloud.slash")
-                            .font(.ktFootnote).foregroundStyle(Theme.muted)
-                            .padding(.horizontal, 20)
-                    }
+        if pushed {
+            page
+        } else {
+            NavigationStack(path: $path) {
+                page
+                    .navigationDestination(for: StoryFolder.self) { FolderView(folderName: $0.name) }
+                    .storyDetailDestination()
+            }
+        }
+    }
 
-                    if store.stories.isEmpty && store.folderRows.isEmpty {
-                        EmptyStateView(symbol: "books.vertical", title: store.phase == .loading ? "Se încarcă…" : "Biblioteca e goală",
-                                       message: "Cu + de pe prima pagină poți crea o poveste, o citești tu sau încarci un fișier audio.")
-                            .padding(.top, 60)
-                    } else if filter == .collections {
-                        folderList
-                    } else {
-                        filtered
-                    }
+    private var page: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                header
+                if store.showingCopy {
+                    Label("Fără internet: se vede copia de pe telefon.", systemImage: "icloud.slash")
+                        .font(.ktFootnote).foregroundStyle(Theme.Tale.muted)
+                        .padding(.horizontal, 20)
                 }
-                .padding(.bottom, 24)
+
+                if store.stories.isEmpty && store.folderRows.isEmpty {
+                    EmptyStateView(symbol: "books.vertical", title: store.phase == .loading ? "Se încarcă…" : "Biblioteca e goală",
+                                   message: "Cu + de pe prima pagină poți crea o poveste, o citești tu sau încarci un fișier audio.")
+                        .padding(.top, 60)
+                } else if filter == .collections {
+                    folderList
+                } else {
+                    filtered
+                }
             }
-            .scrollIndicators(.hidden)
-            .ktNightBackground()
-            .refreshable { await store.refresh() }
-            .navigationTitle("Bibliotecă")
-            .toolbar {
+            .padding(.bottom, 24)
+        }
+        .scrollIndicators(.hidden)
+        .ktNightBackground()
+        .refreshable { await store.refresh() }
+        .navigationTitle("Bibliotecă")
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Menu {
+                    Picker("Vizualizare", selection: $look) {
+                        ForEach(FolderView.Look.allCases, id: \.self) { l in Label(l.rawValue, systemImage: l.symbol).tag(l) }
+                    }
+                } label: { Image(systemName: look.symbol) }
+                .accessibilityLabel("Vizualizare: \(look.rawValue)")
+            }
+            if !kid.active {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Menu {
-                        Picker("Vizualizare", selection: $look) {
-                            ForEach(FolderView.Look.allCases, id: \.self) { l in Label(l.rawValue, systemImage: l.symbol).tag(l) }
-                        }
-                    } label: { Image(systemName: look.symbol) }
-                    .accessibilityLabel("Vizualizare: \(look.rawValue)")
-                }
-                if !kid.active {
-                    ToolbarItem(placement: .topBarTrailing) {
-                        Button { creating = true } label: { Image(systemName: "plus") }
-                            .accessibilityLabel("Folder nou")
-                    }
+                    Button { creating = true } label: { Image(systemName: "plus") }
+                        .accessibilityLabel("Folder nou")
                 }
             }
-            .navigationDestination(for: StoryFolder.self) { FolderView(folderName: $0.name) }
-            .storyDetailDestination()
-            .sheet(isPresented: $creating) { FolderSheet(folder: nil) }
         }
-        .onAppear {
-            // Screenshots: `-screen folder` opens the first folder.
-            if ["folder", "folder-menu", "folder-edit", "folder-delete", "folder-share", "folder-shelf", "folder-list", "folder-flow"].contains(LaunchOptions.screen ?? ""), path.isEmpty, let first = store.folders.first(where: { $0.items.count > 1 }) ?? store.folders.first(where: { !$0.items.isEmpty }) {
-                path.append(first)
-            }
-        }
+        .sheet(isPresented: $creating) { FolderSheet(folder: nil) }
+    }
+
+    /// Test launches: the folder `-screen folder…` opens.
+    static func screenshotFolder(_ folders: [StoryFolder]) -> StoryFolder? {
+        folders.first { $0.items.count > 1 } ?? folders.first { !$0.items.isEmpty }
     }
 
     // MARK: Header
@@ -118,10 +127,10 @@ struct LibraryView: View {
         let list = Self.stories(filter, store.stories, saved: store.offline.saved)
         if list.isEmpty {
             Text(Self.emptyNote(filter))
-                .font(.ktCallout).foregroundStyle(Theme.muted)
+                .font(.ktCallout).foregroundStyle(Theme.Tale.muted)
                 .padding(.horizontal, 20).padding(.top, 24)
         } else {
-            StoryCollection(stories: list, look: look, name: filter.rawValue, zoom: "library")
+            StoryCollection(stories: list, look: look, name: filter.rawValue, zoom: pushed ? nil : "library")
         }
     }
 
@@ -145,6 +154,13 @@ struct LibraryView: View {
 
 }
 
+/// The library opened from Povești, starting on a filter.
+struct LibraryPage: View {
+    @State var filter: LibraryView.Filter
+
+    var body: some View { LibraryView(filter: $filter, pushed: true) }
+}
+
 /// A folder as a square of its first four covers (or one), with the name and what is in it.
 private struct FolderTile: View {
     let folder: StoryFolder
@@ -157,11 +173,11 @@ private struct FolderTile: View {
                 .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
                 .shadow(color: .black.opacity(0.14), radius: 8, y: 4)
             Text(FolderRow.title(folder))
-                .font(.kt(.subheadline, .semibold)).foregroundStyle(Theme.text)
+                .font(.kt(.subheadline, .semibold)).foregroundStyle(Theme.Tale.text)
                 .lineLimit(2).multilineTextAlignment(.leading)
                 .padding(.top, 8)
             Text(folder.subtitle + FolderRow.tags(folder))
-                .font(.ktFootnote).foregroundStyle(Theme.muted)
+                .font(.ktFootnote).foregroundStyle(Theme.Tale.muted)
                 .multilineTextAlignment(.leading)
         }
         .contentShape(Rectangle())
@@ -178,7 +194,7 @@ private struct FolderTile: View {
         } else if let only = list.first {
             StoryCover(story: only, cornerRadius: 0)
         } else {
-            Theme.surface2.overlay { Text(folder.icon ?? "📁").font(.system(size: 44)) }
+            Theme.Tale.surface2.overlay { Text(folder.icon ?? "📁").font(.system(size: 44)) }
         }
     }
 
@@ -323,7 +339,7 @@ struct StoryRow: View {
                             }
                         }
                     VStack(alignment: .leading, spacing: 3) {
-                        Text(story.title).font(.ktBodyEmphasis).foregroundStyle(Theme.text).lineLimit(2)
+                        Text(story.title).font(.ktBodyEmphasis).foregroundStyle(Theme.Tale.text).lineLimit(2)
                         HStack(spacing: 5) {
                             OfflineBadge(id: story.id)
                             Text(story.detailLine)
@@ -388,11 +404,11 @@ struct FolderView: View {
                 subtitle(folder, all)
                 if all.isEmpty {
                     Text("Niciun fișier încă.")
-                        .font(.ktFootnote).foregroundStyle(Theme.muted)
+                        .font(.ktFootnote).foregroundStyle(Theme.Tale.muted)
                         .padding(.horizontal, 20)
                 } else if items.isEmpty {
                     Text("Nimic găsit pentru „\(q)”.")
-                        .font(.ktCallout).foregroundStyle(Theme.muted)
+                        .font(.ktCallout).foregroundStyle(Theme.Tale.muted)
                         .padding(.horizontal, 20)
                 } else {
                     playButtons(items)
@@ -451,14 +467,14 @@ struct FolderView: View {
         HStack(spacing: 8) {
             Text(folder?.subtitle ?? Self.countLine(items.count))
                 .font(.kt(.subheadline))
-                .foregroundStyle(Theme.muted)
+                .foregroundStyle(Theme.Tale.muted)
             if let folder, folder.mine, folder.shared, !folder.builtin {
                 Label("Partajat", systemImage: "person.2")
                     .font(.kt(.caption, .bold))
-                    .foregroundStyle(Theme.accent)
+                    .foregroundStyle(Theme.Tale.accent)
                     .padding(.horizontal, 9)
                     .padding(.vertical, 3)
-                    .background(Capsule().fill(Theme.accentSoft))
+                    .background(Capsule().fill(Theme.Tale.accentSoft))
             }
         }
         .padding(.horizontal, 20)
@@ -592,12 +608,12 @@ private struct SquareTile: View {
                 StoryProgressLine(value: p).padding(.top, 7)
             }
             Text(story.title)
-                .font(.kt(.subheadline, .semibold)).foregroundStyle(Theme.text)
+                .font(.kt(.subheadline, .semibold)).foregroundStyle(Theme.Tale.text)
                 .lineLimit(typeSize.isAccessibilitySize ? 4 : 2)
                 .multilineTextAlignment(.leading)
                 .padding(.top, 8)
             if let time = StoryProgress.left(story) ?? story.minutesLabel {
-                Text(time).font(.kt(.footnote)).foregroundStyle(Theme.muted)
+                Text(time).font(.kt(.footnote)).foregroundStyle(Theme.Tale.muted)
             }
         }
         .contentShape(Rectangle())
@@ -621,7 +637,7 @@ private struct DownloadButton: View {
                 } else {
                     Image(systemName: saved ? "checkmark.circle.fill" : "arrow.down.circle")
                         .font(.system(size: 20))
-                        .foregroundStyle(saved ? Theme.Night.moon : Theme.text.opacity(0.8))
+                        .foregroundStyle(saved ? Theme.Night.moon : Theme.Tale.text.opacity(0.8))
                 }
             }
             .frame(width: 44, height: 44)
@@ -717,11 +733,11 @@ private struct CoverCaption: View {
         VStack(spacing: 4) {
             Text(story.title)
                 .font(.ktStoryTitle)
-                .foregroundStyle(Theme.text)
+                .foregroundStyle(Theme.Tale.text)
                 .multilineTextAlignment(.center)
             Text(story.detailLine)
                 .font(.ktFootnote)
-                .foregroundStyle(Theme.muted)
+                .foregroundStyle(Theme.Tale.muted)
             Button(action: play) { Label(word, systemImage: playing ? "pause.fill" : "play.fill") }
                 .buttonStyle(.ktPrimary)
                 .accessibilityLabel("\(word) „\(story.title)”")
@@ -747,7 +763,7 @@ struct FavoritesView: View {
                 let child = profile.settings.childName
                 Text(Self.subtitle(child))
                     .font(.kt(.subheadline))
-                    .foregroundStyle(Theme.muted)
+                    .foregroundStyle(Theme.Tale.muted)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 20)
                     .padding(.bottom, 10)

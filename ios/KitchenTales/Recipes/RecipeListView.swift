@@ -1,15 +1,5 @@
 import SwiftUI
 
-/// The Rețete tab: "Rețetele mele" with its own navigation stack.
-struct RecipesTabRoot: View {
-    var body: some View {
-        NavigationStack {
-            RecipeListView()
-                .recipeDestinations()
-        }
-    }
-}
-
 /// How "Rețetele mele" shows the recipes (the web's views, remembered on the phone).
 enum RecipeListMode: String, CaseIterable {
     case list, grid, magazine, rows
@@ -35,7 +25,6 @@ enum RecipeSort: String, CaseIterable {
 struct RecipeListView: View {
     var category: String?
     @Environment(RecipeStore.self) private var store
-    @Environment(KitchenModel.self) private var kitchen
     @State private var query = ""
     @State private var chosen: String?
     @State private var showsNew = false
@@ -50,12 +39,6 @@ struct RecipeListView: View {
     init(category: String? = nil) {
         self.category = category
         _chosen = State(initialValue: category)
-    }
-
-    private func openAsked() {
-        guard category == nil, let id = kitchen.openRecipe else { return }
-        kitchen.openRecipe = nil
-        opened = id
     }
 
     private var shown: [Recipe] {
@@ -133,8 +116,6 @@ struct RecipeListView: View {
             RecipeEditorScreen(recipe: r, server: store.server) { _ in editing = nil }
         }
         .navigationDestination(item: $opened) { RecipeDetailView(recipeId: $0) }
-        // A recipe picked in Spotlight or a Shortcut opens here, on the Rețete tab.
-        .onChange(of: kitchen.openRecipe, initial: true) { openAsked() }
         .task {
             guard category == nil, let screen = LaunchOptions.screen else { return }
             guard screen.hasPrefix("editor-") else { return }
@@ -174,11 +155,10 @@ struct RecipeListView: View {
                 Button { showsNew = true } label: { Image(systemName: "plus") }
                     .accessibilityLabel("Rețetă nouă")
             }
-            ToolbarItem(placement: .topBarTrailing) { ProfileButton() }
         }
     }
 
-    /// The category chips: Toate, Favorite, then each category; the chosen one is gold.
+    /// The category chips: Toate, Favorite, then each category; the chosen one is filled.
     private var tabs: some View {
         ScrollView(.horizontal) {
             HStack(spacing: 8) {
@@ -199,10 +179,10 @@ struct RecipeListView: View {
         } label: {
             Text(title)
                 .font(.kt(.subheadline, .semibold))
-                .foregroundStyle(on ? Theme.background : Theme.text)
+                .foregroundStyle(on ? Theme.onAccent : Theme.text)
                 .padding(.horizontal, 14)
                 .frame(height: 34)
-                .background(Capsule().fill(on ? Theme.text : Theme.surface))
+                .background(Capsule().fill(on ? Theme.action : Theme.surface))
                 .overlay(Capsule().strokeBorder(Theme.border.opacity(on ? 0 : 1)))
                 .frame(minHeight: 44)
                 .contentShape(Rectangle())

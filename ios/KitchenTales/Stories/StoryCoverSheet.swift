@@ -63,7 +63,7 @@ struct StoryCoverSheet: View {
                                         Haptics.select()
                                     } label: {
                                         Text(e).font(.system(size: 24)).frame(width: 44, height: 44)
-                                            .background(Circle().fill((emoji ?? s.emoji) == e && drawing ? Theme.accentSoft : .clear))
+                                            .background(Circle().fill((emoji ?? s.emoji) == e && drawing ? Theme.Tale.accentSoft : .clear))
                                     }
                                     .buttonStyle(.plain)
                                 }
@@ -138,7 +138,7 @@ struct StoryCoverSheet: View {
                     Text("Caută coperta după titlu")
                 }
                 .font(.kt(.subheadline, .semibold))
-                .foregroundStyle(Theme.accent)
+                .foregroundStyle(Theme.Tale.accent)
                 .frame(minHeight: 44)
             }
             .disabled(searching)
@@ -258,7 +258,7 @@ struct RenarrateSheet: View {
         return Button { voice = v; picked = true; Haptics.select() } label: {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(name.components(separatedBy: " - ").first ?? name).font(.ktBodyEmphasis).foregroundStyle(Theme.text)
+                    Text(name.components(separatedBy: " - ").first ?? name).font(.ktBodyEmphasis).foregroundStyle(Theme.Tale.text)
                     if let detail, !detail.isEmpty { Text(detail).font(.ktFootnote).foregroundStyle(Theme.Night.muted).lineLimit(2) }
                 }
                 Spacer()

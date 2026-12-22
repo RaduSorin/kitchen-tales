@@ -30,7 +30,7 @@ struct FinishStoryView: View {
                     shelf
                     if draft.source != .generated {
                         Text("Se salvează și pe acest telefon, merge și fără internet.")
-                            .font(.ktFootnote).foregroundStyle(Theme.muted)
+                            .font(.ktFootnote).foregroundStyle(Theme.Tale.muted)
                     }
                     if let error {
                         Text(error).font(.ktFootnote).foregroundStyle(Theme.danger)
@@ -42,7 +42,7 @@ struct FinishStoryView: View {
             .scrollDismissesKeyboard(.interactively)
             Button { Task { await save() } } label: {
                 if saving {
-                    HStack(spacing: 10) { ProgressView().tint(Theme.onAccent); Text("Se încarcă…") }
+                    HStack(spacing: 10) { ProgressView().tint(Theme.Tale.onAccent); Text("Se încarcă…") }
                 } else {
                     Text("Salvează povestea")
                 }
@@ -52,7 +52,7 @@ struct FinishStoryView: View {
             .padding(.horizontal, 20)
             .padding(.bottom, 12)
         }
-        .foregroundStyle(Theme.text)
+        .foregroundStyle(Theme.Tale.text)
         .ktNightBackground()
         .navigationTitle("Aproape gata")
         .navigationBarTitleDisplayMode(.inline)
@@ -88,7 +88,7 @@ struct FinishStoryView: View {
         TextField("Titlul poveștii", text: $draft.title, axis: .vertical)
             .font(.ktTitle)
             .multilineTextAlignment(.center)
-            .foregroundStyle(Theme.text)
+            .foregroundStyle(Theme.Tale.text)
             .submitLabel(.done)
             .onChange(of: draft.title) { _, next in
                 // Return closes the keyboard instead of adding a line.
@@ -110,7 +110,7 @@ struct FinishStoryView: View {
                         Image(uiImage: cover).resizable().scaledToFill()
                             .frame(width: 76, height: 76)
                             .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-                            .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Theme.accent, lineWidth: 3))
+                            .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Theme.Tale.accent, lineWidth: 3))
                             .accessibilityLabel("Poza ta, aleasă")
                     }
                     ForEach(CoverScene.all.indices, id: \.self) { index in
@@ -126,9 +126,9 @@ struct FinishStoryView: View {
                             Image(systemName: "photo")
                             Text("Poză").font(.ktCaption)
                         }
-                        .foregroundStyle(Theme.muted)
+                        .foregroundStyle(Theme.Tale.muted)
                         .frame(width: 76, height: 76)
-                        .fieldBox()
+                        .fieldBox(tales: true)
                     }
                 }
                 .padding(4)
@@ -141,7 +141,7 @@ struct FinishStoryView: View {
                             Button { draft.emoji = emoji; Haptics.select() } label: {
                                 Text(emoji).font(.system(size: 24))
                                     .frame(width: 44, height: 44)
-                                    .background(Circle().fill(draft.emoji == emoji ? Theme.accentSoft : .clear))
+                                    .background(Circle().fill(draft.emoji == emoji ? Theme.Tale.accentSoft : .clear))
                             }
                             .buttonStyle(.plain)
                             .accessibilityAddTraits(draft.emoji == emoji ? .isSelected : [])
@@ -175,7 +175,7 @@ struct FinishStoryView: View {
                             Text("Automat").tag(String?.none)
                             ForEach(names, id: \.self) { Text($0).tag(Optional($0)) }
                         }
-                        .tint(Theme.muted)
+                        .tint(Theme.Tale.muted)
                     }
                     .frame(minHeight: 54)
                     PageRule()
@@ -184,10 +184,10 @@ struct FinishStoryView: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Văzută și de celelalte conturi")
                         Text(draft.shared ? "O văd toți cei care au cont în aplicație" : "Doar în spațiul nostru")
-                            .font(.ktFootnote).foregroundStyle(Theme.muted)
+                            .font(.ktFootnote).foregroundStyle(Theme.Tale.muted)
                     }
                 }
-                .tint(Theme.accent)
+                .tint(Theme.Tale.accent)
                 .frame(minHeight: 60)
             }
         }
@@ -246,7 +246,7 @@ struct SceneTile: View {
             DrawnCover(scene: scene, emoji: emoji)
                 .frame(width: 76, height: 76)
                 .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(selected ? Theme.accent : .clear, lineWidth: 3))
+                .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(selected ? Theme.Tale.accent : .clear, lineWidth: 3))
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Copertă desenată")
@@ -297,21 +297,21 @@ private struct PreviewPlayer: View {
             Button { model.toggle() } label: {
                 Image(systemName: model.playing ? "pause.fill" : "play.fill")
                     .font(.system(size: 18, weight: .bold))
-                    .foregroundStyle(Theme.onAccent)
+                    .foregroundStyle(Theme.Tale.onAccent)
                     .frame(width: 46, height: 46)
-                    .background(Circle().fill(Theme.action))
+                    .background(Circle().fill(Theme.Tale.action))
             }
             .accessibilityLabel(model.playing ? "Pauză" : "Ascultă")
             VStack(spacing: 4) {
                 Slider(value: Binding(get: { min(model.position, total) }, set: { model.seek($0) }), in: 0...total)
-                    .tint(Theme.accent)
+                    .tint(Theme.Tale.accent)
                 HStack {
                     Text(clockTime(model.position))
                     Spacer()
                     Text(clockTime(draft.duration ?? 0))
                 }
                 .font(.ktCaption.monospacedDigit())
-                .foregroundStyle(Theme.muted)
+                .foregroundStyle(Theme.Tale.muted)
             }
         }
         .task { await prepare() }

@@ -26,7 +26,7 @@ extension View {
             }
             .sheet(isPresented: $leaving) {
                 KidPinGate(title: "PIN-ul de părinte", unlocked: { kid.exit(); leaving = false }, retryFace: retryFace)
-                    .background(Theme.background.ignoresSafeArea())
+                    .background(Theme.Tale.background.ignoresSafeArea())
                     .presentationDetents([.large])
             }
             .fullScreenCover(isPresented: Binding(get: { kid.locked }, set: { _ in })) {
@@ -92,14 +92,14 @@ private struct VolumeCapCapsule: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            Image(systemName: "headphones").font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.accent)
-            Text(Self.label(name)).font(.kt(.subheadline, .semibold)).foregroundStyle(Theme.text)
-            Capsule().fill(Theme.accent).frame(width: 56, height: 5)
+            Image(systemName: "headphones").font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.Tale.accent)
+            Text(Self.label(name)).font(.kt(.subheadline, .semibold)).foregroundStyle(Theme.Tale.text)
+            Capsule().fill(Theme.Tale.accent).frame(width: 56, height: 5)
         }
         .padding(.horizontal, 16)
         .frame(height: 42)
         .background(.ultraThinMaterial, in: Capsule())
-        .overlay(Capsule().strokeBorder(Theme.accent.opacity(0.35)))
+        .overlay(Capsule().strokeBorder(Theme.Tale.accent.opacity(0.35)))
         .environment(\.colorScheme, .dark)
         .accessibilityElement(children: .combine)
     }
@@ -171,7 +171,7 @@ private struct KidLockScreen: View {
             if parent {
                 VStack(spacing: 14) {
                     Spacer()
-                    Text("Cât mai ascultă?").font(.ktTitle).foregroundStyle(Theme.text)
+                    Text("Cât mai ascultă?").font(.ktTitle).foregroundStyle(Theme.Tale.text)
                     ForEach([10, 20, 30], id: \.self) { m in
                         Button("Încă \(m) minute") { kid.extend(minutes: m) }.buttonStyle(.ktPrimaryWide)
                     }
@@ -183,7 +183,7 @@ private struct KidLockScreen: View {
                 VStack(spacing: 0) {
                     VStack(spacing: 10) {
                         Text("🌙").font(.system(size: 64))
-                        Text("Gata pentru azi").font(.ktKidsTitle).foregroundStyle(Theme.text)
+                        Text("Gata pentru azi").font(.ktKidsTitle).foregroundStyle(Theme.Tale.text)
                         Text("Poveștile se odihnesc acum. Cheamă un părinte.").font(.ktKidsBody).foregroundStyle(Theme.Night.muted)
                             .multilineTextAlignment(.center)
                     }
@@ -198,7 +198,7 @@ private struct KidLockScreen: View {
                             .buttonStyle(.ktPrimaryWide)
                             Button("Folosește PIN-ul") { usesPin = true }
                                 .font(.ktButton)
-                                .foregroundStyle(Theme.accent)
+                                .foregroundStyle(Theme.Tale.accent)
                         }
                         .padding(.horizontal, 40)
                         .padding(.bottom, 60)

@@ -1,6 +1,6 @@
 import SwiftUI
 
-// The story's own page ("Revista"): tapping a cover opens it, like a book in a bookstore app,
+// The story's own page: tapping a cover opens it, like a book in a bookstore app,
 // instead of starting the story. In kid mode a tap still plays straight away.
 
 /// A story to push onto a NavigationStack.
@@ -99,8 +99,8 @@ struct StoryProgressLine: View {
     }
 }
 
-/// The page: the story's picture from edge to edge, the title in the italic serif with where it
-/// comes from and its length, the opening lines, two plain rows (queue, download) and the other
+/// The page: the cover in a frame, the title in the italic serif with where it comes from and its
+/// length, the opening lines, two plain rows (queue, download) and the other
 /// stories of the folder. Ascultă / Continuă and Text stay at the bottom, under the thumb.
 struct StoryDetailView: View {
     let storyId: String
@@ -116,7 +116,7 @@ struct StoryDetailView: View {
             page(story)
         } else {
             Text("Povestea nu mai este în bibliotecă.")
-                .font(.ktCallout).foregroundStyle(Theme.muted)
+                .font(.ktCallout).foregroundStyle(Theme.Tale.muted)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .ktNightBackground()
         }
@@ -126,7 +126,13 @@ struct StoryDetailView: View {
         let siblings = Self.folderStories(store.stories, of: story)
         return ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                StoryHeroArt(story: story, height: 410)
+                StoryCover(story: story, cornerRadius: 20)
+                    .aspectRatio(1, contentMode: .fit)
+                    .frame(maxWidth: 300)
+                    .shadow(color: .black.opacity(0.22), radius: 14, y: 8)
+                    .frame(maxWidth: .infinity)
+                    .padding(.horizontal, 20)
+                    .padding(.top, 8)
                 VStack(alignment: .leading, spacing: 0) {
                     heading(story)
                     about
@@ -138,7 +144,6 @@ struct StoryDetailView: View {
             }
             .padding(.bottom, 32)
         }
-        .ignoresSafeArea(edges: .top)
         .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > 340 } action: { _, now in scrolled = now }
         .scrollIndicators(.hidden)
         .ktNightBackground()
@@ -148,14 +153,13 @@ struct StoryDetailView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .principal) {
-                Text(story.title).font(.ktTitle3).foregroundStyle(Theme.text).lineLimit(1)
+                Text(story.title).font(.ktTitle3).foregroundStyle(Theme.Tale.text).lineLimit(1)
                     .opacity(scrolled ? 1 : 0)
                     .accessibilityHidden(!scrolled)
             }
-            ToolbarItem(placement: .topBarTrailing) { favoriteButton(story).barTint(onArt: !scrolled) }
-            ToolbarItem(placement: .topBarTrailing) { StoryMoreMenu(story: story).barTint(onArt: !scrolled) }
+            ToolbarItem(placement: .topBarTrailing) { favoriteButton(story) }
+            ToolbarItem(placement: .topBarTrailing) { StoryMoreMenu(story: story) }
         }
-        .barOverArt(!scrolled)
         .hidesAppTabBar()
         .sheet(isPresented: $reading) { StoryTextSheet(story: story) }
         .task(id: story.id) { text = await store.text(of: story.id) }
@@ -175,23 +179,21 @@ struct StoryDetailView: View {
     private func heading(_ story: Story) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(story.title)
-                .font(.ktSerif(.largeTitle, .semibold, italic: true))
-                .foregroundStyle(Theme.text)
+                .font(.ktSerif(.largeTitle, italic: true))
+                .foregroundStyle(Theme.Tale.text)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
             Text(Self.meta(story))
                 .font(.kt(.body))
-                .foregroundStyle(Theme.muted)
+                .foregroundStyle(Theme.Tale.muted)
             if let value = StoryProgress.of(story), let left = StoryProgress.left(story) {
                 HStack(spacing: 12) {
                     StoryProgressLine(value: value, height: 4)
-                    Text(left).font(.kt(.footnote, .semibold)).foregroundStyle(Theme.accent)
+                    Text(left).font(.kt(.footnote, .semibold)).foregroundStyle(Theme.Tale.accent)
                 }
                 .padding(.top, 6)
             }
-            Rectangle().fill(Theme.text).frame(height: 1)
-                .padding(.top, 10)
-                .accessibilityHidden(true)
+            PageRule().padding(.top, 10)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -218,12 +220,12 @@ struct StoryDetailView: View {
         Button { run() } label: {
             HStack(spacing: 14) {
                 Group {
-                    if busy { ProgressView().tint(Theme.accent) }
+                    if busy { ProgressView().tint(Theme.Tale.accent) }
                     else { Image(systemName: symbol).font(.system(size: 18, weight: .medium)) }
                 }
-                .foregroundStyle(Theme.accent)
+                .foregroundStyle(Theme.Tale.accent)
                 .frame(width: 26)
-                Text(title).font(.ktBody).foregroundStyle(Theme.text)
+                Text(title).font(.ktBody).foregroundStyle(Theme.Tale.text)
                     .multilineTextAlignment(.leading)
                 Spacer(minLength: 0)
             }
@@ -239,7 +241,7 @@ struct StoryDetailView: View {
             Button { reading = true } label: {
                 Text("„" + excerpt + "”")
                     .font(.ktSerif(.title3, .regular, italic: true))
-                    .foregroundStyle(Theme.muted)
+                    .foregroundStyle(Theme.Tale.muted)
                     .lineSpacing(4)
                     .multilineTextAlignment(.leading)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -316,7 +318,7 @@ private struct StoryDetailBar: View {
         .padding(.top, 12)
         .padding(.bottom, 8)
         .background {
-            Theme.background
+            Theme.Tale.background
                 .overlay(alignment: .top) { PageRule() }
                 .ignoresSafeArea(edges: .bottom)
         }

@@ -20,7 +20,7 @@ final class RecipesQATests: QABase {
         audit("home-azi")
         dumpTree("home-azi")
         unlabeledButtons("home-azi")
-        expect("Rețete", .button, "the Rețete / Povești title menu shows")
+        expect("Rețete", .button, "the tab bar has Rețete")
         log("texts: " + screenTexts())
 
         expect("Zilele următoare", .staticText)
@@ -28,11 +28,11 @@ final class RecipesQATests: QABase {
         app.swipeUp()
         settle()
         shot("home-scrolled")
-        expect("Adăugate recent", .staticText)
+        expect("Din caietul tău", .staticText)
 
         // Search from the glass button.
         app.swipeDown(); app.swipeDown()
-        tap("Caută", .button, pick: .lowest)
+        tap("Caută o rețetă", .button)
         shot("search-empty")
         dumpTree("search")
         enter("cartofi")
@@ -57,7 +57,7 @@ final class RecipesQATests: QABase {
         settle(1)
         if tap("Chifle de casă", .any, exact: false) {
             shot("search-opened-recipe")
-            expect("Gătește pas cu pas", .any, exact: false, "recipe opens from search")
+            expect("Începe să gătești", .any, exact: false, "recipe opens from search")
             goBack()
         }
         shot("search-after-back")
@@ -124,7 +124,7 @@ final class RecipesQATests: QABase {
         tap("Adaugă o notă", .button)
         enter("Nota QA de test")
         shot("recipe-note-typing")
-        // The note's Salvează sits low on the screen, near the "Gătește pas cu pas" bar.
+        // The note's Salvează sits low on the screen, near the "Începe să gătești" bar.
         let save = el("Salvează", .button)
         check(save.exists && save.isHittable, "the note's Salvează can be tapped with the keyboard up (frame \(save.frame))")
         check(el("Gata", .button).exists, "a 'Gata' button above the keyboard for the multi-line note")
@@ -171,7 +171,7 @@ final class RecipesQATests: QABase {
         goBack()
         settle(1)
         shot("recipe-after-editor")
-        expect("Gătește pas cu pas", .any, exact: false, "back on the recipe after closing the editor untouched")
+        expect("Începe să gătești", .any, exact: false, "back on the recipe after closing the editor untouched")
     }
 
     /// A recipe from another account: no edit or delete.
@@ -190,7 +190,7 @@ final class RecipesQATests: QABase {
 
     func testR03_CookMode() {
         openRecipe("Ciorbă de perișoare")
-        tap("Gătește pas cu pas", .any, exact: false, pick: .lowest)
+        tap("Începe să gătești", .any, exact: false, pick: .lowest)
         settle(1)
         shot("cook-step1")
         audit("cook")

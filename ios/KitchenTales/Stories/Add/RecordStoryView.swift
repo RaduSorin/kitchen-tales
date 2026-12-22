@@ -172,17 +172,17 @@ struct RecordStoryView: View {
             VStack(spacing: 14) {
                 Text(clockTime(0))
                     .font(.ktSerif(.largeTitle).monospacedDigit())
-                    .foregroundStyle(Theme.muted)
+                    .foregroundStyle(Theme.Tale.muted)
                 Button {
                     Task { await recorder.start() }
                 } label: {
                     ZStack {
-                        Circle().strokeBorder(Theme.accent.opacity(0.35), lineWidth: 2)
-                        Circle().fill(Theme.accent.opacity(0.12)).padding(12)
-                        Circle().fill(Theme.accent).frame(width: 64, height: 64)
+                        Circle().strokeBorder(Theme.Tale.accent.opacity(0.35), lineWidth: 2)
+                        Circle().fill(Theme.Tale.accent.opacity(0.12)).padding(12)
+                        Circle().fill(Theme.Tale.accent).frame(width: 64, height: 64)
                         Image(systemName: "mic.fill")
                             .font(.system(size: 26, weight: .semibold))
-                            .foregroundStyle(Theme.onAccent)
+                            .foregroundStyle(Theme.Tale.onAccent)
                     }
                     .frame(width: 116, height: 116)
                 }
@@ -190,7 +190,7 @@ struct RecordStoryView: View {
                 .accessibilityLabel("Începe înregistrarea")
                 Text("Începe")
                     .font(.kt(.callout, .bold))
-                    .foregroundStyle(Theme.accent)
+                    .foregroundStyle(Theme.Tale.accent)
                     .accessibilityHidden(true)
                 if recorder.state == .denied || recorder.state == .failed {
                     Text(status).font(.ktFootnote).foregroundStyle(Theme.danger).multilineTextAlignment(.center)
@@ -199,7 +199,7 @@ struct RecordStoryView: View {
             .frame(maxWidth: .infinity)
             Spacer(minLength: 24)
         }
-        .foregroundStyle(Theme.text)
+        .foregroundStyle(Theme.Tale.text)
         .padding(.horizontal, 20)
         .padding(.top, 8)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -210,9 +210,9 @@ struct RecordStoryView: View {
         HStack(spacing: 12) {
             Image(systemName: symbol)
                 .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(Theme.accent)
+                .foregroundStyle(Theme.Tale.accent)
                 .frame(width: 22)
-            Text(text).font(.ktCallout).foregroundStyle(Theme.text.opacity(0.85))
+            Text(text).font(.ktCallout).foregroundStyle(Theme.Tale.text.opacity(0.85))
         }
     }
 
@@ -231,18 +231,18 @@ struct RecordStoryView: View {
             VStack(spacing: 8) {
                 Text(clockTime(recorder.elapsed))
                     .font(.custom(AppFont.display, fixedSize: 64).monospacedDigit())
-                Text(status).font(.kt(.footnote, .semibold)).foregroundStyle(Theme.muted)
+                Text(status).font(.kt(.footnote, .semibold)).foregroundStyle(Theme.Tale.muted)
             }
             .padding(.top, 28)
             Spacer()
             controls
                 .padding(.bottom, 30)
         }
-        .foregroundStyle(Theme.text)
+        .foregroundStyle(Theme.Tale.text)
         .background {
             ZStack {
                 NightBackdrop()
-                RadialGradient(colors: [Theme.accent.opacity(recorder.state == .recording ? 0.22 : 0.08), .clear],
+                RadialGradient(colors: [Theme.Tale.accent.opacity(recorder.state == .recording ? 0.22 : 0.08), .clear],
                                center: UnitPoint(x: 0.5, y: 0.45), startRadius: 10, endRadius: 320)
             }
             .ignoresSafeArea()
@@ -275,14 +275,14 @@ struct RecordStoryView: View {
                 ZStack {
                     Circle().strokeBorder(Theme.ink, lineWidth: 4)
                     RoundedRectangle(cornerRadius: started ? 8 : 30, style: .continuous)
-                        .fill(Theme.accent)
+                        .fill(Theme.Tale.accent)
                         .frame(width: started ? 32 : 60, height: started ? 32 : 60)
                 }
                 .frame(width: 84, height: 84)
                 .animation(.snappy, value: started)
             }
             .overlay(alignment: .bottom) {
-                Text("Gata").font(.ktFootnote).foregroundStyle(Theme.muted).fixedSize()
+                Text("Gata").font(.ktFootnote).foregroundStyle(Theme.Tale.muted).fixedSize()
                     .offset(y: 24)
                     .opacity(started ? 1 : 0)
                     .accessibilityHidden(true)
@@ -311,10 +311,10 @@ private struct RoundControl: View {
             VStack(spacing: 8) {
                 Image(systemName: symbol)
                     .font(.system(size: 20, weight: .bold))
-                    .foregroundStyle(Theme.text)
+                    .foregroundStyle(Theme.Tale.text)
                     .frame(width: 56, height: 56)
-                    .background(Circle().fill(Theme.surface)).overlay(Circle().strokeBorder(Theme.border))
-                Text(caption).font(.ktCaption).foregroundStyle(Theme.muted)
+                    .background(Circle().fill(Theme.Tale.surface)).overlay(Circle().strokeBorder(Theme.Tale.border))
+                Text(caption).font(.ktCaption).foregroundStyle(Theme.Tale.muted)
             }
         }
         .buttonStyle(.plain)

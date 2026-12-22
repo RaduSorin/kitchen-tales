@@ -1,7 +1,7 @@
 import Testing
 @testable import KitchenTales
 
-/// The words on the pages brought to the "Revista" style after the four main screens.
+/// The words on the pages brought to the new look after the four main screens.
 @MainActor
 struct RedesignPagesTests {
     @Test func planButtonSaysHowManyDinners() {

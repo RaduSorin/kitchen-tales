@@ -5,7 +5,7 @@ enum ProfileRoute: Hashable {
     case child, family, people, sharing, prefs, voice, phone, catalog, insigne, bedtime
 }
 
-/// Profil as a page of the magazine: your name in the big serif, the medals, then FAMILIA (the
+/// Profil: your name in the big serif, the medals, then FAMILIA (the
 /// child, family and sharing, bedtime) and APLICAȚIA (kitchen, the stories' voice, this phone), as
 /// plain rows with hairlines. The system navigation bar, chevrons and back swipe throughout.
 struct ProfileView: View {
@@ -40,11 +40,6 @@ struct ProfileView: View {
             list
                 .navigationTitle("Profil")
                 .navigationBarTitleDisplayMode(.inline)
-                .toolbar {
-                    ToolbarItem(placement: .confirmationAction) {
-                        Button("Gata") { area.profileOpen = false }
-                    }
-                }
                 .navigationDestination(for: ProfileRoute.self) { route in
                     destination(route)
                 }
@@ -62,7 +57,6 @@ struct ProfileView: View {
                 }
                 .refreshable { await profile.refresh(isAdmin: auth.account?.isAdmin ?? false) }
         }
-        .preferredColorScheme(.light)
         .task { await profile.refresh(isAdmin: auth.account?.isAdmin ?? false) }
     }
 

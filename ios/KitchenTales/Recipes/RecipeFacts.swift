@@ -72,7 +72,7 @@ enum RecipeFactsText {
     }
 }
 
-/// The readable values of "this clashes" and "this is kept", on paper and on plum.
+/// The readable values of "this clashes" and "this is kept", by day and in the evening.
 enum RecipeFactsColor {
     static let clash = Color(light: 0xA3400F, dark: 0xFFB08A)
     static let kept = Color(light: 0x2F6B45, dark: 0x9FD3B4)
@@ -114,17 +114,19 @@ struct RecipeClashNotice: View {
     }
 }
 
-/// On the Ingrediente tab: the values strip (tap: the full card), what clashes with the family's
+/// The Valori tab: the values strip (tap: the full card), what clashes with the family's
 /// diet, and the allergen chips.
 struct RecipeFactsView: View {
     let recipe: Recipe
     @Environment(RecipeStore.self) private var store
     @Environment(ProfileStore.self) private var profile
     @State private var open = LaunchOptions.screen == "recipe-facts"
-    @State private var busy = false
+    /// Asked once already, so without values there is nothing more to wait for.
+    @State private var asked = false
 
     var body: some View {
         let facts = store.facts(recipe)
+        let busy = store.analyzing.contains(recipe.id)
         let diet = profile.settings.diet
         VStack(alignment: .leading, spacing: 12) {
             if let n = facts.nutrition {
@@ -141,13 +143,17 @@ struct RecipeFactsView: View {
                     ProgressView().controlSize(.small)
                     Text("Calculez valorile nutriționale…").font(.ktCallout).foregroundStyle(Theme.muted)
                 }
+            } else if recipe.ingredients.isEmpty {
+                Text("Fără ingrediente nu pot calcula valorile.").font(.ktCallout).foregroundStyle(Theme.muted)
+            } else if asked {
+                Text("Nu am putut calcula valorile acum. Verifică internetul și deschide din nou rețeta.")
+                    .font(.ktCallout).foregroundStyle(Theme.muted)
             }
         }
         .task(id: recipe.id) {
             guard facts.nutrition == nil, !recipe.ingredients.isEmpty else { return }
-            busy = true
             await store.analyze(recipe)
-            busy = false
+            asked = true
         }
         .sheet(isPresented: $open) {
             if let n = facts.nutrition {

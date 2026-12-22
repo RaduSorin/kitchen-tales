@@ -4,7 +4,8 @@ import SwiftUI
 /// the day) as a picture from edge to edge whose colour goes on under the title and the button,
 /// then at most three rows: what comes next, what is new and the folders.
 struct StoriesHomeView: View {
-    let openLibrary: () -> Void
+    /// Opens Bibliotecă on a filter.
+    let openLibrary: (LibraryView.Filter) -> Void
     @Environment(StoryStore.self) private var store
     @Environment(StoryPlayer.self) private var player
     @Environment(KidMode.self) private var kid
@@ -78,7 +79,7 @@ struct StoriesHomeView: View {
                 StoryCoverRow(title: "Urmează", stories: next, link: "Coada", action: { queueOpen = true },
                               play: { story in Task { await player.playFromQueue(story, store: store) } })
             }
-            StoryCoverRow(title: "Noi", stories: recent, link: "Toate", action: openLibrary)
+            StoryCoverRow(title: "Noi", stories: recent, link: "Toate", action: { openLibrary(.all) })
             folders
         }
     }
@@ -87,7 +88,7 @@ struct StoriesHomeView: View {
         let list = StoryHomePlan.folders(store.folders)
         if !list.isEmpty {
             VStack(alignment: .leading, spacing: 4) {
-                SectionHeading(title: "Foldere", link: "Toate", action: openLibrary)
+                SectionHeading(title: "Foldere", link: "Toate", action: { openLibrary(.collections) })
                 FolderRows(folders: list)
             }
         }
@@ -395,7 +396,7 @@ struct StoryCoverRow: View {
 }
 
 /// The small round play button in the corner of a cover (44 points to touch).
-private struct CoverPlayButton: View {
+struct CoverPlayButton: View {
     let story: Story
     let action: () -> Void
     @Environment(StoryPlayer.self) private var player

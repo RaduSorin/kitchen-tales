@@ -99,7 +99,7 @@ struct PlanWeekView: View {
                     .font(.system(size: 17, weight: .bold))
                     .foregroundStyle(Theme.text)
                     .frame(width: 44, height: 44)
-                    .background(Circle().fill(.black.opacity(0.25)))
+                    .background(Circle().fill(Theme.ink.opacity(0.07)))
                     .overlay(Circle().strokeBorder(Theme.ink.opacity(0.1)))
             }
             .accessibilityLabel(step > 0 ? "Pasul anterior" : "Înapoi la săptămână")

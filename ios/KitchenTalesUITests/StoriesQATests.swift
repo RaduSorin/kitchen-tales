@@ -6,34 +6,18 @@ import XCTest
 @MainActor
 final class StoriesQATests: QABase {
 
-    /// Opens a library folder by tapping the middle of its card where a person would see it.
-    /// The cards' accessibility frames are far bigger than the cards (see qa-1), so XCUITest's own
-    /// tap (the frame's centre) misses; here the card's place is worked out from the first card
-    /// ("Cântece", empty, so its frame is right) and the 12-point gaps. Logs which folder opened.
+    /// Opens a library folder by its card.
     @discardableResult
     func openFolderCard(_ name: String) -> Bool {
-        let cards = app.buttons.matching(NSPredicate(format: "label CONTAINS %@ OR label CONTAINS %@", " povești", " poveste")).allElementsBoundByIndex
-        let labels = cards.map(\.label)
-        guard let index = labels.firstIndex(where: { $0.hasPrefix(name) }),
-              let first = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Cântece")).allElementsBoundByIndex.first,
-              first.frame.height < 200 else {
-            fail("cannot place the '\(name)' card (cards: \(labels.joined(separator: " | ")))")
-            return false
-        }
-        let cardIndex = index   // Cântece is card 0 and is in `cards` too ("0 povești")
-        let y = first.frame.minY + CGFloat(cardIndex) * 144 + 66
-        log("tap the '\(name)' card at its visible centre (y \(Int(y)); its accessibility frame is \(cards[index].frame))")
-        app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: first.frame.midX, dy: y)).tap()
+        tap(name, .button, exact: false)
         settle(1.2)
-        let title = app.navigationBars.firstMatch.identifier
-        log("opened: nav bar '\(title)' · " + screenTexts(limit: 6))
-        return check(title.contains(name) || el(name, .staticText, exact: false).exists && !el("Folder nou", .button).exists,
-                     "tapping the middle of the '\(name)' card opens '\(name)' (opened '\(title)')")
+        return check(app.navigationBars.firstMatch.identifier.contains(name) || el("Ascultă tot", .button).exists,
+                     "tapping the '\(name)' card opens the folder")
     }
 
-    /// Opens a story's player through the library search (does not depend on the folder cards).
+    /// Opens a story's player through Caută and the story's page.
     func openStory(_ title: String) {
-        launch(area: "stories", tab: "library")
+        launch(area: "stories", tab: "search")
         let field = app.searchFields.firstMatch
         if field.waitForExistence(timeout: 3) {
             field.tap()
@@ -42,6 +26,8 @@ final class StoriesQATests: QABase {
         }
         tap(title, .any, exact: false, pick: .lowest)
         settle(1.5)
+        tap("Ascultă „\(title)”", .button, optional: true)
+        settle(1)
     }
 
     func testS01_StoriesHome() {
@@ -59,7 +45,7 @@ final class StoriesQATests: QABase {
         switchArea(to: "Rețete")
         settle(1)
         shot("switched-to-recipes")
-        expect("Caietul de rețete", .button, "recipes Acasă after the switch")
+        expect("Zilele următoare", .staticText, "recipes Acasă after the switch")
         switchArea(to: "Povești")
         settle(1)
         expect("Povești", .button, "stories Acasă after switching back")
@@ -96,18 +82,15 @@ final class StoriesQATests: QABase {
             shot("player-playing")
             tap("Pauză", .button)
         }
-        // Speed cycles.
-        let speed = el("Viteză", .button, exact: false)
-        guard check(speed.waitForExistence(timeout: 3), "the player is open (Viteză button)") else { return }
-        let before = speed.label
+        // Speed and the sleep timer are menus with every choice in them.
+        guard check(el("Viteză", .button, exact: false).waitForExistence(timeout: 3), "the player is open (Viteză button)") else { return }
         tap("Viteză", .button, exact: false)
-        check(el("Viteză", .button, exact: false).label != before, "speed changes on tap (\(before) → \(el("Viteză", .button, exact: false).label))")
-        for _ in 0..<6 { tap("Viteză", .button, exact: false, scroll: false) }
-        log("speed after 7 taps: \(el("Viteză", .button, exact: false).label)")
-        // Stop after N stories.
-        let stop = el("Oprește după", .button, exact: false).label
-        tap("Oprește după", .button, exact: false)
-        log("stop-after: \(stop) → \(el("Oprește după", .button, exact: false).label)")
+        tap("1,5×", .any)
+        shot("player-speed")
+        tap("Oprire automată", .button, exact: false)
+        expect("Niciodată", .any, exact: false, "the sleep timer can be off")
+        shot("player-sleep-menu")
+        tap("După 30 min", .any)
         // Shuffle now sits in Coadă ("Urmează").
         tap("Coada", .button, exact: false, optional: true)
         tap("Una după alta", .button, exact: false, optional: true)
@@ -159,7 +142,7 @@ final class StoriesQATests: QABase {
         }
 
         // Close to the mini-player.
-        tap("Înapoi la", .button, exact: false, pick: .highest)
+        tap("Închide playerul", .button, pick: .highest)
         settle(1)
         shot("mini-player")
         expect("Înapoi 15 secunde", .button, "mini-player shows")

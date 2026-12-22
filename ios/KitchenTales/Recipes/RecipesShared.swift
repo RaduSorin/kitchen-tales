@@ -8,12 +8,38 @@ final class KitchenModel {
     var cooking: CookSession?
     /// A recipe Spotlight or a Shortcut asked to open (the Rețete tab shows it).
     var openRecipe: String?
+    /// "Planifică" was tapped on a recipe: the day sheet is open for it.
+    var planning: PlanAsk?
     private(set) var toast: String?
     @ObservationIgnored private var toastTask: Task<Void, Never>?
 
     func cook(_ recipe: Recipe, servings: Int? = nil) {
         Haptics.tap()
         cooking = CookSession(recipe: recipe, servings: servings ?? recipe.servings)
+    }
+
+    /// The same day sheet everywhere a recipe can be planned from.
+    func plan(_ recipe: Recipe, servings: Int? = nil) {
+        planning = PlanAsk(recipe: recipe, servings: servings)
+    }
+
+    /// Puts a recipe's ingredients on the shopping list and says how many went on it.
+    func putOnList(_ recipe: Recipe, servings: Int? = nil, store: RecipeStore, skip: ((String) -> Bool)? = nil) {
+        Task {
+            if let added = await store.addToShopping(recipe, servings: servings, skip: skip) {
+                Haptics.success()
+                say(Self.addedToList(added))
+            } else {
+                Haptics.warning()
+                say("Nu am putut pune în listă. Verifică internetul.")
+            }
+        }
+    }
+
+    /// "Am pus 6 ingrediente în listă".
+    static func addedToList(_ n: Int) -> String {
+        if n == 0 { return "Sunt deja în listă" }
+        return n == 1 ? "Am pus un ingredient în listă" : "Am pus \(n) ingrediente în listă"
     }
 
     func say(_ text: String) {
@@ -79,36 +105,20 @@ private struct KitchenToast: ViewModifier {
     }
 }
 
-/// "În săptămână": today, tomorrow and the other days of this week and the next.
-struct PlanDayMenu<MenuLabel: View>: View {
+/// A recipe to put on a day: the day sheet opens for it, over any recipes tab.
+struct PlanAsk: Identifiable, Hashable {
     let recipe: Recipe
     var servings: Int?
-    @ViewBuilder let label: () -> MenuLabel
-    @Environment(RecipeStore.self) private var store
-    @Environment(KitchenModel.self) private var kitchen
+    var id: String { recipe.id }
+}
 
-    var body: some View {
-        Menu {
-            ForEach(Self.days(), id: \.self) { day in
-                Button(Self.label(day)) { plan(day) }
-            }
-        } label: {
-            label()
-        }
-    }
+extension RecipeText {
+    /// "1 porție", "4 porții", "20 de porții".
+    static func portions(_ n: Int) -> String { TodayIdeas.count(n, "1 porție", "porții") }
+}
 
-    private func plan(_ day: Date) {
-        Task {
-            if await store.planRecipe(recipe, on: day, servings: servings) {
-                Haptics.success()
-                kitchen.say("Pusă în plan: \(Self.label(day).lowercased())")
-            } else {
-                Haptics.warning()
-                kitchen.say("Nu am putut pune în plan. Verifică internetul.")
-            }
-        }
-    }
-
+/// The days a dish can move to.
+enum PlanDays {
     /// Today and the next 7 days.
     static func days(from now: Date = Date()) -> [Date] {
         let start = Calendar.current.startOfDay(for: now)
@@ -135,13 +145,13 @@ private struct RecipeContextMenu: ViewModifier {
     func body(content: Content) -> some View {
         content.contextMenu {
             Button { kitchen.cook(recipe) } label: { Label("Gătește pas cu pas", systemImage: "play.fill") }
-            PlanDayMenu(recipe: recipe) { Label("Pune în săptămână", systemImage: "calendar.badge.plus") }
-            Button { addToList() } label: { Label("Pune în listă", systemImage: "cart.badge.plus") }
+            Button { kitchen.plan(recipe) } label: { Label("Planifică", systemImage: "calendar.badge.plus") }
+            Button { kitchen.putOnList(recipe, store: store) } label: { Label("Pune în listă", systemImage: "cart.badge.plus") }
             let favorite = store.isFavorite(recipe.id)
             Button { Task { await store.toggleFavorite(recipe.id) } } label: {
                 Label(favorite ? "Scoate din favorite" : "Pune la favorite", systemImage: favorite ? "heart.slash" : "heart")
             }
-            ShareLink(item: RecipeShare.text(recipe)) { Label("Partajează", systemImage: "square.and.arrow.up") }
+            ShareLink(item: RecipeShare.text(recipe)) { Label("Trimite", systemImage: "square.and.arrow.up") }
         } preview: {
             RecipePhoto(recipe: recipe, cornerRadius: 0)
                 .frame(width: 300, height: 220)
@@ -149,17 +159,6 @@ private struct RecipeContextMenu: ViewModifier {
         }
     }
 
-    private func addToList() {
-        Task {
-            if let added = await store.addToShopping(recipe) {
-                Haptics.success()
-                kitchen.say(added == 0 ? "Sunt deja în listă" : "Am pus \(added) ingrediente în listă")
-            } else {
-                Haptics.warning()
-                kitchen.say("Nu am putut pune în listă. Verifică internetul.")
-            }
-        }
-    }
 }
 
 /// The recipe as text, for Messages, WhatsApp or Notes.
@@ -170,25 +169,5 @@ enum RecipeShare {
         if !r.ingredients.isEmpty { parts.append("Ingrediente:\n" + r.ingredients.map { "• \($0)" }.joined(separator: "\n")) }
         if !r.steps.isEmpty { parts.append("Pași:\n" + r.steps.enumerated().map { "\($0.offset + 1). \($0.element)" }.joined(separator: "\n")) }
         return parts.joined(separator: "\n\n")
-    }
-}
-
-/// A section title with an optional gold link on the right ("Azi în meniu · Săptămâna").
-struct ShelfHeader: View {
-    let title: String
-    var link: String?
-    var action: () -> Void = {}
-
-    var body: some View {
-        HStack(alignment: .firstTextBaseline) {
-            Text(title).font(.ktTitle2).foregroundStyle(Theme.text)
-            Spacer()
-            if let link {
-                Button(link, action: action)
-                    .font(.system(.subheadline, weight: .semibold))
-                    .foregroundStyle(Theme.accent)
-            }
-        }
-        .padding(.horizontal, 20)
     }
 }

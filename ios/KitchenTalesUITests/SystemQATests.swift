@@ -185,6 +185,22 @@ final class SystemQATests: QABase {
             settle(1)
             shot("key-\(name)")
         }
+        // The evening version of the pages that change the most.
+        let evening: [(String, String, String?, String)] = [
+            ("recipes", "home", nil, "home"),
+            ("recipes", "home", "recipe", "recipe"),
+            ("recipes", "home", "cook", "cook"),
+            ("recipes", "week", nil, "week"),
+            ("recipes", "list", nil, "list"),
+            ("stories", "home", nil, "stories-home"),
+            ("stories", "library", nil, "library"),
+            ("stories", "home", "player", "player"),
+        ]
+        for (area, tab, screen, name) in evening {
+            launch(area: area, tab: tab, screen: screen, extra: ["-kt-appearance", "evening"])
+            settle(1)
+            shot("key-evening-\(name)")
+        }
         launch(demo: false)
         shot("key-login")
     }

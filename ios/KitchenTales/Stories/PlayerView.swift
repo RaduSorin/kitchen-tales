@@ -330,8 +330,9 @@ private struct SeekBar: View {
     }
 }
 
-@MainActor private func optionLayout(_ size: DynamicTypeSize) -> AnyLayout {
-    size.isAccessibilitySize ? AnyLayout(HStackLayout(spacing: 12)) : AnyLayout(VStackLayout(spacing: 2))
+@MainActor private func optionLayout<Content: View>(_ size: DynamicTypeSize, @ViewBuilder content: () -> Content) -> some View {
+    let layout = size.isAccessibilitySize ? AnyLayout(HStackLayout(spacing: 12)) : AnyLayout(VStackLayout(spacing: 2))
+    return layout { content() }
 }
 
 private struct OptionLabel: View {

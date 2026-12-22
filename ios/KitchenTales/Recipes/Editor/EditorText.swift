@@ -22,6 +22,11 @@ enum EditorText {
         return nil
     }
 
+    /// Whether a pasted text has a web address in it, alone or next to other words.
+    static func hasLink(_ text: String) -> Bool {
+        text.range(of: #"https?://"#, options: [.regularExpression, .caseInsensitive]) != nil
+    }
+
     /// "YouTube", "TikTok" or "Instagram" for a link to one of them.
     static func videoSite(_ link: String) -> String? {
         guard let host = URL(string: link)?.host?.lowercased() else { return nil }

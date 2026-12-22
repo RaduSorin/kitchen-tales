@@ -13,6 +13,8 @@ struct EditorTests {
         #expect(EditorText.videoSite("https://www.tiktok.com/@a/video/1") == "TikTok")
         #expect(EditorText.videoSite("https://www.instagram.com/reel/x") == "Instagram")
         #expect(EditorText.videoSite("https://www.jamilacuisine.ro/x") == nil)
+        #expect(EditorText.hasLink("https://www.instagram.com/reel/x\nIngrediente:\n500 g făină"))
+        #expect(!EditorText.hasLink("Ingrediente:\n500 g făină"))
     }
 
     @Test func splitsPastedTextWithHeadings() {

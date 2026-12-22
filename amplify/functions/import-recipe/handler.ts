@@ -4,7 +4,7 @@ import type { Schema } from '../../data/resource'
 import { safeFetch } from '../../shared/safeFetch'
 import { fileSpace, newFilePath } from '../../shared/files'
 import { spaceOf } from '../../shared/spaces'
-import { VIDEO_RULES, videoSource, videoText } from './video'
+import { VIDEO_RULES, noRecipeMessage, videoLinkInText, videoSource, videoText, type VideoText } from './video'
 import { runJob } from '../../shared/jobResult'
 import { countAi, isNoRecipe, refundAi } from '../../shared/aiUsage'
 
@@ -195,22 +195,28 @@ async function savePhotoFrom(url: string): Promise<string | undefined> {
   }
 }
 
+/** The video's still as the recipe's photo: YouTube's big one when there is one, else the one the platform gave. */
+async function saveStill(v: VideoText): Promise<string | undefined> {
+  const stills = v.platform === 'youtube' && v.thumbnail ? [v.thumbnail.replace('hqdefault', 'maxresdefault'), v.thumbnail] : v.thumbnail ? [v.thumbnail] : []
+  for (const s of stills) {
+    const key = await savePhotoFrom(s)
+    if (key) return key
+  }
+  return undefined
+}
+
 async function fromVideo(raw: string): Promise<Imported | undefined> {
   const v = await videoText(raw)
   if (!v) return undefined
   const recipe = await askModel([{ text: videoSource(v) }], SYSTEM + '\n' + VIDEO_RULES)
   if (!recipe.title || !recipe.ingredients.length) {
-    throw new Error('Nu am găsit rețeta în textul videoclipului. Dacă e doar spusă în video, dictează-o sau lipește-o aici.')
+    throw new Error(noRecipeMessage(v))
   }
   // The note may promise estimated quantities that never came: then it would mislead.
   if (!recipe.ingredients.some((i) => /\d/.test(i)) && recipe.notes) {
     recipe.notes = recipe.notes.replace(/\s*Cantitățile sunt estimate, videoclipul nu le spune\.?/u, '').trim() || undefined
   }
-  // The video's still: YouTube's big one when there is one, else the one the platform gave.
-  const stills = v.platform === 'youtube' && v.thumbnail ? [v.thumbnail.replace('hqdefault', 'maxresdefault'), v.thumbnail] : v.thumbnail ? [v.thumbnail] : []
-  let photoKey: string | undefined
-  for (const s of stills) if (!photoKey) photoKey = await savePhotoFrom(s)
-  return { ...recipe, sourceUrl: v.url, photoKey }
+  return { ...recipe, sourceUrl: v.url, photoKey: await saveStill(v) }
 }
 
 async function fromUrl(raw: string): Promise<Imported> {
@@ -581,8 +587,16 @@ Textul vine dintr-un mesaj, o notiță sau a fost dictat cu vocea, deci poate fi
 - Dacă nu e spus un titlu, alege unul scurt pentru preparat (aici ai voie să completezi).`
 const MAX_FREE_TEXT_CHARS = 20_000
 
-function fromText(text: string): Promise<Imported> {
-  return askModel([{ text: `Textul rețetei:\n${text.trim().slice(0, MAX_FREE_TEXT_CHARS)}` }], SYSTEM + '\n' + TEXT_RULES)
+async function fromText(text: string): Promise<Imported> {
+  // A comment copied under the video's link: the recipe is in the text, its photo and source are the video's.
+  const pasted = videoLinkInText(text)
+  const words = (pasted?.rest || text).trim().slice(0, MAX_FREE_TEXT_CHARS)
+  const [recipe, video] = await Promise.all([
+    askModel([{ text: `Textul rețetei:\n${words}` }], SYSTEM + '\n' + TEXT_RULES),
+    pasted ? videoText(pasted.url).catch(() => undefined) : undefined,
+  ])
+  if (!pasted || !recipe.title) return recipe
+  return { ...recipe, sourceUrl: video?.url ?? pasted.url, photoKey: video && await saveStill(video) }
 }
 
 type ImportArgs = Schema['importRecipe']['args']

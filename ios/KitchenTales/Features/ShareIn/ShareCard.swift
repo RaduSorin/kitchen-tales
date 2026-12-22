@@ -152,6 +152,8 @@ final class ShareCardModel {
 
 /// The card itself, at the bottom over a dimmed host app.
 struct ShareCardView: View {
+    @Environment(\.dynamicTypeSize) private var size
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Bindable var model: ShareCardModel
     let onClose: () -> Void
     let onOpenRecipe: (String) -> Void
@@ -159,15 +161,29 @@ struct ShareCardView: View {
     var body: some View {
         ZStack(alignment: .bottom) {
             Color.black.opacity(0.45).ignoresSafeArea().onTapGesture { if isDone { onClose() } }
-            VStack(alignment: .leading, spacing: 0) { content }
-                .padding(20)
-                .background(RoundedRectangle(cornerRadius: 30, style: .continuous).fill(Color(hex: 0x1C1B21)))
-                .shadow(color: .black.opacity(0.5), radius: 30, y: -10)
-                .padding(.horizontal, 12)
-                .padding(.bottom, 12)
+            ViewThatFits(in: .vertical) {
+                card.fixedSize(horizontal: false, vertical: true)
+                ScrollView { card }
+            }
+            .frame(maxWidth: 520)
+            .background(Theme.background, in: RoundedRectangle(cornerRadius: 28))
+            .clipShape(RoundedRectangle(cornerRadius: 28))
+            .padding(12)
         }
-        .environment(\.colorScheme, .dark)
+        .tint(Theme.accent)
         .onAppear { model.start() }
+    }
+
+    private var card: some View {
+        VStack(alignment: .leading, spacing: 0) { content }
+            .padding(20)
+            .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    // Shared with the extension, which bundles only the theme and fonts.
+    private var row: AnyLayout {
+        size.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+                                 : AnyLayout(HStackLayout(spacing: 12))
     }
 
     private var isDone: Bool {
@@ -196,7 +212,7 @@ struct ShareCardView: View {
             preview(title: recipe.title, detail: Self.facts(recipe))
             categories(recipe)
             if model.picksDay { days } else {
-                primary("Pune în Săptămâna") { withAnimation(.snappy) { model.picksDay = true } }
+                primary("Pune în Săptămâna") { withAnimation(reduceMotion ? nil : .snappy) { model.picksDay = true } }
             }
             secondary("Deschide rețeta") { onOpenRecipe(recipe.id) }
         case .planned(let recipe, let day):
@@ -216,7 +232,10 @@ struct ShareCardView: View {
             preview(title: recipe.title, detail: "Îl găsești în Rețete, la „De încercat”.")
         case .failed(let message):
             header("Nu a mers", action: "Închide", run: onClose)
-            Text(message).font(.ktCallout).foregroundStyle(Theme.muted).fixedSize(horizontal: false, vertical: true)
+            if let host = model.sourceURL?.host {
+                Label(host, systemImage: "link").font(.headline).foregroundStyle(Theme.text).padding(.bottom, 10)
+            }
+            Text(message).font(.ktCallout).foregroundStyle(Theme.danger).fixedSize(horizontal: false, vertical: true)
         case .signedOut:
             header("Conectează-te întâi", action: "Închide", run: onClose)
             Text("Deschide Bucătăria și conectează-te, apoi trimite din nou.")
@@ -233,16 +252,20 @@ struct ShareCardView: View {
     }
 
     private func header(_ title: String, action: String, run: @escaping () -> Void) -> some View {
-        HStack {
+        row {
             Text(title).font(.system(.headline, weight: .bold)).foregroundStyle(Theme.text)
-            Spacer()
-            Button(action, action: run).font(.system(.body, weight: .semibold)).foregroundStyle(Theme.accent)
+                .accessibilityAddTraits(.isHeader)
+            if !size.isAccessibilitySize { Spacer(minLength: 0) }
+            Button(action: run) {
+                Text(action).font(.headline).foregroundStyle(Theme.accent)
+                    .frame(minHeight: 44).contentShape(Rectangle())
+            }
         }
         .padding(.bottom, 14)
     }
 
     private func preview(title: String, detail: String) -> some View {
-        HStack(spacing: 12) {
+        row {
             Group {
                 if let image = model.thumbnail {
                     Image(uiImage: image).resizable().scaledToFill()
@@ -253,17 +276,17 @@ struct ShareCardView: View {
             .frame(width: 76, height: 76)
             .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
             VStack(alignment: .leading, spacing: 4) {
-                Text(title).font(.system(.title3, design: .serif, weight: .semibold)).foregroundStyle(Theme.text).lineLimit(2)
-                if !detail.isEmpty { Text(detail).font(.footnote).foregroundStyle(Theme.muted).lineLimit(2) }
+                Text(title).font(.title3.bold()).foregroundStyle(Theme.text)
+                if !detail.isEmpty { Text(detail).font(.footnote).foregroundStyle(Theme.muted) }
             }
-            Spacer(minLength: 0)
+            if !size.isAccessibilitySize { Spacer(minLength: 0) }
         }
     }
 
     private func stepLine(_ text: String, done: Bool, current: Bool) -> some View {
         Text(done ? "✓ \(text)" : text)
             .font(current ? .footnote.weight(.semibold) : .footnote)
-            .foregroundStyle(current ? Theme.text : Theme.muted.opacity(done ? 1 : 0.6))
+            .foregroundStyle(current ? Theme.text : Theme.muted)
     }
 
     private func categories(_ recipe: SharedRecipe) -> some View {
@@ -274,10 +297,11 @@ struct ShareCardView: View {
                     Button { Task { await model.choose(category: name) } } label: {
                         Text(name).font(.footnote.weight(on ? .semibold : .regular))
                             .foregroundStyle(on ? Theme.accent : Theme.text)
-                            .padding(.horizontal, 12).padding(.vertical, 7)
-                            .background(Capsule().fill(on ? Theme.accentSoft : Color.white.opacity(0.11)))
+                            .padding(.horizontal, 12).padding(.vertical, 7).frame(minHeight: 44)
+                            .background(Capsule().fill(on ? Theme.accentSoft : Theme.surface2))
                     }
                     .buttonStyle(.plain)
+                    .accessibilityAddTraits(on ? .isSelected : [])
                 }
             }
         }
@@ -298,7 +322,7 @@ struct ShareCardView: View {
                         Text(ShareCardModel.dayName(day).capitalized(with: Locale(identifier: "ro")))
                             .font(.system(.body, weight: .semibold))
                             .foregroundStyle(Theme.onAccent)
-                            .padding(.horizontal, 16).frame(height: 44)
+                            .padding(.horizontal, 16).frame(minHeight: 44)
                             .background(Capsule().fill(Theme.accent))
                     }
                     .buttonStyle(.plain)
@@ -312,8 +336,9 @@ struct ShareCardView: View {
     private func primary(_ title: String, run: @escaping () -> Void) -> some View {
         Button(action: run) {
             Text(title).font(.system(.body, weight: .bold)).foregroundStyle(Theme.onAccent)
-                .frame(maxWidth: .infinity).frame(height: 50)
-                .background(Capsule().fill(Theme.accent))
+                .opacity(model.busy ? 0 : 1)
+                .padding(12).frame(maxWidth: .infinity, minHeight: 52)
+                .background(Theme.accent, in: RoundedRectangle(cornerRadius: 16))
                 .overlay { if model.busy { ProgressView().tint(Theme.onAccent) } }
         }
         .buttonStyle(.plain)
@@ -324,8 +349,8 @@ struct ShareCardView: View {
     private func secondary(_ title: String, run: @escaping () -> Void) -> some View {
         Button(action: run) {
             Text(title).font(.system(.body, weight: .semibold)).foregroundStyle(Theme.text)
-                .frame(maxWidth: .infinity).frame(height: 46)
-                .background(Capsule().fill(Color.white.opacity(0.11)))
+                .padding(12).frame(maxWidth: .infinity, minHeight: 48)
+                .background(Theme.surface2, in: RoundedRectangle(cornerRadius: 16))
         }
         .buttonStyle(.plain)
         .padding(.top, 10)

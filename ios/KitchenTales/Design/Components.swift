@@ -105,15 +105,16 @@ struct EmptyStateView: View {
     let symbol: String
     let title: String
     let message: String
+    var palette: FamilyPalette = .kitchen
     var body: some View {
         ContentUnavailableView {
             Label {
-                Text(title).font(.ktTitle2).foregroundStyle(Theme.text)
+                Text(title).font(.ktTitle2).foregroundStyle(palette.ink)
             } icon: {
-                Image(systemName: symbol).foregroundStyle(Theme.accent)
+                Image(systemName: symbol).foregroundStyle(palette.accent)
             }
         } description: {
-            Text(message).font(.ktCallout).foregroundStyle(Theme.muted)
+            Text(message).font(.ktCallout).foregroundStyle(palette.muted)
         }
     }
 }

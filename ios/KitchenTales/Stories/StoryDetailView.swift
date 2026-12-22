@@ -93,10 +93,19 @@ struct StoryDetailView: View {
         if let story = store.story(storyId) {
             page(story)
         } else {
-            Text("Povestea nu mai este în bibliotecă.")
-                .font(.ktCallout).foregroundStyle(FamilyPalette.stories.muted)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .storyPaper()
+            ScrollView {
+                if store.phase == .loaded {
+                    EmptyStateView(symbol: "books.vertical", title: "Poveste indisponibilă",
+                                   message: "Povestea nu mai este în bibliotecă.", palette: .stories)
+                } else {
+                    FamilyLoadNotice(state: store.phase.display(hasContent: false), subject: "povestea", palette: .stories) {
+                        await store.refresh()
+                    }
+                    .padding(FamilyLayout.gutter)
+                }
+            }
+            .defaultScrollAnchor(.center, for: .alignment)
+            .storyPaper()
         }
     }
 

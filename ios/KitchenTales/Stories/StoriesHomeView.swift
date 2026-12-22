@@ -52,10 +52,10 @@ struct StoriesHomeView: View {
                     }
 
                     VStack(alignment: .leading, spacing: 20) {
-                        if store.showingCopy { FamilyCopyNotice { await store.refresh() } }
+                        FamilyLoadNotice(state: store.storyState, subject: "poveștile", palette: .stories) { await store.refresh() }
                         shortcuts
                         if store.stories.isEmpty {
-                            emptyState
+                            if store.storyState == .ready { emptyState }
                         } else {
                             tonight(onTop: Set(slides.prefix(1).map(\.story.id)))
                         }
@@ -172,21 +172,10 @@ struct StoriesHomeView: View {
         }
     }
 
-    @ViewBuilder private var emptyState: some View {
-        VStack(spacing: 16) {
-            switch store.phase {
-            case .loading, .idle:
-                ProgressView().tint(palette.accent)
-                Text("Se încarcă poveștile…").font(.ktCallout).foregroundStyle(FamilyPalette.stories.muted)
-            case .failed(let message):
-                EmptyStateView(symbol: "wifi.exclamationmark", title: "Nu am putut încărca", message: message)
-                Button("Încearcă din nou") { Task { await store.refresh() } }.buttonStyle(.ktPrimary)
-            case .loaded:
-                EmptyStateView(symbol: "moon.stars", title: "Nicio poveste încă",
-                               message: kid.active ? "Nu sunt povești disponibile acum." : "Cu + poți crea o poveste, o citești tu sau încarci un fișier audio.")
-            }
-        }
-        .frame(maxWidth: .infinity)
+    private var emptyState: some View {
+        EmptyStateView(symbol: "moon.stars", title: "Nicio poveste încă",
+                       message: kid.active ? "Nu sunt povești disponibile acum." : "Cu + poți crea o poveste, o citești tu sau încarci un fișier audio.",
+                       palette: .stories)
     }
 }
 

@@ -208,7 +208,7 @@ struct PlanWeekView: View {
     private var fridgeStep: some View {
         VStack(alignment: .leading, spacing: 18) {
             question("Planifică automat", "Ce ai deja acasă?", "Folosim întâi ce trebuie gătit, iar la listă nu mai punem ce ai. Poți sări peste.")
-            MicField(text: $fridge, placeholder: "De exemplu: 2 dovlecei, piept de pui, smântână, ouă, orez", minHeight: 140)
+            MicField(label: "Ce ai în frigider?", text: $fridge, placeholder: "De exemplu: 2 dovlecei, piept de pui, smântână, ouă, orez", minHeight: 140)
         }
     }
 

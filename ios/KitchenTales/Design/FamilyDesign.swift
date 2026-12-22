@@ -130,10 +130,10 @@ struct FamilyLead<Art: View, Tools: View, Detail: View>: View {
             palette.photoInk.overlay { art() }
                 .overlay {
                     if opaque || contrast == .increased || size.isAccessibilitySize {
-                        Color.black.opacity(0.74)
+                        palette.photoInk
                     } else {
-                        LinearGradient(colors: [.black.opacity(0.76), .black.opacity(0.5), .clear,
-                                                .black.opacity(0.58), .black.opacity(0.9)],
+                        LinearGradient(colors: [.black.opacity(0.76), .black.opacity(0.58), .black.opacity(0.55),
+                                                .black.opacity(0.62), .black.opacity(0.9)],
                                        startPoint: .top, endPoint: .bottom)
                         LinearGradient(colors: [.black.opacity(0.46), .clear], startPoint: .leading, endPoint: .trailing)
                     }
@@ -214,20 +214,47 @@ struct FamilyCheck: View {
     }
 }
 
-/// Keep cached content usable while making the stale state explicit.
-struct FamilyCopyNotice: View {
+/// Keep cached rows usable. A failed refresh without rows is not an empty library.
+struct FamilyLoadNotice: View {
+    let state: LibraryPhase.Display
+    let subject: String
+    var palette: FamilyPalette = .kitchen
     let retry: @MainActor () async -> Void
     @Environment(\.dynamicTypeSize) private var size
 
     var body: some View {
-        FamilyLayout.row(size) {
-            Label("Se vede copia de pe telefon.", systemImage: "icloud.slash")
-                .font(.callout).foregroundStyle(Theme.text)
+        switch state {
+        case .ready:
+            EmptyView()
+        case .loading:
+            ProgressView("Se încarcă \(subject)…")
+                .foregroundStyle(palette.muted)
+                .tint(palette.accent)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, FamilyLayout.section)
+        case .cached, .unavailable:
+            FamilyLayout.row(size) {
+                VStack(alignment: .leading, spacing: 5) {
+                    Label("Nu am putut actualiza \(subject).", systemImage: "icloud.slash")
+                        .font(.headline).foregroundStyle(palette.ink)
+                    Text(state == .cached ? "Vezi ce este salvat pe telefon." : "Verifică legătura la internet și încearcă din nou.")
+                        .font(.subheadline).foregroundStyle(palette.muted)
+                }
+                .accessibilityElement(children: .combine)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            Button("Reîncearcă") { Task { await retry() } }
-                .font(.headline).frame(minHeight: 44)
+                Button { Task { await retry() } } label: {
+                    Text("Reîncearcă").font(.headline)
+                        .foregroundStyle(palette.accent)
+                        .frame(minHeight: FamilyLayout.target)
+                        .contentShape(Rectangle())
+                }
+                .accessibilityHint("Actualizează \(subject)")
+                .buttonStyle(PressableStyle())
+            }
+            .padding(14)
+            .background(palette.surface, in: RoundedRectangle(cornerRadius: 18))
+            .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(palette.accent.opacity(0.2)))
         }
-        .ktCard(padding: 12)
     }
 }
 

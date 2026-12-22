@@ -93,14 +93,21 @@ struct KidSearchView: View {
                     .foregroundStyle(FamilyPalette.stories.ink)
                 HStack(spacing: 8) {
                     Image(systemName: "magnifyingglass").font(.system(size: 16, weight: .semibold)).foregroundStyle(FamilyPalette.stories.muted)
-                    TextField("", text: $query, prompt: Text("Caută o poveste").foregroundStyle(FamilyPalette.stories.muted))
+                    TextField("Caută o poveste", text: $query, prompt: Text("Caută o poveste").foregroundStyle(FamilyPalette.stories.muted))
                         .font(.custom(AppFont.kidsSemibold, size: 18, relativeTo: .body)).foregroundStyle(FamilyPalette.stories.ink)
                         .focused($focused)
+                    if !query.isEmpty {
+                        Button { query = "" } label: {
+                            Image(systemName: "xmark.circle.fill").frame(width: 44, height: 44)
+                        }
+                        .accessibilityLabel("Șterge căutarea")
+                    }
                 }
                 .padding(.horizontal, 14).frame(minHeight: 52)
-                .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(.white.opacity(0.08)))
-                if found.isEmpty {
-                    Text("Nicio poveste găsită pentru „\(query)”.").font(.ktCallout).foregroundStyle(FamilyPalette.stories.muted)
+                .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(FamilyPalette.stories.surface))
+                FamilyLoadNotice(state: store.storyState, subject: "poveștile", palette: .stories) { await store.refresh() }
+                if found.isEmpty && store.storyState.canDisplay {
+                    Text(query.trimmingCharacters(in: .whitespaces).isEmpty ? "Nu sunt povești disponibile acum." : "Nicio poveste găsită pentru „\(query)”.").font(.ktCallout).foregroundStyle(FamilyPalette.stories.muted)
                         .frame(maxWidth: .infinity).padding(.top, 30)
                 }
                 LazyVGrid(columns: FamilyLayout.columns(size), spacing: 18) {

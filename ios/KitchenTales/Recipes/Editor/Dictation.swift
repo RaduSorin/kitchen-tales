@@ -190,6 +190,7 @@ struct MicButton: View {
     /// The session, when the box around shows its hint (MicField); otherwise the button's own.
     var shared: Dictation?
     @State private var own = Dictation()
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var dictation: Dictation { shared ?? own }
 
@@ -205,7 +206,7 @@ struct MicButton: View {
             Button(action: toggle) {
                 ZStack {
                     Circle().fill(dictation.busy ? Theme.danger : Theme.accent.opacity(0.16))
-                        .scaleEffect(dictation.state == .on ? 1 + dictation.level * 0.25 : 1)
+                        .scaleEffect(!reduceMotion && dictation.state == .on ? 1 + dictation.level * 0.25 : 1)
                     switch dictation.state {
                     case .idle: Image(systemName: "mic").font(.system(size: 16, weight: .semibold)).foregroundStyle(Theme.accent)
                     case .on: RoundedRectangle(cornerRadius: 3).fill(Theme.onAccent).frame(width: 12, height: 12)
@@ -213,7 +214,9 @@ struct MicButton: View {
                     }
                 }
                 .frame(width: 36, height: 36)
-                .animation(.easeOut(duration: 0.1), value: dictation.level)
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+                .animation(reduceMotion ? nil : .easeOut(duration: 0.1), value: dictation.level)
             }
             .buttonStyle(.plain)
             .disabled(dictation.state == .starting || dictation.state == .finishing)
@@ -244,6 +247,7 @@ struct MicButton: View {
 /// A text box with the mic in its bottom right corner, like the iPhone keyboard's, and the
 /// mic's hint under it.
 struct MicField: View {
+    var label: String
     @Binding var text: String
     var placeholder: String
     var minHeight: CGFloat = 120
@@ -257,24 +261,31 @@ struct MicField: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             ZStack(alignment: .bottomTrailing) {
-                editor
-                    .font(.ktCallout)
-                    .foregroundStyle(Theme.text)
-                    .scrollContentBackground(.hidden)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 8)
-                    .padding(.trailing, 36)
-                    .frame(minHeight: minHeight, alignment: .topLeading)
-                    .overlay(alignment: .topLeading) {
-                        if text.isEmpty {
-                            Text(placeholder).font(.ktCallout).foregroundStyle(Theme.muted.opacity(0.8))
-                                .padding(.horizontal, 15).padding(.vertical, 16).allowsHitTesting(false)
-                        }
+                ZStack(alignment: .topLeading) {
+                    if text.isEmpty {
+                        Text(placeholder)
+                            .font(.ktCallout).foregroundStyle(Theme.muted)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .padding(.horizontal, 15).padding(.vertical, 16)
+                            .allowsHitTesting(false)
+                            .accessibilityHidden(true)
                     }
+                    editor
+                        .accessibilityLabel(label)
+                        .accessibilityHint(placeholder)
+                        .font(.ktCallout)
+                        .foregroundStyle(Theme.text)
+                        .scrollContentBackground(.hidden)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 8)
+                        .frame(minHeight: minHeight)
+                }
+                .padding(.trailing, 48)
+                .frame(maxWidth: .infinity, minHeight: minHeight, alignment: .topLeading)
                 MicButton(text: $text, hint: hint, asLines: asLines, onDictated: onDictated, shared: dictation)
                     .padding(8)
             }
-            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.black.opacity(0.25)))
+            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Theme.surface))
             .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
                 .strokeBorder(gold ? Theme.accent : Theme.border, lineWidth: gold ? 1.5 : 1))
             if let line = dictation.error ?? (dictation.state == .on ? hint : nil) {

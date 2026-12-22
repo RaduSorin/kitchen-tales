@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 import SwiftUI
 import UIKit
@@ -5,6 +6,19 @@ import UIKit
 
 @MainActor
 struct DesignTests {
+    @Test func aFailedRequestIsNotAnEmptyCollection() {
+        let failed = LibraryPhase.failed("offline")
+        #expect(LibraryPhase.idle.display(hasContent: false) == .loading)
+        #expect(LibraryPhase.loading.display(hasContent: true).canDisplay)
+        #expect(LibraryPhase.loaded.display(hasContent: false) == .ready)
+        #expect(failed.display(hasContent: true) == .cached)
+        #expect(failed.display(hasContent: false) == .unavailable)
+        #expect(!failed.display(hasContent: false).canDisplay)
+        #expect(LibraryPhase.loaded.display(hasContent: true, incomplete: true) == .cached)
+        #expect(LibraryPhase.loaded.display(hasContent: false, incomplete: true) == .unavailable)
+        #expect(RecipesHomeView.preview("Nimic de cumpărat", state: .unavailable) != "Nimic de cumpărat")
+    }
+
     /// Every bundled font must load by its PostScript name, or titles silently fall back to the
     /// system font.
     @Test(arguments: AppFont.all)
@@ -38,6 +52,39 @@ struct DesignTests {
         #expect(hex(FamilyPalette.stories.accent, .light) == 0x215B60)
         #expect(hex(FamilyPalette.stories.paper, .dark) == 0x11262D)
         #expect(hex(FamilyPalette.stories.accent, .dark) == 0xFFDA8B)
+    }
+
+    @Test func c3TextContrastInBothAppearances() {
+        for style in [UIUserInterfaceStyle.light, .dark] {
+            let traits = UITraitCollection(userInterfaceStyle: style)
+            func luminance(_ color: Color) -> Double {
+                var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+                let resolved = UIColor(color).resolvedColor(with: traits)
+                let converted = resolved.getRed(&r, green: &g, blue: &b, alpha: &a)
+                #expect(converted && a == 1)
+                func linear(_ component: CGFloat) -> Double {
+                    let value = Double(component)
+                    return value <= 0.04045 ? value / 12.92 : pow((value + 0.055) / 1.055, 2.4)
+                }
+                return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b)
+            }
+            func check(_ ink: Color, _ background: Color) {
+                let a = luminance(ink), b = luminance(background)
+                let ratio = (max(a, b) + 0.05) / (min(a, b) + 0.05)
+                #expect(ratio >= 4.5, "Contrast \(ratio) for \(ink) on \(background) in \(style)")
+            }
+            for palette in [FamilyPalette.kitchen, .stories] {
+                for background in [palette.paper, palette.surface, palette.secondarySurface] {
+                    for ink in [palette.ink, palette.muted, palette.accent] {
+                        check(ink, background)
+                    }
+                }
+                check(palette.onAccent, palette.accent)
+                check(Theme.danger, palette.paper)
+                check(Theme.danger, palette.surface)
+            }
+            check(Theme.onAccent, Theme.danger)
+        }
     }
 
     @Test func familyNavigationKeepsLegacyLinks() {

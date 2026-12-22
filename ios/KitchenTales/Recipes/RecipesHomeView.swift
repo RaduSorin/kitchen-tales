@@ -15,26 +15,38 @@ struct RecipesHomeView: View {
 
     var body: some View {
         @Bindable var kitchen = kitchen
+        let unplanned = showsFreeDay
         NavigationStack(path: $kitchen.homePath) {
             ScrollView {
                 VStack(spacing: 0) {
-                    hero
+                    if !unplanned { hero }
                     VStack(alignment: .leading, spacing: FamilyLayout.section) {
-                        if store.showingCopy { FamilyCopyNotice { await store.refresh() } }
-                        shortcuts
+                        FamilyLoadNotice(state: store.recipeState, subject: "rețetele") { await store.refresh() }
+                        if unplanned {
+                            freeDay
+                            TodayIdeasGroup()
+                        }
+                        shortcuts(unplanned: unplanned)
                         if store.recipes.isEmpty {
-                            emptyState
+                            if store.recipeState == .ready {
+                                EmptyStateView(symbol: "fork.knife", title: "Caietul e gol",
+                                               message: "Adaugă prima rețetă din Rețete cu butonul +.")
+                            }
                         } else {
+                            if store.phase == .loaded {
+                                FamilyLoadNotice(state: store.planState, subject: "planul de mese") { await store.refresh() }
+                            }
+                            if !unplanned && store.today.isEmpty && store.planState == .ready { TodayIdeasGroup() }
                             highlights
-                            if store.today.isEmpty { TodayIdeasGroup() }
-                            RestOfWeek()
+                            if store.planState.canDisplay { RestOfWeek() }
                             categories
                         }
                     }
+                    .padding(.top, unplanned ? FamilyLayout.overlap : 0)
                     .familyPanel(.kitchen)
                 }
             }
-            .background(Theme.background.ignoresSafeArea())
+            .background { FamilyPaper(palette: .kitchen).ignoresSafeArea() }
             .refreshable { await store.refresh() }
             .navigationTitle("Acasă")
             .navigationBarTitleDisplayMode(.inline)
@@ -52,6 +64,35 @@ struct RecipesHomeView: View {
                 kitchen.homePath.append(RecipeRoute.search)
             }
         }
+    }
+
+    /// Keep a cooking session above suggestions, even on a day without a plan.
+    private var showsFreeDay: Bool {
+        guard store.planState == .ready, store.today.isEmpty, !store.recipes.isEmpty else { return false }
+        if case .cooking(_)? = store.heroSlides.first?.kind { return false }
+        return true
+    }
+
+    private var freeDay: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            FamilyLayout.row(size) {
+                Text(greeting).font(.ktLargeTitle).accessibilityAddTraits(.isHeader)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                HStack(spacing: 8) {
+                    NavigationLink(value: RecipeRoute.search) {
+                        Image(systemName: "magnifyingglass").familyCircle()
+                    }
+                    .accessibilityLabel("Caută o rețetă")
+                    ProfileButton()
+                }
+            }
+            Text(NotebookDate.today()).font(.subheadline.bold()).foregroundStyle(Theme.accent)
+            Text("Ce gătim azi?").font(.ktTitle).accessibilityAddTraits(.isHeader)
+            Text("Încă nu ai ales o rețetă pentru azi.").font(.ktBody).foregroundStyle(Theme.muted)
+            NavigationLink(value: RecipeRoute.week) { Label("Deschide săptămâna", systemImage: "calendar") }
+                .buttonStyle(EditorBigButtonStyle())
+        }
+        .foregroundStyle(Theme.text)
     }
 
     @ViewBuilder private var hero: some View {
@@ -141,22 +182,36 @@ struct RecipesHomeView: View {
         }
     }
 
-    private var shortcuts: some View {
+    private func shortcuts(unplanned: Bool) -> some View {
         let tomorrow = RestOfWeek.nextDays().first
         let planned = tomorrow.map { day in store.entries(on: day).compactMap { store.recipe($0.recipeId) } } ?? []
         let pending = ShoppingMerge.rows(store.shopping.filter { !$0.checked })
+        let planPreview = planned.isEmpty ? "Alege meniul de mâine" : "Mâine · " + RestOfWeek.dishes(planned)
+        let shoppingPreview = Self.preview(pending)
         return VStack(spacing: 4) {
-            NavigationLink(value: RecipeRoute.week) {
-                FamilyShortcut(icon: "calendar", title: "Săptămâna mea",
-                               subtitle: planned.isEmpty ? "Alege meniul de mâine" : "Mâine · " + RestOfWeek.dishes(planned))
+            if !unplanned {
+                NavigationLink(value: RecipeRoute.week) {
+                    FamilyShortcut(icon: "calendar", title: "Săptămâna mea",
+                                   subtitle: Self.preview(planPreview, state: store.planState))
+                }
+                Divider()
             }
-            Divider()
             NavigationLink(value: RecipeRoute.list) {
-                FamilyShortcut(icon: "basket", title: "Cumpărături", subtitle: Self.preview(pending))
-                    .accessibilityValue("\(pending.count) de cumpărat")
+                FamilyShortcut(icon: "basket", title: "Cumpărături",
+                               subtitle: Self.preview(shoppingPreview, state: store.shoppingState))
+                    .accessibilityValue(store.shoppingState == .ready ? "\(pending.count) de cumpărat" : "")
             }
         }
         .buttonStyle(PressableStyle())
+    }
+
+    static func preview(_ text: String, state: LibraryPhase.Display) -> String {
+        switch state {
+        case .ready: text
+        case .loading: "Se încarcă…"
+        case .cached: "Copie pe telefon · " + text
+        case .unavailable: "Actualizare nereușită. Deschide pentru a reîncerca."
+        }
     }
 
     static func preview(_ pending: [ShoppingRow]) -> String {
@@ -216,30 +271,13 @@ struct RecipesHomeView: View {
         }
     }
 
-    @ViewBuilder private var emptyState: some View {
-        VStack(spacing: 16) {
-
-            switch store.phase {
-            case .loading, .idle:
-                ProgressView().tint(Theme.accent)
-                Text("Se încarcă rețetele…").font(.ktCallout).foregroundStyle(Theme.muted)
-            case .failed(let message):
-                EmptyStateView(symbol: "wifi.exclamationmark", title: "Nu am putut încărca", message: message)
-                Button("Încearcă din nou") { Task { await store.refresh() } }.buttonStyle(.ktPrimary)
-            case .loaded:
-                EmptyStateView(symbol: "fork.knife", title: "Caietul e gol",
-                               message: "Adaugă prima rețetă din Rețete, cu +: o scrii, o iei dintr-un link sau o faci cu AI.")
-            }
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.horizontal, 24)
-    }
 }
 
 // MARK: - The rest of the week
 
 /// "Restul săptămânii": the next days with their first dish, or "Nimic plănuit" and Alege.
 private struct RestOfWeek: View {
+    @Environment(\.dynamicTypeSize) private var size
     @Environment(RecipeStore.self) private var store
     @Environment(KitchenModel.self) private var kitchen
 
@@ -258,12 +296,14 @@ private struct RestOfWeek: View {
         let name = RecipeText.dayName(day)
         if let first = dishes.first {
             NavigationLink(value: RecipeRoute.recipe(first.id)) {
-                HStack(spacing: 12) {
+                FamilyLayout.row(size) {
                     dayLabel(name)
                     Text(Self.dishes(dishes))
-                        .font(.ktBody).foregroundStyle(Theme.text).lineLimit(1)
-                    Spacer(minLength: 4)
-                    RowChevron()
+                        .font(.ktBody).foregroundStyle(Theme.text)
+                    if !size.isAccessibilitySize {
+                        Spacer(minLength: 4)
+                        RowChevron()
+                    }
                 }
                 .padding(.horizontal, 16)
                 .frame(minHeight: 50)
@@ -272,7 +312,7 @@ private struct RestOfWeek: View {
             .buttonStyle(.plain)
             .recipeContextMenu(first)
         } else {
-            HStack(spacing: 12) {
+            FamilyLayout.row(size) {
                 dayLabel(name)
                 Text("Nimic plănuit").font(.ktBody).foregroundStyle(Theme.muted)
                 Spacer(minLength: 4)
@@ -317,45 +357,42 @@ private struct TodayIdeasGroup: View {
     @Environment(KitchenModel.self) private var kitchen
     @State private var round = 0
 
+    @Environment(\.dynamicTypeSize) private var size
+
     var body: some View {
         let list = TodayIdeas.ideas(store.recipes, logs: store.logsById, exclude: store.plannedThisWeek, round: round)
         if !list.isEmpty {
-            VStack(alignment: .leading, spacing: 8) {
-                NotebookGroup(title: "Idei pentru azi", trailing: "nimic în plan") {
-                    ForEach(Array(list.enumerated()), id: \.offset) { i, idea in
-                        if i > 0 { NotebookDivider(inset: 68) }
-                        HStack(spacing: 12) {
-                            NavigationLink(value: RecipeRoute.recipe(idea.recipe.id)) {
-                                HStack(spacing: 12) {
-                                    RecipePhoto(recipe: idea.recipe, cornerRadius: 8).frame(width: 40, height: 40)
-                                    VStack(alignment: .leading, spacing: 1) {
-                                        Text(idea.recipe.title).font(.ktBody).foregroundStyle(Theme.text).lineLimit(1)
-                                        Text(idea.why).font(.ktFootnote).foregroundStyle(Theme.muted).lineLimit(1)
-                                    }
-                                    Spacer(minLength: 4)
-                                }
-                                .contentShape(Rectangle())
-                            }
-                            .buttonStyle(.plain)
+            VStack(alignment: .leading, spacing: 12) {
+                FamilyLayout.row(size) {
+                    Text("Idei pentru azi").font(.ktTitle2).accessibilityAddTraits(.isHeader)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    Button { round += 1 } label: {
+                        Label("Alte idei", systemImage: "arrow.clockwise")
+                            .font(.subheadline.bold()).frame(minHeight: 44)
+                    }
+                    .foregroundStyle(Theme.accent)
+                }
+                LazyVGrid(columns: FamilyLayout.columns(size), alignment: .leading, spacing: 16) {
+                    ForEach(list) { idea in
+                        VStack(alignment: .leading, spacing: 4) {
+                            RecipeGridCard(recipe: idea.recipe)
+                            Text(idea.why).font(.ktFootnote).foregroundStyle(Theme.muted)
                             Button {
-                                Task { if await store.planRecipe(idea.recipe, on: Date()) { kitchen.say("\(idea.recipe.title) e în meniul de azi") } }
+                                Task {
+                                    if await store.planRecipe(idea.recipe, on: Date()) {
+                                        kitchen.say("\(idea.recipe.title) e în meniul de azi")
+                                    } else {
+                                        kitchen.say("Nu am putut salva meniul de azi. Încearcă din nou.")
+                                    }
+                                }
                             } label: {
-                                Image(systemName: "plus.circle.fill").font(.title2).foregroundStyle(Theme.accent).frame(width: 44, height: 44)
+                                Label("Adaugă azi", systemImage: "plus.circle")
+                                    .font(.subheadline.bold()).frame(minHeight: 44)
                             }
-                            .buttonStyle(.plain)
                             .accessibilityLabel("Pune \(idea.recipe.title) în meniul de azi")
                         }
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 8)
                     }
                 }
-                Button { round += 1 } label: {
-                    Label("Alte idei", systemImage: "arrow.clockwise")
-                }
-                .font(.ktCallout.weight(.semibold))
-                .foregroundStyle(Theme.accent)
-                .padding(.horizontal, 16)
-                .frame(minHeight: 44)
             }
         }
     }

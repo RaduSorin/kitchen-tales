@@ -14,6 +14,17 @@ final class RecipesQATests: QABase {
 
     // MARK: Acasă
 
+    func testR01c_UnplannedDay() {
+        launch(area: "recipes", tab: "home", screen: "home-unplanned", extra: ["-kt-cook-last", "none"])
+        expect("Ce gătim azi?", .staticText)
+        expect("Deschide săptămâna", .button)
+        expect("Cumpărături", .button, exact: false)
+        shot("home-unplanned")
+        audit("home-unplanned")
+        tap("Deschide săptămâna", .button)
+        expect("Săptămâna mea", .staticText)
+    }
+
     func testR01b_SearchAcrossCollections() {
         launch(area: "recipes", tab: "home", screen: "search")
         enter("Aladdin")
@@ -540,6 +551,23 @@ final class RecipesQATests: QABase {
     }
 
     // MARK: Editor
+
+    func testR07b_ImportRecovery() {
+        launch(area: "recipes", tab: "recipes", screen: "editor-import-failed")
+        expect("Import întrerupt", .staticText)
+        let source = app.textViews["Sursa rețetei"]
+        guard check(source.waitForExistence(timeout: 3), "editable source after failed import") else { return }
+        let link = "https://example.org/paste-cu-rosii"
+        check(source.value as? String == link, "failed import keeps original URL")
+        shot("editor-import-failed")
+        audit("editor-import-failed")
+        tap("Reîncearcă", .button)
+        // The demo has no server. A second failure must still preserve the source.
+        expect("Import întrerupt", .staticText)
+        check(source.value as? String == link, "retry keeps original URL")
+        tap("Alte variante", .button)
+        expect("Din link sau text", .any, exact: false)
+    }
 
     func testR07_EditorNewRecipe() {
         launch(area: "recipes", tab: "recipes")

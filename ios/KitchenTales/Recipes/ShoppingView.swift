@@ -25,11 +25,14 @@ struct ShoppingView: View {
         let openRows = ShoppingMerge.rows(open)
         let doneRows = ShoppingMerge.rows(basket)
         List {
-            if store.showingCopy {
-                FamilyCopyNotice { await store.refresh() }.listRowBackground(Color.clear)
+            if store.shoppingState != .ready {
+                FamilyLoadNotice(state: store.shoppingState, subject: "lista de cumpărături") { await store.refresh() }
+                    .disabled(busy)
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
             }
             if store.shopping.isEmpty {
-                empty
+                if store.shoppingState == .ready { empty }
             } else {
                 summary(openRows.count, doneRows.count)
                 ForEach(groups(openRows), id: \.title) { group in
@@ -212,7 +215,7 @@ struct ShoppingView: View {
             Text("Lista e goală.").font(.ktTitle3).foregroundStyle(Theme.text)
             Text("Adaugă un produs mai jos sau alege „Pune în listă” dintr-o rețetă.")
                 .font(.ktCallout).foregroundStyle(Theme.muted).multilineTextAlignment(.center)
-            PlanShoppingButton(adding: $writing).disabled(busy)
+            if store.planState.canDisplay { PlanShoppingButton(adding: $writing).disabled(busy) }
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 36)

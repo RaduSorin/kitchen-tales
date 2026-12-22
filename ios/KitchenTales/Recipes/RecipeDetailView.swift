@@ -47,7 +47,7 @@ struct RecipeDetailView: View {
     }
 
     private func content(_ r: Recipe) -> some View {
-        let photo = r.hasPhoto
+        let photo = r.hasPhoto && !size.isAccessibilitySize
         return ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 if photo {
@@ -60,6 +60,7 @@ struct RecipeDetailView: View {
                 }
                 VStack(alignment: .leading, spacing: 16) {
                     header(r)
+                    FamilyLoadNotice(state: store.recipeState, subject: "rețetele") { await store.refresh() }
                     sections
                     switch tab {
                     case .ingredients: ingredients(r)
@@ -385,6 +386,10 @@ struct RecipeDetailView: View {
     private func notes(_ r: Recipe) -> some View {
         let family = Array((store.log(r.id)?.notes ?? []).reversed())
         return VStack(alignment: .leading, spacing: 16) {
+            if store.phase == .loaded {
+                FamilyLoadNotice(state: store.logState, subject: "istoricul și notele familiei") { await store.refresh() }
+                    .disabled(savingLog)
+            }
             if let text = r.notes, !text.isEmpty {
                 Text(text).font(.ktBody).foregroundStyle(Theme.text)
                     .fixedSize(horizontal: false, vertical: true)
@@ -402,7 +407,7 @@ struct RecipeDetailView: View {
             }
             if writing {
                 noteEditor(r)
-            } else if family.isEmpty {
+            } else if family.isEmpty && store.logState == .ready {
                 Text("Ce ați schimba data viitoare?").font(.ktCallout).foregroundStyle(Theme.muted)
             }
             ForEach(Array(family.enumerated()), id: \.offset) { _, note in

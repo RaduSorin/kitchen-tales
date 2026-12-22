@@ -24,16 +24,21 @@ struct LibraryView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                if store.showingCopy {
-                    FamilyCopyNotice { await store.refresh() }.padding(.horizontal, FamilyLayout.gutter)
-                }
                 filters
-                if store.stories.isEmpty && store.folders.isEmpty {
-                    EmptyStateView(symbol: "books.vertical", title: store.phase == .loading ? "Se încarcă…" : "Biblioteca e goală",
-                                   message: kid.active ? "Nu sunt povești disponibile acum." : "Poveștile adăugate din Povești apar aici.")
-                        .padding(.top, 40)
-                } else if filter == .collections {
+                let inFolders = filter == .collections
+                let state = inFolders ? store.folderState : store.storyState
+                FamilyLoadNotice(state: state, subject: inFolders ? "dosarele" : "poveștile", palette: .stories) {
+                    await store.refresh()
+                }
+                .padding(.horizontal, FamilyLayout.gutter)
+                if !state.canDisplay {
+                    EmptyView()
+                } else if inFolders {
                     folderList
+                } else if store.stories.isEmpty {
+                    EmptyStateView(symbol: "books.vertical", title: "Biblioteca e goală",
+                                   message: kid.active ? "Nu sunt povești disponibile acum." : "Adaugă o poveste cu butonul + din Povești.",
+                                   palette: .stories)
                 } else {
                     filtered
                 }
@@ -105,7 +110,10 @@ struct LibraryView: View {
         let folders = store.folders.filter { q.isEmpty || StoryStore.fold($0.name).contains(q) }
         return VStack(alignment: .leading, spacing: 0) {
             Text("Dosare").font(.ktTitle2).accessibilityAddTraits(.isHeader)
-            if folders.isEmpty && searching { noMatches }
+            if folders.isEmpty {
+                if searching { noMatches }
+                else { Text("Niciun dosar încă.").font(.ktCallout).foregroundStyle(FamilyPalette.stories.muted) }
+            }
             ForEach(folders) { folder in
                 NavigationLink(value: folder) { FolderRow(folder: folder) }
                     .buttonStyle(PressableStyle())
@@ -356,8 +364,12 @@ struct FolderView: View {
         let items = q.isEmpty ? all : all.filter { StoryStore.fold($0.title).contains(StoryStore.fold(q)) }
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
+                FamilyLoadNotice(state: store.folderState, subject: "dosarele", palette: .stories) { await store.refresh() }
+                    .padding(.horizontal, FamilyLayout.gutter)
                 subtitle(folder, all)
-                if all.isEmpty {
+                if all.isEmpty && store.folderState != .ready {
+                    EmptyView()
+                } else if all.isEmpty {
                     Text("Niciun fișier încă.")
                         .font(.ktFootnote).foregroundStyle(FamilyPalette.stories.muted)
                         .padding(.horizontal, 16)
@@ -717,18 +729,22 @@ struct FavoritesView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 16)
                     .padding(.bottom, 10)
-                if favorites.isEmpty {
+                FamilyLoadNotice(state: store.favoriteState, subject: "favoritele", palette: .stories) { await store.refresh() }
+                    .padding(.horizontal, FamilyLayout.gutter)
+                if !store.favoriteState.canDisplay {
+                    EmptyView()
+                } else if favorites.isEmpty {
                     EmptyStateView(symbol: "heart", title: "Nicio poveste favorită",
-                                   message: kid.active ? "Aici apar poveștile preferate." : "Apasă inima de pe o poveste și o găsești aici.")
+                                   message: kid.active ? "Aici apar poveștile preferate." : "Apasă inima de pe o poveste și o găsești aici.", palette: .stories)
                         .padding(.top, 60)
                 } else if matches.isEmpty {
                     EmptyStateView(symbol: "magnifyingglass", title: "Niciun rezultat",
-                                   message: "Încearcă alt titlu sau alt dosar.")
+                                   message: "Încearcă alt titlu sau alt dosar.", palette: .stories)
                     Button("Arată toate favoritele") { query = "" }
                         .frame(minHeight: FamilyLayout.target)
                 } else {
                     LibraryStories(items: matches, look: .squares, shelfName: "favorites")
-                    .padding(.bottom, 24)
+                        .padding(.bottom, 24)
                 }
             }
             .scrollIndicators(.hidden)

@@ -45,7 +45,8 @@ The three landing pages follow the system appearance. The catalog under Profil s
 shared components and the C3 paper patterns in both appearances.
 
 See the [milestone inventory and regression matrix](../docs/qa/ios-c3-milestone-1.md)
-for the reference artwork, routing rules and pending simulator checks.
+for the reference artwork and routing rules. The [Milestone 6 checklist](../docs/qa/ios-c3-milestone-6.md)
+covers interrupted imports, partial refreshes, accessibility and remaining device checks.
 
 Fonts are Google Fonts static instances (SIL Open Font License), subset to Latin and Latin
 Extended so they include ă â î ș ț.

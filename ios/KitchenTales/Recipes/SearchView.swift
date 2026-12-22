@@ -19,6 +19,10 @@ struct SearchView: View {
     private var palette: FamilyPalette { scope == .stories ? .stories : .kitchen }
     private var words: Bool { !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
 
+    private var complete: Bool {
+        (scope == .stories || store.recipeState == .ready) && (scope == .recipes || stories.storyState == .ready)
+    }
+
     var body: some View {
         let recipes = words && scope != .stories ? store.search(query, category: nil).sorted { $0.title.compare($1.title, locale: Locale(identifier: "ro")) == .orderedAscending } : []
         let found = words && scope != .recipes ? stories.stories.filter { RecipeText.matches($0.title, query: query) } : []
@@ -28,9 +32,15 @@ struct SearchView: View {
                     scope = $0
                 }
                 .padding(.top, 12)
-                if !words && scope == .stories {
-                    EmptyStateView(symbol: "headphones", title: "Caută o poveste", message: "Scrie câteva cuvinte din titlu.")
-                } else if !words {
+                if scope != .stories {
+                    FamilyLoadNotice(state: store.recipeState, subject: "rețetele") { await store.refresh() }
+                }
+                if scope != .recipes {
+                    FamilyLoadNotice(state: stories.storyState, subject: "poveștile", palette: .stories) { await stories.refresh() }
+                }
+                if !words && scope == .stories && stories.storyState.canDisplay {
+                    EmptyStateView(symbol: "headphones", title: "Caută o poveste", message: "Scrie câteva cuvinte din titlu.", palette: .stories)
+                } else if !words && scope != .stories {
                     if !store.categoryNames.isEmpty {
                         heading("Categorii")
                         WrapLayout(spacing: 8) {
@@ -39,7 +49,7 @@ struct SearchView: View {
                             }
                         }
                     }
-                } else if recipes.isEmpty && found.isEmpty {
+                } else if words && recipes.isEmpty && found.isEmpty && complete {
                     Text("Nimic nu se potrivește cu „\(query)”.")
                         .font(.ktCallout).foregroundStyle(palette.muted)
                         .frame(maxWidth: .infinity).padding(.top, 40)

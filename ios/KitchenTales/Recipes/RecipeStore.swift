@@ -6,15 +6,21 @@ import Observation
 /// AppSync tables as the web app).
 @MainActor @Observable
 final class RecipeStore {
-    enum Phase: Equatable { case idle, loading, loaded, failed(String) }
+    typealias Phase = LibraryPhase
 
     private(set) var recipes: [Recipe] = []
     private(set) var plan: [PlanEntry] = []
     private(set) var shopping: [ShoppingLine] = []
     private(set) var logs: [RecipeLog] = []
     private(set) var phase: Phase = .idle
-    /// True when the list shown is the phone's copy because the server could not be reached.
-    private(set) var showingCopy = false
+    private var missingPlan = false
+    private var missingShopping = false
+    private var missingLogs = false
+
+    var recipeState: Phase.Display { phase.display(hasContent: !recipes.isEmpty) }
+    var planState: Phase.Display { phase.display(hasContent: !plan.isEmpty, incomplete: missingPlan) }
+    var shoppingState: Phase.Display { phase.display(hasContent: !shopping.isEmpty, incomplete: missingShopping) }
+    var logState: Phase.Display { phase.display(hasContent: !logs.isEmpty, incomplete: missingLogs) }
 
     let links: FileLinks?
     private let client: GraphQLClient?
@@ -41,6 +47,9 @@ final class RecipeStore {
         if demo {
             recipes = DemoKitchen.recipes
             plan = DemoKitchen.plan()
+            if LaunchOptions.screen == "home-unplanned" {
+                plan.removeAll { $0.day == RecipeText.dayKey(Date()) }
+            }
             logs = DemoKitchen.logs
             shopping = DemoKitchen.shopping
             phase = .loaded
@@ -575,19 +584,20 @@ final class RecipeStore {
         do {
             let space = mySpace()
             let rows = try await client.listAll("listRecipes", fields: Recipe.fields)
-            let planRows = (try? await client.listAll("listMealPlanEntries", fields: PlanEntry.fields)) ?? []
-            let logRows = (try? await client.listAll("listRecipeLogs", fields: RecipeLog.fields)) ?? []
-            let shopRows = (try? await client.listAll("listShoppingItems", fields: ShoppingLine.fields)) ?? []
+            let planRows = try? await client.listAll("listMealPlanEntries", fields: PlanEntry.fields)
+            let logRows = try? await client.listAll("listRecipeLogs", fields: RecipeLog.fields)
+            let shopRows = try? await client.listAll("listShoppingItems", fields: ShoppingLine.fields)
             recipes = rows.compactMap { Recipe(row: $0, mySpace: space) }.sorted { ($0.createdAt ?? "") > ($1.createdAt ?? "") }
-            plan = planRows.compactMap(PlanEntry.init(row:))
-            logs = logRows.compactMap(RecipeLog.init(row:))
-            shopping = shopRows.compactMap(ShoppingLine.init(row:))
+            missingPlan = planRows == nil
+            missingLogs = logRows == nil
+            missingShopping = shopRows == nil
+            if let planRows { plan = planRows.compactMap(PlanEntry.init(row:)) }
+            if let logRows { logs = logRows.compactMap(RecipeLog.init(row:)) }
+            if let shopRows { shopping = shopRows.compactMap(ShoppingLine.init(row:)) }
             save()
             trackOwnedRecipes()
-            showingCopy = false
             phase = .loaded
         } catch {
-            showingCopy = !recipes.isEmpty
             phase = .failed((error as? LocalizedError)?.errorDescription ?? "Nu am putut încărca rețetele.")
         }
     }

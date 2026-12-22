@@ -5,7 +5,7 @@ import Observation
 /// server (the same AppSync tables as the web app).
 @MainActor @Observable
 final class StoryStore {
-    enum Phase: Equatable { case idle, loading, loaded, failed(String) }
+    typealias Phase = LibraryPhase
 
     private(set) var allStories: [Story] = []
     /// In kid mode, only the folders the parent picked (empty = all of them).
@@ -16,8 +16,16 @@ final class StoryStore {
     }
     private(set) var folderRows: [StoryFolderRow] = []
     private(set) var phase: Phase = .idle
-    /// True when the list shown is the phone's copy because the server could not be reached.
-    private(set) var showingCopy = false
+    private var missingFolders = false
+    private var missingFavorites = false
+
+    var storyState: Phase.Display { phase.display(hasContent: !stories.isEmpty) }
+    var folderState: Phase.Display {
+        phase.display(hasContent: !folders.isEmpty, incomplete: missingFolders)
+    }
+    var favoriteState: Phase.Display {
+        phase.display(hasContent: !favorites.isEmpty, incomplete: missingFavorites)
+    }
 
     let links: FileLinks?
     /// Stories saved on this phone for listening without internet.
@@ -110,23 +118,26 @@ final class StoryStore {
         do {
             let space = mySpace()
             let rows = try await client.listAll("listStories", fields: Story.fields)
-            let folderRowsRaw = (try? await client.listAll("listStoryFolders", fields: StoryFolderRow.fields)) ?? []
-            let favoriteRows = (try? await client.listAll("listStoryFavorites", fields: "id storyId")) ?? []
-            let favoriteIds = Set(favoriteRows.compactMap { $0["storyId"] as? String })
+            let folderRowsRaw = try? await client.listAll("listStoryFolders", fields: StoryFolderRow.fields)
+            let favoriteRows = try? await client.listAll("listStoryFavorites", fields: "id storyId")
+            missingFolders = folderRowsRaw == nil
+            missingFavorites = favoriteRows == nil
+            // Only reuse favorite flags for stories still present in the new library.
+            let favoriteIds = favoriteRows.map { Set($0.compactMap { $0["storyId"] as? String }) }
+                ?? Set(allStories.filter { !$0.mine && $0.favorite }.map(\.id))
             var list = rows.compactMap { Story(row: $0, mySpace: space) }
-            // Another space's story is a favourite through our own StoryFavorite row.
             for i in list.indices where !list[i].mine {
                 list[i].favorite = favoriteIds.contains(list[i].id)
             }
             list.sort { ($0.createdAt ?? "") > ($1.createdAt ?? "") }
             allStories = list
-            folderRows = folderRowsRaw.compactMap { StoryFolderRow(row: $0, mySpace: space) }
+            if let folderRowsRaw {
+                folderRows = folderRowsRaw.compactMap { StoryFolderRow(row: $0, mySpace: space) }
+            }
             cache.write(Saved(stories: allStories, folders: folderRows), key: Self.cacheKey)
             offline.prune(keeping: Set(allStories.map(\.id)))
-            showingCopy = false
             phase = .loaded
         } catch {
-            showingCopy = !allStories.isEmpty
             phase = .failed((error as? LocalizedError)?.errorDescription ?? "Nu am putut încărca poveștile.")
         }
     }

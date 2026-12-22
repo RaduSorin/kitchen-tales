@@ -294,7 +294,7 @@ struct RecipeEditorView: View {
 
     private var ingredients: some View {
         VStack(alignment: .leading, spacing: 12) {
-            MicField(text: $draft.ingredients, placeholder: "500 g carne tocată",
+            MicField(label: "Ingrediente", text: $draft.ingredients, placeholder: "500 g carne tocată",
                      minHeight: CGFloat(max(10, EditorText.lines(draft.ingredients).count + 2)) * 24,
                      hint: "Spune câte un ingredient, cu o mică pauză între ele.",
                      asLines: EditorText.spokenIngredientLines, gold: false)
@@ -306,7 +306,7 @@ struct RecipeEditorView: View {
     // MARK: Note
 
     private var notes: some View {
-        MicField(text: Binding(get: { draft.recipe.notes ?? "" }, set: { draft.recipe.notes = $0 }),
+        MicField(label: "Note", text: Binding(get: { draft.recipe.notes ?? "" }, set: { draft.recipe.notes = $0 }),
                  placeholder: "Ce vrei să ții minte despre rețetă", minHeight: 200, gold: false)
     }
 

@@ -129,6 +129,7 @@ final class RecipeDraft {
         if !title.isEmpty { recipe.title = title }
         ingredients = ingredientLines.joined(separator: "\n")
         steps = stepTexts.map { Step(text: $0) }
+        error = ""
         found = EditorText.foundLine(ingredients: ingredientLines, steps: stepTexts.count)
         mode = .edit
     }

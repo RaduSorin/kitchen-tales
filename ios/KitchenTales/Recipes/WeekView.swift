@@ -19,29 +19,17 @@ struct WeekView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                if store.showingCopy { FamilyCopyNotice { await store.refresh() } }
-                header
-                ForEach(week, id: \.self) { date in
-                    PlanDayRow(day: date, today: Calendar.current.isDate(date, inSameDayAs: today)) {
-                        adding = DayPick(day: date)
-                    }
-                    Divider()
+                FamilyLoadNotice(state: store.planState, subject: "planul de mese") { await store.refresh() }
+                    .disabled(writing)
+                if store.planState.canDisplay {
+                    weekContent
                 }
-                PlanShoppingButton(adding: $writing)
-                    .padding(.top, 16)
-                Button { planning = true } label: {
-                    Label("Propune cinele săptămânii", systemImage: "sparkles")
-                        .font(.headline).foregroundStyle(Theme.accent)
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(PressableStyle())
-                .padding(.top, 8)
             }
             .padding(.horizontal, FamilyLayout.gutter)
             .padding(.bottom, FamilyLayout.section)
         }
         .background { FamilyPaper(palette: .kitchen).ignoresSafeArea() }
+        .refreshable { if !writing { await store.refresh() } }
         .navigationTitle("Săptămâna mea")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -63,6 +51,28 @@ struct WeekView: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
             today = Date()
+        }
+    }
+
+    private var weekContent: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            header
+            ForEach(week, id: \.self) { date in
+                PlanDayRow(day: date, today: Calendar.current.isDate(date, inSameDayAs: today)) {
+                    adding = DayPick(day: date)
+                }
+                Divider()
+            }
+            PlanShoppingButton(adding: $writing)
+                .padding(.top, 16)
+            Button { planning = true } label: {
+                Label("Propune cinele săptămânii", systemImage: "sparkles")
+                    .font(.headline).foregroundStyle(Theme.accent)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(PressableStyle())
+            .padding(.top, 8)
         }
     }
 

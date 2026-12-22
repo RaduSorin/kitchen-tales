@@ -85,7 +85,7 @@ struct RecipeListView: View {
         let rowsMode = mode == .rows && query.isEmpty && chosen == nil && category == nil
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                if store.showingCopy { FamilyCopyNotice { await store.refresh() } }
+                FamilyLoadNotice(state: store.recipeState, subject: "rețetele") { await store.refresh() }
                 if category == nil && mode != .rows {
                     tabs
                     collectionHeader
@@ -97,7 +97,7 @@ struct RecipeListView: View {
                     .padding(.vertical, 10)
                 }
                 Group {
-                    if list.isEmpty { empty }
+                    if list.isEmpty { if store.recipeState.canDisplay { empty } }
                     else if rowsMode { rows(list) }
                     else {
                         switch mode {
@@ -264,12 +264,7 @@ struct RecipeListView: View {
     }
 
     @ViewBuilder private var empty: some View {
-        if store.recipes.isEmpty, store.phase == .loading || store.phase == .idle {
-            ProgressView().tint(Theme.accent).frame(maxWidth: .infinity).padding(.top, 60)
-        } else if store.recipes.isEmpty, case .failed(let reason) = store.phase {
-            EmptyStateView(symbol: "wifi.exclamationmark", title: "Nu am putut încărca", message: reason)
-            Button("Încearcă din nou") { Task { await store.refresh() } }.buttonStyle(.ktPrimary)
-        } else if query.isEmpty && chosen == Self.favorites {
+        if query.isEmpty && chosen == Self.favorites {
             EmptyStateView(symbol: "heart", title: "Nicio rețetă favorită", message: "Apasă pe inimă pentru a salva o rețetă aici.")
         } else if query.isEmpty && chosen == Self.quick {
             EmptyStateView(symbol: "clock", title: "Nicio rețetă rapidă", message: "Aici apar rețetele de cel mult 30 de minute.")
@@ -294,7 +289,7 @@ struct RecipeGrid: View {
     }
 }
 
-private struct RecipeGridCard: View {
+struct RecipeGridCard: View {
     let recipe: Recipe
     @Environment(RecipeStore.self) private var store
     @State private var saving = false
@@ -434,18 +429,21 @@ struct RecipeMagazineCard: View {
 /// A row: the photo, the title and "Ciorbe și supe · 1 h 30 · 4 porții".
 struct RecipeRow: View {
     let recipe: Recipe
+    @Environment(\.dynamicTypeSize) private var size
     @Environment(RecipeStore.self) private var store
 
     var body: some View {
         HStack(spacing: 14) {
-            RecipePhoto(recipe: recipe, cornerRadius: 12)
-                .frame(width: 64, height: 64)
+            if !size.isAccessibilitySize {
+                RecipePhoto(recipe: recipe, cornerRadius: 12)
+                    .frame(width: 64, height: 64)
+            }
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 6) {
                     Text(recipe.title)
                         .font(.system(.body, weight: .semibold))
                         .foregroundStyle(Theme.text)
-                        .lineLimit(2)
+                        .lineLimit(size.isAccessibilitySize ? nil : 2)
                     if store.isFavorite(recipe.id) {
                         Image(systemName: "heart.fill").font(.caption2).foregroundStyle(Theme.accent)
                             .accessibilityLabel("Favorită")
@@ -454,7 +452,7 @@ struct RecipeRow: View {
                 Text(detail)
                     .font(.ktFootnote)
                     .foregroundStyle(Theme.muted)
-                    .lineLimit(1)
+                    .lineLimit(size.isAccessibilitySize ? nil : 1)
             }
             Spacer(minLength: 4)
             Image(systemName: "chevron.right")
@@ -463,7 +461,7 @@ struct RecipeRow: View {
         }
         .padding(.vertical, 10)
         .overlay(alignment: .bottom) {
-            Rectangle().fill(Theme.border).frame(height: 0.5).padding(.leading, 78)
+            Rectangle().fill(Theme.border).frame(height: 0.5).padding(.leading, size.isAccessibilitySize ? 0 : 78)
         }
         .contentShape(Rectangle())
     }

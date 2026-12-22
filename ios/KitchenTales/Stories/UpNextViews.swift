@@ -63,30 +63,30 @@ struct UpNextLine: View {
                     StoryCover(story: next, cornerRadius: 6).frame(width: 34, height: 34)
                 } else {
                     Image(systemName: "moon.fill")
-                        .foregroundStyle(Theme.Night.moon)
+                        .foregroundStyle(FamilyPalette.stories.accent)
                         .frame(width: 34, height: 34)
                 }
                 VStack(alignment: .leading, spacing: 1) {
                     Text(Self.caption(player))
                         .font(.system(.caption2, weight: .bold))
                         .tracking(0.6)
-                        .foregroundStyle(Theme.text.opacity(0.6))
+                        .foregroundStyle(FamilyPalette.stories.muted)
                     Text(player.following?.title ?? "Nimic după povestea asta")
                         .font(.system(.subheadline, weight: .semibold))
-                        .lineLimit(1)
+                        .multilineTextAlignment(.leading)
                 }
                 Spacer(minLength: 4)
                 if !player.upNext.isEmpty {
                     Label("\(player.upNext.count)", systemImage: "list.bullet")
                         .font(.system(.caption, weight: .heavy))
-                        .foregroundStyle(Theme.Night.moon)
+                        .foregroundStyle(FamilyPalette.stories.accent)
                         .padding(.horizontal, 8).padding(.vertical, 4)
-                        .background(Capsule().fill(Theme.Night.moon.opacity(0.16)))
+                        .background(Capsule().fill(FamilyPalette.stories.accent.opacity(0.16)))
                 }
                 Image(systemName: "chevron.up").font(.footnote.bold()).opacity(0.5)
             }
             .padding(.horizontal, 10).padding(.vertical, 7)
-            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(.white.opacity(0.09)))
+            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(FamilyPalette.stories.secondarySurface))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -417,7 +417,6 @@ private struct KidChoiceCard: View {
             ScrollView { choices }
         }
         .frame(maxWidth: 360)
-        .environment(\.colorScheme, .dark)
     }
 
     private var choices: some View {
@@ -431,30 +430,29 @@ private struct KidChoiceCard: View {
                 .fixedSize(horizontal: false, vertical: true)
             Text("Când o asculți?")
                 .font(.custom(AppFont.kidsSemibold, size: 18, relativeTo: .headline))
-                .foregroundStyle(Theme.Night.muted)
+                .foregroundStyle(FamilyPalette.stories.muted)
             FamilyLayout.row(size) {
-                big("play.fill", "Acum", fill: .white) { choose(true) }
-                big("moon.fill", "După", fill: Theme.Night.moon) { choose(false) }
+                big("play.fill", "Acum", primary: true) { choose(true) }
+                big("moon.fill", "După", primary: false) { choose(false) }
                     .disabled(full)
                     .opacity(full ? 0.4 : 1)
             }
         }
-        .foregroundStyle(Theme.text)
+        .foregroundStyle(FamilyPalette.stories.ink)
         .padding(20)
         .frame(maxWidth: 360)
         .background(FamilyPalette.stories.surface, in: RoundedRectangle(cornerRadius: 28))
-        .environment(\.colorScheme, .dark)
     }
 
-    private func big(_ symbol: String, _ title: String, fill: Color, action: @escaping () -> Void) -> some View {
+    private func big(_ symbol: String, _ title: String, primary: Bool, action: @escaping () -> Void) -> some View {
         Button { action() } label: {
             VStack(spacing: 6) {
                 Image(systemName: symbol).font(.system(size: 30, weight: .bold))
                 Text(title).font(.custom(AppFont.kidsHeavy, size: 20, relativeTo: .title3))
             }
-            .foregroundStyle(Theme.Night.ink)
+            .foregroundStyle(primary ? FamilyPalette.stories.onAccent : FamilyPalette.stories.accent)
             .frame(maxWidth: .infinity, minHeight: 96)
-            .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(fill))
+            .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(primary ? FamilyPalette.stories.accent : FamilyPalette.stories.secondarySurface))
         }
         .buttonStyle(PressableStyle())
     }
@@ -464,6 +462,7 @@ private struct KidChoiceCard: View {
 
 /// On Acasă while nothing plays: the stories waiting in "Urmează", ready to start at bedtime.
 struct QueueTonightCard: View {
+    @Environment(\.dynamicTypeSize) private var size
     @Environment(StoryStore.self) private var store
     @Environment(StoryPlayer.self) private var player
     @State private var open = false
@@ -471,7 +470,7 @@ struct QueueTonightCard: View {
     var body: some View {
         let list = player.queuedStories.map(\.story)
         if player.current == nil, let first = list.first {
-            HStack(spacing: 12) {
+            FamilyLayout.row(size) {
                 Button { open = true } label: {
                     HStack(spacing: 12) {
                         StoryCover(story: first, cornerRadius: 8).frame(width: 52, height: 52)
@@ -482,8 +481,8 @@ struct QueueTonightCard: View {
                                 .foregroundStyle(FamilyPalette.stories.accent)
                             Text(Self.titles(list))
                                 .font(.ktBodyEmphasis)
-                                .foregroundStyle(Theme.text)
-                                .lineLimit(2)
+                                .foregroundStyle(FamilyPalette.stories.ink)
+                                .lineLimit(size.isAccessibilitySize ? nil : 2)
                         }
                         Spacer(minLength: 0)
                     }
@@ -493,9 +492,9 @@ struct QueueTonightCard: View {
                 Button { Task { await player.playQueue(store: store) } } label: {
                     Image(systemName: "play.fill")
                         .font(.system(size: 18, weight: .bold))
-                        .foregroundStyle(Theme.Night.ink)
+                        .foregroundStyle(FamilyPalette.stories.onAccent)
                         .frame(width: 46, height: 46)
-                        .background(Circle().fill(.white))
+                        .background(Circle().fill(FamilyPalette.stories.accent))
                 }
                 .accessibilityLabel("Pornește coada")
             }

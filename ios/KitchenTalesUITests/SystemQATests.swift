@@ -134,7 +134,7 @@ final class SystemQATests: QABase {
         check(el("Roșii umplute", .staticText).exists, "recipe still open after background")
     }
 
-    /// The main screens with the biggest accessibility text (Dynamic Type AX3).
+    /// The main screens with the biggest accessibility text (Dynamic Type AX5).
     func testX05_LargeText() {
         let big = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
         let screens: [(String, String, String?, String)] = [
@@ -152,18 +152,37 @@ final class SystemQATests: QABase {
             ("stories", "library", nil, "library"),
             ("stories", "home", "player", "player"),
             ("stories", "add", nil, "add"),
+            ("recipes", "recipes", "editor-import-failed", "import-failed"),
+            ("recipes", "home", "share-saved", "share-saved"),
         ]
         for (area, tab, screen, name) in screens {
             launch(area: area, tab: tab, screen: screen, extra: big)
             settle(1)
+            shot("ax5-\(name)")
+            audit("ax5-\(name)")
+        }
+        launch(demo: false, extra: big)
+        shot("ax5-login")
+        launch(screen: "login-code", demo: false, extra: big)
+        shot("ax5-login-code")
+        audit("ax5-login-code")
+    }
+
+    /// AX3 is Accessibility XL. The largest category above is Accessibility XXXL.
+    func testX05b_MidAccessibilityText() {
+        let extra = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXL"]
+        let screens: [(String, String, String?, String)] = [
+            ("recipes", "home", "recipe", "recipe"),
+            ("recipes", "home", "cook", "cook"),
+            ("recipes", "list", nil, "list"),
+            ("stories", "home", "player", "player")
+        ]
+        for (area, tab, screen, name) in screens {
+            launch(area: area, tab: tab, screen: screen, extra: extra)
+            settle(1)
             shot("ax3-\(name)")
             audit("ax3-\(name)")
         }
-        launch(demo: false, extra: big)
-        shot("ax3-login")
-        launch(screen: "login-code", demo: false, extra: big)
-        shot("ax3-login-code")
-        audit("ax3-login-code")
     }
 
     /// The main screens at normal text size: run alone on a small iPhone and an iPad.

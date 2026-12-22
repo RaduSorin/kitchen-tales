@@ -188,11 +188,11 @@ private struct TodayRectangular: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 1) {
-            Text("Azi gătim").font(.kt(.headline, .semibold))
+            Text("Azi gătim").font(.headline)
             Text(recipe?.title ?? "Nimic în plan").lineLimit(1)
             if let minutes = recipe?.minutes { Text(minutes).foregroundStyle(.secondary) }
         }
-        .font(.kt(.subheadline))
+        .font(.subheadline)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         .padding(.horizontal, 10)
         .padding(.vertical, 6)

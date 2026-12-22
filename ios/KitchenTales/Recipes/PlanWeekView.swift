@@ -148,7 +148,7 @@ struct PlanWeekView: View {
         let layout = typeSize >= .xxLarge ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(spacing: 10))
         return layout {
             VStack(alignment: .leading, spacing: 1) {
-                Text(e.label).font(.ktSerif(.body, .regular, italic: true)).foregroundStyle(Theme.text)
+                Text(e.label).font(.system(.body, design: .serif).italic()).foregroundStyle(Theme.text)
                 Text(e.planned.isEmpty ? Self.shortDate(e.date) : "deja: \(e.planned.joined(separator: ", "))")
                     .font(.ktFootnote).foregroundStyle(Theme.muted)
             }
@@ -204,7 +204,7 @@ struct PlanWeekView: View {
                 Text(x.title).font(.ktTitle3).foregroundStyle(Theme.text)
                 if !meta.isEmpty { Text(meta).font(.ktFootnote).foregroundStyle(Theme.muted) }
                 if x.kind == .new {
-                    Text("Rețetă nouă").font(.ktSerif(.footnote, .regular, italic: true)).foregroundStyle(Theme.accent)
+                    Text("Rețetă nouă").font(.system(.footnote, design: .serif).italic()).foregroundStyle(Theme.accent)
                 }
             }
             .fixedSize(horizontal: false, vertical: true)

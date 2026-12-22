@@ -197,7 +197,7 @@ struct MicButton: View {
         HStack(spacing: 8) {
             if dictation.state == .on {
                 Text(Self.clock(dictation.seconds))
-                    .font(.kt(.footnote, .semibold)).monospacedDigit()
+                    .font(.system(.footnote, weight: .semibold)).monospacedDigit()
                     .foregroundStyle(Theme.danger)
                     .padding(.horizontal, 8).padding(.vertical, 2)
                     .background(Capsule().fill(Theme.surface))

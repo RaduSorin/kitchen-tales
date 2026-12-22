@@ -317,9 +317,7 @@ final class RecipeStore {
 
     /// Asks the AI for the values and allergens once (analyzeRecipe), and keeps them.
     func analyze(_ r: Recipe) async {
-        guard facts(r).nutrition == nil, !demo, let client, !analyzing.contains(r.id) else { return }
-        analyzing.insert(r.id)
-        defer { analyzing.remove(r.id) }
+        guard facts(r).nutrition == nil, !demo, let client else { return }
         guard let body = try? await client.run(
             "query A($title: String!, $servings: Int, $ingredients: [String]!) { analyzeRecipe(title: $title, servings: $servings, ingredients: $ingredients) { nutrition allergens } }",
             variables: ["title": r.title, "servings": r.servings.map { $0 as Any } ?? NSNull(), "ingredients": r.ingredients]),
@@ -336,9 +334,6 @@ final class RecipeStore {
             UserDefaults.standard.set(try? JSONEncoder().encode(localFacts), forKey: Self.localFactsKey)
         }
     }
-
-    /// The recipes whose values are being worked out right now.
-    private(set) var analyzing: Set<String> = []
 
     private struct LocalFacts: Codable { var nutrition: String; var allergens: String }
     private static let localFactsKey = "recipes/local-facts"

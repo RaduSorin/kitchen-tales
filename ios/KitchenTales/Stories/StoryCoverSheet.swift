@@ -63,7 +63,7 @@ struct StoryCoverSheet: View {
                                         Haptics.select()
                                     } label: {
                                         Text(e).font(.system(size: 24)).frame(width: 44, height: 44)
-                                            .background(Circle().fill((emoji ?? s.emoji) == e && drawing ? Theme.Tale.accentSoft : .clear))
+                                            .background(Circle().fill((emoji ?? s.emoji) == e && drawing ? Theme.accentSoft : .clear))
                                     }
                                     .buttonStyle(.plain)
                                 }
@@ -93,7 +93,7 @@ struct StoryCoverSheet: View {
                 }
                 .padding(20)
             }
-            .background { PaperBackground() }
+            .background(Theme.background.ignoresSafeArea())
             .navigationTitle("Coperta")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Renunță") { dismiss() } } }
@@ -137,8 +137,8 @@ struct StoryCoverSheet: View {
                     if searching { ProgressView().controlSize(.small) } else { Image(systemName: "magnifyingglass") }
                     Text("Caută coperta după titlu")
                 }
-                .font(.kt(.subheadline, .semibold))
-                .foregroundStyle(Theme.Tale.accent)
+                .font(.system(.subheadline, weight: .semibold))
+                .foregroundStyle(Theme.accent)
                 .frame(minHeight: 44)
             }
             .disabled(searching)
@@ -241,7 +241,7 @@ struct RenarrateSheet: View {
                 }
             }
             .scrollContentBackground(.hidden)
-            .background { PaperBackground() }
+            .background(Theme.background.ignoresSafeArea())
             .navigationTitle("Recitește cu altă voce")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Renunță") { dismiss() }.disabled(working) } }
@@ -258,7 +258,7 @@ struct RenarrateSheet: View {
         return Button { voice = v; picked = true; Haptics.select() } label: {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(name.components(separatedBy: " - ").first ?? name).font(.ktBodyEmphasis).foregroundStyle(Theme.Tale.text)
+                    Text(name.components(separatedBy: " - ").first ?? name).font(.ktBodyEmphasis).foregroundStyle(Theme.text)
                     if let detail, !detail.isEmpty { Text(detail).font(.ktFootnote).foregroundStyle(Theme.Night.muted).lineLimit(2) }
                 }
                 Spacer()

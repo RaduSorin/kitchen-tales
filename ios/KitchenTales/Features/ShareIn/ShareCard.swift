@@ -236,7 +236,7 @@ struct ShareCardView: View {
         HStack {
             Text(title).font(.ktTitle3).foregroundStyle(Theme.text)
             Spacer()
-            Button(action, action: run).font(.kt(.body, .semibold)).foregroundStyle(Theme.accent).frame(minHeight: 44)
+            Button(action, action: run).font(.system(.body, weight: .semibold)).foregroundStyle(Theme.accent).frame(minHeight: 44)
         }
         .padding(.bottom, 14)
     }
@@ -253,8 +253,8 @@ struct ShareCardView: View {
             .frame(width: 76, height: 76)
             .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
             VStack(alignment: .leading, spacing: 4) {
-                Text(title).font(.ktSerif(.title3)).foregroundStyle(Theme.text).lineLimit(2)
-                if !detail.isEmpty { Text(detail).font(.kt(.footnote)).foregroundStyle(Theme.muted).lineLimit(2) }
+                Text(title).font(.system(.title3, design: .serif, weight: .semibold)).foregroundStyle(Theme.text).lineLimit(2)
+                if !detail.isEmpty { Text(detail).font(.footnote).foregroundStyle(Theme.muted).lineLimit(2) }
             }
             Spacer(minLength: 0)
         }
@@ -272,7 +272,7 @@ struct ShareCardView: View {
                 ForEach(Self.categoryOrder(recipe.category), id: \.self) { name in
                     let on = name == recipe.category
                     Button { Task { await model.choose(category: name) } } label: {
-                        Text(name).font(.kt(.footnote, on ? .semibold : .regular))
+                        Text(name).font(.footnote.weight(on ? .semibold : .regular))
                             .foregroundStyle(on ? Theme.onAccent : Theme.text)
                             .padding(.horizontal, 14).frame(minHeight: 36)
                             .background(Capsule().fill(on ? Theme.action : Theme.surface))
@@ -299,7 +299,7 @@ struct ShareCardView: View {
                 ForEach(ShareCardModel.nextDays(), id: \.self) { day in
                     Button { Task { await model.plan(on: day) } } label: {
                         Text(ShareCardModel.dayName(day).capitalized(with: Locale(identifier: "ro")))
-                            .font(.kt(.body, .semibold))
+                            .font(.system(.body, weight: .semibold))
                             .foregroundStyle(Theme.onAccent)
                             .padding(.horizontal, 16).frame(height: 44)
                             .background(Capsule().fill(Theme.action))
@@ -314,7 +314,7 @@ struct ShareCardView: View {
 
     private func primary(_ title: String, run: @escaping () -> Void) -> some View {
         Button(action: run) {
-            Text(title).font(.kt(.body, .bold)).foregroundStyle(Theme.onAccent)
+            Text(title).font(.system(.body, weight: .bold)).foregroundStyle(Theme.onAccent)
                 .frame(maxWidth: .infinity).frame(height: 50)
                 .background(Capsule().fill(Theme.action))
                 .overlay { if model.busy { ProgressView().tint(Theme.onAccent) } }
@@ -326,7 +326,7 @@ struct ShareCardView: View {
 
     private func secondary(_ title: String, run: @escaping () -> Void) -> some View {
         Button(action: run) {
-            Text(title).font(.kt(.body, .semibold)).foregroundStyle(Theme.text)
+            Text(title).font(.system(.body, weight: .semibold)).foregroundStyle(Theme.text)
                 .frame(maxWidth: .infinity).frame(height: 46)
                 .background(Capsule().fill(Theme.surface))
                 .overlay(Capsule().strokeBorder(Theme.border))

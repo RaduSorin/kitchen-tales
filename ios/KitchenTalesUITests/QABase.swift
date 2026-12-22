@@ -199,10 +199,14 @@ class QABase: XCTestCase {
 
     // MARK: Doing things
 
-    /// Switches between Rețete and Povești with the tab bar.
+    /// Switches between Rețete and Povești through the title menu on Acasă ("Rețete ⌄",
+    /// "Povești ⌄"); the highest "Rețete" is the title, the lowest the tab.
     @discardableResult
     func switchArea(to side: String) -> Bool {
-        tap(side, .button, pick: .lowest, note: "the tab")
+        let title = side == "Povești" ? "Rețete" : "Povești"
+        guard tap(title, .button, pick: .highest, note: "the title menu") else { return false }
+        settle(0.5)
+        return tap(side, .any, pick: .lowest)
     }
 
     /// Taps the element with this label; scrolls up to 4 times to find it. Logs a FAIL if it is

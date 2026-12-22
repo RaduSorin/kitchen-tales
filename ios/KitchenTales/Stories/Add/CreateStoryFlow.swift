@@ -43,7 +43,7 @@ struct CreateStoryFlow: View {
                     }
                     .buttonStyle(.ktPrimaryWide)
                     Button("Am deja textul poveștii") { ownText = "" }
-                        .font(.ktButton).foregroundStyle(Theme.Tale.accent)
+                        .font(.ktButton).foregroundStyle(Theme.accent)
                         .frame(minHeight: 44)
                 }
                 .padding(.horizontal, 20)
@@ -51,7 +51,7 @@ struct CreateStoryFlow: View {
                 .padding(.bottom, 6)
             }
         }
-        .foregroundStyle(Theme.Tale.text)
+        .foregroundStyle(Theme.text)
         .ktNightBackground()
         .navigationBarBackButtonHidden()
         .toolbar {
@@ -113,7 +113,7 @@ struct CreateStoryFlow: View {
                 }
             }
             Text("Completează în Profil › Copilul și nu te mai întrebăm.")
-                .font(.ktFootnote).foregroundStyle(Theme.Tale.muted)
+                .font(.ktFootnote).foregroundStyle(Theme.muted)
         }
     }
 
@@ -134,7 +134,7 @@ struct CreateStoryFlow: View {
             }
             .pickerStyle(.segmented)
             .sensoryFeedback(.selection, trigger: brief.length)
-            Text(Self.lengthNote(brief.length)).font(.ktFootnote).foregroundStyle(Theme.Tale.muted)
+            Text(Self.lengthNote(brief.length)).font(.ktFootnote).foregroundStyle(Theme.muted)
         }
     }
 
@@ -143,7 +143,7 @@ struct CreateStoryFlow: View {
     /// "Citită de Carmen" (the voice is chosen in Profil › Vocea poveștilor).
     private var voiceLine: some View {
         let name = family.narratorName.isEmpty ? "Carmen" : String(family.narratorName.split(separator: " - ").first ?? "")
-        return (Text("Citită de ").foregroundStyle(Theme.Tale.muted) + Text(name).bold().foregroundStyle(Theme.Tale.text))
+        return (Text("Citită de ").foregroundStyle(Theme.muted) + Text(name).bold().foregroundStyle(Theme.text))
             .font(.ktCallout)
     }
 
@@ -156,7 +156,7 @@ struct CreateStoryFlow: View {
                 .font(.ktBody)
                 .padding(10)
                 .frame(minHeight: 180)
-                .fieldBox(tales: true)
+                .fieldBox()
                 .accessibilityLabel("Textul poveștii")
             PageField(label: "Titlul (opțional)", text: $title, placeholder: "Vulpița Fifi")
             voiceLine
@@ -238,10 +238,10 @@ private struct GeneratingView: View {
                 .scaleEffect(pulse ? 1.08 : 0.94)
                 .animation(.easeInOut(duration: 1.2).repeatForever(autoreverses: true), value: pulse)
             Text("Scriem povestea").font(.ktTitle)
-            Text("„\(title)”").font(.ktSerif(.title3, .regular, italic: true)).multilineTextAlignment(.center).foregroundStyle(Theme.Tale.muted)
+            Text("„\(title)”").font(.system(.title3, design: .serif).italic()).multilineTextAlignment(.center).foregroundStyle(Theme.muted)
             Text("Durează cam un minut sau două: o scriem, apoi o citim cu vocea aleasă.")
-                .font(.ktFootnote).foregroundStyle(Theme.Tale.muted).multilineTextAlignment(.center)
-            ProgressView().tint(Theme.Tale.accent).padding(.top, 6)
+                .font(.ktFootnote).foregroundStyle(Theme.muted).multilineTextAlignment(.center)
+            ProgressView().tint(Theme.accent).padding(.top, 6)
             Spacer()
         }
         .padding(.horizontal, 32)

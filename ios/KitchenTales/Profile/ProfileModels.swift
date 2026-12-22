@@ -1,5 +1,5 @@
 import CryptoKit
-import SwiftUI
+import Foundation
 
 /// One thing the family avoids (src/lib/diet.ts): `strict` is an allergy (never in a dish),
 /// otherwise "we avoid it" (swap it).
@@ -179,30 +179,6 @@ struct NarratorVoice: Codable, Hashable, Identifiable, Sendable {
 enum PhoneSettings {
     /// A soft click when the Cover Flow moves to the next cover (web: "Clic pe raft").
     static let shelfClickKey = "kt-shelf-click"
-    /// Light, dark, or like the phone (`AppAppearance`).
-    static let appearanceKey = "kt-appearance"
-}
-
-/// How the app looks on this phone: like the phone (light by day, dark in the evening when the
-/// phone is set so), or always one of the two.
-enum AppAppearance: String, CaseIterable {
-    case phone, day, evening
-
-    var label: String {
-        switch self {
-        case .phone: "Ca telefonul"
-        case .day: "Zi"
-        case .evening: "Seară"
-        }
-    }
-
-    var scheme: ColorScheme? {
-        switch self {
-        case .phone: nil
-        case .day: .light
-        case .evening: .dark
-        }
-    }
 }
 
 /// The appliances offered in Bucătăria mea (src/lib/kitchenTools.ts); the family can add their own.

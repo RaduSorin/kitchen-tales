@@ -39,7 +39,7 @@ struct QueuePlaceBadge: View {
     var body: some View {
         if let place = player.upNext.place(of: id) {
             Text(place, format: .number)
-                .font(.kt(.caption2, .heavy))
+                .font(.system(.caption2, weight: .heavy))
                 .foregroundStyle(Theme.Night.ink)
                 .frame(minWidth: 18, minHeight: 18)
                 .padding(.horizontal, 2)
@@ -66,19 +66,19 @@ struct PlayerNextLine: View {
                     StoryCover(story: next, cornerRadius: 6).frame(width: 28, height: 28)
                 } else {
                     Image(systemName: left == 0 ? "moon.fill" : "list.bullet")
-                        .font(.system(size: 15)).foregroundStyle(Theme.Tale.accent)
+                        .font(.system(size: 15)).foregroundStyle(Theme.Art.accent)
                         .frame(width: 28, height: 28)
                 }
-                (Text(Self.lead(next, left: left)).foregroundStyle(Theme.Tale.text.opacity(0.8))
-                    + Text(Self.title(next, left: left)).foregroundStyle(Theme.Tale.text).bold()
-                    + Text(Self.tail(next, left: left)).foregroundStyle(Theme.Tale.text.opacity(0.8)))
-                    .font(.kt(.footnote, .semibold))
+                (Text(Self.lead(next, left: left)).foregroundStyle(Theme.Art.text.opacity(0.8))
+                    + Text(Self.title(next, left: left)).foregroundStyle(Theme.Art.text).bold()
+                    + Text(Self.tail(next, left: left)).foregroundStyle(Theme.Art.text.opacity(0.8)))
+                    .font(.system(.footnote, weight: .semibold))
                     .lineLimit(1)
                 Spacer(minLength: 0)
                 if !player.upNext.isEmpty {
                     Text("\(player.upNext.count)")
-                        .font(.kt(.caption, .heavy))
-                        .foregroundStyle(Theme.Tale.accent)
+                        .font(.system(.caption, weight: .heavy))
+                        .foregroundStyle(Theme.Art.accent)
                 }
             }
             .frame(minHeight: 44)
@@ -113,6 +113,10 @@ struct PlayerNextLine: View {
 /// "Urmează": the story playing, the ones the family chose (drag to move, swipe to take out) and
 /// then what the folder plays by itself. A moon marks the story after which the player stops.
 struct UpNextSheet: View {
+    /// Opened from the player, which is always dark.
+    var night = false
+    /// The player's colour, taken from the story's picture.
+    var panel: Color?
     @Environment(StoryStore.self) private var store
     @Environment(StoryPlayer.self) private var player
     @Environment(KidMode.self) private var kid
@@ -136,12 +140,13 @@ struct UpNextSheet: View {
         }
         .presentationDetents([.medium, .large])
         .presentationBackground(page)
+        .environment(\.colorScheme, night || kid.active ? .dark : .light)
         .onAppear {
             if store.phase == .loaded { player.forgetMissing(Set(store.allStories.map(\.id))) }
         }
     }
 
-    private var page: Color { Theme.Tale.background }
+    private var page: Color { panel ?? (night ? Theme.Night.top : Theme.background) }
 
     /// La rând / Amestecat for the folder's stories (it used to sit on the player's bottom row).
     private var shuffleToggle: some View {
@@ -151,7 +156,7 @@ struct UpNextSheet: View {
         } label: {
             Label(player.shuffle ? "Amestecat" : "La rând", systemImage: player.shuffle ? "shuffle" : "arrow.right")
                 .labelStyle(.titleAndIcon)
-                .foregroundStyle(player.shuffle ? Theme.Night.moon : Theme.Tale.text)
+                .foregroundStyle(player.shuffle ? Theme.Night.moon : Theme.text)
         }
         .accessibilityLabel(player.shuffle ? "Amestecat. Atinge pentru una după alta." : "Una după alta. Atinge ca să amesteci.")
     }
@@ -213,7 +218,7 @@ struct UpNextSheet: View {
                 Spacer()
                 if !chosen.isEmpty && !kid.active {
                     Button("Golește") { player.clearQueue() }
-                        .font(.kt(.footnote, .bold))
+                        .font(.footnote.bold())
                         .foregroundStyle(Theme.Night.moon)
                         .textCase(nil)
                 }
@@ -263,7 +268,7 @@ private struct QueueRow: View {
         HStack(spacing: 12) {
             StoryCover(story: story, cornerRadius: 6).frame(width: 40, height: 40)
             VStack(alignment: .leading, spacing: 2) {
-                Text(story.title).font(.ktBodyEmphasis).foregroundStyle(Theme.Tale.text).lineLimit(1)
+                Text(story.title).font(.ktBodyEmphasis).foregroundStyle(Theme.text).lineLimit(1)
                 Text(Self.detail(story, note: note))
                     .font(.ktFootnote).foregroundStyle(Theme.Night.muted).lineLimit(1)
             }
@@ -341,10 +346,10 @@ private struct KidChoiceCard: View {
                     .opacity(full ? 0.4 : 1)
             }
         }
-        .foregroundStyle(Theme.Tale.text)
+        .foregroundStyle(Theme.text)
         .padding(20)
         .frame(maxWidth: 360)
-        .background(RoundedRectangle(cornerRadius: 28, style: .continuous).fill(Theme.Tale.surface))
+        .background(RoundedRectangle(cornerRadius: 28, style: .continuous).fill(Color(hex: 0x231F2A)))
         .environment(\.colorScheme, .dark)
     }
 

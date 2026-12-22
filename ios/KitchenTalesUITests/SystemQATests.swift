@@ -25,7 +25,7 @@ final class SystemQATests: QABase {
 
         openLink("kitchentales://week")
         shot("link-week")
-        expect("Săptămâna mea", .staticText, "kitchentales://week opens the week")
+        expect("Săptămâna", .staticText, "kitchentales://week opens the week")
 
         openLink("kitchentales://recipe/r3")
         settle(1)
@@ -66,7 +66,7 @@ final class SystemQATests: QABase {
         settle(1.5)
         openLink("kitchentales://recipe/r1")
         shot("kid-link-recipe")
-        check(!el("Începe să gătești", .any, exact: false).exists, "a recipe link does not leave kid mode")
+        check(!el("Gătește pas cu pas", .any, exact: false).exists, "a recipe link does not leave kid mode")
         check(el("Surpriză", .button, exact: false).exists, "still in kid mode after a recipe link")
         openLink("kitchentales://list")
         shot("kid-link-list")
@@ -121,7 +121,7 @@ final class SystemQATests: QABase {
         shot("after-background")
         check(el("Aladdin", .staticText).exists, "player still shows Aladdin after going to the background and back")
         swipeDownToClose()
-        tab("Povești")
+        tab("Ascultă")
         switchArea(to: "Rețete")
         settle(1)
         tab("Rețete")
@@ -184,22 +184,6 @@ final class SystemQATests: QABase {
             launch(area: area, tab: tab, screen: screen)
             settle(1)
             shot("key-\(name)")
-        }
-        // The evening version of the pages that change the most.
-        let evening: [(String, String, String?, String)] = [
-            ("recipes", "home", nil, "home"),
-            ("recipes", "home", "recipe", "recipe"),
-            ("recipes", "home", "cook", "cook"),
-            ("recipes", "week", nil, "week"),
-            ("recipes", "list", nil, "list"),
-            ("stories", "home", nil, "stories-home"),
-            ("stories", "library", nil, "library"),
-            ("stories", "home", "player", "player"),
-        ]
-        for (area, tab, screen, name) in evening {
-            launch(area: area, tab: tab, screen: screen, extra: ["-kt-appearance", "evening"])
-            settle(1)
-            shot("key-evening-\(name)")
         }
         launch(demo: false)
         shot("key-login")

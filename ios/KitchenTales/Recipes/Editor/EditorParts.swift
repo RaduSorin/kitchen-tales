@@ -32,7 +32,7 @@ struct EditorStepper: View {
         HStack(spacing: 0) {
             stepButton("minus", "Mai puține", enabled: (value ?? 0) > min) { change(Swift.max(min, (value ?? min) - 1)) }
             Text(value.map(String.init) ?? "–")
-                .font(.kt(.body, .semibold)).monospacedDigit()
+                .font(.system(.body, weight: .semibold)).monospacedDigit()
                 .foregroundStyle(Theme.text)
                 .frame(minWidth: 34)
             stepButton("plus", "Mai multe", enabled: (value ?? 0) < max) { change(Swift.min(max, (value ?? 0) + 1)) }

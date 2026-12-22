@@ -1,25 +1,12 @@
 import SwiftUI
 
-/// "Pe acest telefon": the day or evening look, stories saved for listening without internet, the click on the shelf,
+/// "Pe acest telefon": stories saved for listening without internet, the click on the shelf,
 /// and the app's version.
 struct PhoneView: View {
     @AppStorage(PhoneSettings.shelfClickKey) private var shelfClick = true
-    @AppStorage(PhoneSettings.appearanceKey) private var appearance: AppAppearance = .phone
 
     var body: some View {
         ProfilePage(title: "Pe acest telefon") {
-            Section {
-                Picker("Aspect", selection: $appearance) {
-                    ForEach(AppAppearance.allCases, id: \.self) { Text($0.label).tag($0) }
-                }
-                .pickerStyle(.segmented)
-                .listRowSeparator(.hidden)
-            } header: {
-                ProfileHeader("Aspect")
-            } footer: {
-                Text("„Ca telefonul” trece singur pe varianta de seară când telefonul e pe modul întunecat.")
-            }
-            .profileRows()
             OfflineSection()
             Section {
                 Toggle("Clic pe raft", isOn: $shelfClick).tint(Theme.accent)

@@ -127,7 +127,7 @@ struct NewRecipeWaysView: View {
     private var pasteLink: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Ai copiat un link? Lipește-l și citim noi rețeta de pe site sau din videoclipul de pe TikTok, Instagram ori YouTube.")
-                .font(.ktSerif(.body, .regular, italic: true))
+                .font(.system(.body, design: .serif).italic())
                 .foregroundStyle(Theme.muted)
                 .fixedSize(horizontal: false, vertical: true)
             PasteButton(payloadType: String.self) { found in
@@ -189,7 +189,7 @@ struct NewRecipeWaysView: View {
                                 .frame(width: 84, height: 112)
                                 .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
                                 .overlay(alignment: .bottomLeading) {
-                                    Text("\(i + 1)").font(.kt(.caption, .bold)).foregroundStyle(Theme.onAccent)
+                                    Text("\(i + 1)").font(.system(.caption, weight: .bold)).foregroundStyle(Theme.onAccent)
                                         .frame(width: 22, height: 22).background(Circle().fill(Theme.accent)).padding(6)
                                 }
                                 .overlay(alignment: .topTrailing) {
@@ -263,7 +263,7 @@ struct NewRecipeWaysView: View {
                     Image(systemName: "shield").font(.system(.subheadline, weight: .semibold)).foregroundStyle(Theme.accent)
                     Text(EditorText.dietRow(d)).font(.ktFootnote).foregroundStyle(Theme.text).multilineTextAlignment(.leading)
                     Spacer(minLength: 4)
-                    Text("Schimbă").font(.kt(.footnote, .semibold)).foregroundStyle(Theme.accent)
+                    Text("Schimbă").font(.system(.footnote, weight: .semibold)).foregroundStyle(Theme.accent)
                 }
                 .frame(minHeight: 44)
                 .contentShape(Rectangle())
@@ -298,7 +298,7 @@ struct NewRecipeWaysView: View {
         VStack(alignment: .leading, spacing: 0) {
             hint(kitchenTools.isEmpty ? "Doar aragaz și cuptor." : "Atinge un aparat ca să nu fie folosit la această rețetă.")
             Button(kitchenTools.isEmpty ? "Adaugă aparatele tale" : "Schimbă lista") { showsPrefs = true }
-                .font(.kt(.footnote, .semibold))
+                .font(.system(.footnote, weight: .semibold))
                 .foregroundStyle(Theme.accent)
                 .frame(minHeight: 44)
         }
@@ -322,7 +322,7 @@ struct NewRecipeWaysView: View {
 
     private func idea(_ x: RecipeIdea) -> some View {
         VStack(alignment: .leading, spacing: 5) {
-            Text(x.title).font(.ktSerif(.title3)).foregroundStyle(Theme.text)
+            Text(x.title).font(.system(.title3, design: .serif, weight: .semibold)).foregroundStyle(Theme.text)
             if let d = x.description { Text(d).font(.ktCallout).foregroundStyle(Theme.text.opacity(0.85)) }
             let meta = ([x.minutes.map(RecipeText.formatMinutes)].compactMap { $0 } + x.tools).joined(separator: " · ")
             if !meta.isEmpty { Text(meta).font(.ktFootnote).foregroundStyle(Theme.muted) }
@@ -342,7 +342,7 @@ struct NewRecipeWaysView: View {
     }
 
     private func tag(_ text: String) -> some View {
-        Text(text).font(.kt(.caption, .semibold)).foregroundStyle(Theme.accent)
+        Text(text).font(.system(.caption, weight: .semibold)).foregroundStyle(Theme.accent)
             .padding(.horizontal, 8).padding(.vertical, 3)
             .background(Capsule().fill(Theme.accent.opacity(0.14)))
     }

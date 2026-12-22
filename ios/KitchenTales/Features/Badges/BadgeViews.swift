@@ -174,14 +174,14 @@ struct BadgeSheet: View {
                     .fieldBox()
                 } else {
                     Button { spoiler = true } label: { Label("Arată ce trebuie să faci", systemImage: "eye") }
-                        .font(.kt(.callout, .semibold))
+                        .font(.system(.callout, weight: .semibold))
                         .foregroundStyle(Theme.accent)
                         .frame(minHeight: 44)
                 }
             }
             if let earned {
                 Text("Primit pe \(Self.day.string(from: earned).replacingOccurrences(of: ".", with: ""))")
-                    .font(.kt(.footnote, .semibold)).foregroundStyle(Theme.accent)
+                    .font(.system(.footnote, weight: .semibold)).foregroundStyle(Theme.accent)
             } else if !badge.secret, p.need > 1, p.have > 0, badge.id != "an" {
                 VStack(spacing: 6) {
                     BadgeBar(value: Double(p.have) / Double(p.need))

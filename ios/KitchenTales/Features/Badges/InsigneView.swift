@@ -13,7 +13,7 @@ struct InsigneView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 Text(Self.countLine(badges.count(BadgeCatalog.all)))
-                    .font(.ktSerif(.body, .regular, italic: true))
+                    .font(.system(.body, design: .serif).italic())
                     .foregroundStyle(Theme.muted)
                 books
                     .padding(.top, 22)
@@ -69,7 +69,7 @@ struct InsigneView: View {
                     Text(b.title).font(.ktTitle3).foregroundStyle(Theme.text)
                     bookCount(b)
                     if waiting {
-                        Text("Ai un abțibild de lipit").font(.kt(.footnote, .semibold)).foregroundStyle(Theme.accent)
+                        Text("Ai un abțibild de lipit").font(.system(.footnote, weight: .semibold)).foregroundStyle(Theme.accent)
                     }
                 }
                 .multilineTextAlignment(.leading)
@@ -149,16 +149,16 @@ struct InsigneView: View {
                 .frame(width: 58, height: 58)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(b.name)
-                        .font(.kt(.body, .semibold))
+                        .font(.system(.body, weight: .semibold))
                         .foregroundStyle(Theme.text)
                     Text(b.how)
-                        .font(.kt(.footnote))
+                        .font(.system(.footnote))
                         .foregroundStyle(Theme.muted)
                         .multilineTextAlignment(.leading)
                 }
                 Spacer(minLength: 4)
                 Text("\(have) din \(need)")
-                    .font(.kt(.footnote, .semibold)).monospacedDigit()
+                    .font(.system(.footnote, weight: .semibold)).monospacedDigit()
                     .foregroundStyle(Theme.accent)
                     .fixedSize()
             }
@@ -184,11 +184,11 @@ struct InsigneView: View {
                                 BadgeArt(badge: b, earned: badges.earnedDate(b), plain: b.kind == .stamp)
                                     .frame(width: 64, height: 64)
                                 Text(b.name)
-                                    .font(.kt(.caption, .semibold))
+                                    .font(.system(.caption, weight: .semibold))
                                     .foregroundStyle(Theme.text)
                                     .multilineTextAlignment(.center)
                                 Text(Self.shortDay(badges.earnedDate(b)))
-                                    .font(.kt(.caption2))
+                                    .font(.system(.caption2))
                                     .foregroundStyle(Theme.muted)
                             }
                             .frame(width: 86)
@@ -301,13 +301,13 @@ struct InsigneRow: View {
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
-                    Text("Insigne").font(.kt(.body)).foregroundStyle(Theme.text)
+                    Text("Insigne").font(.system(.body)).foregroundStyle(Theme.text)
                     if waiting {
                         Circle().fill(Theme.danger).frame(width: 7, height: 7)
                     }
                 }
                 Text(countLine)
-                    .font(.kt(.footnote))
+                    .font(.system(.footnote))
                     .foregroundStyle(Theme.muted)
                     .monospacedDigit()
             }

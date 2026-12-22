@@ -6,13 +6,16 @@ struct StoryCover: View {
     let story: Story
     var cornerRadius: CGFloat = 12
     var showsEmoji = true
+    /// Called with the picture once it is here (for its colour).
+    var onImage: ((UIImage) -> Void)?
     @Environment(StoryStore.self) private var store
     @State private var image: UIImage?
 
-    init(story: Story, cornerRadius: CGFloat = 12, showsEmoji: Bool = true) {
+    init(story: Story, cornerRadius: CGFloat = 12, showsEmoji: Bool = true, onImage: ((UIImage) -> Void)? = nil) {
         self.story = story
         self.cornerRadius = cornerRadius
         self.showsEmoji = showsEmoji
+        self.onImage = onImage
         // A cover seen before in this run shows at once, without the drawn one flashing first.
         _image = State(initialValue: story.coverKey.flatMap { CoverImages.shared.image($0) })
     }
@@ -32,6 +35,7 @@ struct StoryCover: View {
         }
         .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
         .task(id: story.coverKey) { await load() }
+        .onChange(of: image, initial: true) { if let image { onImage?(image) } }
         .accessibilityHidden(true)
     }
 
@@ -135,7 +139,7 @@ struct CoverTile: View {
                 .overlay(alignment: .topLeading) {
                     if PlaybackMemory.isNew(story) {
                         Text("Nou")
-                            .font(.kt(.caption2, .bold))
+                            .font(.system(.caption2, weight: .bold))
                             .foregroundStyle(Theme.Art.ink)
                             .padding(.horizontal, 8)
                             .padding(.vertical, 3)
@@ -148,14 +152,14 @@ struct CoverTile: View {
                 StoryProgressLine(value: p).padding(.top, 7)
             }
             Text(story.title)
-                .font(.kt(.subheadline, .semibold))
-                .foregroundStyle(Theme.Tale.text)
+                .font(.system(.subheadline, weight: .semibold))
+                .foregroundStyle(Theme.text)
                 // More lines once the text is large, so a title is read and not just its start.
                 .lineLimit(typeSize.isAccessibilitySize ? 4 : 2)
                 .multilineTextAlignment(.leading)
                 .padding(.top, 8)
             if let line = StoryProgress.left(story) ?? story.minutesLabel {
-                Text(line).font(.kt(.footnote)).foregroundStyle(Theme.Tale.muted)
+                Text(line).font(.system(.footnote)).foregroundStyle(Theme.muted)
             }
         }
         .frame(width: width, alignment: .leading)

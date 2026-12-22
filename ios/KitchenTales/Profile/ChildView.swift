@@ -241,7 +241,7 @@ struct NewPinSheet: View {
                     message = "Cu el ieși din modul copil."
                 }
             }
-            .background { PaperBackground() }
+            .background(Theme.background.ignoresSafeArea())
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Renunță") { dismiss() } } }
         }
         .presentationDetents([.large])

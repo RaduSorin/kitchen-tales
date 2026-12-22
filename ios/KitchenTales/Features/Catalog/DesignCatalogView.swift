@@ -36,7 +36,7 @@ struct DesignCatalogView: View {
                     VStack(alignment: .leading, spacing: 8) {
                         Text("Ciorbă de perișoare").font(.ktLargeTitle)
                         Text("Titlu de secțiune").font(.ktTitle)
-                        Text("Titlu mic, Gelasio").font(.ktTitle3)
+                        Text("Titlu mic, Fraunces").font(.ktTitle3)
                         Text("Text de bază în Figtree: se fierbe 20 de minute, apoi se adaugă smântâna.").font(.ktBody)
                         Text("Notă mică în fontul sistemului · 4 porții · 45 min").font(.ktFootnote).foregroundStyle(Theme.muted)
                         Text("diacritice: ă â î ș ț Ă Â Î Ș Ț").font(.ktBodyEmphasis).foregroundStyle(Theme.accent)

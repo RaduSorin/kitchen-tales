@@ -6,9 +6,9 @@ import SwiftUI
 struct StoryAddArt: View {
     let mode: AddMode
 
-    private static let ink = Theme.Tale.text
-    private static let detail = Theme.Tale.accent
-    private static let paper = Theme.Tale.surface2
+    private static let ink = Theme.text
+    private static let detail = Theme.accent
+    private static let paper = Theme.surface2
 
     var body: some View {
         Canvas { ctx, size in

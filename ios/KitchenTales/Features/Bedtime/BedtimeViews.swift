@@ -24,7 +24,7 @@ struct BedtimeSettingsView: View {
                                     if on { bedtime.settings.days.remove(day.weekday) } else { bedtime.settings.days.insert(day.weekday) }
                                     Haptics.select()
                                 } label: {
-                                    Text(day.letter).font(.kt(.body, .bold))
+                                    Text(day.letter).font(.system(.body, weight: .bold))
                                         .foregroundStyle(on ? Theme.onAccent : Theme.text)
                                         .frame(width: 38, height: 38)
                                         .background(Circle().fill(on ? Theme.action : Theme.surface))
@@ -118,7 +118,7 @@ struct BedtimeNightView: View {
                 HStack {
                     Spacer()
                     Button { close() } label: {
-                        Image(systemName: "xmark").font(.system(size: 15, weight: .bold)).foregroundStyle(Theme.Tale.text)
+                        Image(systemName: "xmark").font(.system(size: 15, weight: .bold)).foregroundStyle(Theme.text)
                             .frame(width: 36, height: 36).background(Circle().fill(Color.white.opacity(0.1)))
                     }
                     .accessibilityLabel("Închide")
@@ -130,7 +130,7 @@ struct BedtimeNightView: View {
                     .frame(width: 112, height: 112)
                     .shadow(color: Theme.Night.moon.opacity(0.45), radius: 40)
                     .padding(.top, 4)
-                Text(greeting).font(.ktSerif(.largeTitle)).foregroundStyle(Theme.Tale.text)
+                Text(greeting).font(.system(.largeTitle, design: .serif, weight: .semibold)).foregroundStyle(Theme.text)
                     .padding(.top, 22)
                 Text(subtitle(list)).font(.ktCallout).foregroundStyle(Theme.Night.muted).padding(.top, 4)
                 HStack(spacing: 0) {
@@ -141,10 +141,10 @@ struct BedtimeNightView: View {
                         } label: {
                             VStack(spacing: 6) {
                                 Image(systemName: on ? "checkmark" : step.1).font(.system(size: 18, weight: .bold))
-                                    .foregroundStyle(on ? Theme.Night.ink : Theme.Tale.text)
+                                    .foregroundStyle(on ? Theme.Night.ink : Theme.text)
                                     .frame(width: 50, height: 50)
                                     .background(Circle().fill(on ? Theme.Night.moon : Color.white.opacity(0.08)))
-                                Text(step.0).font(.kt(.footnote, on ? .semibold : .regular))
+                                Text(step.0).font(.system(.footnote, weight: on ? .semibold : .regular))
                                     .foregroundStyle(on ? Theme.Night.moon : Theme.Night.muted)
                             }
                             .frame(maxWidth: .infinity)
@@ -160,8 +160,8 @@ struct BedtimeNightView: View {
                             HStack(spacing: 12) {
                                 StoryCover(story: story, cornerRadius: 12).frame(width: 58, height: 58)
                                 VStack(alignment: .leading, spacing: 2) {
-                                    Text(story.title).font(.kt(.body, .semibold)).foregroundStyle(Theme.Tale.text).lineLimit(1)
-                                    Text(detail(story)).font(.kt(.footnote)).foregroundStyle(Theme.Night.muted)
+                                    Text(story.title).font(.system(.body, weight: .semibold)).foregroundStyle(Theme.text).lineLimit(1)
+                                    Text(detail(story)).font(.footnote).foregroundStyle(Theme.Night.muted)
                                 }
                                 Spacer()
                                 Text("\(i + 1)").font(.system(size: 13, weight: .bold)).foregroundStyle(Theme.Night.moon)
@@ -179,7 +179,7 @@ struct BedtimeNightView: View {
                 }
                 Button { start(list) } label: {
                     Label("Pornește poveștile", systemImage: "play.fill")
-                        .font(.kt(.body, .bold)).foregroundStyle(Theme.Night.ink)
+                        .font(.system(.body, weight: .bold)).foregroundStyle(Theme.Night.ink)
                         .frame(maxWidth: .infinity).frame(height: 54)
                         .background(Capsule().fill(Theme.Night.moon))
                 }

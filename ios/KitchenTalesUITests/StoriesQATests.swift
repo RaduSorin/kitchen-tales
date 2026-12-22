@@ -37,11 +37,11 @@ final class StoriesQATests: QABase {
         dumpTree("stories-home")
         unlabeledButtons("stories-home")
         log("texts: " + screenTexts())
-        expect("Povești", .button, "the tab bar has Povești")
+        expect("Povești", .button, "the Rețete / Povești title menu shows")
         _ = expect("Pentru azi", .staticText, exact: false, timeout: 2) || expect("Urmează", .staticText, exact: false)
         shot("stories-tonight")
 
-        // Switch sides and back, with the tab bar.
+        // Switch sides and back, through the title menu.
         switchArea(to: "Rețete")
         settle(1)
         shot("switched-to-recipes")
@@ -50,7 +50,7 @@ final class StoriesQATests: QABase {
         settle(1)
         expect("Povești", .button, "stories Acasă after switching back")
 
-        tap("Caută o poveste", .button)
+        tap("Caută", .button, pick: .lowest)
         settle(1)
         shot("stories-search-button")
         log("'Caută povești' opened: " + screenTexts(limit: 15))
@@ -159,7 +159,7 @@ final class StoriesQATests: QABase {
             check(!el("Viteză", .button, exact: false).exists || !el("Viteză", .button, exact: false).isHittable, "drag down closes the player")
         }
         // The mini-player stays on the recipes side too.
-        tab("Povești")
+        tab("Ascultă")
         switchArea(to: "Rețete")
         settle(1)
         shot("mini-player-on-recipes")
@@ -334,7 +334,7 @@ final class StoriesQATests: QABase {
         dumpTree("kid-home")
         expect("Surpriză", .button, exact: false, "kid mode tab Surpriză")
         expect("Caută", .button, exact: false, "kid mode tab Caută")
-        check(!el("Rețete", .button).exists, "no recipes in kid mode")
+        check(!el("Rețete", .button).exists, "no Rețete / Povești switch in kid mode")
         check(!el("Profil", .button, exact: false).exists, "no Profil tab in kid mode")
         log("texts: " + screenTexts())
         // Only the kid folders (Povești de seară, Basme) should be shown.

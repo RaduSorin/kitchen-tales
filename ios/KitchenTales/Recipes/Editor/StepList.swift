@@ -97,7 +97,7 @@ private struct StepRow<G: Gesture>: View {
                     .highPriorityGesture(grip)
                     .accessibilityLabel("Mută pasul \(number)")
                 Text("\(number)")
-                    .font(.ktSerif(.title3))
+                    .font(.system(.title3, design: .serif, weight: .semibold))
                     .foregroundStyle(Theme.accent)
                     .frame(minWidth: 18, alignment: .leading)
                     .padding(.top, 2)
@@ -105,7 +105,7 @@ private struct StepRow<G: Gesture>: View {
                     textBox
                     if seconds > 0 {
                         Label(RecipeText.formatMinutes(max(1, Int((Double(seconds) / 60).rounded()))), systemImage: "timer")
-                            .font(.kt(.footnote, .semibold))
+                            .font(.system(.footnote, weight: .semibold))
                             .foregroundStyle(Theme.accent)
                     }
                 }
@@ -220,7 +220,7 @@ private struct StepRow<G: Gesture>: View {
     private func toolLabel(_ title: String, _ symbol: String, tint: Color) -> some View {
         VStack(spacing: 4) {
             Image(systemName: symbol).font(.system(size: 16, weight: .regular))
-            Text(title).font(.kt(.caption, .semibold)).monospacedDigit()
+            Text(title).font(.system(.caption, weight: .semibold)).monospacedDigit()
         }
         .foregroundStyle(tint)
         .frame(maxWidth: .infinity, minHeight: 52)

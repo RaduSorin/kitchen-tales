@@ -249,14 +249,14 @@ private struct LoginMasthead: View {
                 .accessibilityHidden(true)
             if let title {
                 Text(title)
-                    .font(.ktSerif(.largeTitle, .bold))
+                    .font(.system(.largeTitle, design: .serif, weight: .bold))
                     .foregroundStyle(Theme.text)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
             }
             if !compact {
                 Text("Rețete și povești pentru acasă")
-                    .font(.ktSerif(.title3, .regular, italic: true))
+                    .font(.system(.title3, design: .serif).italic())
                     .foregroundStyle(Theme.muted)
             }
             PageRule()
@@ -349,7 +349,7 @@ struct CodeField: View {
         let edge: Color
         if i < chars.count { edge = Theme.accent } else if i == chars.count { edge = Theme.accent.opacity(0.5) } else { edge = Theme.border }
         return Text(digit)
-            .font(.kt(.title2, .semibold))
+            .font(.system(.title2, weight: .semibold))
             .foregroundStyle(Theme.text)
             .frame(maxWidth: .infinity, minHeight: 56)
             .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Theme.surface))

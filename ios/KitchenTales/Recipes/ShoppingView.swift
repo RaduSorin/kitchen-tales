@@ -1,9 +1,6 @@
+import Accessibility
 import SwiftUI
 
-/// "Listă", the family shopping list, style B: the large title with "7 de luat · 1 în coș" under
-/// it, share and ⋯ in the bar, an inset grouped list the list by shop aisle or by recipe (the same ingredient from several recipes is
-/// one line, amounts added up), the circle ticks (ticked lines fold into "În coș"), a tap on the
-/// words edits them, swipe or long press to delete, and the add bar at the bottom, where the thumb is. It is the same list on every phone.
 struct ShoppingView: View {
     @Environment(RecipeStore.self) private var store
     @Environment(KitchenModel.self) private var kitchen
@@ -11,146 +8,124 @@ struct ShoppingView: View {
     @State private var newText = ""
     @State private var confirm: Clear?
     @State private var basketOpen = false
+    @State private var editing: ShoppingRow?
+    @State private var pending = Set<String>()
+    @State private var failed = Set<String>()
+    @State private var writing = false
+    @State private var addFailed = false
     @FocusState private var typing: Bool
-    /// The row whose words are being edited, and the words so far.
-    @State private var editingKey: String?
-    @State private var editingIds: [String] = []
-    @State private var draft = ""
-    @FocusState private var editFocused: Bool
 
-    enum Clear: Identifiable { case basket, all; var id: Self { self } }
+    enum Clear { case basket, all }
 
     private var open: [ShoppingLine] { store.shopping.filter { !$0.checked } }
     private var basket: [ShoppingLine] { store.shopping.filter(\.checked) }
+    private var busy: Bool { writing || !pending.isEmpty }
 
     var body: some View {
         let openRows = ShoppingMerge.rows(open)
         let doneRows = ShoppingMerge.rows(basket)
-        Group {
-            List {
-                Section {
-                    top(openRows.count, doneRows.count)
-                    if !open.isEmpty { viewSwitch }
-                }
+        List {
+            if store.showingCopy {
+                FamilyCopyNotice { await store.refresh() }.listRowBackground(Color.clear)
+            }
+            if store.shopping.isEmpty {
+                empty
+            } else {
+                summary(openRows.count, doneRows.count)
                 ForEach(groups(openRows), id: \.title) { group in
                     Section {
                         ForEach(group.rows) { row($0, showsSources: !byRecipe) }
                     } header: {
-                        if !group.title.isEmpty { header(group.title) }
+                        if !group.title.isEmpty {
+                            Text(group.title).font(.ktTitle3).foregroundStyle(Theme.text)
+                                .textCase(nil).accessibilityAddTraits(.isHeader)
+                        }
                     }
-                }
-                if !store.shopping.isEmpty, open.isEmpty {
-                    Text("Ai luat tot!")
-                        .font(.ktCallout).foregroundStyle(Theme.muted)
-                        .frame(maxWidth: .infinity).padding(.vertical, 20)
-                        .listRowBackground(Color.clear).listRowSeparator(.hidden)
                 }
                 if !doneRows.isEmpty { basketSection(doneRows) }
-                if store.shopping.isEmpty { empty }
-            }
-            .listStyle(.insetGrouped)
-            .listSectionSpacing(.compact)
-            .scrollDismissesKeyboard(.interactively)
-            .ktKitchenBackground()
-            .refreshable { await store.refresh() }
-            .navigationTitle("Listă")
-            .toolbar {
-                if !open.isEmpty {
-                    ToolbarItem(placement: .topBarTrailing) {
-                        ShareLink(item: shareText) { Image(systemName: "square.and.arrow.up") }
-                            .accessibilityLabel("Trimite lista")
-                    }
-                }
-                if !store.shopping.isEmpty { ToolbarItem(placement: .topBarTrailing) { moreMenu } }
-            }
-            .safeAreaInset(edge: .bottom, spacing: 0) { addBar }
-            // Leaving the field (a tap elsewhere, the keyboard put away) keeps what was typed.
-            // A short wait lets a tap on another line move the field there without saving it twice.
-            .onChange(of: editFocused) { _, focused in
-                guard !focused else { return }
-                Task { @MainActor in
-                    try? await Task.sleep(for: .milliseconds(200))
-                    if !editFocused { commitEdit() }
-                }
-            }
-            .confirmationDialog(confirm == .all ? "Ștergi toate cele \(openRows.count + doneRows.count) produse?" : "Golești coșul (\(doneRows.count))?",
-                                isPresented: Binding(get: { confirm != nil }, set: { if !$0 { confirm = nil } }), titleVisibility: .visible) {
-                Button(confirm == .all ? "Da, golește tot" : "Da, golește", role: .destructive) { clear() }
-            } message: {
-                Text(confirm == .all ? "Se șterge toată lista, pe toate telefoanele." : "Se șterge ce ai bifat.")
             }
         }
-    }
-
-    // MARK: Parts
-
-    private func top(_ toBuy: Int, _ inBasket: Int) -> some View {
-        Group {
+        .listStyle(.insetGrouped)
+        .listSectionSpacing(.compact)
+        .scrollContentBackground(.hidden)
+        .scrollDismissesKeyboard(.interactively)
+        .background { FamilyPaper(palette: .kitchen).ignoresSafeArea() }
+        .refreshable { if !busy { await store.refresh() } }
+        .navigationTitle("Cumpărături")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            if !openRows.isEmpty {
+                ToolbarItem(placement: .topBarTrailing) {
+                    ShareLink(item: shareText) { Image(systemName: "square.and.arrow.up") }
+                        .accessibilityLabel("Trimite lista")
+                }
+            }
             if !store.shopping.isEmpty {
-                Text(Self.count(toBuy, inBasket))
-                    .font(.ktLabel).tracking(0.8)
-                    .foregroundStyle(Theme.muted)
+                ToolbarItem(placement: .topBarTrailing) { moreMenu.disabled(busy) }
             }
         }
-        .padding(.top, -12)
-        .listRowBackground(Color.clear)
-        .listRowSeparator(.hidden)
-        .listRowInsets(EdgeInsets(top: 0, leading: 4, bottom: 4, trailing: 4))
-    }
-
-    /// "4 DE LUAT · 1 ÎN COȘ".
-    static func count(_ toBuy: Int, _ inBasket: Int) -> String {
-        let text = inBasket > 0 ? "\(toBuy) de luat · \(inBasket) în coș" : "\(toBuy) de luat"
-        return text.uppercased(with: Locale(identifier: "ro"))
-    }
-
-    /// Pe raioane or Pe rețete: the system segmented control.
-    private var viewSwitch: some View {
-        Picker("Ordine", selection: Binding(get: { byRecipe }, set: { v in withAnimation(.snappy) { byRecipe = v } })) {
-            Text("Pe raioane").tag(false)
-            Text("Pe rețete").tag(true)
+        .safeAreaInset(edge: .bottom, spacing: 0) { addBar }
+        .sheet(item: $editing) { row in ShoppingEditor(row: row) }
+        .confirmationDialog(confirm == .all ? "Golești toată lista?" : "Golești coșul (\(doneRows.count))?",
+                            isPresented: Binding(get: { confirm != nil }, set: { if !$0 { confirm = nil } }),
+                            titleVisibility: .visible, presenting: confirm) { action in
+            Button(action == .all ? "Da, golește tot" : "Da, golește", role: .destructive) {
+                remove((action == .all ? store.shopping : basket).map(\.id),
+                       message: action == .all ? "Am golit lista" : "Am golit coșul")
+            }
+        } message: { action in
+            Text(action == .all ? "Se șterge toată lista, pe toate telefoanele." : "Se șterge ce ai bifat.")
         }
-        .pickerStyle(.segmented)
-        .listRowBackground(Color.clear)
-        .listRowSeparator(.hidden)
-        .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
     }
 
-    /// At the bottom, where the thumb is; the gold arrow (or Done) adds.
-    private var addBar: some View {
-        HStack(spacing: 10) {
-            Image(systemName: "plus").font(.system(size: 17, weight: .regular)).foregroundStyle(Theme.muted)
-            TextField("Adaugă ceva, ex. 1 l lapte", text: $newText)
-                .font(.ktBody)
-                .focused($typing)
-                .submitLabel(.done)
-                .onSubmit(add)
-            if !newText.trimmingCharacters(in: .whitespaces).isEmpty {
-                Button(action: add) {
-                    Image(systemName: "arrow.up")
-                        .font(.system(size: 16, weight: .bold))
-                        .foregroundStyle(Theme.onAccent)
-                        .frame(width: 34, height: 34)
-                        .background(Circle().fill(Theme.accent))
+    private func summary(_ toBuy: Int, _ inBasket: Int) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("\(toBuy) de luat · \(inBasket) în coș")
+                .font(.ktFootnote).foregroundStyle(Theme.muted)
+            if toBuy > 0 {
+                FamilySections(items: [false, true], selection: byRecipe, label: { $0 ? "Pe rețete" : "Pe raioane" }) {
+                    byRecipe = $0
                 }
-                .accessibilityLabel("Adaugă")
+            } else {
+                Text("Ai luat tot!").font(.ktTitle2).foregroundStyle(Theme.text)
             }
         }
-        .padding(.leading, 18).padding(.trailing, 7)
-        .frame(height: 50)
-        .background(.regularMaterial, in: Capsule())
-        .overlay(Capsule().strokeBorder(Theme.border))
-        .padding(.horizontal, 16)
-        // Above the app's tab bar, which floats over the tab.
-        .padding(.bottom, 8)
-        .animation(.snappy, value: newText.isEmpty)
+        .listRowBackground(Color.clear)
+        .listRowSeparator(.hidden)
+        .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 4, trailing: 0))
     }
 
-    private func header(_ title: String) -> some View {
-        Text(title.uppercased(with: Locale(identifier: "ro")))
-            .font(.ktLabel).tracking(0.8)
-            .foregroundStyle(Theme.muted)
-            .textCase(nil)
+    private var addBar: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            if addFailed {
+                Text("Produsul nu s-a salvat. Încearcă din nou.")
+                    .font(.ktFootnote).foregroundStyle(Theme.danger)
+            }
+            HStack(spacing: 8) {
+                Image(systemName: "plus").foregroundStyle(Theme.accent).accessibilityHidden(true)
+                TextField("Adaugă un produs", text: $newText)
+                    .font(.ktBody).foregroundStyle(Theme.text)
+                    .focused($typing)
+                    .submitLabel(.done)
+                    .onSubmit(add)
+                    .onChange(of: newText) { addFailed = false }
+                if !newText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    Button(action: add) {
+                        Image(systemName: "arrow.up.circle.fill")
+                            .font(.system(size: 34)).frame(width: 44, height: 44)
+                    }
+                    .disabled(busy)
+                    .accessibilityLabel(addFailed ? "Reîncearcă" : "Adaugă")
+                }
+            }
+            .padding(.leading, 14).padding(.trailing, 4)
+            .frame(minHeight: 52)
+            .background(Theme.surface, in: RoundedRectangle(cornerRadius: 16))
+            .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Theme.border).allowsHitTesting(false))
+        }
+        .padding(.horizontal, FamilyLayout.gutter)
+        .padding(.vertical, 8)
+        .background(Theme.background)
     }
 
     private func basketSection(_ rows: [ShoppingRow]) -> some View {
@@ -158,129 +133,96 @@ struct ShoppingView: View {
             if basketOpen {
                 ForEach(rows) { row($0, showsSources: false) }
                 Button("Golește coșul") { confirm = .basket }
-                    .font(.ktBody)
-                    .foregroundStyle(Theme.accent)
-                    .listRowBackground(Theme.surface)
+                    .font(.ktBody).foregroundStyle(Theme.accent)
+                    .frame(minHeight: 44).disabled(busy)
+                    .listRowBackground(Color.clear)
             }
         } header: {
-            Button { withAnimation(.snappy) { basketOpen.toggle() } } label: {
+            Button { basketOpen.toggle() } label: {
                 HStack {
-                    Text("În coș · \(rows.count)".uppercased(with: Locale(identifier: "ro")))
-                        .font(.ktLabel).tracking(1.4)
+                    Text("În coș · \(rows.count)").font(.ktTitle3)
                     Spacer()
-                    Image(systemName: "chevron.down")
-                        .font(.system(size: 13, weight: .semibold))
-                        .rotationEffect(.degrees(basketOpen ? 180 : 0))
+                    Image(systemName: basketOpen ? "chevron.up" : "chevron.down")
                 }
-                .foregroundStyle(Theme.muted)
-                .contentShape(Rectangle())
+                .foregroundStyle(Theme.text)
+                .frame(minHeight: 44).contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
-            .textCase(nil)
+            .buttonStyle(PressableStyle()).textCase(nil)
             .accessibilityValue(basketOpen ? "deschis" : "închis")
         }
     }
 
-    /// One line, as in Reminders: the circle ticks it, a tap on the words edits them in place
-    /// (with a bin beside the field), swipe left deletes or edits, and a long press offers both.
     private func row(_ row: ShoppingRow, showsSources: Bool) -> some View {
-        HStack(spacing: 6) {
-            tick(row)
-            if editingKey == row.key {
-                editField(row)
-            } else {
-                label(row, showsSources: showsSources)
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 4) {
+                FamilyCheck(checked: row.checked, label: row.text,
+                            hint: row.checked ? "Scoate din coș" : "Pune în coș") { tick(row) }
+                    .accessibilityValue(row.checked ? "În coș" : "De luat")
+                    .disabled(writing || !pending.isDisjoint(with: row.ids))
+                product(row, showsSources: showsSources)
+            }
+            if !failed.isDisjoint(with: row.ids) {
+                Text("Bifa nu s-a salvat.").font(.ktFootnote).foregroundStyle(Theme.danger)
+                Button("Reîncearcă") { tick(row) }
+                    .font(.headline).frame(minHeight: 44)
+                    .buttonStyle(.borderless)
+                    .accessibilityHint(row.text)
             }
         }
-        .listRowBackground(Theme.surface)
+        .listRowBackground(Color.clear)
         .listRowSeparatorTint(Theme.border)
-        .listRowInsets(EdgeInsets(top: 0, leading: 4, bottom: 0, trailing: 16))
-        .alignmentGuide(.listRowSeparatorLeading) { _ in 50 }
+        .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 4))
+        .alignmentGuide(.listRowSeparatorLeading) { _ in 48 }
         .swipeActions(edge: .trailing) {
-            Button(role: .destructive) { remove(row) } label: { Label("Șterge", systemImage: "trash") }
-            Button { startEditing(row) } label: { Label("Editează", systemImage: "pencil") }
-                .tint(Theme.accent)
+            Button(role: .destructive) { delete(row) } label: { Label("Șterge", systemImage: "trash") }
+                .disabled(busy)
+            Button { edit(row) } label: { Label("Editează", systemImage: "pencil") }
+                .tint(Theme.accent).disabled(busy)
         }
         .contextMenu {
-            Button { startEditing(row) } label: { Label("Editează", systemImage: "pencil") }
-            Button(role: .destructive) { remove(row) } label: { Label("Șterge", systemImage: "trash") }
+            Button { edit(row) } label: { Label("Editează", systemImage: "pencil") }
+                .disabled(busy)
+            Button(role: .destructive) { delete(row) } label: { Label("Șterge", systemImage: "trash") }
+                .disabled(busy)
         }
     }
 
-    /// The circle, with room around it so a thumb in the shop finds it.
-    private func tick(_ row: ShoppingRow) -> some View {
-        FamilyCheck(checked: row.checked, label: row.text,
-                    hint: row.checked ? "Scoate din coș" : "Pune în coș") {
-            Haptics.select()
-            Task { await store.setChecked(row.ids, !row.checked) }
-        }
-    }
-
-    private func label(_ row: ShoppingRow, showsSources: Bool) -> some View {
-        Button { startEditing(row) } label: {
-            HStack(spacing: 6) {
-                Text(row.text)
-                    .font(.ktBody)
-                    .foregroundStyle(row.checked ? Theme.muted : Theme.text)
-                    .strikethrough(row.checked, color: Theme.muted)
-                    .multilineTextAlignment(.leading)
-                Spacer(minLength: 6)
-                // By aisle every source shows; by recipe only when several recipes share the line.
+    private func product(_ row: ShoppingRow, showsSources: Bool) -> some View {
+        let sources = row.sources.joined(separator: " · ")
+        return Button { edit(row) } label: {
+            VStack(alignment: .leading, spacing: 3) {
+                IngredientLabel(text: row.text, ticked: row.checked)
                 if row.sources.count > (showsSources ? 0 : 1) {
-                    Text(row.sources.joined(separator: " · "))
-                        .font(.ktCaption).foregroundStyle(Theme.muted)
-                        .lineLimit(1)
+                    Text(sources).font(.ktCaption).foregroundStyle(Theme.muted)
+                        .multilineTextAlignment(.leading)
                 }
             }
-            .frame(minHeight: 44)
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel(Self.editLabel(row.text))
+        .buttonStyle(PressableStyle())
+        .disabled(busy)
+        .accessibilityLabel("Editează \(row.text)")
+        .accessibilityValue(sources)
+        .accessibilityAction(named: "Șterge \(row.text)") { delete(row) }
     }
-
-    private func editField(_ row: ShoppingRow) -> some View {
-        HStack(spacing: 6) {
-            TextField("Denumire", text: $draft)
-                .font(.ktBody)
-                .foregroundStyle(Theme.text)
-                .focused($editFocused)
-                .submitLabel(.done)
-                .onSubmit { commitEdit() }
-                .frame(minHeight: 44)
-            Button { remove(row) } label: {
-                Image(systemName: "trash")
-                    .font(.system(size: 16, weight: .regular))
-                    .foregroundStyle(Theme.muted)
-                    .frame(width: 44, height: 44)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(Self.removeLabel(row.text))
-        }
-    }
-
-    static func editLabel(_ text: String) -> String { "Editează " + text }
-    static func removeLabel(_ text: String) -> String { "Șterge " + text }
 
     private var empty: some View {
-        VStack(spacing: 8) {
+        VStack(spacing: 12) {
             Text("Lista e goală.").font(.ktTitle3).foregroundStyle(Theme.text)
-            Text("Deschide o rețetă și apasă „Pune în listă”, sau pune ce ai planificat în Săptămâna mea.")
+            Text("Adaugă un produs mai jos sau alege „Pune în listă” dintr-o rețetă.")
                 .font(.ktCallout).foregroundStyle(Theme.muted).multilineTextAlignment(.center)
-            Button("Pune în listă ce gătești în 7 zile") { addWeek() }
-                .buttonStyle(.ktSecondary)
-                .padding(.top, 8)
+            PlanShoppingButton(adding: $writing).disabled(busy)
         }
         .frame(maxWidth: .infinity)
-        .padding(.vertical, 40)
+        .padding(.vertical, 36)
         .listRowBackground(Color.clear)
         .listRowSeparator(.hidden)
     }
 
     private var moreMenu: some View {
         Menu {
-            Button { addWeek() } label: { Label("Pune ce gătești în 7 zile", systemImage: "calendar.badge.plus") }
+            PlanShoppingButton(adding: $writing, inMenu: true)
             if !basket.isEmpty {
                 Button { confirm = .basket } label: { Label("Golește coșul", systemImage: "cart") }
             }
@@ -291,10 +233,6 @@ struct ShoppingView: View {
         .accessibilityLabel("Opțiuni listă")
     }
 
-    // MARK: Grouping
-
-    /// By aisle, in the order of a walk through the shop; by recipe in the order recipes were
-    /// added, lines typed by hand first, then the ones several recipes share.
     private func groups(_ rows: [ShoppingRow]) -> [(title: String, rows: [ShoppingRow])] {
         if byRecipe {
             let many = "Pentru mai multe rețete"
@@ -302,7 +240,7 @@ struct ShoppingView: View {
             var map: [String: [ShoppingRow]] = [:]
             for r in rows {
                 let first = store.shopping.first { $0.id == r.ids.first }
-                let k = r.sources.count > 1 ? many : first?.recipeId != nil ? (first?.recipeTitle ?? "Rețetă") : ""
+                let k = r.sources.count > 1 ? many : r.sources.first ?? (first?.recipeId != nil ? "Rețetă" : "")
                 if map[k] == nil { order.append(k) }
                 map[k, default: []].append(r)
             }
@@ -328,78 +266,133 @@ struct ShoppingView: View {
 
     // MARK: Actions
 
+    private func tick(_ row: ShoppingRow) {
+        guard !writing, pending.isDisjoint(with: row.ids) else { return }
+        Haptics.select()
+        failed.subtract(row.ids)
+        pending.formUnion(row.ids)
+        Task {
+            defer { pending.subtract(row.ids) }
+            if !(await store.setChecked(row.ids, !row.checked)) {
+                if row.checked { basketOpen = true }
+                failed.formUnion(row.ids)
+                AccessibilityNotification.Announcement("Bifa pentru \(row.text) nu s-a salvat. Poți reîncerca.").post()
+            }
+        }
+    }
+
     private func add() {
         let text = newText
-        newText = ""
+        guard !busy, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
         typing = true
+        writing = true
+        addFailed = false
         Task {
-            if await store.addShoppingText(text) { Haptics.tap() } else if !text.trimmingCharacters(in: .whitespaces).isEmpty {
-                kitchen.say("Nu am putut adăuga. Verifică internetul.")
-            }
-        }
-    }
-
-    private func startEditing(_ row: ShoppingRow) {
-        if editingKey != nil { save(editingIds, draft) }
-        draft = row.text
-        editingIds = row.ids
-        editingKey = row.key
-        // The field appears in this same update; focus it once it is on screen.
-        Task { @MainActor in editFocused = true }
-    }
-
-    private func commitEdit() {
-        guard editingKey != nil else { return }
-        let ids = editingIds, text = draft
-        editingKey = nil
-        editingIds = []
-        editFocused = false
-        save(ids, text)
-    }
-
-    private func save(_ ids: [String], _ text: String) {
-        Task {
-            let empty = text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-            if await store.renameShopping(ids, to: text) {
-                if empty { kitchen.say("Am șters din listă") }
+            defer { writing = false }
+            if await store.addShoppingText(text) {
+                if newText == text { newText = "" }
+                Haptics.tap()
             } else {
-                kitchen.say("Nu am putut salva. Verifică internetul.")
+                if newText == text { addFailed = true }
+                else { kitchen.say("Nu am putut adăuga \(text)") }
+                AccessibilityNotification.Announcement("Nu am putut adăuga \(text).").post()
             }
         }
     }
 
-    private func remove(_ row: ShoppingRow) {
-        if editingKey == row.key { editingKey = nil; editingIds = []; editFocused = false }
-        Haptics.tap()
+    private func edit(_ row: ShoppingRow) {
+        guard !busy else { return }
+        typing = false
+        editing = row
+    }
+
+    private func delete(_ row: ShoppingRow) {
+        remove(row.ids, message: "Am șters \(row.text)")
+    }
+
+    private func remove(_ ids: [String], message: String) {
+        guard !busy else { return }
+        writing = true
         Task {
-            if await store.removeShopping(row.ids) { kitchen.say(Self.removedText(row.text)) } else {
+            defer { writing = false }
+            if await store.removeShopping(ids) {
+                failed.subtract(ids)
+                kitchen.say(message)
+            } else {
                 kitchen.say("Nu am putut șterge. Verifică internetul.")
             }
         }
     }
+}
 
-    static func removedText(_ text: String) -> String { "Am șters " + text }
+/// A draft stays separate from the optimistic list until the user explicitly saves.
+private struct ShoppingEditor: View {
+    let row: ShoppingRow
+    @Environment(RecipeStore.self) private var store
+    @Environment(\.dismiss) private var dismiss
+    @State private var draft: String
+    @State private var saving = false
+    @State private var failed = false
+    @FocusState private var focused: Bool
 
-    private func addWeek() {
-        guard store.hasPlanToShop() else {
-            kitchen.say("Nu ai nimic planificat în următoarele 7 zile")
-            return
-        }
-        Task {
-            if let added = await store.addPlanToShopping() {
-                kitchen.say(added == 0 ? "Ingredientele sunt deja în listă" : "Am pus \(added) ingrediente în listă")
-            } else {
-                kitchen.say("Nu am putut pune în listă. Verifică internetul.")
-            }
-        }
+    init(row: ShoppingRow) {
+        self.row = row
+        _draft = State(initialValue: row.text)
     }
 
-    private func clear() {
-        let ids = (confirm == .all ? store.shopping : basket).map(\.id)
-        let all = confirm == .all
-        confirm = nil
+    private var canSave: Bool {
+        let trimmed = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+        return !saving && !trimmed.isEmpty && trimmed != row.text
+    }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    if row.ids.count > 1 {
+                        Text("Acest produs combină \(row.ids.count) poziții. Salvarea le înlocuiește cu una singură și păstrează doar sursa primei poziții.")
+                            .font(.ktCallout).foregroundStyle(Theme.text)
+                        if !row.sources.isEmpty {
+                            Text(row.sources.joined(separator: " · ")).font(.ktFootnote).foregroundStyle(Theme.muted)
+                        }
+                    }
+                    TextField("Produs și cantitate", text: $draft, axis: .vertical)
+                        .font(.ktBody).foregroundStyle(Theme.text).focused($focused)
+                        .disabled(saving)
+                        .accessibilityIdentifier("shopping.edit.product")
+                        .ktCard(padding: 14)
+                    if failed {
+                        Text("Modificarea nu s-a salvat. Încearcă din nou.").foregroundStyle(Theme.danger)
+                    }
+                    Button(saving ? "Se salvează…" : "Salvează", action: save)
+                        .buttonStyle(EditorBigButtonStyle()).disabled(!canSave)
+                }
+                .padding(FamilyLayout.gutter)
+            }
+            .scrollDismissesKeyboard(.interactively)
+            .background { FamilyPaper(palette: .kitchen).ignoresSafeArea() }
+            .navigationTitle("Editează produsul")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Renunță") { dismiss() }.disabled(saving) }
+            }
+            .keyboardDoneButton()
+            .onAppear { focused = true }
+        }
+        .interactiveDismissDisabled(saving)
+    }
+
+    private func save() {
+        guard canSave else { return }
+        saving = true
+        failed = false
         Task {
-            if await store.removeShopping(ids) { kitchen.say(all ? "Am golit lista" : "Am golit coșul") }
+            defer { saving = false }
+            if await store.renameShopping(row.ids, to: draft) { dismiss() }
+            else {
+                failed = true
+                AccessibilityNotification.Announcement("Modificarea nu s-a salvat.").post()
+            }
         }
     }
 }

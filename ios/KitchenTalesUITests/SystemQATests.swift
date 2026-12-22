@@ -21,7 +21,7 @@ final class SystemQATests: QABase {
         launch(area: "recipes", tab: "home")
         openLink("kitchentales://list")
         shot("link-list")
-        expect("Listă", .staticText, "kitchentales://list opens the shopping list")
+        expect("Cumpărături", .staticText, "kitchentales://list opens the shopping list")
 
         openLink("kitchentales://week")
         shot("link-week")
@@ -70,7 +70,7 @@ final class SystemQATests: QABase {
         check(el("Surpriză", .button, exact: false).exists, "still in kid mode after a recipe link")
         openLink("kitchentales://list")
         shot("kid-link-list")
-        check(!el("Listă", .staticText).exists, "a list link does not leave kid mode")
+        check(!el("Cumpărături", .staticText).exists, "a list link does not leave kid mode")
         openLink("kitchentales://story/d1")
         shot("kid-link-story")
         log("kid mode + story link (Aladdin is outside the kid folders): " + screenTexts(limit: 10))

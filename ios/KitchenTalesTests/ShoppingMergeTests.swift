@@ -6,6 +6,24 @@ struct ShoppingMergeTests {
         ShoppingLine(id: id, text: text, recipeId: recipe.map { "r-\($0)" }, recipeTitle: recipe)
     }
 
+    @MainActor @Test func rollbackOnlyTouchesTheFailedMergedProduct() throws {
+        var lines = [line("1", "300 ml lapte", "Chifle"), line("2", "1 l lapte"), line("3", "Ulei")]
+        let milk = try #require(ShoppingMerge.rows(lines).first)
+        #expect(milk.ids == ["1", "2"])
+        #expect(milk.sources == ["Chifle"])
+        let columns = RecipeText.ingredientColumns(milk.text)
+        #expect(columns.name == "lapte")
+        #expect(columns.amount == "1,3 l")
+        let ids = Set(milk.ids)
+        RecipeStore.applyChecked(true, ids: ids, to: &lines)
+        #expect(lines.map(\.checked) == [true, true, false])
+        RecipeStore.applyChecked(true, ids: ["3"], to: &lines)
+        lines.append(line("4", "mere"))
+        RecipeStore.applyChecked(false, ids: ids, to: &lines)
+        #expect(lines.map(\.checked) == [false, false, true, false])
+        #expect(ShoppingMerge.rows(lines.filter { !$0.checked }).count == 2)
+    }
+
     @Test func sameIngredientFromTwoRecipesIsOneLine() {
         let rows = ShoppingMerge.rows([line("1", "2 cepe mari", "Ciorbă"), line("2", "1 ceapă", "Tocăniță"), line("3", "pâine")])
         #expect(rows.count == 2)

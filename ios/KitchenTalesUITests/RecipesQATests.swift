@@ -40,7 +40,7 @@ final class RecipesQATests: QABase {
         expect("Săptămâna mea", .staticText, "returning to Acasă keeps the week open")
         goBack()
         tap("Cumpărături", .button, exact: false)
-        expect("Listă", .staticText)
+        expect("Cumpărături", .staticText)
         goBack()
         expect("Caută o rețetă", .button)
         if tap("Ciorbe și supe", .any, exact: false, optional: true) {
@@ -124,7 +124,7 @@ final class RecipesQATests: QABase {
         goBack()
         tab("Acasă")
         tap("Cumpărături", .button, exact: false)
-        expect("Listă", .staticText)
+        expect("Cumpărături", .staticText)
         settle(1)
         shot("list-after-ticked-put")
         check(!el("orez", .any, exact: false).exists, "the ticked '3 linguri orez' is not on the shopping list")
@@ -294,14 +294,21 @@ final class RecipesQATests: QABase {
         log("texts: " + screenTexts())
         expect("Săptămâna mea", .staticText)
 
-        // Add to today.
-        if tap("Adaugă o rețetă azi", .button, exact: false) {
+        // The demo already has three meals today. Add two more without losing the date.
+        tap("Săptămâna următoare", .button)
+        tap("Înapoi la azi", .button)
+        tap("Opțiuni pentru Suc de portocale", .button)
+        if tap("Adaugă o rețetă", .button) {
             shot("week-add-sheet")
             dumpTree("week-add")
-            tap("Pune Cartofi țărănești în ziua asta", .button, exact: false)
-            expect("Pusă în ziua asta", .button, exact: false, "+ turns into 'Pusă'")
+            enter("bacon", into: "Rețetă sau ingredient")
+            tap("Pune Cartofi țărănești în ziua asta", .button)
+            expect("Pusă în ziua asta, Cartofi țărănești", .button)
+            tap("Șterge căutarea", .button)
+            tap("Pune Plăcinta Anei în ziua asta", .button)
             shot("week-add-picked")
-            tap("Gata", .button)
+            tap("Gata · 2 rețete", .button)
+            expect("Opțiuni pentru Plăcinta Anei", .button)
         }
         shot("week-after-add")
 
@@ -322,14 +329,14 @@ final class RecipesQATests: QABase {
             tap("Scoate din ziua asta", .button, exact: false)
             settle(1)
             shot("week-removed")
-            check(!el("Suc de portocale", .staticText).exists, "Suc de portocale removed from the day")
+            check(!el("Opțiuni pentru Suc de portocale", .button).exists, "Suc de portocale removed from the day")
         }
 
         launch(area: "recipes", tab: "week")
         tap("Cumpărături", .button)
-        shot("week-list-menu")
-        dumpTree("week-list-menu")
-        tap("Pune în listă ce gătești în 7 zile", .button, exact: false)
+        expect("Cumpărături", .staticText)
+        goBack()
+        tap("Pune în listă ·", .button, exact: false)
         check(toast(containing: "în listă"), "toast after putting the week on the list")
         shot("week-put-week-on-list")
 
@@ -339,12 +346,11 @@ final class RecipesQATests: QABase {
         dumpTree("plan-week")
         audit("plan-week")
         log("texts: " + screenTexts())
-        tap("Mai departe", .button, exact: false, optional: true)
+        tap("Mai departe", .button, exact: false)
         shot("plan-week-2")
-        tap("Mai departe", .button, exact: false, optional: true)
-        shot("plan-week-3")
-        tap("Propune cinele", .button, exact: false, optional: true)
+        tap("Sari peste", .button)
         settle(3)
+        expect("Pune în săptămână", .button)
         shot("plan-week-result")
         log("texts: " + screenTexts())
     }
@@ -358,19 +364,18 @@ final class RecipesQATests: QABase {
         dumpTree("list")
         unlabeledButtons("list")
         log("texts: " + screenTexts())
-        expect("Listă", .staticText)
+        expect("Cumpărături", .staticText)
         expect("de luat", .staticText, exact: false)
-        expect("Listă, ", .button, exact: false, "Listă tab shows a count")
+        expect("7 de luat · 2 în coș", .staticText)
 
-        enter("1 l lapte", into: "Adaugă ceva, ex. 1 l lapte")
+        enter("1 l lapte", into: "Adaugă un produs")
         settle(0.6)
         shot("list-typing")
-        check(!(lowest("Profil", .button, exact: false)?.isHittable ?? false), "the tab bar steps aside while the keyboard is up")
+        check(el("Adaugă", .button).isHittable, "the add button is reachable above the keyboard")
         tap("Adaugă", .button, pick: .lowest)
         settle(1)
         shot("list-added-milk")
         log("after adding milk: " + screenTexts())
-        expect("lapte", .staticText, exact: false)
         // An empty line must not be added.
         app.textFields.firstMatch.tap()
         app.textFields.firstMatch.typeText("   \n")
@@ -379,27 +384,32 @@ final class RecipesQATests: QABase {
 
         hideKeyboard()
         shot("list-keyboard-hidden")
-        tap("Detergent de vase", .button, exact: false)
+        expect("7 de luat · 2 în coș", .staticText)
+        tap("Detergent de vase", .button)
         settle(1)
         shot("list-ticked")
-        expect("ÎN COȘ · 3", .any, exact: false, "basket shows 3 after ticking one")
+        expect("6 de luat · 3 în coș", .staticText, exact: false, "basket shows 3 after ticking one")
 
         tap("Pe rețete", .button)
         shot("list-by-recipe")
-        expect("CIORBĂ DE PERIȘOARE", .any, exact: false, "grouped by recipe")
+        expect("Ciorbă de perișoare", .any, exact: false, "grouped by recipe")
         tap("Pe raioane", .button)
         shot("list-by-aisle")
 
-        // Edit a line: a tap on its words opens a field in place; the circle still ticks.
-        if tap("Editează 1 l lapte", .button, exact: false) {
-            settle()
+        // A manual litre merges with the demo's 300 ml. Opening the editor must not collapse the sources.
+        if tap("Editează 1,3 l lapte", .button) {
+            expect("Acest produs combină 2 poziții", .staticText, exact: false)
             shot("list-editing")
-            let field = app.textFields.matching(NSPredicate(format: "value CONTAINS %@", "lapte")).firstMatch
-            if check(field.waitForExistence(timeout: 3), "a field with the line's words") {
-                field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 12) + "2 l lapte\n")
-                settle(1)
+            tap("Renunță", .button)
+            tap("Editează 1,3 l lapte", .button)
+            expect("Acest produs combină 2 poziții", .staticText, exact: false)
+            let field = app.descendants(matching: .any)["shopping.edit.product"]
+            if check(field.waitForExistence(timeout: 3), "the product field keeps the entire quantity") {
+                field.tap()
+                field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 16) + "2 l lapte")
+                tap("Salvează", .button)
                 shot("list-edited")
-                expect("2 l lapte", .any, exact: false, "line renamed")
+                expect("Editează 2 l lapte", .button)
             }
         }
 
@@ -414,16 +424,14 @@ final class RecipesQATests: QABase {
         }
 
         // Basket
-        tap("ÎN COȘ", .button, exact: false)
+        tap("În coș ·", .button, exact: false)
         shot("list-basket-open")
         tap("Golește coșul", .button, pick: .lowest)
         shot("list-empty-basket-confirm")
         tap("Da, golește", .button)
-        expectGone("ÎN COȘ", .any, exact: false, "basket emptied")
+        expectGone("În coș ·", .button, exact: false, "basket emptied")
 
         // Send
-        tap("Opțiuni listă", .button)
-        shot("list-menu")
         if tap("Trimite lista", .button, exact: false) {
             settle(2)
             shot("list-share-sheet")
@@ -443,7 +451,7 @@ final class RecipesQATests: QABase {
         settle(1)
         expect("Lista e goală.", .staticText, "empty list message")
         shot("list-empty")
-        tap("Pune în listă ce gătești în 7 zile", .button, exact: false)
+        tap("Pune în listă ·", .button, exact: false)
         settle(1)
         check(toast(containing: "în listă"), "toast after refilling from the week")
         shot("list-refilled")

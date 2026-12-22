@@ -38,14 +38,52 @@ struct RecipeRedesignTests {
         #expect(CookModeView.needs(["2 cepe", "1 morcov"], factor: 1) == "2 cepe, 1 morcov")
     }
 
-    /// "Săptămâna mea" runs from eight weeks back to half a year ahead, with the month on top.
-    @Test func theWeekIsAStripOfDays() throws {
+    @Test func calendarAndShoppingUseDifferentWeeks() throws {
+        let tuesday = try #require(Calendar.current.date(from: DateComponents(year: 2026, month: 6, day: 16, hour: 18)))
+        let calendar = RecipeText.weekDays(of: tuesday)
+        let shopping = RecipeText.shoppingDays(from: tuesday)
+        #expect(calendar.count == 7)
+        #expect(shopping.count == 7)
+        #expect(WeekText.range(calendar, relativeTo: tuesday) == "15–21 iunie")
+        #expect(WeekText.range(shopping, relativeTo: tuesday) == "16–22 iunie")
+        #expect(shopping.first == calendar[1])
+        #expect(shopping.last.map { RecipeText.dayKey($0) } == "2026-06-22")
+    }
+
+    @Test func shoppingUsesPortionsAndIgnoresLeftoversAndOtherDates() throws {
+        let start = try #require(Calendar.current.date(from: DateComponents(year: 2026, month: 6, day: 16)))
+        let soup = try #require(DemoKitchen.recipes.first { $0.id == "r1" })
+        #expect(soup.servings == 4)
+        var leftover = PlanEntry(id: "l", day: "2026-06-17", recipeId: soup.id)
+        leftover.leftovers = true
+        let plan = [
+            PlanEntry(id: "before", day: "2026-06-15", recipeId: soup.id),
+            PlanEntry(id: "today", day: "2026-06-16", recipeId: soup.id, servings: 2),
+            leftover,
+            PlanEntry(id: "end", day: "2026-06-22", recipeId: soup.id, servings: 8),
+            PlanEntry(id: "later", day: "2026-06-23", recipeId: soup.id)
+        ]
+        let totals = RecipeStore.shoppingFactors(plan, from: start) { $0 == soup.id ? soup : nil }
+        #expect(totals == [soup.id: 2.5])
+    }
+
+    @Test func shoppingCrossesNewYearAndClockChanges() throws {
+        let december = try #require(Calendar.current.date(from: DateComponents(year: 2026, month: 12, day: 29)))
+        let title = WeekText.range(RecipeText.shoppingDays(from: december), relativeTo: december)
+        #expect(title.contains("2026") && title.contains("2027"))
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = try #require(TimeZone(identifier: "Europe/Bucharest"))
+        let march = try #require(cal.date(from: DateComponents(year: 2026, month: 3, day: 27)))
+        let days = RecipeText.shoppingDays(from: march, calendar: cal)
+        #expect(days.map { cal.component(.day, from: $0) } == [27, 28, 29, 30, 31, 1, 2])
+        #expect(days.allSatisfy { cal.component(.hour, from: $0) == 0 })
+    }
+
+    @Test func weekNavigationAndLabels() throws {
         let tuesday = try #require(Calendar.current.date(from: DateComponents(year: 2026, month: 12, day: 22)))
-        let days = WeekView.strip(from: tuesday)
-        #expect(days.count == 238)
-        #expect(days.contains(tuesday))
-        #expect(days.first.map { RecipeText.dayKey($0) } == "2026-10-27")
-        #expect(WeekView.monthTitle(tuesday) == "Decembrie 2026")
+        let bounds = WeekView.bounds(from: tuesday)
+        #expect(RecipeText.dayKey(bounds.lowerBound) == "2026-10-27")
+        #expect(RecipeText.dayKey(bounds.upperBound) == "2027-06-21")
         #expect(WeekText.addLabel(tuesday, today: true) == "Adaugă o rețetă azi")
         #expect(WeekText.addLabel(tuesday, today: false) == "Adaugă o rețetă marți")
         #expect(WeekText.cardTitle("Ciorbă", leftovers: true) == "Resturi: Ciorbă")

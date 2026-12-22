@@ -61,7 +61,7 @@ struct FamilyPaper: View {
                         if dark { pattern.colorInvert().blendMode(.screen) }
                         else { pattern.blendMode(.multiply) }
                     }
-                    .opacity(dark ? 0.11 : 0.085)
+                    .opacity(dark ? 0.11 : (palette == .kitchen ? 0.12 : 0.085))
                 }
             }
         }

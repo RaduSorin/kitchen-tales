@@ -283,6 +283,11 @@ enum RecipeText {
         return String(format: "%04d-%02d-%02d", c.year ?? 0, c.month ?? 0, c.day ?? 0)
     }
 
+    static func shoppingDays(from date: Date, calendar: Calendar = .current) -> [Date] {
+        let start = calendar.startOfDay(for: date)
+        return (0..<7).compactMap { calendar.date(byAdding: .day, value: $0, to: start) }
+    }
+
     /// Monday to Sunday of the week `date` is in.
     static func weekDays(of date: Date, calendar: Calendar = .current) -> [Date] {
         let day = calendar.startOfDay(for: date)

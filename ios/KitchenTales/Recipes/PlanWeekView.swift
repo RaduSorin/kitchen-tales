@@ -1,3 +1,4 @@
+import Accessibility
 import SwiftUI
 
 /// One evening of the AI week plan: a dish we have, a new one (written by the AI), or the
@@ -48,6 +49,13 @@ struct PlanWeekView: View {
     @State private var error = ""
     @State private var toList = true
     @State private var saving = false
+    @Environment(\.dynamicTypeSize) private var size
+    @State private var created: [String: Recipe] = [:]
+    @State private var savedDays: [String: Recipe] = [:]
+    @State private var shopped = Set<String>()
+    @State private var added = 0
+
+    private var startedSaving: Bool { !created.isEmpty || !savedDays.isEmpty }
 
     struct Evening: Identifiable {
         let date: Date
@@ -74,17 +82,18 @@ struct PlanWeekView: View {
                     case 1: fridgeStep
                     default: resultStep
                     }
-                    if !error.isEmpty {
-                        Text(error).font(.ktFootnote).foregroundStyle(Theme.danger)
-                    }
                 }
-                .padding(.horizontal, 20)
+                .padding(.horizontal, FamilyLayout.gutter)
                 .padding(.bottom, 24)
+                if size.isAccessibilitySize { footer }
             }
             .scrollDismissesKeyboard(.interactively)
-            footer
+            .id(step)
+            if !size.isAccessibilitySize { footer.hiddenWhileTyping() }
         }
-        .ktKitchenBackground()
+        .background { FamilyPaper(palette: .kitchen).ignoresSafeArea() }
+        .keyboardDoneButton()
+        .onChange(of: error) { if !error.isEmpty { AccessibilityNotification.Announcement(error).post() } }
         .task {
             if LaunchOptions.screen == "plan-week-result", items == nil { await propose() }
         }
@@ -95,14 +104,10 @@ struct PlanWeekView: View {
     private var topBar: some View {
         HStack {
             Button { back() } label: {
-                Image(systemName: "chevron.left")
-                    .font(.system(size: 17, weight: .bold))
-                    .foregroundStyle(Theme.text)
-                    .frame(width: 44, height: 44)
-                    .background(Circle().fill(.black.opacity(0.25)))
-                    .overlay(Circle().strokeBorder(Theme.ink.opacity(0.1)))
+                Image(systemName: "chevron.left").familyCircle()
             }
-            .accessibilityLabel(step > 0 ? "Pasul anterior" : "Înapoi la săptămână")
+            .disabled(saving || swapping != nil)
+            .accessibilityLabel(step > 0 && !startedSaving ? "Pasul anterior" : "Înapoi la săptămână")
             Spacer()
             HStack(spacing: 6) {
                 ForEach(0..<3) { i in
@@ -117,7 +122,6 @@ struct PlanWeekView: View {
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 8)
-        .animation(.snappy, value: step)
     }
 
     private func question(_ kicker: String, _ title: String, _ text: String?) -> some View {
@@ -126,7 +130,7 @@ struct PlanWeekView: View {
                 .font(.system(.caption, weight: .bold)).tracking(1.4)
                 .foregroundStyle(Theme.accent)
             Text(title)
-                .font(.system(.largeTitle, design: .serif, weight: .semibold))
+                .font(.ktLargeTitle).accessibilityAddTraits(.isHeader)
                 .foregroundStyle(Theme.text)
                 .fixedSize(horizontal: false, vertical: true)
             if let text {
@@ -140,7 +144,7 @@ struct PlanWeekView: View {
 
     private var timesStep: some View {
         VStack(alignment: .leading, spacing: 18) {
-            question("Planifică automat", "Ce gătim săptămâna asta?", "Cât timp ai pentru cină în fiecare seară. „–” înseamnă că sărim seara.")
+            question("Planifică automat", "Ce gătim în următoarele seri?", "Alege cât timp ai pentru cină. Mesele deja planificate rămân în calendar.")
             VStack(spacing: 0) {
                 ForEach(Array(evenings.enumerated()), id: \.element.id) { i, e in
                     if i > 0 { Rectangle().fill(Theme.border).frame(height: 0.5) }
@@ -148,7 +152,7 @@ struct PlanWeekView: View {
                 }
             }
             .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Theme.surface))
-            PlanSegment(options: [(false, "Doar rețetele mele"), (true, "Și câteva noi")], selection: prefs.allowNew) { v in
+            FamilySections(items: [false, true], selection: prefs.allowNew, label: { $0 ? "Și câteva noi" : "Doar rețetele mele" }) { v in
                 prefs.allowNew = v
                 prefs.save()
             }
@@ -166,27 +170,40 @@ struct PlanWeekView: View {
     }
 
     private func eveningRow(_ e: Evening) -> some View {
-        HStack(spacing: 10) {
-            VStack(alignment: .leading, spacing: 1) {
-                Text(e.label).font(.system(.callout, weight: .semibold)).foregroundStyle(Theme.text)
-                Text(e.planned.isEmpty ? Self.shortDate(e.date) : "deja: \(e.planned.joined(separator: ", "))")
-                    .font(.ktCaption).foregroundStyle(Theme.muted).lineLimit(1)
+        FamilyLayout.row(size) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(e.label).font(.headline).foregroundStyle(Theme.text)
+                Text(e.planned.isEmpty ? Self.shortDate(e.date) : e.planned.joined(separator: ", "))
+                    .font(.ktFootnote).foregroundStyle(Theme.muted)
             }
-            .opacity(e.planned.isEmpty ? 1 : 0.75)
-            Spacer(minLength: 6)
+            .frame(maxWidth: .infinity, alignment: .leading)
             if e.planned.isEmpty {
-                PlanSegment(options: PlanPrefs.Time.allCases.map { ($0, $0.label) }, selection: e.time, compact: true) { t in
-                    prefs.times[e.weekday] = t
-                    prefs.save()
+                Menu {
+                    ForEach(PlanPrefs.Time.allCases, id: \.self) { time in
+                        Button {
+                            prefs.times[e.weekday] = time
+                            prefs.save()
+                        } label: {
+                            if e.time == time { Label(time.label, systemImage: "checkmark") }
+                            else { Text(time.label) }
+                        }
+                    }
+                } label: {
+                    HStack {
+                        Text(e.time.label).font(.subheadline.bold())
+                        Image(systemName: "chevron.up.chevron.down").font(.caption)
+                    }
+                    .foregroundStyle(Theme.accent)
+                    .padding(.horizontal, 12).frame(minHeight: 44)
+                    .background(Theme.accentSoft, in: RoundedRectangle(cornerRadius: 14))
                 }
-                .frame(width: 210)
+                .accessibilityLabel("Timp pentru \(e.label.lowercased())")
+                .accessibilityValue(e.time.label)
             }
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 10)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
     }
-
-    // MARK: 2. At home
 
     private var fridgeStep: some View {
         VStack(alignment: .leading, spacing: 18) {
@@ -198,9 +215,9 @@ struct PlanWeekView: View {
     // MARK: 3. The proposal
 
     private var resultStep: some View {
-        let n = chosen.count
+        let n = items?.count ?? chosen.count
         return VStack(alignment: .leading, spacing: 16) {
-            question("Propunerea", n == 1 ? "O cină" : "\(n) cine", !busy && items != nil ? "Atinge ↻ ca să schimbi doar seara aceea." : nil)
+            question("Propunerea", n == 1 ? "O cină" : "\(n) cine", !busy && items != nil && !startedSaving && store.server != nil ? "Poți schimba câte o cină fără să refaci planul." : nil)
             if busy {
                 HStack(spacing: 10) {
                     ProgressView().tint(Theme.accent)
@@ -222,17 +239,17 @@ struct PlanWeekView: View {
         let e = evenings.first { $0.key == x.day }
         let minutes = r?.minutes ?? x.recipe?.minutes
         let meta = [minutes.map(RecipeText.formatMinutes), x.reason].compactMap { $0 }.joined(separator: " · ")
-        return HStack(spacing: 12) {
+        return FamilyLayout.row(size) {
             VStack(spacing: 0) {
-                Text(e?.label ?? RecipeText.dayName(date)).font(.ktCaption).foregroundStyle(Theme.muted).lineLimit(1)
+                Text(e?.label ?? RecipeText.dayName(date)).font(.ktCaption).foregroundStyle(Theme.muted)
                 Text("\(Calendar.current.component(.day, from: date))")
-                    .font(.system(.title2, design: .serif)).foregroundStyle(Theme.text)
+                    .font(.ktTitle2).foregroundStyle(Theme.text)
             }
-            .frame(width: 54)
-            thumb(x, r)
+            .frame(minWidth: 48)
+            if !size.isAccessibilitySize { thumb(x, r).accessibilityHidden(true) }
             VStack(alignment: .leading, spacing: 3) {
-                Text(x.title).font(.system(.callout, weight: .semibold)).foregroundStyle(Theme.text).lineLimit(2)
-                if !meta.isEmpty { Text(meta).font(.ktCaption).foregroundStyle(Theme.muted).lineLimit(2) }
+                Text(x.title).font(.system(.callout, weight: .semibold)).foregroundStyle(Theme.text)
+                if !meta.isEmpty { Text(meta).font(.ktCaption).foregroundStyle(Theme.muted) }
                 if x.kind == .new {
                     Text("rețetă nouă")
                         .font(.system(.caption2, weight: .bold))
@@ -241,18 +258,18 @@ struct PlanWeekView: View {
                         .background(Capsule().fill(Theme.accent.opacity(0.16)))
                 }
             }
-            Spacer(minLength: 4)
+            .frame(maxWidth: .infinity, alignment: .leading)
             Button { Task { await swap(x.day) } } label: {
                 Group {
                     if swapping == x.day { ProgressView().tint(Theme.accent) } else { Image(systemName: "arrow.triangle.2.circlepath") }
                 }
                 .font(.system(size: 16, weight: .semibold))
                 .foregroundStyle(Theme.accent)
-                .frame(width: 40, height: 40)
+                .frame(width: 44, height: 44)
                 .background(Circle().fill(Theme.accent.opacity(0.12)))
             }
             .buttonStyle(.plain)
-            .disabled(swapping != nil)
+            .disabled(swapping != nil || saving || startedSaving || store.server == nil)
             .accessibilityLabel("Altceva pentru \(e?.label ?? x.day)")
         }
         .padding(10)
@@ -277,21 +294,25 @@ struct PlanWeekView: View {
 
     @ViewBuilder private var footer: some View {
         VStack(spacing: 10) {
+            if !error.isEmpty {
+                Text(error).font(.ktFootnote).foregroundStyle(Theme.danger)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             switch step {
             case 0:
                 Button(chosen.isEmpty ? "Alege cel puțin o seară" : "Mai departe · \(chosen.count) \(chosen.count == 1 ? "seară" : "seri")") {
-                    withAnimation(.snappy) { step = 1 }
+                    step = 1
                 }
-                .buttonStyle(.ktPrimaryWide)
+                .buttonStyle(EditorBigButtonStyle())
                 .disabled(chosen.isEmpty)
             case 1:
                 Button { useFridge = true; Task { await propose() } } label: {
                     Label("Propune cinele", systemImage: "sparkles")
                 }
-                .buttonStyle(.ktPrimaryWide)
+                .buttonStyle(EditorBigButtonStyle())
                 .disabled(fridge.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                Button("Sari peste ›") { useFridge = false; Task { await propose() } }
-                    .font(.ktButton).foregroundStyle(Theme.accent)
+                Button("Sari peste") { useFridge = false; Task { await propose() } }
+                    .font(.ktButton).foregroundStyle(Theme.accent).frame(minHeight: 44)
             default:
                 if let items, !busy {
                     let count = listCount
@@ -302,17 +323,17 @@ struct PlanWeekView: View {
                             + Text("(\(count)\(skip != nil ? ", fără ce ai acasă" : ""))")
                                 .font(.ktFootnote).foregroundStyle(Theme.muted)
                         }
-                        .tint(Theme.accent)
+                        .tint(Theme.accent).disabled(saving)
                     }
-                    Button(saving ? "Se salvează…" : "Pune în săptămână") { Task { await save() } }
-                        .buttonStyle(.ktPrimaryWide)
-                        .disabled(saving || items.isEmpty)
+                    Button(saving ? "Se salvează…" : startedSaving ? "Reîncearcă" : "Pune în săptămână") { Task { await save() } }
+                        .buttonStyle(EditorBigButtonStyle())
+                        .disabled(saving || swapping != nil || items.isEmpty)
                 } else if !error.isEmpty, !busy {
-                    Button("Încearcă din nou") { Task { await propose() } }.buttonStyle(.ktPrimaryWide)
+                    Button("Încearcă din nou") { Task { await propose() } }.buttonStyle(EditorBigButtonStyle())
                 }
             }
         }
-        .padding(.horizontal, 20)
+        .padding(.horizontal, FamilyLayout.gutter)
         .padding(.top, 10)
         .padding(.bottom, 12)
     }
@@ -391,11 +412,14 @@ struct PlanWeekView: View {
     // MARK: Actions
 
     private func back() {
-        if step > 0, !busy { withAnimation(.snappy) { step -= 1 } } else { dismiss() }
+        error = ""
+        if startedSaving { dismiss(); return }
+        if step > 0, !busy { step -= 1 } else { dismiss() }
     }
 
     private func propose() async {
-        withAnimation(.snappy) { step = 2 }
+        guard !busy else { return }
+        step = 2
         busy = true
         error = ""
         items = nil
@@ -422,7 +446,7 @@ struct PlanWeekView: View {
     }
 
     private func swap(_ day: String) async {
-        guard let items, let server = store.server else { return }
+        guard let items, let server = store.server, swapping == nil, !saving, !startedSaving else { return }
         swapping = day
         error = ""
         defer { swapping = nil }
@@ -438,57 +462,61 @@ struct PlanWeekView: View {
         }
     }
 
+    /// A retry should only save the remaining dinners, even if a new recipe was already created.
     private func save() async {
-        guard let items else { return }
+        guard let items, !saving, swapping == nil else { return }
         saving = true
+        defer { saving = false }
         error = ""
-        var planned: [Recipe] = []
-        var dishOf: [String: Recipe] = [:]
-        for x in items.sorted(by: { $0.day < $1.day }) {
-            guard let date = DateFormatter.dayKey.date(from: x.day) else { continue }
-            if x.kind == .leftovers {
-                let before = RecipeText.dayKey(Calendar.current.date(byAdding: .day, value: -1, to: date) ?? date)
-                let dish = dishOf[before] ?? store.plan.first { $0.day == before && !$0.leftovers }.flatMap { store.recipe($0.recipeId) }
-                // Nothing to cook or buy: just marked in the week, so the evening isn't empty.
-                if let dish { _ = await store.planRecipe(dish, on: date, leftovers: true) }
-                continue
+        let dinners = items.sorted { $0.day < $1.day }
+        for x in dinners where savedDays[x.day] == nil {
+            guard let date = DateFormatter.dayKey.date(from: x.day) else {
+                error = "Data cinei lipsește. Generează din nou planul."
+                return
             }
-            var r = x.recipeId.flatMap { store.recipe($0) }
-            if x.kind == .new, let n = x.recipe {
+            let leftovers = x.kind == .leftovers
+            var dish = created[x.day] ?? x.recipeId.flatMap { store.recipe($0) }
+            if leftovers {
+                let before = RecipeText.dayKey(Calendar.current.date(byAdding: .day, value: -1, to: date) ?? date)
+                dish = savedDays[before] ?? store.plan.first { $0.day == before && !$0.leftovers }.flatMap { store.recipe($0.recipeId) }
+            } else if x.kind == .new, created[x.day] == nil, let n = x.recipe {
                 let fresh = Recipe(id: UUID().uuidString.lowercased(), title: n.title, category: n.category ?? "", servings: n.servings,
                                    minutes: n.minutes, ingredients: n.ingredients, steps: n.steps, notes: n.notes,
                                    nutrition: n.nutrition, allergens: n.allergens)
-                if let server = store.server {
-                    do {
-                        let saved = try await server.save(fresh, isNew: true, facts: .some((n.nutrition, n.allergens)), spaceName: profile.settings.spaceName)
-                        store.saved(saved)
-                        r = saved
-                    } catch {
-                        self.error = "Nu am putut salva: \(Self.text(error))"
-                        saving = false
-                        return
-                    }
-                } else {
-                    store.saved(fresh)
-                    r = fresh
+                do {
+                    let recipe: Recipe
+                    if let server = store.server {
+                        recipe = try await server.save(fresh, isNew: true, facts: .some((n.nutrition, n.allergens)), spaceName: profile.settings.spaceName)
+                    } else { recipe = fresh }
+                    store.saved(recipe)
+                    created[x.day] = recipe
+                    dish = recipe
+                } catch {
+                    self.error = "Nu am putut salva rețeta. \(Self.text(error))"
+                    return
                 }
             }
-            guard let r else { continue }
-            guard await store.planRecipe(r, on: date) else {
-                error = "Nu am putut salva. Verifică internetul."
-                saving = false
+            guard let dish, await store.planRecipe(dish, on: date, leftovers: leftovers) else {
+                error = "Nu am putut salva cina din \(Self.shortDate(date)). Cinele salvate rămân în plan."
                 return
             }
-            dishOf[x.day] = r
-            planned.append(r)
+            savedDays[x.day] = dish
         }
-        var added = 0
+
         if toList {
             let skip = skip
-            for r in planned { added += await store.addToShopping(r, servings: r.servings, skip: skip) ?? 0 }
+            for x in dinners where x.kind != .leftovers && !shopped.contains(x.day) {
+                guard let dish = savedDays[x.day],
+                      let count = await store.addToShopping(dish, servings: dish.servings, skip: skip) else {
+                    error = "Cinele sunt salvate. Lista e incompletă. Reîncearcă pentru ingredientele rămase."
+                    return
+                }
+                shopped.insert(x.day)
+                added += count
+            }
         }
         Haptics.success()
-        kitchen.say("Am pus \(planned.count) \(planned.count == 1 ? "cină" : "cine") în săptămână\(added > 0 ? " și \(added) ingrediente în listă" : "")")
+        kitchen.say("Am pus \(savedDays.count) \(savedDays.count == 1 ? "cină" : "cine") în săptămână\(added > 0 ? " și \(added) ingrediente în listă" : "")")
         dismiss()
     }
 
@@ -512,7 +540,7 @@ struct PlanPrefs: Codable {
         case skip, m20 = "20", m45 = "45", any
         var label: String {
             switch self {
-            case .skip: "–"
+            case .skip: "Sari peste"
             case .m20: "20 min"
             case .m45: "45 min"
             case .any: "oricât"
@@ -552,36 +580,5 @@ struct PlanPrefs: Codable {
             let l = RecipeStore.withoutAmount(line).split(whereSeparator: \.isWhitespace)
             return words.contains { w in l.contains { $0.hasPrefix(w) } }
         }
-    }
-}
-
-/// A choice between a few options: the system segmented control.
-private struct PlanSegment<T: Hashable>: View {
-    let options: [(T, String)]
-    let selection: T
-    var compact = false
-    let pick: (T) -> Void
-    @State private var value: T
-
-    init(options: [(T, String)], selection: T, compact: Bool = false, pick: @escaping (T) -> Void) {
-        self.options = options
-        self.selection = selection
-        self.compact = compact
-        self.pick = pick
-        _value = State(initialValue: selection)
-    }
-
-    var body: some View {
-        Picker("Alege", selection: $value) {
-            ForEach(options, id: \.0) { option in
-                Text(option.1).tag(option.0)
-            }
-        }
-        .pickerStyle(.segmented)
-        .labelsHidden()
-        .controlSize(compact ? .small : .regular)
-        .sensoryFeedback(.selection, trigger: value)
-        .onChange(of: value) { _, new in if new != selection { pick(new) } }
-        .onChange(of: selection) { _, new in value = new }
     }
 }

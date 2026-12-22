@@ -439,31 +439,30 @@ final class RecipeStore {
     /// The servings a planned cooking is for.
     func servings(of entry: PlanEntry) -> Int? { entry.servings ?? recipe(entry.recipeId)?.servings }
 
-    /// What the next 7 days need, on the list: each planned cooking counts (twice planned, twice
-    /// the amounts), scaled to its servings; a recipe's open lines are replaced by the new totals.
-    /// Returns the lines added, or nil when the server refused.
-    /// Whether the seven days from `start` have a dish to shop for (leftovers need nothing).
-    func hasPlanToShop(from start: Date = Date()) -> Bool {
-        let first = Calendar.current.startOfDay(for: start)
-        let days = Set((0..<7).compactMap { Calendar.current.date(byAdding: .day, value: $0, to: first) }.map { RecipeText.dayKey($0) })
-        return plan.contains { days.contains($0.day) && !$0.leftovers && recipe($0.recipeId) != nil }
+    /// One factor per recipe across seven local dates. Multiple dinners add their respective amounts.
+    static func shoppingFactors(_ plan: [PlanEntry], from start: Date, lookup: (String) -> Recipe?) -> [String: Double] {
+        let days = Set(RecipeText.shoppingDays(from: start).map { RecipeText.dayKey($0) })
+        var factors: [String: Double] = [:]
+        for entry in plan where days.contains(entry.day) && !entry.leftovers {
+            guard let r = lookup(entry.recipeId), !RecipeText.shoppingIngredients(r.ingredients).isEmpty else { continue }
+            factors[r.id, default: 0] += RecipeText.servingFactor(base: r.servings, selected: entry.servings)
+        }
+        return factors
     }
 
+    func hasPlanToShop(from start: Date = Date()) -> Bool {
+        !Self.shoppingFactors(plan, from: start, lookup: recipe).isEmpty
+    }
+
+    /// Replace open lines with the new totals. Returns nil when the server refused.
     func addPlanToShopping(from start: Date = Date()) async -> Int? {
-        let first = Calendar.current.startOfDay(for: start)
-        let days = Set((0..<7).compactMap { Calendar.current.date(byAdding: .day, value: $0, to: first) }.map { RecipeText.dayKey($0) })
-        var factors: [String: Double] = [:]
-        for e in plan where days.contains(e.day) && !e.leftovers {
-            guard let r = recipe(e.recipeId) else { continue }
-            let one = r.servings.flatMap { base in e.servings.map { Double($0) / Double(base) } } ?? 1
-            factors[r.id, default: 0] += one
-        }
+        let factors = Self.shoppingFactors(plan, from: start, lookup: recipe)
         var toRemove: [ShoppingLine] = []
         var toAdd: [ShoppingLine] = []
         for (id, factor) in factors.sorted(by: { $0.key < $1.key }) {
             guard let r = recipe(id) else { continue }
             var want: [String] = []
-            for line in r.ingredients.map({ $0.trimmingCharacters(in: .whitespaces) }) where !line.isEmpty && !RecipeText.isHeading(line) {
+            for line in RecipeText.shoppingIngredients(r.ingredients) {
                 let text = RecipeText.scaleIngredient(line, factor: factor)
                 if !want.contains(text) { want.append(text) }
             }
@@ -507,23 +506,32 @@ final class RecipeStore {
     @discardableResult
     func toggleChecked(_ lineId: String) async -> Bool {
         guard let line = shopping.first(where: { $0.id == lineId }) else { return false }
-        let checked = !line.checked
-        defer { if checked, shopping.allSatisfy(\.checked) { trackBadge(.shoppingDone) } }
-        return await change({ if let i = shopping.firstIndex(where: { $0.id == lineId }) { shopping[i].checked = checked } }) {
-            try await mutate("updateShoppingItem", "UpdateShoppingItemInput", ["id": lineId, "text": line.text, "checked": checked])
-        }
+        return await setChecked([lineId], !line.checked)
     }
 
-    /// Ticks (or unticks) every stored line of a merged row.
+    /// Only touch these checkmarks. Another product may have finished syncing while this one was pending.
+    static func applyChecked(_ checked: Bool, ids: Set<String>, to lines: inout [ShoppingLine]) {
+        for i in lines.indices where ids.contains(lines[i].id) { lines[i].checked = checked }
+    }
+
     @discardableResult
     func setChecked(_ ids: [String], _ checked: Bool) async -> Bool {
         let lines = shopping.filter { ids.contains($0.id) && $0.checked != checked }
         guard !lines.isEmpty else { return true }
-        defer { if checked, shopping.allSatisfy(\.checked) { trackBadge(.shoppingDone) } }
-        return await change({ for i in shopping.indices where ids.contains(shopping[i].id) { shopping[i].checked = checked } }) {
+        let changed = Set(lines.map(\.id))
+        Self.applyChecked(checked, ids: changed, to: &shopping)
+        save()
+        do {
             for line in lines {
                 try await mutate("updateShoppingItem", "UpdateShoppingItemInput", ["id": line.id, "text": line.text, "checked": checked])
             }
+            if checked, shopping.allSatisfy(\.checked) { trackBadge(.shoppingDone) }
+            return true
+        } catch {
+            Self.applyChecked(!checked, ids: changed, to: &shopping)
+            save()
+            Haptics.warning()
+            return false
         }
     }
 

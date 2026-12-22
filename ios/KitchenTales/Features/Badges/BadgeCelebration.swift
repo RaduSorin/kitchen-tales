@@ -32,8 +32,6 @@ struct BadgeCelebration: View {
             }
         }
         .animation(.easeInOut(duration: 0.3), value: shown?.id)
-        // The moment always plays on a dimmed, dark stage, over the light page too.
-        .environment(\.colorScheme, .dark)
     }
 }
 

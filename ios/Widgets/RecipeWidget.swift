@@ -70,11 +70,10 @@ private struct RecipeSmall: View {
                 WPhoto(name: recipe.image)
                 WScrim()
                 VStack(alignment: .leading, spacing: 4) {
-                    // On the photo the words stay cream, by day too.
-                    WKicker(text: kicker, color: Theme.Art.accent)
+                    WKicker(text: kicker)
                     Text(recipe.title)
                         .font(WFont.serif(17))
-                        .foregroundStyle(Theme.Art.text)
+                        .foregroundStyle(Theme.text)
                         .lineLimit(2)
                 }
                 .padding(13)

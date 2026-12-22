@@ -150,7 +150,7 @@ final class ShareCardModel {
     }
 }
 
-/// The card itself, a slip of the magazine's paper at the bottom over a dimmed host app.
+/// The card itself, at the bottom over a dimmed host app.
 struct ShareCardView: View {
     @Bindable var model: ShareCardModel
     let onClose: () -> Void
@@ -161,12 +161,12 @@ struct ShareCardView: View {
             Color.black.opacity(0.45).ignoresSafeArea().onTapGesture { if isDone { onClose() } }
             VStack(alignment: .leading, spacing: 0) { content }
                 .padding(20)
-                .background(RoundedRectangle(cornerRadius: 24, style: .continuous).fill(Theme.background))
-                .shadow(color: .black.opacity(0.3), radius: 24, y: -6)
+                .background(RoundedRectangle(cornerRadius: 30, style: .continuous).fill(Color(hex: 0x1C1B21)))
+                .shadow(color: .black.opacity(0.5), radius: 30, y: -10)
                 .padding(.horizontal, 12)
                 .padding(.bottom, 12)
         }
-        .environment(\.colorScheme, .light)
+        .environment(\.colorScheme, .dark)
         .onAppear { model.start() }
     }
 
@@ -234,9 +234,9 @@ struct ShareCardView: View {
 
     private func header(_ title: String, action: String, run: @escaping () -> Void) -> some View {
         HStack {
-            Text(title).font(.ktTitle3).foregroundStyle(Theme.text)
+            Text(title).font(.system(.headline, weight: .bold)).foregroundStyle(Theme.text)
             Spacer()
-            Button(action, action: run).font(.system(.body, weight: .semibold)).foregroundStyle(Theme.accent).frame(minHeight: 44)
+            Button(action, action: run).font(.system(.body, weight: .semibold)).foregroundStyle(Theme.accent)
         }
         .padding(.bottom, 14)
     }
@@ -247,11 +247,11 @@ struct ShareCardView: View {
                 if let image = model.thumbnail {
                     Image(uiImage: image).resizable().scaledToFill()
                 } else {
-                    ZStack { Theme.surface2; Image(systemName: "fork.knife").font(.system(size: 24)).foregroundStyle(Theme.accent) }
+                    ZStack { Theme.surface2; Text("🍲").font(.system(size: 30)) }
                 }
             }
             .frame(width: 76, height: 76)
-            .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
             VStack(alignment: .leading, spacing: 4) {
                 Text(title).font(.system(.title3, design: .serif, weight: .semibold)).foregroundStyle(Theme.text).lineLimit(2)
                 if !detail.isEmpty { Text(detail).font(.footnote).foregroundStyle(Theme.muted).lineLimit(2) }
@@ -273,12 +273,9 @@ struct ShareCardView: View {
                     let on = name == recipe.category
                     Button { Task { await model.choose(category: name) } } label: {
                         Text(name).font(.footnote.weight(on ? .semibold : .regular))
-                            .foregroundStyle(on ? Theme.onAccent : Theme.text)
-                            .padding(.horizontal, 14).frame(minHeight: 36)
-                            .background(Capsule().fill(on ? Theme.action : Theme.surface))
-                            .overlay(Capsule().strokeBorder(on ? Color.clear : Theme.border))
-                            .frame(minHeight: 44)
-                            .contentShape(Rectangle())
+                            .foregroundStyle(on ? Theme.accent : Theme.text)
+                            .padding(.horizontal, 12).padding(.vertical, 7)
+                            .background(Capsule().fill(on ? Theme.accentSoft : Color.white.opacity(0.11)))
                     }
                     .buttonStyle(.plain)
                 }
@@ -302,7 +299,7 @@ struct ShareCardView: View {
                             .font(.system(.body, weight: .semibold))
                             .foregroundStyle(Theme.onAccent)
                             .padding(.horizontal, 16).frame(height: 44)
-                            .background(Capsule().fill(Theme.action))
+                            .background(Capsule().fill(Theme.accent))
                     }
                     .buttonStyle(.plain)
                     .disabled(model.busy)
@@ -316,7 +313,7 @@ struct ShareCardView: View {
         Button(action: run) {
             Text(title).font(.system(.body, weight: .bold)).foregroundStyle(Theme.onAccent)
                 .frame(maxWidth: .infinity).frame(height: 50)
-                .background(Capsule().fill(Theme.action))
+                .background(Capsule().fill(Theme.accent))
                 .overlay { if model.busy { ProgressView().tint(Theme.onAccent) } }
         }
         .buttonStyle(.plain)
@@ -328,8 +325,7 @@ struct ShareCardView: View {
         Button(action: run) {
             Text(title).font(.system(.body, weight: .semibold)).foregroundStyle(Theme.text)
                 .frame(maxWidth: .infinity).frame(height: 46)
-                .background(Capsule().fill(Theme.surface))
-                .overlay(Capsule().strokeBorder(Theme.border))
+                .background(Capsule().fill(Color.white.opacity(0.11)))
         }
         .buttonStyle(.plain)
         .padding(.top, 10)

@@ -5,6 +5,7 @@ import SwiftUI
 struct BedtimeSettingsView: View {
     @Environment(ProfileStore.self) private var profile
     @Environment(StoryStore.self) private var stories
+    @Environment(\.profileNight) private var night
     @Bindable private var bedtime = Bedtime.shared
     @State private var denied = false
 
@@ -17,7 +18,7 @@ struct BedtimeSettingsView: View {
                     DatePicker("Ora", selection: timeBinding, displayedComponents: .hourAndMinute)
                     VStack(alignment: .leading, spacing: 10) {
                         Text("Zilele").font(.ktBody)
-                        HStack(spacing: 0) {
+                        HStack(spacing: 8) {
                             ForEach(Bedtime.dayLetters, id: \.weekday) { day in
                                 let on = bedtime.settings.days.contains(day.weekday)
                                 Button {
@@ -26,11 +27,8 @@ struct BedtimeSettingsView: View {
                                 } label: {
                                     Text(day.letter).font(.system(.body, weight: .bold))
                                         .foregroundStyle(on ? Theme.onAccent : Theme.text)
-                                        .frame(width: 38, height: 38)
-                                        .background(Circle().fill(on ? Theme.action : Theme.surface))
-                                        .overlay(Circle().strokeBorder(on ? Color.clear : Theme.border))
-                                        .frame(maxWidth: .infinity, minHeight: 44)
-                                        .contentShape(Rectangle())
+                                        .frame(width: 36, height: 36)
+                                        .background(Circle().fill(on ? Theme.accent : Color.white.opacity(0.1)))
                                 }
                                 .buttonStyle(.plain)
                                 .accessibilityLabel(day.name)
@@ -44,12 +42,12 @@ struct BedtimeSettingsView: View {
                     }
                 }
             } header: {
-                ProfileHeader("Rutina")
+                header("Rutina")
             } footer: {
                 Text(denied ? "Notificările sunt oprite pentru Bucătăria. Pornește-le din Configurări ca să primești mementoul."
                      : "\(name.isEmpty ? "Copilul" : name) primește un memento pe ecranul blocat, apoi ecranul de noapte cu poveștile la rând.")
             }
-            .profileRows()
+            .profileRows(night)
 
             if bedtime.settings.enabled {
                 Section {
@@ -64,13 +62,13 @@ struct BedtimeSettingsView: View {
                         .disabled(!profile.settings.hasPin)
                     Toggle("Pornește cu modul Somn", isOn: $bedtime.settings.withSleepFocus)
                 } header: {
-                    ProfileHeader("În timpul rutinei")
+                    header("În timpul rutinei")
                 } footer: {
                     Text(profile.settings.hasPin
                          ? "Pentru modul Somn: Configurări › Concentrare › Somn › Filtre de concentrare › Bucătăria."
                          : "Modul copil cere un PIN (mai sus, în Copilul). Pentru modul Somn: Configurări › Concentrare › Somn › Filtre › Bucătăria.")
                 }
-                .profileRows()
+                .profileRows(night)
 
                 Section {
                     Button { bedtime.open() } label: { Label("Încearcă acum ecranul de noapte", systemImage: "moon.stars.fill") }
@@ -95,6 +93,10 @@ struct BedtimeSettingsView: View {
             bedtime.settings.hour = c.hour ?? 20
             bedtime.settings.minute = c.minute ?? 30
         })
+    }
+
+    private func header(_ text: String) -> some View {
+        Text(text.uppercased(with: Locale(identifier: "ro"))).font(.ktLabel).tracking(1.1).foregroundStyle(Theme.accent)
     }
 }
 

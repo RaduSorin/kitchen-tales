@@ -69,21 +69,21 @@ private struct TonightSmall: View {
             WScrim()
             HStack(alignment: .bottom, spacing: 8) {
                 VStack(alignment: .leading, spacing: 4) {
-                    WKicker(text: story.progress == nil ? "Diseară" : "Continuă", color: Theme.Art.accent)
+                    WKicker(text: story.progress == nil ? "Diseară" : "Continuă")
                     Text(story.title)
                         .font(WFont.serif(17))
-                        .foregroundStyle(Theme.Art.text)
+                        .foregroundStyle(Theme.text)
                         .lineLimit(2)
-                    if let progress = story.progress { WBar(value: progress, onPhoto: true).padding(.top, 4) }
+                    if let progress = story.progress { WBar(value: progress).padding(.top, 4) }
                 }
                 if story.progress == nil, !story.id.isEmpty {
                     Spacer(minLength: 0)
                     Button(intent: PlayTonightIntent(storyId: story.id)) {
                         Image(systemName: "play.fill")
                             .font(.system(size: 13, weight: .bold))
-                            .foregroundStyle(Theme.Art.ink)
+                            .foregroundStyle(Theme.onAccent)
                             .frame(width: 34, height: 34)
-                            .background(Circle().fill(Theme.Art.text))
+                            .background(Circle().fill(Theme.accent))
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("Ascultă \(story.title)")

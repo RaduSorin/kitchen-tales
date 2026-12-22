@@ -30,19 +30,18 @@ struct PlannedDinner: Identifiable, Hashable {
     func hash(into h: inout Hasher) { h.combine(day); h.combine(title) }
 }
 
-/// "Propune cinele săptămânii" in two pages: what to go by (the evenings and how much time each
-/// has, new recipes or not, what is already at home), then the proposal, each evening swappable,
-/// which goes into the week (and the ingredients on the list, without what you have).
+/// "Propune cinele săptămânii", like the web's PlanWeek: 1) the evenings and how much time each
+/// has, 2) what is already at home (optional), 3) the proposal, each evening swappable, then into
+/// the week (and the ingredients on the list, without what you have).
 struct PlanWeekView: View {
     @Environment(RecipeStore.self) private var store
     @Environment(ProfileStore.self) private var profile
     @Environment(KitchenModel.self) private var kitchen
     @Environment(\.dismiss) private var dismiss
-    /// 0: what to go by, 1: the proposal.
     @State private var step = 0
     @State private var prefs = PlanPrefs.load()
     @State private var fridge = UserDefaults.standard.string(forKey: PlanPrefs.fridgeKey) ?? ""
-    @Environment(\.dynamicTypeSize) private var typeSize
+    @State private var useFridge = true
     @State private var items: [PlannedDinner]?
     @State private var busy = false
     @State private var swapping: String?
@@ -70,7 +69,11 @@ struct PlanWeekView: View {
             topBar
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
-                    if step == 0 { setup } else { resultStep }
+                    switch step {
+                    case 0: timesStep
+                    case 1: fridgeStep
+                    default: resultStep
+                    }
                     if !error.isEmpty {
                         Text(error).font(.ktFootnote).foregroundStyle(Theme.danger)
                     }
@@ -92,87 +95,112 @@ struct PlanWeekView: View {
     private var topBar: some View {
         HStack {
             Button { back() } label: {
-                Image(systemName: step > 0 ? "chevron.left" : "xmark")
-                    .font(.system(size: 17, weight: .semibold))
+                Image(systemName: "chevron.left")
+                    .font(.system(size: 17, weight: .bold))
                     .foregroundStyle(Theme.text)
                     .frame(width: 44, height: 44)
-                    .contentShape(Rectangle())
+                    .background(Circle().fill(Theme.ink.opacity(0.07)))
+                    .overlay(Circle().strokeBorder(Theme.ink.opacity(0.1)))
             }
-            .accessibilityLabel(step > 0 ? "Înapoi la seri" : "Înapoi la săptămână")
+            .accessibilityLabel(step > 0 ? "Pasul anterior" : "Înapoi la săptămână")
             Spacer()
-        }
-        .padding(.horizontal, 8)
-    }
-
-    // MARK: 1. What to go by
-
-    private var setup: some View {
-        VStack(alignment: .leading, spacing: 28) {
-            VStack(alignment: .leading, spacing: 0) {
-                PageQuestion(kicker: "Propune cinele", title: "Ce gătim săptămâna asta?",
-                             text: "Cât timp ai pentru cină în fiecare seară. „–” înseamnă că sărim seara.")
-                    .padding(.bottom, 12)
-                ForEach(evenings) { e in
-                    eveningRow(e)
-                    PageRule()
+            HStack(spacing: 6) {
+                ForEach(0..<3) { i in
+                    Capsule().fill(i == step ? Theme.accent : Theme.text.opacity(i < step ? 0.5 : 0.2))
+                        .frame(width: i == step ? 22 : 7, height: 7)
                 }
             }
-            VStack(alignment: .leading, spacing: 12) {
-                Text("Din ce alegem").font(.ktTitle2).foregroundStyle(Theme.text)
-                PlanSegment(options: [(false, "Doar rețetele mele"), (true, "Și câteva noi")], selection: prefs.allowNew) { v in
-                    prefs.allowNew = v
-                    prefs.save()
-                }
-                if EditorText.hasDiet(profile.settings.diet) { dietLine }
-            }
-            VStack(alignment: .leading, spacing: 10) {
-                SectionHeading(title: "Ce ai deja acasă?", link: fridge.isEmpty ? nil : "Golește") { fridge = "" }
-                Text("Opțional. Folosim întâi ce trebuie gătit, iar la listă nu mai punem ce ai.")
-                    .font(.ktCallout).foregroundStyle(Theme.muted)
-                MicField(text: $fridge, placeholder: "De exemplu: 2 dovlecei, piept de pui, smântână, ouă, orez", minHeight: 110)
-            }
+            .accessibilityElement()
+            .accessibilityLabel("Pasul \(step + 1) din 3")
+            Spacer()
+            Color.clear.frame(width: 44, height: 44)
         }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 8)
+        .animation(.snappy, value: step)
     }
 
-    private var dietLine: some View {
-        HStack(spacing: 10) {
-            Image(systemName: "shield").foregroundStyle(Theme.accent).accessibilityHidden(true)
-            Text(profile.settings.diet.summary.prefix(1).uppercased() + profile.settings.diet.summary.dropFirst())
+    private func question(_ kicker: String, _ title: String, _ text: String?) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(kicker.uppercased(with: Locale(identifier: "ro")))
+                .font(.system(.caption, weight: .bold)).tracking(1.4)
+                .foregroundStyle(Theme.accent)
+            Text(title)
+                .font(.system(.largeTitle, design: .serif, weight: .semibold))
                 .foregroundStyle(Theme.text)
+                .fixedSize(horizontal: false, vertical: true)
+            if let text {
+                Text(text).font(.ktCallout).foregroundStyle(Theme.muted).fixedSize(horizontal: false, vertical: true)
+            }
         }
-        .font(.ktCallout)
+        .padding(.top, 10)
     }
 
-    /// The evening on the left and its time on the right; one under the other with the largest text.
-    private func eveningRow(_ e: Evening) -> some View {
-        let layout = typeSize >= .xxLarge ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(spacing: 10))
-        return layout {
-            VStack(alignment: .leading, spacing: 1) {
-                Text(e.label).font(.system(.body, design: .serif).italic()).foregroundStyle(Theme.text)
-                Text(e.planned.isEmpty ? Self.shortDate(e.date) : "deja: \(e.planned.joined(separator: ", "))")
-                    .font(.ktFootnote).foregroundStyle(Theme.muted)
+    // MARK: 1. The evenings
+
+    private var timesStep: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            question("Planifică automat", "Ce gătim săptămâna asta?", "Cât timp ai pentru cină în fiecare seară. „–” înseamnă că sărim seara.")
+            VStack(spacing: 0) {
+                ForEach(Array(evenings.enumerated()), id: \.element.id) { i, e in
+                    if i > 0 { Rectangle().fill(Theme.border).frame(height: 0.5) }
+                    eveningRow(e)
+                }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Theme.surface))
+            PlanSegment(options: [(false, "Doar rețetele mele"), (true, "Și câteva noi")], selection: prefs.allowNew) { v in
+                prefs.allowNew = v
+                prefs.save()
+            }
+            if EditorText.hasDiet(profile.settings.diet) {
+                HStack(spacing: 10) {
+                    Image(systemName: "shield").foregroundStyle(Theme.accent)
+                    Text(profile.settings.diet.summary.prefix(1).uppercased() + profile.settings.diet.summary.dropFirst())
+                        .font(.ktCallout).foregroundStyle(Theme.text)
+                    Spacer()
+                }
+                .padding(14)
+                .background(RoundedRectangle(cornerRadius: 14).fill(Theme.surface))
+            }
+        }
+    }
+
+    private func eveningRow(_ e: Evening) -> some View {
+        HStack(spacing: 10) {
+            VStack(alignment: .leading, spacing: 1) {
+                Text(e.label).font(.system(.callout, weight: .semibold)).foregroundStyle(Theme.text)
+                Text(e.planned.isEmpty ? Self.shortDate(e.date) : "deja: \(e.planned.joined(separator: ", "))")
+                    .font(.ktCaption).foregroundStyle(Theme.muted).lineLimit(1)
+            }
+            .opacity(e.planned.isEmpty ? 1 : 0.75)
+            Spacer(minLength: 6)
             if e.planned.isEmpty {
-                PlanSegment(options: PlanPrefs.Time.allCases.map { ($0, $0.label) }, selection: e.time) { t in
+                PlanSegment(options: PlanPrefs.Time.allCases.map { ($0, $0.label) }, selection: e.time, compact: true) { t in
                     prefs.times[e.weekday] = t
                     prefs.save()
                 }
-                .frame(maxWidth: typeSize >= .xxLarge ? .infinity : 230)
-                .accessibilityElement(children: .contain)
-                .accessibilityLabel("Timp pentru \(e.label)")
+                .frame(width: 210)
             }
         }
+        .padding(.horizontal, 14)
         .padding(.vertical, 10)
-        .frame(minHeight: 60)
     }
 
-    // MARK: 2. The proposal
+    // MARK: 2. At home
+
+    private var fridgeStep: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            question("Planifică automat", "Ce ai deja acasă?", "Folosim întâi ce trebuie gătit, iar la listă nu mai punem ce ai. Poți sări peste.")
+            MicField(text: $fridge, placeholder: "De exemplu: 2 dovlecei, piept de pui, smântână, ouă, orez", minHeight: 140)
+        }
+    }
+
+    // MARK: 3. The proposal
 
     private var resultStep: some View {
         let n = chosen.count
         return VStack(alignment: .leading, spacing: 16) {
-            PageQuestion(kicker: "Propunerea", title: n == 1 ? "O cină" : "\(n) cine", text: !busy && items != nil ? "Atinge ↻ ca să schimbi doar seara aceea." : nil)
+            question("Propunerea", n == 1 ? "O cină" : "\(n) cine", !busy && items != nil ? "Atinge ↻ ca să schimbi doar seara aceea." : nil)
             if busy {
                 HStack(spacing: 10) {
                     ProgressView().tint(Theme.accent)
@@ -181,11 +209,8 @@ struct PlanWeekView: View {
                 }
                 .padding(.top, 8)
             } else if let items {
-                VStack(spacing: 0) {
-                    ForEach(items) { x in
-                        PageRule()
-                        dinnerRow(x)
-                    }
+                VStack(spacing: 10) {
+                    ForEach(items) { dinnerRow($0) }
                 }
             }
         }
@@ -197,91 +222,99 @@ struct PlanWeekView: View {
         let e = evenings.first { $0.key == x.day }
         let minutes = r?.minutes ?? x.recipe?.minutes
         let meta = [minutes.map(RecipeText.formatMinutes), x.reason].compactMap { $0 }.joined(separator: " · ")
-        return HStack(alignment: .top, spacing: 14) {
+        return HStack(spacing: 12) {
+            VStack(spacing: 0) {
+                Text(e?.label ?? RecipeText.dayName(date)).font(.ktCaption).foregroundStyle(Theme.muted).lineLimit(1)
+                Text("\(Calendar.current.component(.day, from: date))")
+                    .font(.system(.title2, design: .serif)).foregroundStyle(Theme.text)
+            }
+            .frame(width: 54)
             thumb(x, r)
-            VStack(alignment: .leading, spacing: 4) {
-                PageKicker(text: "\(e?.label ?? RecipeText.dayName(date)) · \(Self.shortDate(date))")
-                Text(x.title).font(.ktTitle3).foregroundStyle(Theme.text)
-                if !meta.isEmpty { Text(meta).font(.ktFootnote).foregroundStyle(Theme.muted) }
+            VStack(alignment: .leading, spacing: 3) {
+                Text(x.title).font(.system(.callout, weight: .semibold)).foregroundStyle(Theme.text).lineLimit(2)
+                if !meta.isEmpty { Text(meta).font(.ktCaption).foregroundStyle(Theme.muted).lineLimit(2) }
                 if x.kind == .new {
-                    Text("Rețetă nouă").font(.system(.footnote, design: .serif).italic()).foregroundStyle(Theme.accent)
+                    Text("rețetă nouă")
+                        .font(.system(.caption2, weight: .bold))
+                        .foregroundStyle(Theme.accent)
+                        .padding(.horizontal, 8).padding(.vertical, 2)
+                        .background(Capsule().fill(Theme.accent.opacity(0.16)))
                 }
             }
-            .fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: 0)
+            Spacer(minLength: 4)
             Button { Task { await swap(x.day) } } label: {
                 Group {
                     if swapping == x.day { ProgressView().tint(Theme.accent) } else { Image(systemName: "arrow.triangle.2.circlepath") }
                 }
-                .font(.system(size: 17, weight: .semibold))
+                .font(.system(size: 16, weight: .semibold))
                 .foregroundStyle(Theme.accent)
-                .frame(width: 44, height: 44)
-                .contentShape(Rectangle())
+                .frame(width: 40, height: 40)
+                .background(Circle().fill(Theme.accent.opacity(0.12)))
             }
             .buttonStyle(.plain)
             .disabled(swapping != nil)
             .accessibilityLabel("Altceva pentru \(e?.label ?? x.day)")
         }
-        .padding(.vertical, 14)
+        .padding(10)
+        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Theme.surface))
         .opacity(swapping == x.day ? 0.6 : 1)
     }
 
     @ViewBuilder private func thumb(_ x: PlannedDinner, _ r: Recipe?) -> some View {
-        Group {
-            if x.kind == .leftovers {
-                Image(systemName: "takeoutbag.and.cup.and.straw")
-                    .font(.system(size: 24)).foregroundStyle(Theme.accent)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .background(Theme.surface2)
-            } else if let r {
-                RecipePhoto(recipe: r, cornerRadius: 0, drawingOnly: true)
-            } else {
-                RecipeLabel(title: x.title, category: x.recipe?.category ?? "", drawingOnly: true)
-            }
+        if x.kind == .leftovers {
+            Image(systemName: "takeoutbag.and.cup.and.straw")
+                .font(.system(size: 20)).foregroundStyle(Theme.accent)
+                .frame(width: 56, height: 56)
+                .background(RoundedRectangle(cornerRadius: 12).fill(Theme.accent.opacity(0.12)))
+        } else if let r {
+            RecipePhoto(recipe: r, cornerRadius: 12).frame(width: 56, height: 56)
+        } else {
+            RecipeLabel(title: x.title, category: x.recipe?.category ?? "").frame(width: 56, height: 56).clipShape(RoundedRectangle(cornerRadius: 12))
         }
-        .frame(width: 92, height: 92)
-        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-        .accessibilityHidden(true)
     }
 
     // MARK: Footer
 
     @ViewBuilder private var footer: some View {
         VStack(spacing: 10) {
-            if step == 0 {
-                Button { Task { await propose() } } label: { Label(Self.proposeLabel(chosen.count), systemImage: "sparkles") }
-                    .buttonStyle(.ktPrimaryWide)
-                    .disabled(chosen.isEmpty)
-            } else if let items, !busy {
-                let count = listCount
-                if count > 0 {
-                    Toggle(isOn: $toList) {
-                        Text("Pune și ingredientele în listă ")
-                            .font(.ktCallout).foregroundStyle(Theme.text)
-                        + Text("(\(count)\(skip != nil ? ", fără ce ai acasă" : ""))")
-                            .font(.ktFootnote).foregroundStyle(Theme.muted)
-                    }
-                    .tint(Theme.accent)
+            switch step {
+            case 0:
+                Button(chosen.isEmpty ? "Alege cel puțin o seară" : "Mai departe · \(chosen.count) \(chosen.count == 1 ? "seară" : "seri")") {
+                    withAnimation(.snappy) { step = 1 }
                 }
-                Button(saving ? "Se salvează…" : "Pune în săptămână") { Task { await save() } }
-                    .buttonStyle(.ktPrimaryWide)
-                    .disabled(saving || items.isEmpty)
-            } else if !error.isEmpty, !busy {
-                Button("Încearcă din nou") { Task { await propose() } }.buttonStyle(.ktPrimaryWide)
+                .buttonStyle(.ktPrimaryWide)
+                .disabled(chosen.isEmpty)
+            case 1:
+                Button { useFridge = true; Task { await propose() } } label: {
+                    Label("Propune cinele", systemImage: "sparkles")
+                }
+                .buttonStyle(.ktPrimaryWide)
+                .disabled(fridge.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                Button("Sari peste ›") { useFridge = false; Task { await propose() } }
+                    .font(.ktButton).foregroundStyle(Theme.accent)
+            default:
+                if let items, !busy {
+                    let count = listCount
+                    if count > 0 {
+                        Toggle(isOn: $toList) {
+                            Text("Pune și ingredientele în listă ")
+                                .font(.ktCallout).foregroundStyle(Theme.text)
+                            + Text("(\(count)\(skip != nil ? ", fără ce ai acasă" : ""))")
+                                .font(.ktFootnote).foregroundStyle(Theme.muted)
+                        }
+                        .tint(Theme.accent)
+                    }
+                    Button(saving ? "Se salvează…" : "Pune în săptămână") { Task { await save() } }
+                        .buttonStyle(.ktPrimaryWide)
+                        .disabled(saving || items.isEmpty)
+                } else if !error.isEmpty, !busy {
+                    Button("Încearcă din nou") { Task { await propose() } }.buttonStyle(.ktPrimaryWide)
+                }
             }
         }
         .padding(.horizontal, 20)
         .padding(.top, 10)
         .padding(.bottom, 12)
-    }
-
-    /// "Propune 5 cine", or what is missing.
-    nonisolated static func proposeLabel(_ evenings: Int) -> String {
-        switch evenings {
-        case 0: "Alege cel puțin o seară"
-        case 1: "Propune o cină"
-        default: "Propune \(evenings) cine"
-        }
     }
 
     // MARK: Data
@@ -303,14 +336,9 @@ struct PlanWeekView: View {
 
     private var chosen: [Evening] { evenings.filter { $0.planned.isEmpty && $0.time != .skip } }
 
-    /// "Ce ai deja acasă?", nil when nothing is written.
-    private var atHome: String? {
-        let t = fridge.trimmingCharacters(in: .whitespacesAndNewlines)
-        return t.isEmpty ? nil : t
-    }
-
     private var skip: ((String) -> Bool)? {
-        atHome.map { PlanPrefs.atHome($0) }
+        let t = fridge.trimmingCharacters(in: .whitespacesAndNewlines)
+        return useFridge && !t.isEmpty ? PlanPrefs.atHome(t) : nil
     }
 
     private var listCount: Int {
@@ -367,11 +395,11 @@ struct PlanWeekView: View {
     }
 
     private func propose() async {
-        withAnimation(.snappy) { step = 1 }
+        withAnimation(.snappy) { step = 2 }
         busy = true
         error = ""
         items = nil
-        UserDefaults.standard.set(fridge, forKey: PlanPrefs.fridgeKey)
+        if useFridge { UserDefaults.standard.set(fridge, forKey: PlanPrefs.fridgeKey) }
         defer { busy = false }
         guard let server = store.server else {
             // Screenshots: our own recipes, one per evening.
@@ -386,7 +414,7 @@ struct PlanWeekView: View {
         let a = args()
         do {
             items = try await server.planWeek(days: a.days, recipes: a.recipes, recent: a.recent,
-                                              fridge: atHome,
+                                              fridge: useFridge ? fridge.trimmingCharacters(in: .whitespacesAndNewlines) : nil,
                                               diet: dietText, tools: profile.settings.kitchenTools, allowNew: prefs.allowNew)
         } catch {
             self.error = "Nu am putut face planul: \(Self.text(error))"
@@ -402,7 +430,7 @@ struct PlanWeekView: View {
         let keep = items.filter { $0.day != day }.map(\.title) + [items.first { $0.day == day }?.title ?? ""]
         do {
             let found = try await server.planWeek(days: a.days, recipes: a.recipes, recent: a.recent,
-                                                  fridge: atHome, diet: dietText, tools: profile.settings.kitchenTools,
+                                                  fridge: useFridge ? fridge : nil, diet: dietText, tools: profile.settings.kitchenTools,
                                                   allowNew: prefs.allowNew, swapDay: day, keep: keep)
             if let x = found.first { self.items = items.map { $0.day == day ? x : $0 } }
         } catch {
@@ -531,12 +559,14 @@ struct PlanPrefs: Codable {
 private struct PlanSegment<T: Hashable>: View {
     let options: [(T, String)]
     let selection: T
+    var compact = false
     let pick: (T) -> Void
     @State private var value: T
 
-    init(options: [(T, String)], selection: T, pick: @escaping (T) -> Void) {
+    init(options: [(T, String)], selection: T, compact: Bool = false, pick: @escaping (T) -> Void) {
         self.options = options
         self.selection = selection
+        self.compact = compact
         self.pick = pick
         _value = State(initialValue: selection)
     }
@@ -549,6 +579,7 @@ private struct PlanSegment<T: Hashable>: View {
         }
         .pickerStyle(.segmented)
         .labelsHidden()
+        .controlSize(compact ? .small : .regular)
         .sensoryFeedback(.selection, trigger: value)
         .onChange(of: value) { _, new in if new != selection { pick(new) } }
         .onChange(of: selection) { _, new in value = new }

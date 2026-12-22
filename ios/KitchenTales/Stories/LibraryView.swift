@@ -76,7 +76,7 @@ struct LibraryView: View {
         ScrollView(.horizontal) {
             HStack(spacing: 8) {
                 ForEach(Filter.allCases, id: \.self) { item in
-                    PageChip(title: item.rawValue, on: item == filter) {
+                    FilterChip(title: item.rawValue, on: item == filter) {
                         withAnimation(.snappy) { filter = item }
                     }
                 }
@@ -143,6 +143,29 @@ struct LibraryView: View {
         }
     }
 
+}
+
+/// A filter as a capsule: ink when chosen, outlined otherwise.
+private struct FilterChip: View {
+    let title: String
+    let on: Bool
+    let choose: () -> Void
+
+    var body: some View {
+        Button { Haptics.select(); choose() } label: {
+            Text(title)
+                .font(.system(.subheadline, weight: .semibold))
+                .foregroundStyle(on ? Theme.onAccent : Theme.text)
+                .padding(.horizontal, 16)
+                .frame(minHeight: 40)
+                .background(Capsule().fill(on ? Theme.action : Theme.surface))
+                .overlay(Capsule().strokeBorder(on ? Color.clear : Theme.border))
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(on ? .isSelected : [])
+    }
 }
 
 /// A folder as a square of its first four covers (or one), with the name and what is in it.

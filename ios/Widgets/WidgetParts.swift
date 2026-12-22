@@ -2,8 +2,8 @@ import SwiftUI
 import UIKit
 import WidgetKit
 
-/// Fonts and pieces of the widgets, in the app's "Revista" style: paper (plum in dark mode),
-/// paprika, Young Serif titles and Figtree text, no boxes around symbols.
+/// Fonts and pieces of the widgets, in the app's "Seară de lux" style: near-black, gold, Young
+/// Serif titles and Figtree text, no boxes around symbols.
 enum WFont {
     static func serif(_ size: CGFloat) -> Font { .custom(AppFont.storyDisplay, size: size) }
     static func text(_ size: CGFloat) -> Font { .custom(AppFont.body, size: size) }
@@ -11,7 +11,7 @@ enum WFont {
     static func bold(_ size: CGFloat) -> Font { .custom(AppFont.bodyBold, size: size) }
 }
 
-/// The small coloured capitals over a title ("DISEARĂ · 20:30").
+/// The small gold capitals over a title ("DISEARĂ · 20:30").
 struct WKicker: View {
     let text: String
     var color: Color = Theme.accent
@@ -46,12 +46,12 @@ struct WPhoto: View {
     }
 }
 
-/// The widget background: the page with a breath of the accent.
+/// The widget background: near-black with a soft warm light, like the app.
 struct WGlow: View {
     var body: some View {
         ZStack {
             Theme.background
-            RadialGradient(colors: [Theme.accent.opacity(0.08), .clear], center: UnitPoint(x: 0.2, y: 0.3),
+            RadialGradient(colors: [Theme.accent.opacity(0.16), .clear], center: UnitPoint(x: 0.2, y: 0.3),
                            startRadius: 0, endRadius: 180)
         }
     }
@@ -109,16 +109,15 @@ struct WGoldPill: View {
     }
 }
 
-/// A thin progress line; `onPhoto` keeps it light over a picture.
+/// A thin gold progress line.
 struct WBar: View {
     let value: Double
-    var onPhoto = false
 
     var body: some View {
         GeometryReader { g in
             ZStack(alignment: .leading) {
-                Capsule().fill(onPhoto ? Color.white.opacity(0.3) : Theme.ink.opacity(0.12))
-                Capsule().fill(onPhoto ? Theme.Art.accent : Theme.accent).frame(width: g.size.width * min(1, max(0, value)))
+                Capsule().fill(Color.white.opacity(0.14))
+                Capsule().fill(Theme.accent).frame(width: g.size.width * min(1, max(0, value)))
             }
         }
         .frame(height: 3)

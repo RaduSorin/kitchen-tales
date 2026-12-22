@@ -10,8 +10,8 @@ struct DesignCatalogView: View {
 
     private let swatches: [(String, Color)] = [
         ("Fundal", Theme.background), ("Suprafață", Theme.surface), ("Suprafață 2", Theme.surface2),
-        ("Text", Theme.text), ("Secundar", Theme.muted), ("Paprika", Theme.accent),
-        ("Paprika deschis", Theme.accentHi), ("Pericol", Theme.danger),
+        ("Text", Theme.text), ("Secundar", Theme.muted), ("Auriu", Theme.accent),
+        ("Auriu deschis", Theme.accentHi), ("Pericol", Theme.danger),
         ("Noapte sus", Theme.Night.top), ("Noapte jos", Theme.Night.bottom),
     ]
 

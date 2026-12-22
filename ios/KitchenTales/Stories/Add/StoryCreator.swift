@@ -133,9 +133,18 @@ struct StoryCreator {
         }
         """
         _ = try await client.run(query, variables: variables)
+        let result = try await outcome(of: jobId, limit: 210, failure: "Nu am putut crea povestea.")
+        guard let audioKey = result["audioKey"] as? String, let text = result["text"] as? String else {
+            throw BackendError.server("Nu am putut crea povestea.")
+        }
+        return Generated(text: text, audioKey: audioKey, note: result["note"] as? String)
+    }
+
+    /// Waits for a job's outcome file (amplify/shared/jobs.ts), deletes it and returns its data.
+    private func outcome(of jobId: String, limit: TimeInterval, failure: String) async throws -> [String: Any] {
         let path = "ai-jobs/\(space)/\(jobId).json"
         let links = FileLinks(client: client)
-        let until = Date().addingTimeInterval(210)
+        let until = Date().addingTimeInterval(limit)
         var wait: Double = 1.5
         while Date() < until {
             try await Task.sleep(for: .seconds(wait))
@@ -148,15 +157,40 @@ struct StoryCreator {
                   let outcome = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { continue }
             await deleteFile(path)
             guard outcome["ok"] as? Bool == true else {
-                throw BackendError.server((outcome["error"] as? String) ?? "Nu am putut crea povestea.")
+                throw BackendError.server((outcome["error"] as? String) ?? failure)
             }
-            let result = outcome["data"] as? [String: Any]
-            guard let audioKey = result?["audioKey"] as? String, let text = result?["text"] as? String else {
-                throw BackendError.server("Nu am putut crea povestea.")
-            }
-            return Generated(text: text, audioKey: audioKey, note: result?["note"] as? String)
+            return outcome["data"] as? [String: Any] ?? [:]
         }
         throw BackendError.server("Durează mai mult decât de obicei. Verifică internetul și încearcă din nou.")
+    }
+
+    // MARK: A cover drawn by AI
+
+    /// Draws a cover from the story's title and text (startStoryCover); returns its path in our storage.
+    func drawCover(title: String, text: String?) async throws -> String {
+        let work = UIApplication.shared.beginBackgroundTask(withName: "cover") {}
+        defer { UIApplication.shared.endBackgroundTask(work) }
+        let jobId = UUID().uuidString.lowercased()
+        var variables: [String: Any] = ["jobId": jobId, "title": title]
+        if let text, !text.isEmpty { variables["text"] = String(text.prefix(6000)) }
+        let query = "mutation Cov($jobId: String!, $title: String!, $text: String) { startStoryCover(jobId: $jobId, title: $title, text: $text) { success } }"
+        _ = try await client.run(query, variables: variables)
+        let failure = "Nu am putut desena coperta. Încearcă din nou."
+        let result = try await outcome(of: jobId, limit: 200, failure: failure)
+        guard let coverKey = result["coverKey"] as? String, !coverKey.isEmpty else { throw BackendError.server(failure) }
+        return coverKey
+    }
+
+    /// The same for a story not saved yet: the picture itself (it is uploaded with the story),
+    /// nothing left in our storage.
+    func drawCoverPicture(title: String, text: String?) async throws -> UIImage {
+        let key = try await drawCover(title: title, text: text)
+        var image: UIImage?
+        if let url = await FileLinks(client: client).url(for: key, ref: nil),
+           let (data, _) = try? await URLSession.shared.data(from: url) { image = UIImage(data: data) }
+        await deleteFile(key)
+        guard let image else { throw BackendError.server("Nu am putut descărca coperta. Încearcă din nou.") }
+        return image
     }
 
     // MARK: Family settings (narrator voice, the child)

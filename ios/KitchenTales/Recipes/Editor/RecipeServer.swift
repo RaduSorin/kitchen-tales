@@ -113,11 +113,11 @@ struct RecipeServer {
         return data.compactMap { PlannedDinner(json: $0 as? [String: Any]) }
     }
 
-    /// Draws a photo for the recipe with AI; returns its path.
-    func generatePhoto(title: String, ingredients: [String]) async throws -> String {
-        let body = try await client.run("mutation Pic($title: String!, $ingredients: [String]) { generateRecipePhoto(title: $title, ingredients: $ingredients) }",
-                                        variables: ["title": title, "ingredients": ingredients])
-        guard let key = body["generateRecipePhoto"] as? String, !key.isEmpty else { throw BackendError.server("Nu am putut genera poza.") }
+    /// Draws a photo of the finished dish with AI (about half a minute); returns its path.
+    func generatePhoto(title: String, ingredients: [String], steps: [String]) async throws -> String {
+        let mutation = "mutation Pic($jobId: String!, $title: String!, $ingredients: [String], $steps: [String]) { startRecipePhoto(jobId: $jobId, title: $title, ingredients: $ingredients, steps: $steps) { success } }"
+        let data = try await runJob(mutation, ["title": title, "ingredients": ingredients, "steps": steps]) as? [String: Any]
+        guard let key = data?["photoKey"] as? String, !key.isEmpty else { throw BackendError.server("Nu am putut genera poza.") }
         return key
     }
 

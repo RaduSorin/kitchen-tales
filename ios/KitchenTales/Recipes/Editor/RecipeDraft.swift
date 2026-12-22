@@ -246,10 +246,11 @@ final class RecipeDraft {
         aiBusy = true
         let before = picked
         let ingredients = EditorText.lines(self.ingredients)
+        let how = steps.map { $0.text.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
         aiJob = Task {
             defer { aiJob = nil; aiBusy = false }
             do {
-                let key = try await server.generatePhoto(title: title, ingredients: ingredients)
+                let key = try await server.generatePhoto(title: title, ingredients: ingredients, steps: how)
                 // You picked your own photo while the AI was drawing: yours stays.
                 if picked != before { await server.deleteFiles([key]); return nil }
                 if let old = aiUnsaved { await server.deleteFiles([old]) }

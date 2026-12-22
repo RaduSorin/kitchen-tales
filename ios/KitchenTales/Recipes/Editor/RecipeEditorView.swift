@@ -1,8 +1,6 @@
 import SwiftUI
 
-/// The editor itself (RecipeEdit.tsx, "calm concept 3"): the photo or the drawn plate on top with
-/// ‹ and "Poza", "Editează" and the big name, the tabs Detalii / Ingrediente / Pași / Note and
-/// one gold "Salvează rețeta" always at the bottom.
+/// C3 recipe editing with a persistent title and a keyboard-aware save action.
 struct RecipeEditorView: View {
     @Bindable var draft: RecipeDraft
     let onClose: (Recipe?) -> Void
@@ -16,6 +14,7 @@ struct RecipeEditorView: View {
     @State private var newCategory = false
     @State private var categoryText = ""
     @FocusState private var focus: Field?
+    @Environment(\.dynamicTypeSize) private var size
 
     enum Field: Hashable { case title, minutes, source, ingredients, notes }
 
@@ -23,34 +22,43 @@ struct RecipeEditorView: View {
         ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    hero
+                    hero.padding(.horizontal, FamilyLayout.gutter)
                     VStack(alignment: .leading, spacing: 16) {
-                        head
                         if let found = draft.found {
                             Text(found).font(.ktCallout).foregroundStyle(Theme.accent)
                         }
                         tabs
                         switch draft.tab {
-                        case .details: details
+                        case .details:
+                            head
+                            details
                         case .ingredients: ingredients
                         case .steps: stepsPanel(proxy)
                         case .notes: notes
                         }
-                        if !draft.error.isEmpty {
-                            Text(draft.error).font(.ktCallout).foregroundStyle(Theme.danger)
-                        }
                     }
-                    .padding(.horizontal, 16)
-                    .padding(.top, -64)
+                    .padding(.horizontal, FamilyLayout.gutter)
+                    .padding(.top, 16)
                 }
                 .padding(.bottom, 24)
             }
             .scrollDismissesKeyboard(.interactively)
         }
-        .ignoresSafeArea(edges: .top)
-        .background(Theme.background.ignoresSafeArea())
-        .overlay(alignment: .top) { topBar }
-        .safeAreaInset(edge: .bottom) { footer.hiddenWhileTyping() }
+        .background { FamilyPaper(palette: .kitchen).ignoresSafeArea() }
+        .safeAreaInset(edge: .top, spacing: 8) { topBar }
+        .disabled(draft.saving)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            VStack(alignment: .leading, spacing: 0) {
+                if !draft.error.isEmpty {
+                    Text(draft.error).font(.ktCallout).foregroundStyle(Theme.danger)
+                        .padding(.horizontal, FamilyLayout.gutter)
+                        .padding(.vertical, 8)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(Theme.background)
+                }
+                footer.hiddenWhileTyping()
+            }
+        }
         .keyboardDoneButton()
         .recipePhotoSource(isPresented: $pickingPhoto, title: photoLabel) { images in
             if let image = images.first { draft.pickPhoto(image) }
@@ -73,7 +81,7 @@ struct RecipeEditorView: View {
         }
     }
 
-    private var hasPhoto: Bool { draft.photo != nil || draft.recipe.photoKey != nil }
+    private var hasPhoto: Bool { draft.photo != nil || draft.recipe.hasPhoto }
     private var photoLabel: String { hasPhoto ? "Schimbă poza" : "Adaugă o poză" }
 
     private func back() {
@@ -90,7 +98,10 @@ struct RecipeEditorView: View {
     private var topBar: some View {
         HStack {
             EditorBackButton { back() }
-            Spacer()
+            Text(draft.isNew ? "Rețetă nouă" : "Editează rețeta")
+                .font(.headline).multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
+                .accessibilityAddTraits(.isHeader)
             Menu {
                 Button { pickingPhoto = true } label: { Label(photoLabel, systemImage: "photo") }
                 if draft.recipe.title.trimmingCharacters(in: .whitespaces).isEmpty {
@@ -100,17 +111,16 @@ struct RecipeEditorView: View {
                         .disabled(draft.aiBusy)
                 }
             } label: {
-                Label("Poza", systemImage: "camera")
-                    .font(.system(.subheadline, weight: .semibold))
-                    .foregroundStyle(Theme.text)
-                    .padding(.horizontal, 14)
-                    .frame(height: 40)
-                    .background(.ultraThinMaterial, in: Capsule())
-                    .overlay(Capsule().strokeBorder(Theme.ink.opacity(0.12)))
+                Image(systemName: "ellipsis")
+                    .font(.headline).foregroundStyle(Theme.text)
+                    .frame(width: 44, height: 44)
+                    .background(Theme.surface2, in: Circle())
             }
+            .accessibilityLabel("Opțiuni pentru poză")
         }
         .padding(.horizontal, 16)
-        .padding(.top, 4)
+        .padding(.vertical, 6)
+        .background(Theme.background)
     }
 
     private var hero: some View {
@@ -130,22 +140,20 @@ struct RecipeEditorView: View {
                     RecipeLabel(title: draft.recipe.title, category: draft.recipe.category)
                 }
             }
-            .frame(height: 340)
+            .frame(height: hasPhoto ? 156 : 108)
             .frame(maxWidth: .infinity)
-            .overlay {
-                LinearGradient(stops: [.init(color: .black.opacity(0.3), location: 0), .init(color: .clear, location: 0.3),
-                                       .init(color: Theme.background.opacity(0.7), location: 0.82), .init(color: Theme.background, location: 1)],
-                               startPoint: .top, endPoint: .bottom)
-            }
+            .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.card))
             .overlay(alignment: .bottomTrailing) {
                 if draft.aiBusy {
                     HStack(spacing: 8) {
                         ProgressView().tint(Theme.accent).controlSize(.small)
                         Text("Generez o poză…").font(.system(.footnote, weight: .semibold)).foregroundStyle(Theme.text)
                     }
-                    .padding(.horizontal, 12).frame(height: 34)
-                    .background(.ultraThinMaterial, in: Capsule())
-                    .padding(.trailing, 16).padding(.bottom, 80)
+                    .padding(10)
+                    .background(Theme.surface, in: RoundedRectangle(cornerRadius: 12))
+                    .padding(8)
+                } else {
+                    Image(systemName: "camera").familyCircle().padding(8)
                 }
             }
         }
@@ -155,44 +163,30 @@ struct RecipeEditorView: View {
 
     private var head: some View {
         VStack(alignment: .leading, spacing: 8) {
-            EditorEyebrow(text: draft.isNew ? "Rețetă nouă" : "Editează")
+            Text("Numele rețetei").font(.footnote).foregroundStyle(Theme.muted)
             TextField("Numele rețetei", text: Binding(get: { draft.recipe.title }, set: { draft.recipe.title = $0.replacingOccurrences(of: #"\s*\n\s*"#, with: " ", options: .regularExpression) }),
                       axis: .vertical)
-                .font(.system(.largeTitle, design: .serif, weight: .semibold))
+                .font(.ktTitle3)
+                .accessibilityLabel("Numele rețetei")
+                .onChange(of: draft.recipe.title) {
+                    if draft.error == RecipeDraft.missingTitle { draft.error = "" }
+                }
                 .foregroundStyle(Theme.text)
                 .focused($focus, equals: .title)
                 .submitLabel(.done)
                 .onSubmit { focus = nil }
-                .padding(.bottom, 12)
-                .overlay(alignment: .bottom) { Rectangle().fill(Theme.border).frame(height: 1) }
+                .frame(minHeight: 44)
         }
+        .ktCard(padding: 14)
     }
 
     private var tabs: some View {
-        HStack(spacing: 0) {
-            ForEach(RecipeDraft.Tab.allCases) { t in
-                let on = draft.tab == t
-                Button {
-                    Haptics.select()
-                    focus = nil
-                    withAnimation(.snappy(duration: 0.2)) { draft.tab = t }
-                } label: {
-                    Text(t.rawValue)
-                        .font(.system(.subheadline, weight: on ? .bold : .semibold))
-                        .foregroundStyle(on ? Theme.text : Theme.muted)
-                        .frame(maxWidth: .infinity, minHeight: 36)
-                        .background { if on { RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Theme.ink.opacity(0.16)) } }
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(on ? .isSelected : [])
-            }
+        FamilySections(items: RecipeDraft.Tab.allCases, selection: draft.tab, label: { $0.rawValue }) { item in
+            focus = nil
+            draft.typingStep = nil
+            draft.tab = item
         }
-        .padding(4)
-        .background(RoundedRectangle(cornerRadius: 13, style: .continuous).fill(Theme.surface))
     }
-
-    // MARK: Detalii
 
     private var details: some View {
         VStack(spacing: 0) {
@@ -231,6 +225,7 @@ struct RecipeEditorView: View {
                 TextField("–", text: Binding(get: { draft.recipe.minutes.map(String.init) ?? "" },
                                              set: { draft.recipe.minutes = Int($0.filter(\.isNumber)).flatMap { $0 > 0 ? $0 : nil } }))
                     .keyboardType(.numberPad)
+                    .accessibilityLabel("Durată în minute")
                     .multilineTextAlignment(.trailing)
                     .fontWeight(.semibold)
                     .foregroundStyle(Theme.text)
@@ -245,9 +240,10 @@ struct RecipeEditorView: View {
             row("Link sursă") {
                 TextField("adaugă", text: Binding(get: { draft.recipe.sourceUrl ?? "" }, set: { draft.recipe.sourceUrl = $0.isEmpty ? nil : $0 }))
                     .keyboardType(.URL)
+                    .accessibilityLabel("Link sursă")
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
-                    .multilineTextAlignment(.trailing)
+                    .multilineTextAlignment(.leading)
                     .foregroundStyle(Theme.text)
                     .focused($focus, equals: .source)
                 chevron
@@ -267,11 +263,12 @@ struct RecipeEditorView: View {
     }
 
     private func row<Content: View>(_ label: String, @ViewBuilder _ value: () -> Content) -> some View {
-        HStack(spacing: 8) {
-            Text(label).foregroundStyle(Theme.muted)
-            Spacer(minLength: 12)
-            value()
+        VStack(alignment: .leading, spacing: 4) {
+            Text(label).font(.footnote).foregroundStyle(Theme.muted)
+            HStack(spacing: 8) { value() }
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
         }
+        .padding(.vertical, 8)
         .font(.ktBody)
         .frame(minHeight: 54)
     }
@@ -286,7 +283,7 @@ struct RecipeEditorView: View {
         Button { Haptics.select(); action() } label: {
             Image(systemName: symbol).font(.system(size: 15, weight: .bold))
                 .foregroundStyle(enabled ? (gold ? Theme.accent : Theme.text) : Theme.muted.opacity(0.4))
-                .frame(width: 38, height: 38)
+                .frame(width: 44, height: 44)
         }
         .buttonStyle(.plain)
         .disabled(!enabled)
@@ -321,7 +318,7 @@ struct RecipeEditorView: View {
                 stepForPhoto = id
                 pickingStepPhoto = true
             }
-            HStack(spacing: 10) {
+            FamilyLayout.row(size) {
                 Button {
                     let id = draft.addStep()
                     focus = nil
@@ -349,19 +346,19 @@ struct RecipeEditorView: View {
             draft.typingStep = nil
             Task {
                 let name = profile.settings.spaceName ?? auth.account?.displayName
-                if let saved = await draft.save(store: store, spaceName: name) { onClose(saved) }
+                if let saved = await draft.save(store: store, spaceName: name) {
+                    onClose(saved)
+                } else if draft.recipe.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    draft.tab = .details
+                    focus = .title
+                }
             }
         }
         .buttonStyle(EditorBigButtonStyle())
         .disabled(draft.saving)
-        .padding(.horizontal, 16)
-        .padding(.top, 10)
-        .padding(.bottom, 6)
-        .background {
-            LinearGradient(colors: [Theme.background.opacity(0), Theme.background.opacity(0.92), Theme.background],
-                           startPoint: .top, endPoint: .bottom)
-                .ignoresSafeArea()
-        }
+        .padding(.horizontal, FamilyLayout.gutter)
+        .padding(.vertical, 8)
+        .background(Theme.background)
     }
 }
 

@@ -4,6 +4,22 @@ import Testing
 
 @MainActor
 struct EditorTests {
+    @Test func stoppingImportKeepsInputAvailableForEditing() {
+        let draft = RecipeDraft(recipe: nil, server: nil, startMode: .paste)
+        let text = "Omletă\nIngrediente:\n2 ouă\nMod de preparare:\nBate ouăle."
+        draft.paste = text
+        draft.importing = "Se citește…"
+        draft.cancelImport()
+        #expect(draft.importing.isEmpty)
+        #expect(draft.paste == text)
+        #expect(draft.mode == .paste)
+        draft.importText()
+        #expect(draft.mode == .edit)
+        #expect(draft.recipe.title == "Omletă")
+        #expect(draft.ingredients == "2 ouă")
+        #expect(draft.steps.first?.text == "Bate ouăle.")
+    }
+
     @Test func knowsALink() {
         #expect(EditorText.asLink("  https://www.jamilacuisine.ro/ciorba  ") == "https://www.jamilacuisine.ro/ciorba")
         #expect(EditorText.asLink("www.bucataras.ro/reteta/1") == "https://www.bucataras.ro/reteta/1")

@@ -12,8 +12,8 @@ struct EditorBackButton: View {
             Image(systemName: "chevron.left")
                 .font(.system(size: 17, weight: .bold))
                 .foregroundStyle(Theme.text)
-                .frame(width: 40, height: 40)
-                .background(.ultraThinMaterial, in: Circle())
+                .frame(width: 44, height: 44)
+                .background(Theme.surface2, in: Circle())
                 .overlay(Circle().strokeBorder(Theme.ink.opacity(0.12)))
         }
         .buttonStyle(.plain)
@@ -21,7 +21,7 @@ struct EditorBackButton: View {
     }
 }
 
-/// The big gold button of the editor pages ("Completează rețeta", "Salvează rețeta"); dimmed
+/// The primary button of the editor pages ("Completează rețeta", "Salvează rețeta"); dimmed
 /// while it can't be used, like the web's disabled `btn primary big`.
 struct EditorBigButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View { BigLabel(configuration: configuration) }
@@ -33,14 +33,13 @@ struct EditorBigButtonStyle: ButtonStyle {
         var body: some View {
             configuration.label
                 .font(.system(.body, weight: .bold))
-                .foregroundStyle(enabled ? Theme.onAccent : Theme.accent.opacity(0.55))
+                .multilineTextAlignment(.center)
+                .foregroundStyle(enabled ? Theme.onAccent : Theme.muted)
+                .padding(10)
                 .frame(maxWidth: .infinity, minHeight: 54)
-                .background(Capsule().fill(enabled ? (configuration.isPressed ? Theme.accentHi : Theme.accent) : Theme.accent.opacity(0.16)))
-                .overlay(Capsule().strokeBorder(Theme.accent.opacity(enabled ? 0 : 0.18)))
-                .shadow(color: Theme.accent.opacity(enabled ? 0.28 : 0), radius: 16, y: 4)
-                .scaleEffect(configuration.isPressed ? 0.98 : 1)
-                .animation(.snappy(duration: 0.15), value: configuration.isPressed)
-                .contentShape(Capsule())
+                .background(enabled ? (configuration.isPressed ? Theme.accentHi : Theme.accent) : Theme.surface2,
+                            in: RoundedRectangle(cornerRadius: Theme.Radius.card))
+                .contentShape(Rectangle())
         }
     }
 }
@@ -68,7 +67,7 @@ struct EditorStepper: View {
         Button { Haptics.select(); action() } label: {
             Image(systemName: symbol).font(.system(size: 14, weight: .bold))
                 .foregroundStyle(enabled ? Theme.text : Theme.muted.opacity(0.5))
-                .frame(width: 44, height: 40)
+                .frame(width: 44, height: 44)
         }
         .buttonStyle(.plain)
         .disabled(!enabled)

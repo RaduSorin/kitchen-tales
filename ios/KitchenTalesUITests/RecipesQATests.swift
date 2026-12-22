@@ -74,7 +74,7 @@ final class RecipesQATests: QABase {
         settle(1)
         if tap("Chifle de casă", .any, exact: false) {
             shot("search-opened-recipe")
-            expect("Gătește pas cu pas", .any, exact: false, "recipe opens from search")
+            expect("Începe să gătești", .any, exact: false, "recipe opens from search")
             goBack()
         }
         shot("search-after-back")
@@ -92,6 +92,8 @@ final class RecipesQATests: QABase {
         expect("4 porții", .staticText, exact: false)
         log("texts: " + screenTexts())
 
+        expect("Bifează ce ai deja acasă", .staticText, exact: false)
+        expect("Pune în listă (8)", .button)
         // Servings scale the amounts.
         tap("Mai multe porții", .button)
         tap("Mai multe porții", .button)
@@ -110,9 +112,9 @@ final class RecipesQATests: QABase {
 
         // Tick one ingredient that is not on the list yet: it must not go to the list.
         tap("3 linguri orez", .any, exact: false)
-        expect("Ce ai bifat nu ajunge", .staticText, exact: false, "hint after ticking an ingredient")
+        expect("Pune în listă (7)", .button)
         shot("recipe-ticked")
-        tap("Pune în listă", .button, pick: .lowest)
+        tap("Pune în listă (7)", .button, pick: .lowest)
         let added3 = toast(containing: "Am pus 3")
         let added4 = el("Am pus 4", .staticText, exact: false).exists
         shot("recipe-put-on-list")
@@ -144,7 +146,7 @@ final class RecipesQATests: QABase {
         tap("Adaugă o notă", .button)
         enter("Nota QA de test")
         shot("recipe-note-typing")
-        // The note's Salvează sits low on the screen, near the "Gătește pas cu pas" bar.
+        check(!app.buttons["recipe.cook"].exists, "the cook action stays clear of the note editor")
         let save = el("Salvează", .button)
         check(save.exists && save.isHittable, "the note's Salvează can be tapped with the keyboard up (frame \(save.frame))")
         check(el("Gata", .button).exists, "a 'Gata' button above the keyboard for the multi-line note")
@@ -168,6 +170,7 @@ final class RecipesQATests: QABase {
         tap("Pune la favorite", .button)
 
         // În săptămână
+        tap("Mai multe", .button)
         tap("Pune în săptămână", .button, pick: .lowest)
         shot("recipe-day-picker")
         expect("Când o gătești?", .any)
@@ -175,11 +178,11 @@ final class RecipesQATests: QABase {
         check(toast(containing: "Adăugată mâine"), "toast 'Adăugată mâine.'")
         shot("recipe-planned-tomorrow")
 
+        expect("Trimite", .button)
         // ⋯
         tap("Mai multe", .button, pick: .highest)
         shot("recipe-more-menu")
         expect("Editează rețeta", .button, exact: false)
-        expect("Trimite", .button, exact: false)
         expect("Șterge rețeta", .button, exact: false)
         expect("Oprește partajarea", .button, exact: false, "shared recipe offers 'Oprește partajarea'")
         tap("Editează rețeta", .button, exact: false)
@@ -191,14 +194,14 @@ final class RecipesQATests: QABase {
         goBack()
         settle(1)
         shot("recipe-after-editor")
-        expect("Gătește pas cu pas", .any, exact: false, "back on the recipe after closing the editor untouched")
+        expect("Începe să gătești", .any, exact: false, "back on the recipe after closing the editor untouched")
     }
 
     /// A recipe from another account: no edit or delete.
     func testR02b_OtherAccountRecipe() {
         openRecipe("Plăcinta Anei")
         shot("other-recipe")
-        expect("DE LA ANA", .staticText, exact: false, "kicker says it comes from Ana")
+        expect("de la Ana", .staticText, exact: false, "kicker says it comes from Ana")
         tap("Mai multe", .button, pick: .highest)
         shot("other-recipe-menu")
         check(!el("Editează rețeta", .button, exact: false).exists, "no 'Editează rețeta' for another account's recipe")
@@ -206,11 +209,26 @@ final class RecipesQATests: QABase {
         dismissMenu()
     }
 
+    func testR02c_RecipeFactsAndSelection() {
+        openRecipe("Ciorbă de perișoare")
+        tap("Mai multe porții", .button)
+        tap("3 ¾ linguri orez", .button)
+        expect("Pune în listă (7)", .button)
+        tap("Valori nutriționale pe porție", .button, exact: false)
+        expect("Valori nutriționale", .any)
+        tap("O porție", .button, exact: false)
+        tap("5 porții", .button)
+        expect("2050", .staticText, exact: false)
+        shot("recipe-facts-five")
+        tap("Gata", .button)
+        expect("Pune în listă (7)", .button)
+    }
+
     // MARK: Cooking mode
 
     func testR03_CookMode() {
         openRecipe("Ciorbă de perișoare")
-        tap("Gătește pas cu pas", .any, exact: false, pick: .lowest)
+        tap("Începe să gătești", .any, exact: false, pick: .lowest)
         settle(1)
         shot("cook-step1")
         audit("cook")
@@ -222,19 +240,21 @@ final class RecipesQATests: QABase {
         shot("cook-step3-timer")
         expect("3 din 6", .staticText, exact: false)
         // Step 3 says "15 minute": a timer shows.
-        let timer = el("Timer de", .any, exact: false)
+        let timer = el("Pornește timerul de 15 minute", .button, exact: false)
         if check(timer.waitForExistence(timeout: 3), "step with '15 minute' shows a timer") {
             timer.tap()
             allowSystemAlert()
             settle(2)
             shot("cook-timer-running")
-            expect("mai sunt", .any, exact: false, "timer runs")
+            expect("Mai sunt", .any, exact: false, "timer runs")
+            tap("Pauză timer", .button)
+            tap("Continuă timerul", .button)
         }
-        tap("Ingrediente", .any, exact: false)
+        tap("Toate ingredientele", .button)
         settle(1)
         shot("cook-ingredients")
-        expect("TOATĂ REȚETA", .any, exact: false)
-        swipeDownToClose()
+        expect("Toată rețeta", .any, exact: false)
+        tap("Înapoi la gătit", .button)
         tap("Pasul anterior", .any)
         expect("2 din 6", .staticText, exact: false, "previous step works")
         // Close in the middle, then the recipe offers to continue.
@@ -249,7 +269,7 @@ final class RecipesQATests: QABase {
         expect("2 din 6", .staticText, exact: false, "cook mode resumes on step 2")
         for _ in 0..<4 { tap("Pasul următor", .any) }
         shot("cook-last-step")
-        tap("Pasul următor", .any)
+        tap("Am terminat", .button)
         settle(1)
         shot("cook-finished")
         expect("Poftă bună!", .staticText, "finish page")

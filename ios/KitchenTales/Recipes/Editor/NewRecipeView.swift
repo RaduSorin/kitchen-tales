@@ -4,6 +4,7 @@ import SwiftUI
 /// its four ways in, then the editor. `onClose` gets the saved recipe (nil: left without saving).
 struct RecipeEditorScreen: View {
     @State private var draft: RecipeDraft
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let onClose: (Recipe?) -> Void
 
     init(recipe: Recipe?, server: RecipeServer?, startMode: RecipeDraft.Mode? = nil, onClose: @escaping (Recipe?) -> Void) {
@@ -21,8 +22,9 @@ struct RecipeEditorScreen: View {
                     .transition(.opacity)
             }
         }
-        .animation(.easeOut(duration: 0.2), value: draft.mode == .edit)
-        .interactiveDismissDisabled(draft.dirty)
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: draft.mode == .edit)
+        .transaction { if reduceMotion { $0.disablesAnimations = true } }
+        .interactiveDismissDisabled(draft.dirty || draft.saving || !draft.importing.isEmpty)
         .task { DemoEditor.prepare(draft) }
     }
 }
@@ -35,28 +37,49 @@ struct NewRecipeWaysView: View {
     @State private var pickingPages = false
     @State private var showsPrefs = false
     @FocusState private var focused: Bool
+    @Environment(\.dynamicTypeSize) private var size
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                EditorBackButton(label: draft.mode == .choose ? "Renunță" : "Alte variante") {
-                    if draft.mode == .choose { onClose(nil) } else {
-                        withAnimation(.snappy) { draft.mode = .choose; draft.pages = []; draft.error = "" }
+                HStack {
+                    EditorBackButton(label: draft.mode == .choose ? "Renunță" : "Alte variante") {
+                        if draft.mode == .choose { onClose(nil) } else {
+                            draft.cancelImport()
+                            draft.mode = .choose
+                            draft.pages = []
+                            draft.error = ""
+                        }
                     }
+                    Text("Rețetă nouă").font(.headline).frame(maxWidth: .infinity)
+                    Color.clear.frame(width: 44, height: 1)
                 }
-                .padding(.bottom, 26)
-                EditorEyebrow(text: "Rețetă nouă")
-                Text(title)
-                    .font(.system(.largeTitle, design: .serif, weight: .semibold))
+                .padding(.bottom, 20)
+                Text(draft.importing.isEmpty ? title : draft.mode == .ai ? "Pregătim sugestia" : "Se citește rețeta")
+                    .font(.ktTitle)
                     .foregroundStyle(Theme.text)
-                    .padding(.top, 6)
-                    .padding(.bottom, 22)
+                    .accessibilityAddTraits(.isHeader)
+                    .padding(.bottom, 20)
                 if !draft.importing.isEmpty {
-                    HStack(spacing: 10) {
-                        ProgressView().tint(Theme.accent)
-                        Text(draft.importing).font(.ktCallout).foregroundStyle(Theme.text)
+                    if draft.mode == .paste, let link = EditorText.asLink(draft.paste),
+                       let host = URL(string: link)?.host {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text("Sursa rețetei").font(.footnote).foregroundStyle(Theme.muted)
+                            Label(host, systemImage: "link").font(.headline)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .ktCard()
                     }
-                    .padding(.top, 12)
+                    VStack(spacing: 16) {
+                        ProgressView().controlSize(.large).tint(Theme.accent)
+                        Text(draft.importing).font(.ktTitle2)
+                        Text("Vei putea verifica ingredientele și pașii înainte de salvare.")
+                            .foregroundStyle(Theme.muted)
+                        Button("Oprește") { draft.cancelImport() }.buttonStyle(.ktSecondary)
+                    }
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 40)
                 } else {
                     switch draft.mode {
                     case .paste: pastePanel
@@ -74,7 +97,8 @@ struct NewRecipeWaysView: View {
             .padding(.bottom, 40)
         }
         .scrollDismissesKeyboard(.interactively)
-        .ktKitchenBackground()
+        .background { FamilyPaper(palette: .kitchen).ignoresSafeArea() }
+        .keyboardDoneButton()
         .recipePhotoSource(isPresented: $pickingPages, title: "Pozele rețetei", max: EditorText.maxPages - draft.pages.count) { images in
             draft.addPages(images)
         }
@@ -98,37 +122,42 @@ struct NewRecipeWaysView: View {
     // MARK: The four ways (the imports most used first)
 
     private var ways: some View {
-        VStack(spacing: 0) {
-            pasteLink
+        VStack(spacing: 4) {
+            pasteLink.ktCard(padding: 14).padding(.bottom, 8)
+            way("link", "Din link sau text", "Site, videoclip sau text copiat") { draft.mode = .paste }
             divider
-            way(.link, "Din link sau text", "Site, YouTube, TikTok, Instagram sau text") { draft.mode = .paste }
+            way("camera", "Din poză", "O pagină sau mai multe") { pickingPages = true }
             divider
-            way(.cam, "Din poză", "Din carte, din caiet sau un bilet, chiar pe mai multe pagini") { pickingPages = true }
+            way("sparkles", "Cu AI", "O idee sau ce ai în frigider") { draft.mode = .ai }
             divider
-            way(.gen, "Cu AI", "Spui ce ai chef sau ce ai în frigider") { draft.mode = .ai }
-            divider
-            way(.pen, "Scriu eu", "Titlu, ingrediente și pași") { draft.mode = .edit }
+            way("pencil", "Scriu eu", "Titlu, ingrediente și pași") { draft.mode = .edit }
         }
+    }
+
+    private func way(_ icon: String, _ title: String, _ detail: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            FamilyShortcut(icon: icon, title: title, subtitle: detail)
+        }
+        .buttonStyle(PressableStyle())
     }
 
     /// The shortest way: a link copied from a site or a video goes in with one tap. The system's
     /// paste button reads the clipboard without the "permite lipirea" question.
     private var pasteLink: some View {
-        HStack(spacing: 14) {
+        FamilyLayout.row(size) {
             VStack(alignment: .leading, spacing: 3) {
-                Text("Ai copiat un link?").font(.system(.title3, design: .serif, weight: .semibold)).foregroundStyle(Theme.text)
-                Text("Lipește-l și citim noi rețeta.").font(.system(.footnote)).foregroundStyle(Theme.muted)
+                Text("Ai copiat un link?").font(.headline).foregroundStyle(Theme.text)
+                Text("Lipește-l pentru import.").font(.system(.footnote)).foregroundStyle(Theme.muted)
             }
             Spacer(minLength: 4)
             PasteButton(payloadType: String.self) { found in
                 if let first = found.first { pasted(first) }
             }
-            .labelStyle(.titleAndIcon)
+            .labelStyle(.titleOnly)
+            .controlSize(.large)
             .buttonBorderShape(.capsule)
             .tint(Theme.accent)
         }
-        .padding(.vertical, 14)
-        .padding(.horizontal, 4)
     }
 
     /// A link starts the import right away; any other text opens on its page, to be checked first.
@@ -140,27 +169,6 @@ struct NewRecipeWaysView: View {
     }
 
     private var divider: some View { Rectangle().fill(Theme.accent.opacity(0.14)).frame(height: 1) }
-
-    private func way(_ art: AddArt.Kind, _ title: String, _ detail: String, action: @escaping () -> Void) -> some View {
-        Button { withAnimation(.snappy) { action() } } label: {
-            HStack(spacing: 16) {
-                AddArt(kind: art).frame(width: 56, height: 56)
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(title).font(.system(.title3, design: .serif, weight: .semibold)).foregroundStyle(Theme.text)
-                    Text(detail).font(.system(.footnote)).foregroundStyle(Theme.muted)
-                        .multilineTextAlignment(.leading)
-                }
-                Spacer(minLength: 4)
-                Image(systemName: "chevron.right").font(.system(size: 14, weight: .bold)).foregroundStyle(Theme.muted.opacity(0.7))
-            }
-            .padding(.vertical, 14)
-            .padding(.horizontal, 4)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(PressableStyle())
-    }
-
-    // MARK: Din link sau text
 
     private var pastePanel: some View {
         let link = EditorText.asLink(draft.paste)
@@ -201,8 +209,9 @@ struct NewRecipeWaysView: View {
                                     Button { draft.pages.remove(at: i) } label: {
                                         Image(systemName: "xmark").font(.system(size: 11, weight: .heavy)).foregroundStyle(.white)
                                             .frame(width: 24, height: 24).background(Circle().fill(.black.opacity(0.6)))
+                                            .frame(width: 44, height: 44)
+                                            .contentShape(Rectangle())
                                     }
-                                    .padding(5)
                                     .accessibilityLabel("Scoate pagina \(i + 1)")
                                 }
                         }

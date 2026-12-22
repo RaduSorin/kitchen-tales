@@ -227,3 +227,37 @@ struct FamilyCopyNotice: View {
         .ktCard(padding: 12)
     }
 }
+
+/// Sections can wrap or stack instead of truncating the Romanian labels.
+struct FamilySections<Item: Hashable>: View {
+    let items: [Item]
+    let selection: Item
+    let label: (Item) -> String
+    let select: (Item) -> Void
+    @Environment(\.dynamicTypeSize) private var size
+
+    var body: some View {
+        let layout = size >= .xxLarge ? AnyLayout(VStackLayout(spacing: 2)) : AnyLayout(HStackLayout(spacing: 2))
+        layout {
+            ForEach(items, id: \.self) { item in
+                let selected = selection == item
+                Button {
+                    if !selected { Haptics.select(); select(item) }
+                } label: {
+                    Text(label(item))
+                        .font((items.count > 3 ? Font.footnote : Font.subheadline).weight(selected ? .bold : .medium))
+                        .multilineTextAlignment(.center)
+                        .foregroundStyle(Theme.text)
+                        .padding(.horizontal, 4)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .background(selected ? Theme.surface : .clear, in: RoundedRectangle(cornerRadius: 10))
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(PressableStyle())
+                .accessibilityAddTraits(selected ? .isSelected : [])
+            }
+        }
+        .padding(3)
+        .background(Theme.surface2, in: RoundedRectangle(cornerRadius: 13))
+    }
+}

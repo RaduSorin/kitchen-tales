@@ -28,6 +28,13 @@ struct CookModeTests {
         #expect(CookCommand.parse("ce frumos miroase") == nil)
     }
 
+    @Test func stepSwipeLeavesVerticalScrollingAlone() {
+        #expect(CookModeView.stepDelta(dx: -91, dy: 20) == 1)
+        #expect(CookModeView.stepDelta(dx: 92, dy: -12) == -1)
+        #expect(CookModeView.stepDelta(dx: 72, dy: 98) == 0)
+        #expect(CookModeView.stepDelta(dx: 50, dy: 0) == 0)
+    }
+
     @Test func timersSaidAloud() {
         #expect(CookCommand.spokenDuration(600) == "10 minute")
         #expect(CookCommand.spokenDuration(90) == "1 minut și 30 de secunde")

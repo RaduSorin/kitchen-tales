@@ -132,7 +132,7 @@ final class RecipeStore {
 
     func isFavorite(_ recipeId: String) -> Bool { log(recipeId)?.favorite ?? false }
 
-    func toggleFavorite(_ recipeId: String) async {
+    @discardableResult func toggleFavorite(_ recipeId: String) async -> Bool {
         await changeLog(recipeId) { $0.favorite.toggle() }
     }
 
@@ -144,21 +144,22 @@ final class RecipeStore {
         trackBadge(.cooked(recipeId: recipeId))
     }
 
-    func addNote(_ recipeId: String, text: String) async {
+    @discardableResult func addNote(_ recipeId: String, text: String) async -> Bool {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return }
+        guard !trimmed.isEmpty else { return false }
         let note = CookNote(day: RecipeText.dayKey(Date()), text: trimmed, by: myName())
-        await changeLog(recipeId) { $0.notes.append(note) }
+        guard await changeLog(recipeId, { $0.notes.append(note) }) else { return false }
         trackBadge(.cookNote)
+        return true
     }
 
-    func removeNote(_ recipeId: String, _ note: CookNote) async {
+    @discardableResult func removeNote(_ recipeId: String, _ note: CookNote) async -> Bool {
         await changeLog(recipeId) { log in
             if let i = log.notes.firstIndex(of: note) { log.notes.remove(at: i) }
         }
     }
 
-    private func changeLog(_ recipeId: String, _ edit: (inout RecipeLog) -> Void) async {
+    @discardableResult private func changeLog(_ recipeId: String, _ edit: (inout RecipeLog) -> Void) async -> Bool {
         var next = log(recipeId) ?? RecipeLog(id: UUID().uuidString.lowercased(), recipeId: recipeId)
         let isNewRow = !logs.contains { $0.id == next.id }
         edit(&next)
@@ -166,7 +167,7 @@ final class RecipeStore {
         logs.removeAll { $0.recipeId == recipeId }
         logs.append(next)
         save()
-        guard !demo, let client else { return }
+        guard !demo, let client else { return true }
         do {
             var input: [String: Any] = ["id": next.id, "favorite": next.favorite, "cooked": next.cooked, "notes": next.noteStrings]
             if isNewRow {
@@ -184,10 +185,12 @@ final class RecipeStore {
                                               variables: ["input": ["id": extra.id]])
                 }
             }
+            return true
         } catch {
             logs = before
             save()
             Haptics.warning()
+            return false
         }
     }
 
@@ -236,10 +239,10 @@ final class RecipeStore {
     /// not bought; the same recipe at other servings replaces its amounts. Returns lines added,
     /// or nil when the server refused.
     /// `skip`: lines already at home ("Ce ai deja acasă?" in the week plan).
-    func addToShopping(_ recipe: Recipe, servings: Int? = nil, skip: ((String) -> Bool)? = nil) async -> Int? {
-        let factor = recipe.servings.flatMap { base in servings.map { Double($0) / Double(base) } } ?? 1
-        let lines = recipe.ingredients.map { $0.trimmingCharacters(in: .whitespaces) }
-            .filter { !$0.isEmpty && !RecipeText.isHeading($0) && !(skip?($0) ?? false) }
+    func addToShopping(_ recipe: Recipe, servings: Int? = nil, excluding: Set<Int> = [], skip: ((String) -> Bool)? = nil) async -> Int? {
+        let factor = RecipeText.servingFactor(base: recipe.servings, selected: servings)
+        let lines = RecipeText.shoppingIngredients(recipe.ingredients, excluding: excluding)
+            .filter { !(skip?($0) ?? false) }
             .map { RecipeText.scaleIngredient($0, factor: factor) }
         var mine = shopping.filter { !$0.checked && $0.recipeId == recipe.id }
         var toRemove: [ShoppingLine] = []

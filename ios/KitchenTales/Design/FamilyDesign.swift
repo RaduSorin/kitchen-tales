@@ -56,6 +56,36 @@ extension View {
     }
 }
 
+extension EnvironmentValues {
+    /// Height of the status bar area above a scroll view marked with `leadReachesTop`.
+    @Entry var leadTopInset: CGFloat = 0
+}
+
+extension View {
+    /// Inside a scroll view `ignoresSafeArea` does nothing for a picture at the top, so the scroll
+    /// view hands down how far its lead (`leadBackdrop`) has to reach to touch the screen's edge.
+    func leadReachesTop() -> some View { modifier(LeadTopInset()) }
+
+    /// Draws a lead's background up behind the status bar; the content in front does not move.
+    func leadBackdrop() -> some View { modifier(LeadBackdrop()) }
+}
+
+private struct LeadTopInset: ViewModifier {
+    @State private var inset: CGFloat = 0
+
+    func body(content: Content) -> some View {
+        content
+            .environment(\.leadTopInset, inset)
+            .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top } action: { inset = $0 }
+    }
+}
+
+private struct LeadBackdrop: ViewModifier {
+    @Environment(\.leadTopInset) private var inset
+
+    func body(content: Content) -> some View { content.padding(.top, -inset) }
+}
+
 /// Let foreground content determine the height, including at the largest text sizes.
 struct FamilyLead<Art: View, Tools: View, Detail: View>: View {
     let palette: FamilyPalette
@@ -98,7 +128,7 @@ struct FamilyLead<Art: View, Tools: View, Detail: View>: View {
                         LinearGradient(colors: [.black.opacity(0.46), .clear], startPoint: .leading, endPoint: .trailing)
                     }
                 }
-                .clipped().ignoresSafeArea(edges: .top).accessibilityHidden(true)
+                .clipped().leadBackdrop().accessibilityHidden(true)
         }
     }
 }

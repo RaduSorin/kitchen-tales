@@ -76,6 +76,7 @@ struct RecipeDetailView: View {
     private func page(_ r: Recipe, photo: Bool) -> some View {
         let clearBar = photo && !scrolled
         return scroll(r, photo: photo)
+        .modifier(ClearTopEdge(clear: clearBar))
         .scrollDismissesKeyboard(.interactively)
         .background { FamilyPaper(palette: .kitchen).ignoresSafeArea() }
         .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -709,5 +710,19 @@ extension Recipe {
         if let first { return first.count > 70 ? String(first.prefix(68)) + "…" : first }
         if !mine, let name = spaceName { return "de la \(name)" }
         return nil
+    }
+}
+
+/// iOS 26 lays a paper-coloured haze over the top of a scroll view. Over the photo it lightens the
+/// dark gradient, so the clock turned black on a dark picture; without it iOS picks white.
+private struct ClearTopEdge: ViewModifier {
+    let clear: Bool
+
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *) {
+            content.scrollEdgeEffectHidden(clear, for: .top)
+        } else {
+            content
+        }
     }
 }

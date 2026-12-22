@@ -1,5 +1,5 @@
 // Helpers for the step-by-step cooking mode.
-import { parseQuantity } from './scale'
+import { isHeading, parseQuantity } from './scale'
 
 const norm = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
 
@@ -31,24 +31,82 @@ export function detectDuration(text: string): number {
   return Math.round(total)
 }
 
-const STOP = new Set(['de', 'cu', 'si', 'la', 'din', 'pentru', 'sau', 'mare', 'mic', 'mica', 'mari', 'proaspat', 'proaspata', 'tocat', 'tocata', 'buc', 'bucati', 'bucata',
-  'g', 'gr', 'kg', 'ml', 'l', 'lingura', 'linguri', 'lingurita', 'lingurite', 'lg', 'lgt', 'cana', 'cani', 'praf', 'varf', 'catel', 'catei', 'felie', 'felii', 'pachet', 'plic', 'dupa', 'gust'])
+// ---- which ingredients a step is about ----
 
-/** The main word of an ingredient line, e.g. "500 g carne tocată" → "carne". */
-function keyword(line: string) {
-  const rest = parseQuantity(line)?.rest ?? line
-  return norm(rest).split(/[^a-z]+/).find((w) => w.length >= 3 && !STOP.has(w))
+/** Amounts, containers and sizes: never what an ingredient is called. */
+const STOP = new Set(('de cu si la din pentru sau al ale in mare mari mic mica mici mediu medie medii proaspat proaspata proaspete tocat tocata tocate ' +
+  'ras rasa copt copti coapta coapte dupa gust buc bucati bucata g gr kg ml l lg lgt lingura linguri lingurita lingurite cana cani pahar pahare ' +
+  'praf varf mana catel catei felie felii pachet plic plicuri legatura legaturi buchet conserva conserve cutie borcan litru litri ' +
+  'fir fire frunza frunze foaie foie cub cuburi cubulete rondele radacina suc zeama esenta extract aprox circa cca').split(' '))
+
+/** Cuts and shapes: the step may name them or what they are made of ("piept de pui": pieptul, puiul). */
+const PIECES = new Set(['piept', 'pulp', 'file', 'fileur', 'muschi', 'cotlet', 'carn', 'fulg'])
+
+// One key for all the forms of words whose endings do not simply come off.
+const FORMS: [RegExp, string][] = [
+  [/^ou(l|lui|a|ale|alor)?$/, 'ou'], [/^(mar|marul|mere|merele|merelor)$/, 'mar'], [/^(para|pere|perele|perelor)$/, 'para'],
+  [/^(ardei|ulei|usturoi)(i|ul|ului|le|lor|uri)?$/, '$1'], [/^verz(e|ei|ele)$/, 'varz'], [/^vinete(le|i)?$/, 'vanat'],
+  [/^dovlece(l|lul|i|ii|ilor)$/, 'dovlecel'],
+]
+const ENDINGS = ['urilor', 'urile', 'ului', 'elor', 'ilor', 'uri', 'lor', 'ul', 'le', 'ua', 'ea', 'a', 'e', 'i', 'o', 'u']
+
+/** All forms of a noun land on one key: "ceapă", "cepe" and "cepele" on "cep". */
+function wordKey(w: string) {
+  const form = FORMS.find(([re]) => re.test(w))
+  if (form) return w.replace(form[0], form[1])
+  for (let cut = true; cut;) {
+    const e = ENDINGS.find((x) => w.endsWith(x) && w.length - x.length >= 3)
+    cut = !!e
+    if (e) w = w.slice(0, -e.length)
+  }
+  // "apă" and "ape" are too short for the rule above.
+  if (w.length === 3 && /[ae]$/.test(w)) w = w.slice(0, -1)
+  return w.replace(/ea/g, 'e').replace(/oa/g, 'o')
 }
 
-/** Ingredient lines that a step seems to mention. Matches on a 4-letter stem so "ceapa" finds "ceapă mare". */
+/**
+ * The words that can name an ingredient, as keys. "Praf de copt" counts as one word, so the "copt"
+ * of "hârtie de copt" is not baking powder. In a step, "peste" is not
+ * "pește", "pui" (you put) is not a chicken and "nu mai e roșie" is not a tomato.
+ */
+function nameKeys(text: string, isStep: boolean) {
+  const plain = norm(text.replace(/pe[șş]te/gi, 'pestele'))
+    .replace(/\bpraf(ul|ului|uri)? de copt\b/g, 'prafdecopt')
+    .replace(/\b(hartie|hartia|hartiei|foaie|foaia|tava|tavi) de copt\b/g, ' ')
+  const words = plain.split(/[^a-z]+/).filter(Boolean)
+  const otherMeaning = (w: string, before = '') =>
+    w === 'peste' || (w === 'pui' && !/^(de|cu)$/.test(before)) || (w === 'rosie' && before !== 'o')
+  return words
+    .filter((w, i) => w.length >= 2 && !STOP.has(w) && !(isStep && otherMeaning(w, words[i - 1])))
+    .map(wordKey)
+}
+
+type Name = { heads: string[]; detail?: string }
+
+/** What an ingredient line is called: "1 plic zahăr vanilat" → zahăr, with the detail vanilat. */
+function ingredientNames(line: string): Name[] {
+  if (isHeading(line)) return []
+  const amount = parseQuantity(line)
+  const text = (amount?.rest ?? line).replace(/\(.*?\)/g, ' ')
+  // "sare și piper", "sare, piper" name two things; after an amount the rest only describes ("2 cepe, tăiate").
+  const parts = amount ? text.split(',')[0].split(/\ssau\s/i) : text.split(/,|\/|\s(?:și|şi|si|sau)\s/i)
+  return parts.map((p) => nameKeys(p, false)).filter((k) => k.length).map(([head, next]) =>
+    PIECES.has(head) && next ? { heads: [head, next] } : { heads: [head], detail: next })
+}
+
+/** Ingredient lines that a step mentions, in any form of the word ("ceapa" finds "2 cepe mari"). */
 export function ingredientsForStep(step: string, ingredients: string[]) {
-  const words = norm(step).split(/[^a-z]+/)
-  return ingredients.filter((line) => {
-    const k = keyword(line)
-    if (!k) return false
-    const stem = k.slice(0, Math.min(k.length, 4))
-    return words.some((w) => w.startsWith(stem))
+  const words = nameKeys(step, true)
+  const names = ingredients.map(ingredientNames)
+  const found = new Set<number>()
+  words.forEach((w, at) => {
+    const lines = names.flatMap((xs, line) => xs.filter((n) => n.heads.includes(w)).map((n) => ({ line, detail: n.detail })))
+    // With both "zahăr" and "zahăr vanilat" on the list, each mention goes to the one it names.
+    const exact = lines.filter((x) => x.detail && x.detail === words[at + 1])
+    const bare = lines.filter((x) => !x.detail)
+    for (const x of exact.length ? exact : bare.length ? bare : lines) found.add(x.line)
   })
+  return ingredients.filter((_, i) => found.has(i))
 }
 
 export function formatClock(sec: number) {

@@ -278,29 +278,118 @@ enum RecipeText {
 
 // MARK: Cooking mode
 
+/// Which ingredients a step is about (the web's ingredientsForStep in src/lib/cooking.ts).
 extension RecipeText {
-    private static let stopWords: Set<String> = ["de", "cu", "si", "la", "din", "pentru", "sau", "mare", "mic", "mica", "mari", "proaspat", "proaspata",
-        "tocat", "tocata", "buc", "bucati", "bucata", "g", "gr", "kg", "ml", "l", "lingura", "linguri", "lingurita", "lingurite", "lg", "lgt",
-        "cana", "cani", "praf", "varf", "catel", "catei", "felie", "felii", "pachet", "plic", "dupa", "gust"]
+    /// Amounts, containers and sizes: never what an ingredient is called.
+    private static let stopWords: Set<String> = Set("""
+        de cu si la din pentru sau al ale in mare mari mic mica mici mediu medie medii proaspat proaspata proaspete tocat tocata tocate \
+        ras rasa copt copti coapta coapte dupa gust buc bucati bucata g gr kg ml l lg lgt lingura linguri lingurita lingurite cana cani pahar pahare \
+        praf varf mana catel catei felie felii pachet plic plicuri legatura legaturi buchet conserva conserve cutie borcan litru litri \
+        fir fire frunza frunze foaie foie cub cuburi cubulete rondele radacina suc zeama esenta extract aprox circa cca
+        """.split(separator: " ").map(String.init))
 
-    private static func letterWords(_ s: String) -> [String] {
-        norm(s).split { !("a"..."z").contains($0) }.map(String.init)
-    }
+    /// Cuts and shapes: the step may name them or what they are made of ("piept de pui": pieptul, puiul).
+    private static let pieces: Set<String> = ["piept", "pulp", "file", "fileur", "muschi", "cotlet", "carn", "fulg"]
 
-    /// The main word of an ingredient line: "500 g carne tocată" → "carne".
-    static func keyword(_ line: String) -> String? {
-        let rest = parseQuantity(line)?.rest ?? line
-        return letterWords(rest).first { $0.count >= 3 && !stopWords.contains($0) }
-    }
-
-    /// Ingredient lines a step seems to mention, on a 4-letter stem so "ceapa" finds "ceapă mare"
-    /// (the web's ingredientsForStep).
-    static func ingredientsForStep(_ step: String, _ ingredients: [String]) -> [String] {
-        let words = letterWords(step)
-        return ingredients.filter { line in
-            guard !isHeading(line), let k = keyword(line) else { return false }
-            let stem = String(k.prefix(4))
-            return words.contains { $0.hasPrefix(stem) }
+    /// One key for all the forms of words whose endings do not simply come off.
+    private static let wordForms: [String: String] = {
+        let forms: [String: [String]] = [
+            "ou": ["ou", "oul", "oului", "oua", "ouale", "oualor"],
+            "mar": ["mar", "marul", "mere", "merele", "merelor"],
+            "para": ["para", "pere", "perele", "perelor"],
+            "varz": ["verze", "verzei", "verzele"],
+            "vanat": ["vinete", "vinetele", "vinetei"],
+            "dovlecel": ["dovlecel", "dovlecelul", "dovlecei", "dovleceii", "dovleceilor"],
+        ]
+        var map: [String: String] = [:]
+        for (key, words) in forms { for w in words { map[w] = key } }
+        for key in ["ardei", "ulei", "usturoi"] {
+            for end in ["", "i", "ul", "ului", "le", "lor", "uri"] { map[key + end] = key }
         }
+        return map
+    }()
+    private static let nounEndings = ["urilor", "urile", "ului", "elor", "ilor", "uri", "lor", "ul", "le", "ua", "ea", "a", "e", "i", "o", "u"]
+
+    /// All forms of a noun land on one key: "ceapă", "cepe" and "cepele" on "cep".
+    private static func wordKey(_ word: String) -> String {
+        if let form = wordForms[word] { return form }
+        var w = word
+        while let end = nounEndings.first(where: { w.hasSuffix($0) && w.count - $0.count >= 3 }) {
+            w = String(w.dropLast(end.count))
+        }
+        // "apă" and "ape" are too short for the rule above.
+        if w.count == 3, w.hasSuffix("a") || w.hasSuffix("e") { w = String(w.dropLast()) }
+        return w.replacingOccurrences(of: "ea", with: "e").replacingOccurrences(of: "oa", with: "o")
+    }
+
+    /// In a step, "peste" is not "pește", "pui" (you put) is not a chicken and "nu mai e roșie" is not a tomato.
+    private static func hasOtherMeaning(_ word: String, after before: String) -> Bool {
+        switch word {
+        case "peste": return true
+        case "pui": return before != "de" && before != "cu"
+        case "rosie": return before != "o"
+        default: return false
+        }
+    }
+
+    /// The words that can name an ingredient, as keys. "Praf de copt" counts as one word, so the
+    /// "copt" of "hârtie de copt" is not baking powder.
+    private static func nameKeys(_ text: String, isStep: Bool) -> [String] {
+        let fish = text.replacingOccurrences(of: "pe[șş]te", with: "pestele", options: [.regularExpression, .caseInsensitive])
+        let plain = norm(fish)
+            .replacingOccurrences(of: #"\bpraf(ul|ului|uri)? de copt\b"#, with: "prafdecopt", options: .regularExpression)
+            .replacingOccurrences(of: #"\b(hartie|hartia|hartiei|foaie|foaia|tava|tavi) de copt\b"#, with: " ", options: .regularExpression)
+        let words = plain.split { !("a"..."z").contains($0) }.map(String.init)
+        var keys: [String] = []
+        for (i, w) in words.enumerated() where w.count >= 2 && !stopWords.contains(w) {
+            let before = i > 0 ? words[i - 1] : ""
+            if isStep && hasOtherMeaning(w, after: before) { continue }
+            keys.append(wordKey(w))
+        }
+        return keys
+    }
+
+    private struct IngredientName {
+        let heads: [String]
+        let detail: String?
+    }
+
+    /// What an ingredient line is called: "1 plic zahăr vanilat" → zahăr, with the detail vanilat.
+    private static func ingredientNames(_ line: String) -> [IngredientName] {
+        if isHeading(line) { return [] }
+        let amount = parseQuantity(line)
+        let text = (amount?.rest ?? line).replacingOccurrences(of: #"\(.*?\)"#, with: " ", options: .regularExpression)
+        // "sare și piper", "sare, piper" name two things; after an amount the rest only describes ("2 cepe, tăiate").
+        let named = amount == nil ? text : String(text.prefix { $0 != "," })
+        let separator = amount == nil ? #",|/|\s(?:și|şi|si|sau)\s"# : #"\ssau\s"#
+        let parts = named.replacingOccurrences(of: separator, with: "\n", options: [.regularExpression, .caseInsensitive])
+            .split(separator: "\n").map(String.init)
+        return parts.compactMap { part -> IngredientName? in
+            let keys = nameKeys(part, isStep: false)
+            guard let head = keys.first else { return nil }
+            let next = keys.count > 1 ? keys[1] : nil
+            if let next, pieces.contains(head) { return IngredientName(heads: [head, next], detail: nil) }
+            return IngredientName(heads: [head], detail: next)
+        }
+    }
+
+    /// Ingredient lines that a step mentions, in any form of the word ("ceapa" finds "2 cepe mari").
+    static func ingredientsForStep(_ step: String, _ ingredients: [String]) -> [String] {
+        let words = nameKeys(step, isStep: true)
+        let names = ingredients.map { ingredientNames($0) }
+        var found: Set<Int> = []
+        for (at, word) in words.enumerated() {
+            var lines: [(line: Int, detail: String?)] = []
+            for (line, xs) in names.enumerated() {
+                for name in xs where name.heads.contains(word) { lines.append((line: line, detail: name.detail)) }
+            }
+            // With both "zahăr" and "zahăr vanilat" on the list, each mention goes to the one it names.
+            let next = at + 1 < words.count ? words[at + 1] : nil
+            let exact = lines.filter { $0.detail != nil && $0.detail == next }
+            let bare = lines.filter { $0.detail == nil }
+            let chosen = !exact.isEmpty ? exact : !bare.isEmpty ? bare : lines
+            for x in chosen { found.insert(x.line) }
+        }
+        return ingredients.enumerated().filter { found.contains($0.offset) }.map(\.element)
     }
 }

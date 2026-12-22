@@ -17,7 +17,7 @@ struct RecipeEditorView: View {
     @State private var categoryText = ""
     @FocusState private var focus: Field?
 
-    enum Field: Hashable { case title, minutes, source, ingredients, notes, step(UUID) }
+    enum Field: Hashable { case title, minutes, source, ingredients, notes }
 
     var body: some View {
         ScrollViewReader { proxy in
@@ -317,14 +317,15 @@ struct RecipeEditorView: View {
 
     private func stepsPanel(_ proxy: ScrollViewProxy) -> some View {
         VStack(alignment: .leading, spacing: 14) {
-            StepList(draft: draft, focus: $focus) { id in
+            StepList(draft: draft) { id in
                 stepForPhoto = id
                 pickingStepPhoto = true
             }
             HStack(spacing: 10) {
                 Button {
                     let id = draft.addStep()
-                    focus = .step(id)
+                    focus = nil
+                    draft.typingStep = id
                     withAnimation { proxy.scrollTo(id, anchor: .center) }
                 } label: {
                     Label("Adaugă un pas", systemImage: "plus")
@@ -335,8 +336,8 @@ struct RecipeEditorView: View {
                 .buttonStyle(.plain)
                 StepDictateButton(draft: draft)
             }
-            EditorTip(title: "Cum merg cronometrul și pozele?",
-                      text: "Dacă scrii un timp („10 minute”), apare un cronometru când gătești. Poza unui pas apare pe tot ecranul. Atinge un pas ca să-i vezi uneltele: poză, dictează, pas după și șterge. Trage de ⠿ ca să muți un pas.")
+            EditorTip(title: "Cum merg pașii?",
+                      text: "Dacă scrii un timp („10 minute”), apare un cronometru când gătești. Poza unui pas apare pe tot ecranul. Atinge un ingredient evidențiat ca să-l schimbi sau selectează alt cuvânt ca să-l legi. Atinge un pas ca să-i vezi uneltele: poză, dictează, pas după și șterge. Trage de ⠿ ca să muți un pas.")
         }
     }
 
@@ -345,6 +346,7 @@ struct RecipeEditorView: View {
     private var footer: some View {
         Button(draft.saving ? "Se salvează…" : "Salvează rețeta") {
             focus = nil
+            draft.typingStep = nil
             Task {
                 let name = profile.settings.spaceName ?? auth.account?.displayName
                 if let saved = await draft.save(store: store, spaceName: name) { onClose(saved) }

@@ -8,6 +8,8 @@ export interface Recipe {
   steps: string[]
   /** Optional photo per step, aligned with steps by index ('' = no photo). */
   stepPhotoKeys?: string[]
+  /** Words linked by hand to ingredients, per step, aligned with steps ('' = all found from the text); see parseLinks in cooking.ts. */
+  stepIngredients?: string[]
   notes?: string
   sourceUrl?: string
   photoKey?: string

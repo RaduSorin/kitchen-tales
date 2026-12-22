@@ -3,7 +3,7 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { getRecipe } from '../lib/db'
 import type { Recipe } from '../lib/types'
 import { useFileUrl } from '../lib/useFileUrl'
-import { detectDuration, formatClock, getProgress, ingredientsForStep, loadTimers, saveTimers, setProgress, type CookTimer } from '../lib/cooking'
+import { detectDuration, formatClock, getProgress, loadTimers, markedLines, markedTools, parseLinks, recipeMarks, saveTimers, setProgress, type CookTimer } from '../lib/cooking'
 import PlatePlaceholder from '../components/PlatePlaceholder'
 import { ringAlarm, unlockAlarm } from '../lib/alarm'
 import { canGoBack } from '../lib/back'
@@ -226,7 +226,9 @@ export default function CookMode() {
   }
   const problem = running && !timer?.push ? pushProblem() : ''
   const otherRunning = Object.entries(timers).filter(([k, t]) => +k !== i && (t.endsAt || t.left === 0))
-  const forStep = ingredientsForStep(step, r.ingredients)
+  const marks = recipeMarks(r.steps, r.ingredients, r.stepIngredients?.map(parseLinks))[i] ?? []
+  const forStep = markedLines(marks, r.ingredients)
+  const needs = [...forStep, ...markedTools(marks)]
 
   onCommand.current = (c: Command) => {
     if (c.kind === 'next') { go(1); track({ t: 'hands-free' }) }
@@ -324,8 +326,8 @@ export default function CookMode() {
             )}
             <div className="cook-no">Pasul {i + 1}</div>
             <p className="cook-text">{step}</p>
-            {forStep.length > 0 && (
-              <div className="cook-chips">{forStep.map((x) => <span key={x}>{x}</span>)}</div>
+            {needs.length > 0 && (
+              <div className="cook-chips">{needs.map((x) => <span key={x}>{x}</span>)}</div>
             )}
             {timer && (
               <button className={timerLeft === 0 ? 'cook-timer ring' : 'cook-timer'} onClick={toggleTimer}>

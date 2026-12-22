@@ -88,7 +88,7 @@ struct CookModeView: View {
     // MARK: A step
 
     private var stepScreen: some View {
-        let forStep = RecipeText.ingredientsForStep(recipe.steps[step], recipe.ingredients)
+        let forStep = recipe.ingredients(forStep: step) + recipe.tools(forStep: step)
         return ZStack {
             // Tap the left third to go back, the rest to go on (the web's cook-zones).
             GeometryReader { g in
@@ -304,7 +304,7 @@ struct CookModeView: View {
 
     /// The checklist, the ones this step uses first ("Pentru pasul 2", then "Toată rețeta").
     private var ingredientsSheet: some View {
-        let forStep = Set(RecipeText.ingredientsForStep(recipe.steps.isEmpty ? "" : recipe.steps[step], recipe.ingredients))
+        let forStep = Set(recipe.ingredients(forStep: step))
         let lines = Array(recipe.ingredients.enumerated())
         let first = lines.filter { forStep.contains($0.element) }
         let rest = lines.filter { !forStep.contains($0.element) }
@@ -484,7 +484,7 @@ struct CookModeView: View {
             if finished { withAnimation(.snappy) { finished = false } } else { go(-1) }
         case .repeatStep: handsFree.say(finished ? "Poftă bună!" : stepSpeech(step))
         case .ingredients:
-            let forStep = RecipeText.ingredientsForStep(recipe.steps[step], recipe.ingredients)
+            let forStep = recipe.ingredients(forStep: step)
             let list = forStep.isEmpty ? recipe.ingredients.filter { !RecipeText.isHeading($0) } : forStep
             handsFree.say(list.isEmpty ? "Rețeta nu are ingrediente scrise."
                           : "\(forStep.isEmpty ? "Ingrediente" : "Pentru pasul \(step + 1)"): \(list.map { RecipeText.scaleIngredient($0, factor: factor) }.joined(separator: ", ")).")

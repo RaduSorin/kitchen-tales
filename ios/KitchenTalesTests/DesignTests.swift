@@ -84,6 +84,20 @@ struct DesignTests {
                 check(Theme.danger, palette.surface)
             }
             check(Theme.onAccent, Theme.danger)
+            // Include the brightest edge of the binding in the sRGB model.
+            for scene in CoverScene.all {
+                for hex in [scene.bottom, scene.hill] {
+                    func highlight(_ byte: UInt32) -> Double {
+                        let value = Double(byte & 0xFF) / 255
+                        return value + (1 - value) * BookShelfView.sheen
+                    }
+                    let edge = Color(.sRGB, red: highlight(hex >> 16), green: highlight(hex >> 8), blue: highlight(hex))
+                    for background in [Color(hex: hex), edge] {
+                        check(FamilyPalette.coverIvory, background)
+                        check(FamilyPalette.coverGold, background)
+                    }
+                }
+            }
         }
     }
 
@@ -154,6 +168,35 @@ struct DesignTests {
         let recent = StoryHomePlan.recentlyPlayed(visible, played: ids, excluding: [hero.id])
         #expect(recent.map(\.id) == [second.id, first.id])
         #expect(StoryHomePlan.recentlyPlayed([], played: ids, excluding: []).isEmpty)
+    }
+
+    @Test func collectionWidthsFollowGridAndTextSize() {
+        let gap = FamilyLayout.gap
+        #expect(FamilyLayout.tileWidth(in: 0, size: .large) == 0)
+        #expect(FamilyLayout.tileWidth(in: 280, size: .large) == 280)
+        #expect(FamilyLayout.tileWidth(in: 335, size: .large) * 2 + gap == 335)
+        #expect(FamilyLayout.tileWidth(in: 335, size: .xxLarge) == 335)
+        #expect(FamilyLayout.tileWidth(in: 350, size: .xxLarge) * 2 + gap == 350)
+        #expect(FamilyLayout.tileWidth(in: 728, size: .accessibility1) == 728)
+        #expect(FamilyLayout.tileWidth(in: 728, size: .large) * 5 + gap * 4 == 728)
+    }
+
+    @Test func storyShelfKeepsShortAndUnknownRecordingsTappable() {
+        let durations: [Double?] = [nil, 0, 1, 180, 600, 900, 7200]
+        let widths = durations.map { seconds in
+            BookShelfView.spineWidth(Story(id: "s", title: "Luna", emoji: "🌙", durationSec: seconds))
+        }
+        #expect(widths.allSatisfy { $0 >= FamilyLayout.target })
+        #expect(widths[3] < widths[4] && widths[4] < widths[5])
+        #expect(widths[5] == widths[6])
+    }
+
+    @Test func firstAndLastCoversFitTheViewport() {
+        let side: CGFloat = 220
+        for width: CGFloat in [320, 375, 390, 430, 768, 1024] {
+            #expect(2 * CoverFlow.inset(width: width, side: side) + side == width)
+        }
+        #expect(CoverFlow.inset(width: 200, side: side) == 0)
     }
 
     @Test func familyArtAndAccessibility() throws {

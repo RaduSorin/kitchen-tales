@@ -256,6 +256,37 @@ final class StoriesQATests: QABase {
         }
     }
 
+    func testS03b_ShelfSelection() {
+        launch(area: "stories", tab: "library", screen: "folder-shelf",
+               extra: ["-folder-look", "Raft", "-kt-qa-appearance", "light"])
+        let spines = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "shelf.spine."))
+        guard check(spines.firstMatch.waitForExistence(timeout: 5), "shelf opened") else { return }
+        let books = spines.allElementsBoundByIndex
+        check(books.count >= 2 && books.allSatisfy { $0.frame.width >= 44 }, "all spines have a full touch target")
+        for _ in 0..<3 where !books.contains(where: { $0.isHittable && !$0.isSelected }) { app.swipeUp(); settle() }
+        guard let next = books.first(where: { $0.isHittable && !$0.isSelected }) else {
+            fail("no second book available to select")
+            return
+        }
+        let selected = app.buttons[next.identifier]
+        next.tap()
+        settle()
+        check(selected.isSelected, "first tap selects the next story")
+        shot("shelf-selection")
+        check(audit("shelf-selection"), "shelf audit ran")
+    }
+
+    func testS03c_CenteredCover() {
+        launch(area: "stories", tab: "library", screen: "folder-flow",
+               extra: ["-folder-look", "Cover Flow", "-kt-qa-appearance", "dark"])
+        let cover = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "flow.cover.")).firstMatch
+        guard check(cover.waitForExistence(timeout: 5), "cover flow opened") else { return }
+        settle()
+        check(abs(cover.frame.midX - app.frame.midX) < 3, "the first cover is centered")
+        shot("cover-flow-dark")
+        check(audit("cover-flow-dark"), "cover flow audit ran")
+    }
+
     func testS04_Favorites() {
         launch(area: "stories", tab: "favorites")
         shot("favorites")

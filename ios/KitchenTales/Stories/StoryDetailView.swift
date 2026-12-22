@@ -66,7 +66,7 @@ struct StoryProgressLine: View {
     var height: CGFloat = 3
 
     var body: some View {
-        Capsule().fill(Theme.ink.opacity(0.15))
+        Capsule().fill(FamilyPalette.stories.ink.opacity(0.15))
             .frame(height: height)
             .overlay(alignment: .leading) {
                 GeometryReader { geo in
@@ -185,7 +185,7 @@ struct StoryDetailView: View {
                 kitchen.say(StoryPlayer.message(player.addToQueue(story, byKid: false), playing: player.current != nil))
             }
             .disabled(player.current?.id == story.id)
-            NotebookDivider(inset: 50)
+            NotebookDivider(inset: 50, palette: .stories)
             row(saved ? "checkmark.circle.fill" : "arrow.down.circle", saved ? "Pe telefon · șterge copia" : "Salvează pe telefon", busy: downloading) {
                 if saved { store.offline.remove([story.id]) } else { Task { await store.offline.download(story, links: store.links) } }
             }

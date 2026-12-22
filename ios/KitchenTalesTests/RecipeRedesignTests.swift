@@ -27,6 +27,8 @@ struct RecipeRedesignTests {
     }
 
     @Test func tileLineUnderThePhoto() {
+        #expect(RecipeTile.meta(Recipe(id: "one", title: "x", category: "", servings: 1)) == "1 porție")
+        #expect(RecipeTile.meta(Recipe(id: "many", title: "x", category: "", servings: 20)) == "20 de porții")
         #expect(RecipeTile.meta(Recipe(id: "a", title: "x", category: "", servings: 4, minutes: 90)) == "1 h 30 · 4 porții")
         #expect(RecipeTile.meta(Recipe(id: "b", title: "x", category: "", servings: 8, minutes: 45, mine: false, spaceName: "Ana")) == "45 min · de la Ana")
         #expect(RecipeTile.meta(Recipe(id: "c", title: "x", category: "")) == "")

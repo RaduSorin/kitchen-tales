@@ -622,28 +622,33 @@ struct CoverFlow: View {
 
     var body: some View {
         VStack(spacing: 18) {
-            ScrollView(.horizontal) {
-                LazyHStack(spacing: -40) {
-                    ForEach(stories) { story in
-                        CoverFlowItem(story: story, queue: stories, side: side).id(story.id)
+            GeometryReader { bounds in
+                ScrollView(.horizontal) {
+                    LazyHStack(spacing: reduceMotion ? FamilyLayout.gap : -40) {
+                        ForEach(stories) { story in
+                            CoverFlowItem(story: story, queue: stories, side: side).id(story.id)
+                        }
                     }
+                    .scrollTargetLayout()
                 }
-                .scrollTargetLayout()
+                .scrollTargetBehavior(.viewAligned)
+                .scrollPosition(id: $centered, anchor: .center)
+                .onChange(of: centered) { old, _ in if old != nil, shelfClick { Haptics.select() } }
+                .contentMargins(.horizontal, Self.inset(width: bounds.size.width, side: side), for: .scrollContent)
+                .scrollIndicators(.hidden)
             }
-            .scrollTargetBehavior(.viewAligned)
-            .scrollPosition(id: $centered)
-            .onChange(of: centered) { old, _ in if old != nil, shelfClick { Haptics.select() } }
-            .contentMargins(.horizontal, 80, for: .scrollContent)
-            .scrollIndicators(.hidden)
             .frame(height: side + 30)
             caption
         }
         .padding(.top, 20)
     }
 
+    static func inset(width: CGFloat, side: CGFloat) -> CGFloat {
+        max(0, (width - side) / 2)
+    }
+
     @ViewBuilder private var caption: some View {
-        let id = centered ?? stories.first?.id
-        if let story = stories.first(where: { $0.id == id }) {
+        if let story = stories.first(where: { $0.id == centered }) ?? stories.first {
             CoverCaption(story: story)
                 .padding(.horizontal, 24)
                 .animation(reduceMotion ? nil : .snappy, value: centered)
@@ -664,10 +669,11 @@ private struct CoverFlowItem: View {
         Button(action: play) {
             StoryCover(story: story, cornerRadius: 10)
                 .frame(width: side, height: side)
-                .shadow(color: .black.opacity(0.5), radius: 12, y: 8)
+                .shadow(color: FamilyPalette.stories.photoInk.opacity(0.23), radius: 9, y: 5)
         }
         .buttonStyle(PressableStyle())
         .accessibilityLabel("Ascultă " + story.title)
+        .accessibilityIdentifier("flow.cover." + story.id)
         .storyContextMenu(story)
         .scrollTransition(.interactive, axis: .horizontal) { content, phase in
             content.coverFlowTurn(phase.value, flat: flat)
@@ -683,7 +689,7 @@ private extension VisualEffect {
     /// -1 (left) ... 0 (middle) ... 1 (right): turned (not with Reduce Motion), smaller and
     /// dimmer away from the middle.
     func coverFlowTurn(_ value: Double, flat: Bool) -> some VisualEffect {
-        let distance: Double = abs(value)
+        let distance: Double = flat ? 0 : abs(value)
         let angle: Angle = .degrees(flat ? 0 : value * -55)
         return self
             .rotation3DEffect(angle, axis: (x: 0, y: 1, z: 0), perspective: 0.5)

@@ -53,6 +53,8 @@ The [Milestone 9 checklist](../docs/qa/ios-c3-milestone-9.md) covers family memb
 invitation access, searching shared titles and retrying an individual change.
 The [Milestone 10 checklist](../docs/qa/ios-c3-milestone-10.md) covers preferences,
 voice samples, offline copies and the cookbook PDF export.
+The [Milestone 11 checklist](../docs/qa/ios-c3-milestone-11.md) covers section headings,
+adaptive collections, magazine actions, bookshelf contrast and Cover Flow alignment.
 
 Fonts are Google Fonts static instances (SIL Open Font License), subset to Latin and Latin
 Extended so they include ă â î ș ț.

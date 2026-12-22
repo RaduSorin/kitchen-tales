@@ -8,9 +8,21 @@ enum FamilyLayout {
     static let overlap: CGFloat = 28
     static let target: CGFloat = 44
 
+    private static func minimumTileWidth(_ size: DynamicTypeSize) -> CGFloat {
+        size >= .xxLarge ? 164 : 136
+    }
+
+    /// Use the same column boundaries for horizontal collections and the main grid.
+    static func tileWidth(in available: CGFloat, size: DynamicTypeSize) -> CGFloat {
+        guard available > 0 else { return 0 }
+        if size.isAccessibilitySize { return available }
+        let count = max(1, floor((available + gap) / (minimumTileWidth(size) + gap)))
+        return (available + gap) / count - gap
+    }
+
     static func columns(_ size: DynamicTypeSize) -> [GridItem] {
         if size.isAccessibilitySize { return [GridItem(.flexible(), alignment: .top)] }
-        return [GridItem(.adaptive(minimum: 136), spacing: gap, alignment: .top)]
+        return [GridItem(.adaptive(minimum: minimumTileWidth(size)), spacing: gap, alignment: .top)]
     }
 
     static func row(_ size: DynamicTypeSize) -> AnyLayout {
@@ -24,7 +36,7 @@ extension View {
         self.font(.system(size: 18, weight: .semibold))
             .foregroundStyle(palette.photoInk)
             .frame(width: size, height: size)
-            .background(Color(hex: 0xFFF9EE), in: Circle())
+            .background(FamilyPalette.coverIvory, in: Circle())
             .contentShape(Circle())
     }
 
@@ -89,27 +101,57 @@ struct FamilyLead<Art: View, Tools: View, Detail: View>: View {
     }
 }
 
+/// Keep section headings aligned with the artwork, even when the action wraps below.
+struct FamilyHeading<Action: View>: View {
+    let title: String
+    var palette: FamilyPalette = .kitchen
+    @ViewBuilder var action: () -> Action
+    @Environment(\.dynamicTypeSize) private var size
+
+    var body: some View {
+        let layout = size >= .xxLarge
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
+            : AnyLayout(HStackLayout(spacing: FamilyLayout.gap))
+        layout {
+            Text(title).font(.ktTitle2).foregroundStyle(palette.ink)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityAddTraits(.isHeader)
+            action()
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(palette.accent)
+                .tint(palette.accent)
+        }
+    }
+}
+
 struct FamilyShortcut: View {
     var palette: FamilyPalette = .kitchen
     let icon: String
     let title: String
     let subtitle: String
     var showsChevron = true
+    @Environment(\.dynamicTypeSize) private var size
 
     var body: some View {
         HStack(spacing: FamilyLayout.gap) {
-            Image(systemName: icon)
-                .font(.system(size: 19, weight: .medium))
-                .foregroundStyle(palette.accent)
-                .frame(width: 44, height: 44)
-                .background(palette.accent.opacity(0.12), in: Circle())
+            if !size.isAccessibilitySize {
+                Image(systemName: icon)
+                    .font(.system(size: 19, weight: .medium))
+                    .foregroundStyle(palette.accent)
+                    .frame(width: FamilyLayout.target, height: FamilyLayout.target)
+                    .background(palette.accent.opacity(0.12), in: Circle())
+                    .accessibilityHidden(true)
+            }
             VStack(alignment: .leading, spacing: 4) {
                 Text(title).font(.headline).foregroundStyle(palette.ink)
                 Text(subtitle).font(.subheadline).foregroundStyle(palette.muted)
             }
+            .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
             if showsChevron {
                 Image(systemName: "chevron.right").font(.footnote.bold()).foregroundStyle(palette.muted)
+                    .accessibilityHidden(true)
             }
         }
         .multilineTextAlignment(.leading)

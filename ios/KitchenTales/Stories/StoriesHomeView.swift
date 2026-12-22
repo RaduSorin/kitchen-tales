@@ -51,7 +51,7 @@ struct StoriesHomeView: View {
                         }
                     }
 
-                    VStack(alignment: .leading, spacing: 20) {
+                    VStack(alignment: .leading, spacing: FamilyLayout.section) {
                         FamilyLoadNotice(state: store.storyState, subject: "poveștile", palette: .stories) { await store.refresh() }
                         shortcuts
                         if store.stories.isEmpty {
@@ -162,9 +162,9 @@ struct StoriesHomeView: View {
     @ViewBuilder private var collections: some View {
         let folders = store.folders.filter { !$0.items.isEmpty }
         if !folders.isEmpty {
-            NotebookGroup(title: "Dosare") {
+            NotebookGroup(title: "Dosare", palette: .stories) {
                 ForEach(Array(folders.enumerated()), id: \.element.id) { i, folder in
-                    if i > 0 { NotebookDivider(inset: 68) }
+                    if i > 0 { NotebookDivider(inset: 68, palette: .stories) }
                     NavigationLink(value: folder) { FolderRow(folder: folder) }
                         .buttonStyle(.plain)
                 }
@@ -198,7 +198,7 @@ struct FolderRow: View {
                 Text(folder.subtitle + CollectionCard.tags(folder)).font(.ktFootnote).foregroundStyle(FamilyPalette.stories.muted)
             }
             Spacer(minLength: 4)
-            RowChevron()
+            RowChevron(palette: .stories)
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
@@ -226,10 +226,10 @@ private struct StoryLeadActions: View {
                     Text(story.title).font(.ktTitle)
                     if isCurrent, player.duration > 0 {
                         ProgressView(value: min(1, max(0, player.position / player.duration)))
-                            .tint(Color(hex: 0xFFDA8B))
+                            .tint(FamilyPalette.coverGold)
                         Text("\(clockTime(player.remaining)) rămase").font(.footnote.monospacedDigit())
                     } else if let progress = slide.progress {
-                        ProgressView(value: progress).tint(Color(hex: 0xFFDA8B))
+                        ProgressView(value: progress).tint(FamilyPalette.coverGold)
                     } else if let quote = StoryQuote.opening(story) {
                         Text(quote).font(.subheadline).lineLimit(size.isAccessibilitySize ? nil : 2)
                     } else if let minutes = story.minutesLabel {
@@ -362,15 +362,12 @@ struct StoryCoverRow: View {
     var body: some View {
         if !stories.isEmpty {
             VStack(alignment: .leading, spacing: 10) {
-                FamilyLayout.row(size) {
-                    Text(title).font(.ktTitle2).foregroundStyle(palette.ink)
-                        .accessibilityAddTraits(.isHeader)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                FamilyHeading(title: title, palette: palette) {
                     if let openAll {
-                        Button("Toate", action: openAll)
-                            .foregroundStyle(palette.accent)
-                            .frame(minWidth: 44, minHeight: 44)
-                            .accessibilityLabel("Deschide biblioteca")
+                        Button(action: openAll) {
+                            Text("Toate").frame(minWidth: FamilyLayout.target, minHeight: FamilyLayout.target)
+                        }
+                        .accessibilityLabel("Deschide biblioteca")
                     }
                 }
                 ScrollView(.horizontal) {
@@ -378,8 +375,9 @@ struct StoryCoverRow: View {
                         ForEach(stories) { story in
                             StoryOpenLink(story: story, queue: stories) {
                                 tile(story)
-                                    .containerRelativeFrame(.horizontal, count: size.isAccessibilitySize ? 1 : 2,
-                                                            spacing: FamilyLayout.gap)
+                                    .containerRelativeFrame(.horizontal) { [size] width, _ in
+                                        FamilyLayout.tileWidth(in: width, size: size)
+                                    }
                             }
                             .buttonStyle(PressableStyle())
                             .storyContextMenu(story)
@@ -397,14 +395,12 @@ struct StoryCoverRow: View {
         VStack(alignment: .leading, spacing: 8) {
             Color.clear.aspectRatio(1.2, contentMode: .fit)
                 .overlay { StoryCover(story: story, cornerRadius: Theme.Radius.card) }
+                .padding(.bottom, 5)
                 .overlay(alignment: .bottom) {
-                    if let progress = StoryProgress.of(story) {
-                        ProgressView(value: progress).tint(Color(hex: 0xFFDA8B))
-                            .padding(.horizontal, 12).padding(.bottom, 8)
-                    }
+                    if let progress = StoryProgress.of(story) { StoryProgressLine(value: progress) }
                 }
             Text(story.title).font(.headline).foregroundStyle(palette.ink)
-                .lineLimit(size.isAccessibilitySize ? nil : 2).multilineTextAlignment(.leading)
+                .lineLimit(size >= .xxLarge ? nil : 2).multilineTextAlignment(.leading)
             if let line = CoverTile.line(story, showsFolder: false) {
                 Label(line, systemImage: "clock").font(.footnote).foregroundStyle(palette.muted)
             }

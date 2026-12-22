@@ -550,6 +550,24 @@ final class RecipesQATests: QABase {
         }
     }
 
+    func testR06b_MagazineLargeText() {
+        launch(area: "recipes", tab: "recipes", extra: [
+            "-kt-recipes-view", "magazine", "-kt-recipes-sort", "az",
+            "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXL"
+        ])
+        let card = app.buttons["magazine.recipe.r2"]
+        guard check(card.waitForExistence(timeout: 5), "the first magazine recipe is available") else { return }
+        check(card.label.contains("Cartofi cu ardei la tigaie"), "the photo button includes the recipe name")
+        shot("magazine-ax3")
+        let plan = app.buttons["Pune Cartofi cu ardei la tigaie în săptămână"]
+        let cart = app.buttons["Pune ingredientele pentru Cartofi cu ardei la tigaie în listă"]
+        for _ in 0..<3 where !plan.isHittable { app.swipeUp(); settle() }
+        guard check(plan.isHittable && cart.isHittable, "both recipe actions are reachable") else { return }
+        check(!plan.frame.intersects(cart.frame), "planning and shopping are separate")
+        shot("magazine-actions-ax3")
+        check(audit("magazine-actions-ax3"), "magazine audit ran")
+    }
+
     // MARK: Editor
 
     func testR07b_ImportRecovery() {

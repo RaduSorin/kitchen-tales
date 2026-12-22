@@ -2,32 +2,22 @@ import SwiftUI
 
 // Shared grouped sections and legacy recipe stationery.
 
-/// A grouped list section on a ScrollView page: an uppercase header and rows on a card, with
-/// hairlines between them, like an inset grouped `List`.
+/// A grouped list on the paper of its parent section.
 struct NotebookGroup<Content: View>: View {
     var title: String?
     var trailing: String?
+    var palette: FamilyPalette = .kitchen
     @ViewBuilder var content: Content
 
     var body: some View {
         VStack(alignment: .leading, spacing: 7) {
             if let title {
-                HStack(alignment: .firstTextBaseline) {
-                    Text(title.uppercased(with: Locale(identifier: "ro")))
-                        .font(.ktLabel)
-                        .tracking(0.8)
-                        .foregroundStyle(Theme.muted)
-                        .accessibilityAddTraits(.isHeader)
-                    Spacer()
-                    if let trailing {
-                        Text(trailing).font(.ktHand).foregroundStyle(Theme.muted)
-                    }
+                FamilyHeading(title: title, palette: palette) {
+                    if let trailing { Text(trailing).monospacedDigit() }
                 }
-                .padding(.horizontal, 16)
             }
             VStack(spacing: 0) { content }
-                .background(Theme.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Theme.border.opacity(0.7), lineWidth: 0.5))
+                .background(palette.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.card))
         }
     }
 }
@@ -35,17 +25,19 @@ struct NotebookGroup<Content: View>: View {
 /// The hairline between two rows of a `NotebookGroup`, inset from the leading edge.
 struct NotebookDivider: View {
     var inset: CGFloat = 16
+    var palette: FamilyPalette = .kitchen
     var body: some View {
-        Rectangle().fill(Theme.border).frame(height: 0.5).padding(.leading, inset)
+        Rectangle().fill(palette.ink.opacity(0.16)).frame(height: 0.5).padding(.leading, inset)
     }
 }
 
 /// The chevron at the end of a row that opens something.
 struct RowChevron: View {
+    var palette: FamilyPalette = .kitchen
     var body: some View {
         Image(systemName: "chevron.right")
             .font(.system(.footnote, weight: .semibold))
-            .foregroundStyle(Theme.muted.opacity(0.7))
+            .foregroundStyle(palette.muted)
             .accessibilityHidden(true)
     }
 }

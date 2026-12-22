@@ -4,6 +4,10 @@ import UIKit
 enum FamilyPalette: Hashable {
     case kitchen, stories
 
+    /// Fixed colors for lettering on dark artwork, independent of system appearance.
+    static let coverGold = Color(hex: 0xFFDA8B)
+    static let coverIvory = Color(hex: 0xFFF9EE)
+
     var accent: Color { self == .kitchen ? Theme.accent : Color(light: 0x215B60, dark: 0xFFDA8B) }
     var ink: Color { self == .kitchen ? Theme.text : Color(light: 0x18363A, dark: 0xF9F4E9) }
     var muted: Color { self == .kitchen ? Theme.muted : Color(light: 0x446165, dark: 0xBED3D4) }

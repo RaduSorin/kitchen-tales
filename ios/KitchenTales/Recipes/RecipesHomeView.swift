@@ -154,7 +154,7 @@ struct RecipesHomeView: View {
                             if let note = r.stickyNote {
                                 Text(note).font(.subheadline).lineLimit(size.isAccessibilitySize ? nil : 2)
                             } else if let servings = r.servings {
-                                Label("\(servings) porții", systemImage: "person.2").font(.subheadline)
+                                Label(servings.ro("porție", "porții"), systemImage: "person.2").font(.subheadline)
                             }
                         }
                         .multilineTextAlignment(.leading)
@@ -224,11 +224,10 @@ struct RecipesHomeView: View {
         let favorites = store.recipes.filter { store.isFavorite($0.id) }
         if !favorites.isEmpty {
             VStack(alignment: .leading, spacing: 8) {
-                FamilyLayout.row(size) {
-                    Text("Rețete favorite").font(.ktTitle2).accessibilityAddTraits(.isHeader)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    NavigationLink("Toate", value: RecipeRoute.category(RecipeListView.favorites))
-                        .frame(minWidth: 44, minHeight: 44)
+                FamilyHeading(title: "Rețete favorite") {
+                    NavigationLink(value: RecipeRoute.category(RecipeListView.favorites)) {
+                        Text("Toate").frame(minWidth: FamilyLayout.target, minHeight: FamilyLayout.target)
+                    }
                         .accessibilityLabel("Toate rețetele favorite")
                 }
                 RecipeGrid(recipes: Array(favorites.prefix(2)))
@@ -238,7 +237,7 @@ struct RecipesHomeView: View {
         let recent = store.recent.filter { !excluded.contains($0.id) }
         if !recent.isEmpty {
             VStack(alignment: .leading, spacing: 12) {
-                Text("Adăugate recent").font(.ktTitle2).accessibilityAddTraits(.isHeader)
+                Text("Adăugate recent").font(.ktTitle2).foregroundStyle(Theme.text).accessibilityAddTraits(.isHeader)
                 RecipeGrid(recipes: Array(recent.prefix(4)))
             }
         }
@@ -363,9 +362,7 @@ private struct TodayIdeasGroup: View {
         let list = TodayIdeas.ideas(store.recipes, logs: store.logsById, exclude: store.plannedThisWeek, round: round)
         if !list.isEmpty {
             VStack(alignment: .leading, spacing: 12) {
-                FamilyLayout.row(size) {
-                    Text("Idei pentru azi").font(.ktTitle2).accessibilityAddTraits(.isHeader)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                FamilyHeading(title: "Idei pentru azi") {
                     Button { round += 1 } label: {
                         Label("Alte idei", systemImage: "arrow.clockwise")
                             .font(.subheadline.bold()).frame(minHeight: 44)

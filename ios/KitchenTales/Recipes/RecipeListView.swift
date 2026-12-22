@@ -201,10 +201,7 @@ struct RecipeListView: View {
     }
 
     private var collectionHeader: some View {
-        FamilyLayout.row(size) {
-            Text("Din colecția mea").font(.ktTitle2).foregroundStyle(Theme.text)
-                .accessibilityAddTraits(.isHeader)
-                .frame(maxWidth: .infinity, alignment: .leading)
+        FamilyHeading(title: "Din colecția mea") {
             Menu {
                 Picker("Ordine", selection: $sort) {
                     ForEach(RecipeSort.allCases, id: \.self) { Text($0.label).tag($0) }
@@ -224,7 +221,7 @@ struct RecipeListView: View {
         var seen = Set<String>()
         let week = store.plan.filter { days.contains($0.day) }.sorted { $0.day < $1.day }
             .compactMap { e in store.recipe(e.recipeId) }.filter { seen.insert($0.id).inserted }
-        return VStack(alignment: .leading, spacing: 22) {
+        return VStack(alignment: .leading, spacing: FamilyLayout.section) {
             if anyFavorite { row("Favorite", list.filter { store.isFavorite($0.id) }, more: Self.favorites) }
             if !week.isEmpty { row("Săptămâna asta", week, more: nil) }
             ForEach(categories + [""], id: \.self) { c in
@@ -236,29 +233,33 @@ struct RecipeListView: View {
 
     private func row(_ title: String, _ xs: [Recipe], more: String?) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Text(title).font(.ktTitle3).foregroundStyle(Theme.text)
-                Spacer()
+            FamilyHeading(title: title) {
                 if let more {
-                    Button("\(xs.count) ›") { chosen = more }
-                        .frame(minWidth: 44, minHeight: 44)
-                        .accessibilityLabel("Toate rețetele din \(title)")
-                        .font(.ktFootnote).foregroundStyle(Theme.muted)
+                    Button { chosen = more } label: {
+                        HStack(spacing: 4) {
+                            Text("\(xs.count)").monospacedDigit()
+                            Image(systemName: "chevron.right").font(.caption.bold())
+                        }
+                        .frame(minWidth: FamilyLayout.target, minHeight: FamilyLayout.target)
+                    }
+                    .accessibilityLabel("Toate rețetele din \(title)")
+                    .accessibilityValue(xs.count.ro("rețetă", "rețete"))
                 }
             }
             ScrollView(.horizontal) {
-                HStack(spacing: 10) {
-                    ForEach(xs) { r in
-                        link(r) {
-                            VStack(alignment: .leading, spacing: 6) {
-                                RecipePhoto(recipe: r, cornerRadius: 14).frame(width: 130, height: 130)
-                                Text(r.title).font(.system(.footnote, weight: .semibold))
-                                    .foregroundStyle(Theme.text).lineLimit(2).frame(width: 130, alignment: .leading)
-                            }
+                HStack(alignment: .top, spacing: FamilyLayout.gap) {
+                    ForEach(xs) { recipe in
+                        link(recipe) {
+                            RecipeTile(recipe: recipe)
+                                .containerRelativeFrame(.horizontal) { [size] width, _ in
+                                    FamilyLayout.tileWidth(in: width, size: size)
+                                }
                         }
                     }
                 }
+                .scrollTargetLayout()
             }
+            .scrollTargetBehavior(.viewAligned)
             .scrollIndicators(.hidden)
         }
     }
@@ -313,7 +314,7 @@ struct RecipeGridCard: View {
                     .font(.system(size: 17, weight: .semibold))
                     .foregroundStyle(Color(hex: favorite ? 0x984425 : 0x402619))
                     .frame(width: 36, height: 36)
-                    .background(Color(hex: 0xFFF9EE), in: Circle())
+                    .background(FamilyPalette.coverIvory, in: Circle())
                     .frame(width: 44, height: 44).contentShape(Rectangle())
             }
             .padding(4)
@@ -336,7 +337,7 @@ struct RecipeTile: View {
             Text(recipe.title)
                 .font(.headline)
                 .foregroundStyle(Theme.text)
-                .lineLimit(size.isAccessibilitySize ? nil : 2)
+                .lineLimit(size >= .xxLarge ? nil : 2)
                 .multilineTextAlignment(.leading)
             let meta = Self.meta(recipe)
             if !meta.isEmpty {
@@ -355,65 +356,68 @@ struct RecipeTile: View {
     static func meta(_ r: Recipe) -> String {
         var parts = [r.minutes.map(RecipeText.formatMinutes)].compactMap { $0 }
         if !r.mine, let name = r.spaceName { parts.append("de la \(name)") }
-        else if let n = r.servings { parts.append("\(n) porții") }
+        else if let n = r.servings { parts.append(n.ro("porție", "porții")) }
         return parts.joined(separator: " · ")
     }
 }
 
-/// "Revistă": a wide photo with the category, the serif title, and buttons to plan and to shop.
+/// One reading target for the photograph and title, followed by separate actions.
 struct RecipeMagazineCard: View {
     let recipe: Recipe
     let open: () -> Void
     @Environment(RecipeStore.self) private var store
     @Environment(KitchenModel.self) private var kitchen
+    @Environment(\.dynamicTypeSize) private var size
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 8) {
             Button(action: open) {
-                RecipePhoto(recipe: recipe, cornerRadius: 0)
-                    .aspectRatio(16 / 10, contentMode: .fill)
-                    .frame(maxWidth: .infinity)
-                    .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-                    .overlay(alignment: .topLeading) {
-                        if !recipe.category.isEmpty {
-                            Text(recipe.category)
-                                .font(.system(.caption, weight: .bold))
-                                .foregroundStyle(.white)
-                                .padding(.horizontal, 11).padding(.vertical, 5)
-                                .background(Capsule().fill(.black.opacity(0.45)))
-                                .padding(12)
-                        }
+                VStack(alignment: .leading, spacing: 8) {
+                    Color.clear.aspectRatio(1.6, contentMode: .fit)
+                        .overlay { RecipePhoto(recipe: recipe, cornerRadius: Theme.Radius.card) }
+                        .shadow(color: FamilyPalette.kitchen.photoInk.opacity(0.13), radius: 8, y: 4)
+                        .padding(.bottom, 4)
+                    if !recipe.category.isEmpty {
+                        Text(recipe.category).font(.subheadline.weight(.semibold))
+                            .foregroundStyle(Theme.accent)
                     }
-                    .shadow(color: .black.opacity(0.45), radius: 14, y: 12)
+                    Text(recipe.title).font(.ktTitle2).foregroundStyle(Theme.text)
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                .multilineTextAlignment(.leading)
+                .contentShape(Rectangle())
+                .accessibilityElement(children: .combine)
             }
             .buttonStyle(PressableStyle())
             .recipeContextMenu(recipe)
-            HStack(alignment: .top, spacing: 10) {
-                Button(action: open) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(recipe.title)
-                            .font(.ktTitle2)
-                            .foregroundStyle(Theme.text)
-                            .multilineTextAlignment(.leading)
-                        let meta = [recipe.minutes.map(RecipeText.formatMinutes), recipe.servings.map { "\($0) porții" }].compactMap { $0 }.joined(separator: " · ")
-                        if !meta.isEmpty { Text(meta).font(.system(.footnote, weight: .semibold)).foregroundStyle(Theme.muted) }
-                    }
+            .accessibilityHint("Deschide rețeta")
+            .accessibilityIdentifier("magazine.recipe." + recipe.id)
+            FamilyLayout.row(size) {
+                let meta = [recipe.minutes.map(RecipeText.formatMinutes), recipe.servings.map { $0.ro("porție", "porții") }]
+                    .compactMap { $0 }.joined(separator: " · ")
+                if !meta.isEmpty {
+                    Text(meta).font(.ktFootnote).foregroundStyle(Theme.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                .buttonStyle(.plain)
-                Spacer(minLength: 0)
-                PlanDayMenu(recipe: recipe) { round("calendar") }
-                    .accessibilityLabel("Pune \(recipe.title) în săptămână")
-                if !recipe.ingredients.isEmpty {
-                    Button {
-                        Task {
-                            let n = await store.addToShopping(recipe, servings: recipe.servings)
-                            kitchen.say(n.map { $0 > 0 ? "Am pus \($0) \($0 == 1 ? "ingredient" : "ingrediente") în listă" : "Sunt deja în listă" } ?? "Nu am putut pune în listă.")
-                        }
-                    } label: { round("cart") }
-                    .accessibilityLabel("Pune ingredientele pentru \(recipe.title) în listă")
-                }
+                actions
             }
-            .padding(.horizontal, 2)
+        }
+    }
+
+    private var actions: some View {
+        HStack(spacing: FamilyLayout.gap) {
+            PlanDayMenu(recipe: recipe) { round("calendar") }
+                .accessibilityLabel("Pune \(recipe.title) în săptămână")
+            if !recipe.ingredients.isEmpty {
+                Button {
+                    Task {
+                        let n = await store.addToShopping(recipe, servings: recipe.servings)
+                        kitchen.say(n.map { $0 > 0 ? "Am pus \($0) \($0 == 1 ? "ingredient" : "ingrediente") în listă" : "Sunt deja în listă" } ?? "Nu am putut pune în listă.")
+                    }
+                } label: { round("cart") }
+                .accessibilityLabel("Pune ingredientele pentru \(recipe.title) în listă")
+            }
         }
     }
 
@@ -471,7 +475,7 @@ struct RecipeRow: View {
         if !recipe.mine, let name = recipe.spaceName { parts.append("De la \(name)") }
         if !recipe.category.isEmpty { parts.append(recipe.category) }
         if let m = recipe.minutes { parts.append(RecipeText.formatMinutes(m)) }
-        if let s = recipe.servings { parts.append(s == 1 ? "1 porție" : "\(s) porții") }
+        if let s = recipe.servings { parts.append(s.ro("porție", "porții")) }
         return parts.joined(separator: " · ")
     }
 }

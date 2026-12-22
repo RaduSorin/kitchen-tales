@@ -20,6 +20,11 @@ struct StoryRedesignTests {
         #expect(PlayerNextLine.tail(next, left: 1) == " · apoi se oprește")
         #expect(PlayerNextLine.title(next, left: 0) == "Se oprește după povestea asta")
         #expect(PlayerNextLine.lead(nil, left: 3) == "")
+        // No timer in stories: it just goes on.
+        #expect(PlayerNextLine.title(next, left: nil) == "Regele Leu")
+        #expect(PlayerNextLine.title(nil, left: nil) == "Nimic după povestea asta")
+        #expect(PlayerView.stopNote(.never) == " ")
+        #expect(PlayerView.stopNote(.minutes(30)) == "se oprește singură după 30 de minute")
     }
 
     @Test func librarySearchPrompt() {

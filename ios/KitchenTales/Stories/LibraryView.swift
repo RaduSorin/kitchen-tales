@@ -604,8 +604,10 @@ private struct CoverFlowItem: View {
     let side: CGFloat
     @Environment(StoryStore.self) private var store
     @Environment(StoryPlayer.self) private var player
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
+        let flat = reduceMotion
         Button(action: play) {
             StoryCover(story: story, cornerRadius: 10)
                 .frame(width: side, height: side)
@@ -614,7 +616,7 @@ private struct CoverFlowItem: View {
         .buttonStyle(PressableStyle())
         .storyContextMenu(story)
         .scrollTransition(.interactive, axis: .horizontal) { content, phase in
-            content.coverFlowTurn(phase.value)
+            content.coverFlowTurn(phase.value, flat: flat)
         }
     }
 
@@ -624,10 +626,11 @@ private struct CoverFlowItem: View {
 }
 
 private extension VisualEffect {
-    /// -1 (left) ... 0 (middle) ... 1 (right): turned, smaller and dimmer away from the middle.
-    func coverFlowTurn(_ value: Double) -> some VisualEffect {
+    /// -1 (left) ... 0 (middle) ... 1 (right): turned (not with Reduce Motion), smaller and
+    /// dimmer away from the middle.
+    func coverFlowTurn(_ value: Double, flat: Bool) -> some VisualEffect {
         let distance: Double = abs(value)
-        let angle: Angle = .degrees(value * -55)
+        let angle: Angle = .degrees(flat ? 0 : value * -55)
         return self
             .rotation3DEffect(angle, axis: (x: 0, y: 1, z: 0), perspective: 0.5)
             .scaleEffect(1 - distance * 0.18)

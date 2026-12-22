@@ -4,8 +4,8 @@ import SwiftUI
 
 /// The player, style B by night: a system sheet (drag the handle down to close), "Din <folder>"
 /// and ⋯ on top, the cover, the serif title with the gold heart, a thin timeline, plain ±15 and
-/// play symbols, when the evening stops in handwriting, then Viteză, După N, Text, AirPlay and
-/// Coadă as plain symbols, and what plays next at the very bottom. When the chosen number of stories has played, "Noapte bună".
+/// play symbols, when it stops by itself in handwriting, then Viteză, Oprire, Text, AirPlay and
+/// Coadă as plain symbols, and what plays next at the very bottom. When the sleep timer stopped it, "Noapte bună".
 struct PlayerView: View {
     @Environment(StoryStore.self) private var store
     @Environment(StoryPlayer.self) private var player
@@ -19,7 +19,7 @@ struct PlayerView: View {
     var body: some View {
         if let story = player.current {
             Group {
-                if player.ended { goodnight } else { page(story) }
+                if let why = player.stopped { stoppedPage(story, why) } else { page(story) }
             }
             .foregroundStyle(Theme.text)
             .background { PlayerBackdrop(story: story) }
@@ -50,7 +50,7 @@ struct PlayerView: View {
                     titleRow(story)
                     timeline
                     controls
-                    Text(Self.stopNote(player.stopAfter))
+                    Text(Self.stopNote(player.sleepTimer))
                         .font(.ktHand)
                         .foregroundStyle(Theme.Night.moon)
                         .accessibilityHidden(true)
@@ -91,9 +91,16 @@ struct PlayerView: View {
         .padding(.top, 18)
     }
 
-    /// "se oprește singură după 3 povești", in handwriting under the controls.
-    static func stopNote(_ n: Int) -> String {
-        n == 1 ? "se oprește singură după povestea asta" : "se oprește singură după \(n) povești"
+    /// "se oprește singură după 3 povești", in handwriting under the controls. A space without a
+    /// timer, so nothing moves when one is set.
+    static func stopNote(_ timer: SleepTimer) -> String {
+        switch timer {
+        case .never: " "
+        case .stories(1): "se oprește singură după povestea asta"
+        case .stories(let n): "se oprește singură după \(n) povești"
+        case .minutes(15): "se oprește singură după 15 minute"
+        case .minutes(let n): "se oprește singură după \(n) de minute"
+        }
     }
 
     // MARK: Title, timeline, controls
@@ -196,21 +203,12 @@ struct PlayerView: View {
 
     // MARK: Options
 
-    /// Plain symbols with a word under them: tap Viteză or "După" to cycle, Text for the story's
+    /// Plain symbols with a word under them: menus for Viteză and Oprire, Text for the story's
     /// text, AirPlay, and Coadă for "Urmează" (where La rând / Amestecat now lives).
     private var options: some View {
-        let n = player.stopAfter
-        return HStack(alignment: .top, spacing: 0) {
-            Button { Haptics.select(); player.cycleRate() } label: {
-                OptionLabel(text: Self.rateLabel(player.rate), caption: "Viteză")
-            }
-            .frame(maxWidth: .infinity)
-            .accessibilityLabel("Viteză \(Self.rateLabel(player.rate)). Atinge ca să schimbi.")
-            Button { Haptics.select(); player.stopAfter = StoryPlayer.cycled(n) } label: {
-                OptionLabel(symbol: "moon", caption: "După \(n)", active: true)
-            }
-            .frame(maxWidth: .infinity)
-            .accessibilityLabel(Self.stopLabel(n))
+        HStack(alignment: .top, spacing: 0) {
+            SpeedMenu().frame(maxWidth: .infinity)
+            SleepMenu().frame(maxWidth: .infinity)
             Button { reading = true } label: {
                 OptionLabel(symbol: "text.bubble", caption: "Text")
             }
@@ -233,36 +231,32 @@ struct PlayerView: View {
         .buttonStyle(.plain)
     }
 
-    static func stopLabel(_ n: Int) -> String {
-        let what = n == 1 ? "o poveste" : "\(n) povești"
-        return "Oprește după \(what). Atinge ca să schimbi."
-    }
-
     static func rateLabel(_ rate: Float) -> String {
         rate == 1 ? "1×" : "\(rate.formatted(.number.precision(.fractionLength(0...2)).locale(Locale(identifier: "ro"))))×"
     }
 
-    // MARK: Goodnight
+    // MARK: The player stopped by itself
 
-    /// The player stopped by itself: a moon, "Noapte bună, Ana", back to the stories or again.
-    private var goodnight: some View {
+    /// With the sleep timer: a moon and "Noapte bună, Ana". Otherwise nothing was left to play: "Sfârșit".
+    private func stoppedPage(_ story: Story, _ why: StoryPlayer.Stop) -> some View {
         let name = profile.settings.childName
+        let night = why != .finished
         return VStack(spacing: 18) {
             Spacer()
-            Image(systemName: "moon.fill")
+            Image(systemName: night ? "moon.fill" : "book.closed.fill")
                 .font(.system(size: 92))
                 .foregroundStyle(Theme.Night.moon)
                 .frame(width: 120, height: 120)
                 .accessibilityHidden(true)
-            Text(name.isEmpty ? "Noapte bună" : "Noapte bună, \(name)")
+            Text(!night ? "Sfârșit" : name.isEmpty ? "Noapte bună" : "Noapte bună, \(name)")
                 .font(.system(.largeTitle, design: .serif, weight: .semibold))
                 .multilineTextAlignment(.center)
-            Text("Povestea s-a terminat.\nNe auzim data viitoare.")
+            Text(why == .sleepMidway ? "„\(story.title)” te așteaptă de unde a rămas." : "Povestea s-a terminat.\nNe auzim data viitoare.")
                 .font(.ktBody)
                 .foregroundStyle(Theme.Night.muted)
                 .multilineTextAlignment(.center)
-            if let waiting = player.queuedNext {
-                // The moon stopped the evening before the end of "Urmează": the rest waits for next time.
+            if night, let waiting = player.queuedNext {
+                // The timer stopped the evening before the end of "Urmează": the rest waits for next time.
                 HStack(spacing: 10) {
                     StoryCover(story: waiting, cornerRadius: 6).frame(width: 34, height: 34)
                     VStack(alignment: .leading, spacing: 1) {
@@ -281,7 +275,7 @@ struct PlayerView: View {
                     .font(.ktBodyEmphasis)
                     .padding(.horizontal, 22).frame(height: 44)
                     .background(Capsule().fill(Theme.Night.moon.opacity(0.14)))
-                Button("Ascultă din nou") { player.restart() }
+                Button(why == .sleepMidway ? "Continuă" : "Ascultă din nou") { player.resume() }
                     .font(.ktBodyEmphasis)
                     .foregroundStyle(Theme.accent)
             }
@@ -397,6 +391,51 @@ private struct OptionLabel: View {
         .foregroundStyle(active ? Theme.Night.moon : Theme.text.opacity(0.85))
         .contentShape(Rectangle())
     }
+}
+
+private struct SpeedMenu: View {
+    @Environment(StoryPlayer.self) private var player
+
+    var body: some View {
+        @Bindable var player = player
+        Menu {
+            Picker("Viteză", selection: $player.rate) {
+                ForEach(StoryPlayer.rates, id: \.self) { rate in Text(PlayerView.rateLabel(rate)).tag(rate) }
+            }
+        } label: {
+            OptionLabel(text: PlayerView.rateLabel(player.rate), caption: "Viteză", active: player.rate != 1)
+        }
+        .accessibilityLabel("Viteză")
+        .accessibilityValue(PlayerView.rateLabel(player.rate))
+    }
+}
+
+/// "Oprire automată": Niciodată, minutes, or a number of stories.
+private struct SleepMenu: View {
+    @Environment(StoryPlayer.self) private var player
+
+    var body: some View {
+        @Bindable var player = player
+        let timer = player.sleepTimer
+        Menu {
+            Picker("Oprire automată", selection: $player.sleepTimer) {
+                Text(SleepTimer.never.title).tag(SleepTimer.never)
+                Section {
+                    ForEach(SleepTimer.minuteChoices, id: \.self) { n in choice(.minutes(n)) }
+                }
+                Section {
+                    ForEach(SleepTimer.storyChoices, id: \.self) { n in choice(.stories(n)) }
+                }
+            }
+        } label: {
+            OptionLabel(symbol: timer == .never ? "moon" : "moon.fill", caption: SleepTimer.caption(timer, left: player.sleepLeft),
+                        active: timer != .never)
+        }
+        .accessibilityLabel("Oprire automată")
+        .accessibilityValue(timer.title)
+    }
+
+    private func choice(_ timer: SleepTimer) -> some View { Text(timer.title).tag(timer) }
 }
 
 /// The system AirPlay picker (speaker, TV, headphones).

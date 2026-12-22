@@ -223,7 +223,7 @@ struct BedtimeNightView: View {
         guard let first = list.first else { return }
         let player = StoryPlayer.shared
         player.shuffle = false
-        player.stopAfter = Bedtime.storyChoices.contains(list.count) ? list.count : (Bedtime.storyChoices.last { $0 <= list.count } ?? 1)
+        player.sleepTimer = .stories(max(1, list.count))
         if bedtime.settings.kidMode, profile.settings.hasPin, !kid.active {
             stories.kidFolders = profile.settings.kidFolders
             let minutes = Int((list.compactMap(\.durationSec).reduce(0, +) / 60).rounded()) + 10

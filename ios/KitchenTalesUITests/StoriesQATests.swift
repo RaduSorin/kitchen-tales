@@ -96,18 +96,14 @@ final class StoriesQATests: QABase {
             shot("player-playing")
             tap("Pauză", .button)
         }
-        // Speed cycles.
-        let speed = el("Viteză", .button, exact: false)
-        guard check(speed.waitForExistence(timeout: 3), "the player is open (Viteză button)") else { return }
-        let before = speed.label
+        guard check(el("Viteză", .button, exact: false).waitForExistence(timeout: 3), "the player is open (Viteză button)") else { return }
         tap("Viteză", .button, exact: false)
-        check(el("Viteză", .button, exact: false).label != before, "speed changes on tap (\(before) → \(el("Viteză", .button, exact: false).label))")
-        for _ in 0..<6 { tap("Viteză", .button, exact: false, scroll: false) }
-        log("speed after 7 taps: \(el("Viteză", .button, exact: false).label)")
-        // Stop after N stories.
-        let stop = el("Oprește după", .button, exact: false).label
-        tap("Oprește după", .button, exact: false)
-        log("stop-after: \(stop) → \(el("Oprește după", .button, exact: false).label)")
+        tap("1,5×", .any)
+        shot("player-speed")
+        tap("Oprire automată", .button, exact: false)
+        expect("Niciodată", .any, exact: false, "the sleep timer can be off")
+        shot("player-sleep-menu")
+        tap("După 30 min", .any)
         // Shuffle now sits in Coadă ("Urmează").
         tap("Coada", .button, exact: false, optional: true)
         tap("Una după alta", .button, exact: false, optional: true)

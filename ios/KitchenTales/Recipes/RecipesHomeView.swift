@@ -3,7 +3,7 @@ import SwiftUI
 /// Acasă on the recipes side, style B "Caiet de familie": the side menu as the navigation title
 /// ("Caietul de rețete ⌄") with today's date in handwriting, today's dish as a polaroid with a
 /// family note on a sticky note (swipe for the one being cooked or the newest), Gătește and
-/// Citește rețeta, then the rest of the week, ideas when today is empty, tonight's story and the
+/// Planifică or Pune în listă, then the rest of the week, ideas when today is empty, tonight's story and the
 /// notebook's categories, all as grouped lists.
 struct RecipesHomeView: View {
     @Environment(RecipeStore.self) private var store
@@ -11,6 +11,7 @@ struct RecipesHomeView: View {
     @State private var path: [RecipeRoute] = []
     @State private var heroPage: String?
     @State private var scrolled = false
+    @State private var showsNew = false
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -52,9 +53,16 @@ struct RecipesHomeView: View {
                         // Invisible until the page scrolls: not a second, unseen button for VoiceOver.
                         .accessibilityHidden(!scrolled)
                 }
+                ToolbarItem(placement: .topBarTrailing) { RoundPlusButton(label: "Rețetă nouă") { showsNew = true } }
                 ToolbarItem(placement: .topBarTrailing) { ProfileButton() }
             }
             .recipeDestinations()
+        }
+        .fullScreenCover(isPresented: $showsNew) {
+            RecipeEditorScreen(recipe: nil, server: store.server) { saved in
+                showsNew = false
+                if let saved { path.append(.recipe(saved.id)) }
+            }
         }
         .task {
             if ["recipe", "cook", "cook-ingredients", "recipe-delete", "recipe-steps", "recipe-notes", "recipe-facts"].contains(LaunchOptions.screen), let first = store.recipes.first, path.isEmpty {
@@ -87,13 +95,43 @@ struct RecipesHomeView: View {
                         Label(current?.primary ?? "Gătește", systemImage: "play.fill")
                     }
                     .buttonStyle(.ktPrimary)
-                    Button("Citește rețeta") { path.append(.recipe(r.id)) }
-                        .buttonStyle(.ktSecondary)
+                    .accessibilityLabel(Self.spoken(current?.primary ?? "Gătește", r))
+                    secondAction(current?.kind, r)
                 }
                 .padding(.horizontal, 20)
             }
         }
         .animation(.easeInOut(duration: 0.3), value: heroPage)
+    }
+
+    /// The photo already opens the recipe, so the second button does the next useful thing: the
+    /// shopping for a dish that is planned or cooking, a day for any other.
+    @ViewBuilder private func secondAction(_ kind: HeroSlide.Kind?, _ r: Recipe) -> some View {
+        switch kind {
+        case .planned, .cooking:
+            Button("Pune în listă") { putOnList(r) }
+                .buttonStyle(.ktSecondary)
+                .accessibilityLabel(Self.spoken("Pune în listă", r))
+        default:
+            Button("Planifică") { kitchen.plan(r) }
+                .buttonStyle(.ktSecondary)
+                .accessibilityLabel(Self.spoken("Planifică", r))
+        }
+    }
+
+    /// What a hero button says to VoiceOver: the word on it and which recipe it is about.
+    static func spoken(_ word: String, _ r: Recipe) -> String { "\(word): \(r.title)" }
+
+    private func putOnList(_ r: Recipe) {
+        Task {
+            if let added = await store.addToShopping(r) {
+                Haptics.success()
+                kitchen.say(added == 0 ? "Sunt deja în listă" : "Am pus \(added) ingrediente în listă")
+            } else {
+                Haptics.warning()
+                kitchen.say("Nu am putut pune în listă. Verifică internetul.")
+            }
+        }
     }
 
     // MARK: Categories
@@ -135,7 +173,7 @@ struct RecipesHomeView: View {
                 Button("Încearcă din nou") { Task { await store.refresh() } }.buttonStyle(.ktPrimary)
             case .loaded:
                 EmptyStateView(symbol: "fork.knife", title: "Caietul e gol",
-                               message: "Adaugă prima rețetă din Rețete, cu +: o scrii, o iei dintr-un link sau o faci cu AI.")
+                               message: "Adaugă prima rețetă cu +: o scrii, o iei dintr-un link sau o faci cu AI.")
             }
         }
         .frame(maxWidth: .infinity)
@@ -193,7 +231,7 @@ private struct HeroPolaroid: View {
 /// "Restul săptămânii": the next days with their first dish, or "Nimic plănuit" and Alege.
 private struct RestOfWeek: View {
     @Environment(RecipeStore.self) private var store
-    @Environment(KitchenModel.self) private var kitchen
+    @State private var adding: DayPick?
 
     var body: some View {
         let days = Self.nextDays()
@@ -203,6 +241,7 @@ private struct RestOfWeek: View {
                 row(day)
             }
         }
+        .sheet(item: $adding) { pick in PickRecipeSheet(day: pick.day) }
     }
 
     @ViewBuilder private func row(_ day: Date) -> some View {
@@ -228,7 +267,7 @@ private struct RestOfWeek: View {
                 dayLabel(name)
                 Text("Nimic plănuit").font(.ktBody).foregroundStyle(Theme.muted)
                 Spacer(minLength: 4)
-                Button("Alege") { kitchen.tab = .week }
+                Button("Alege") { adding = DayPick(day: day) }
                     .font(.ktBodyEmphasis)
                     .foregroundStyle(Theme.accent)
                     .accessibilityLabel("Alege ceva pentru \(name.lowercased(with: Locale(identifier: "ro")))")
@@ -357,11 +396,8 @@ private struct TonightStory: View {
     }
 
     static func kicker(_ resume: Bool, child: String) -> String {
-        resume ? "Ați rămas la jumătate" : "Pentru \(child), " + (evening ? "diseară" : "la culcare")
+        resume ? "Ați rămas la jumătate" : "Povestea zilei pentru \(child)"
     }
-
-    /// Evening from 18:00, like the sky on the stories side.
-    static var evening: Bool { Calendar.current.component(.hour, from: Date()) >= 18 || Calendar.current.component(.hour, from: Date()) < 5 }
 
     static func pick(_ list: [Story]) -> (story: Story, resume: Bool)? {
         guard !list.isEmpty else { return nil }

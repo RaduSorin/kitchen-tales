@@ -78,16 +78,26 @@ struct AddStoryButton: View {
 
     var body: some View {
         if !kid.active {
-            Button { area.addingStory = true } label: {
-                Image(systemName: "plus")
-                    .font(.system(size: 18, weight: .semibold))
-                    .foregroundStyle(Theme.text)
-                    .frame(width: 40, height: 40)
-                    .background(.ultraThinMaterial, in: Circle())
-                    .overlay(Circle().strokeBorder(.white.opacity(0.12)))
-            }
-            .buttonStyle(PressableStyle())
-            .accessibilityLabel("Poveste nouă")
+            RoundPlusButton(label: "Poveste nouă") { area.addingStory = true }
         }
+    }
+}
+
+/// The round "+" at the top of Acasă: something new on this side, a story or a recipe.
+struct RoundPlusButton: View {
+    let label: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: "plus")
+                .font(.system(size: 18, weight: .semibold))
+                .foregroundStyle(Theme.text)
+                .frame(width: 40, height: 40)
+                .background(.ultraThinMaterial, in: Circle())
+                .overlay(Circle().strokeBorder(Theme.ink.opacity(0.12)))
+        }
+        .buttonStyle(PressableStyle())
+        .accessibilityLabel(label)
     }
 }

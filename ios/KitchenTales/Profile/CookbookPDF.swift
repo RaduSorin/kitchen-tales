@@ -43,7 +43,7 @@ struct CookbookSheet: View {
                 .listRowBackground(Theme.surface)
                 Section {
                     if let file {
-                        ShareLink(item: file) { Label("Partajează caietul", systemImage: "square.and.arrow.up") }
+                        ShareLink(item: file) { Label("Trimite caietul", systemImage: "square.and.arrow.up") }
                             .buttonStyle(.ktPrimaryWide)
                     } else {
                         Button { make() } label: {

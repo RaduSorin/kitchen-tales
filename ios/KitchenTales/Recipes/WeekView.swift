@@ -2,7 +2,7 @@ import SwiftUI
 
 /// "Săptămâna mea", as on the web: one column per day, two side by side starting with today.
 /// Swipe sideways for other days; each column scrolls on its own. The month under the title jumps
-/// to another day, the cart shops for the next 7 days, ✦ proposes the week's dinners and "Azi" brings
+/// to another day, the cart shops for the 7 days from the one on screen, ✦ proposes the week's dinners and "Azi" brings
 /// today back.
 struct WeekView: View {
     @Environment(RecipeStore.self) private var store
@@ -103,7 +103,7 @@ struct WeekView: View {
 
     private var shopMenu: some View {
         Menu {
-            Button { addWeekToList() } label: { Label("Pune în listă ce gătești în 7 zile", systemImage: "cart.badge.plus") }
+            Button { addWeekToList() } label: { Label(WeekText.shopLabel(from: shopStart), systemImage: "cart.badge.plus") }
             Button { kitchen.tab = .list } label: { Label("Vezi lista de cumpărături", systemImage: "checklist") }
         } label: {
             headerIcon("cart")
@@ -189,13 +189,17 @@ struct WeekView: View {
         withAnimation(.snappy) { visible = RecipeText.dayKey(day) }
     }
 
+    /// The list takes the 7 days from the first one on screen, never days that have passed.
+    private var shopStart: Date { max(shownDay, Calendar.current.startOfDay(for: Date())) }
+
     private func addWeekToList() {
-        guard store.hasPlanToShop() else {
-            kitchen.say("Nu ai nimic planificat în următoarele 7 zile")
+        let start = shopStart
+        guard store.hasPlanToShop(from: start) else {
+            kitchen.say("Nu ai nimic planificat \(WeekText.span(from: start))")
             return
         }
         Task {
-            if let added = await store.addPlanToShopping() {
+            if let added = await store.addPlanToShopping(from: start) {
                 Haptics.success()
                 kitchen.say(added == 0 ? "Ingredientele sunt deja în listă" : "Am pus \(added) ingrediente în listă")
             } else {
@@ -278,6 +282,14 @@ enum WeekText {
     static func addLabel(_ day: Date, today: Bool) -> String {
         "Adaugă o rețetă " + (today ? "azi" : RecipeText.dayName(day).lowercased())
     }
+
+    /// "28 dec – 3 ian": the 7 days from `start`.
+    static func span(from start: Date) -> String {
+        let end = Calendar.current.date(byAdding: .day, value: 6, to: start) ?? start
+        return date(start) + " – " + date(end)
+    }
+
+    static func shopLabel(from start: Date) -> String { "Pune în listă " + span(from: start) }
 
     /// "35 min · 4 porții".
     static func cardMeta(minutes: Int?, servings: Int?) -> String {
@@ -366,10 +378,10 @@ private struct PlannedCard: View {
         } label: { Label("Porții: \(store.servings(of: entry).map(String.init) ?? "–")", systemImage: "person.2") }
         Menu {
             // Not the day it is already on.
-            ForEach(PlanDayMenu<EmptyView>.days().filter { RecipeText.dayKey($0) != entry.day }, id: \.self) { day in
-                Button(PlanDayMenu<EmptyView>.label(day)) {
+            ForEach(PlanDays.next().filter { RecipeText.dayKey($0) != entry.day }, id: \.self) { day in
+                Button(PlanDays.label(day)) {
                     Task {
-                        if await store.movePlan(entry.id, to: day) { kitchen.say("Mutată: \(PlanDayMenu<EmptyView>.label(day).lowercased())") }
+                        if await store.movePlan(entry.id, to: day) { kitchen.say("Mutată: \(PlanDays.label(day).lowercased())") }
                     }
                 }
             }

@@ -80,7 +80,7 @@ struct StoryProgressLine: View {
 }
 
 /// The page, style B by night: the system bar (back to the folder, heart and ⋯), the cover with
-/// its glow, the title, Ascultă / Continuă and Citește tu, the opening lines in the italic serif,
+/// its glow, the title, Ascultă / Continuă and Text, the opening lines in the italic serif,
 /// the queue and the phone copy as a grouped list, and the other stories from the same folder.
 struct StoryDetailView: View {
     let storyId: String
@@ -125,8 +125,12 @@ struct StoryDetailView: View {
                     .padding(.top, 4)
                 HStack(spacing: 10) {
                     StoryDetailPlayButton(story: story, queue: siblings)
-                    Button("Citește tu") { reading = true }
-                        .buttonStyle(.ktSecondary)
+                    // Only for a story that has a text: a recording has nothing to open.
+                    if text != nil {
+                        Button("Text") { reading = true }
+                            .buttonStyle(.ktSecondary)
+                            .accessibilityLabel("Textul poveștii")
+                    }
                 }
                 .padding(.top, 20)
                 if let p = StoryProgress.of(story) {
@@ -160,7 +164,7 @@ struct StoryDetailView: View {
                 .contentTransition(.symbolEffect(.replace))
         }
         .sensoryFeedback(.selection, trigger: story.favorite)
-        .accessibilityLabel(story.favorite ? "Scoate de la favorite" : "Adaugă la favorite")
+        .accessibilityLabel(story.favorite ? "Scoate din favorite" : "Adaugă la favorite")
     }
 
     /// La coadă and Pe telefon, as a grouped list.
@@ -168,12 +172,12 @@ struct StoryDetailView: View {
         let saved = store.offline.saved.contains(story.id)
         let downloading = store.offline.downloading.contains(story.id)
         return NotebookGroup {
-            row("text.line.last.and.arrowtriangle.forward", "Redă după cea curentă") {
+            row("text.line.last.and.arrowtriangle.forward", "Adaugă la coadă") {
                 kitchen.say(StoryPlayer.message(player.addToQueue(story, byKid: false), playing: player.current != nil))
             }
             .disabled(player.current?.id == story.id)
             NotebookDivider(inset: 50)
-            row(saved ? "checkmark.circle.fill" : "arrow.down.circle", saved ? "Pe telefon · șterge copia" : "Salvează pe telefon", busy: downloading) {
+            row(saved ? "checkmark.circle.fill" : "arrow.down.circle", saved ? "Șterge de pe telefon" : "Descarcă", busy: downloading) {
                 if saved { store.offline.remove([story.id]) } else { Task { await store.offline.download(story, links: store.links) } }
             }
         }

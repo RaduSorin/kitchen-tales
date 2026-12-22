@@ -57,6 +57,7 @@ struct Polaroid<Photo: View>: View {
     var caption: String?
     var tilt: Double = -2
     @ViewBuilder var photo: Photo
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -75,7 +76,7 @@ struct Polaroid<Photo: View>: View {
         .padding(.bottom, caption == nil ? 14 : 4)
         .background(Color(hex: 0xFFFEFA))
         .shadow(color: .black.opacity(0.14), radius: 10, y: 6)
-        .rotationEffect(.degrees(tilt))
+        .rotationEffect(.degrees(reduceMotion ? 0 : tilt))
     }
 }
 
@@ -83,6 +84,7 @@ struct Polaroid<Photo: View>: View {
 struct StickyNote: View {
     let text: String
     var tilt: Double = 3
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var width: CGFloat = 130
 
     var body: some View {
@@ -95,7 +97,7 @@ struct StickyNote: View {
             .frame(width: width, alignment: .topLeading)
             .background(Theme.sticky)
             .shadow(color: .black.opacity(0.12), radius: 5, y: 3)
-            .rotationEffect(.degrees(tilt))
+            .rotationEffect(.degrees(reduceMotion ? 0 : tilt))
             .accessibilityLabel("Notă: \(text)")
     }
 }

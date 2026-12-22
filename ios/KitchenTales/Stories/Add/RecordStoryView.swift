@@ -162,7 +162,7 @@ struct RecordStoryView: View {
     /// Before the first word, like the web: the question, three tips, a quiet 0:00 and the gold mic.
     private var idle: some View {
         VStack(alignment: .leading, spacing: 22) {
-            StoryQuestion(kicker: "Citește tu", title: "Ia cartea și citește cu glas tare", text: nil)
+            StoryQuestion(kicker: "Înregistrează cu vocea ta", title: "Ia cartea și citește cu glas tare", text: nil)
             VStack(alignment: .leading, spacing: 14) {
                 tip("mic", "Ține telefonul la o palmă de gură")
                 tip("pause", "Poți face pauză oricând și continui")

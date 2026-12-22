@@ -52,7 +52,7 @@ final class StoriesQATests: QABase {
         unlabeledButtons("stories-home")
         log("texts: " + screenTexts())
         expect("Cartea de seară", .button, "the Rețete / Povești title menu shows")
-        _ = expect("Pentru diseară", .staticText, exact: false, timeout: 2) || expect("Pentru azi", .staticText, exact: false)
+        expect("Noi", .staticText)
         shot("stories-tonight")
 
         // Switch sides and back, through the title menu.
@@ -210,7 +210,7 @@ final class StoriesQATests: QABase {
             launch(area: "stories", tab: "library", screen: "folder")
             log("opened the first folder with -screen folder instead")
         }
-        for look in ["Raft", "Cover Flow", "Listă", "Pătrate"] {
+        for look in ["Raft", "Cover Flow", "Rânduri", "Pătrate"] {
             if tap("Vizualizare", .button, exact: false, optional: true) {
                 tap(look, .any, pick: .highest)
                 settle(1)
@@ -261,7 +261,7 @@ final class StoriesQATests: QABase {
         dumpTree("favorites")
         log("texts: " + screenTexts())
         expect("Aladdin", .any, exact: false)
-        let hearts = app.buttons.matching(NSPredicate(format: "label == %@", "Scoate de la favorite"))
+        let hearts = app.buttons.matching(NSPredicate(format: "label == %@", "Scoate din favorite"))
         log("hearts on Favorite: \(hearts.count)")
         if hearts.count > 0 {
             hearts.element(boundBy: 0).tap()
@@ -307,8 +307,8 @@ final class StoriesQATests: QABase {
         tap("Închide", .button, optional: true)
         settle(1)
 
-        if !el("Citește tu", .any, exact: false).isHittable { launch(area: "stories", tab: "add") }
-        tap("Citește tu", .any, exact: false)
+        if !el("Înregistrează cu vocea ta", .any, exact: false).isHittable { launch(area: "stories", tab: "add") }
+        tap("Înregistrează cu vocea ta", .any, exact: false)
         allowSystemAlert()
         settle(1)
         shot("record")

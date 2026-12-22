@@ -8,12 +8,19 @@ final class KitchenModel {
     var cooking: CookSession?
     /// A recipe Spotlight or a Shortcut asked to open (the Rețete tab shows it).
     var openRecipe: String?
+    /// "Planifică" was tapped on a recipe: the day sheet is open for it.
+    var planning: PlanAsk?
     private(set) var toast: String?
     @ObservationIgnored private var toastTask: Task<Void, Never>?
 
     func cook(_ recipe: Recipe, servings: Int? = nil) {
         Haptics.tap()
         cooking = CookSession(recipe: recipe, servings: servings ?? recipe.servings)
+    }
+
+    /// The same day sheet from every place a recipe can be planned.
+    func plan(_ recipe: Recipe, servings: Int? = nil) {
+        planning = PlanAsk(recipe: recipe, servings: servings)
     }
 
     func say(_ text: String) {
@@ -28,6 +35,13 @@ final class KitchenModel {
 }
 
 struct CookSession: Identifiable, Hashable {
+    let recipe: Recipe
+    let servings: Int?
+    var id: String { recipe.id }
+}
+
+/// A recipe waiting for its day.
+struct PlanAsk: Identifiable, Hashable {
     let recipe: Recipe
     let servings: Int?
     var id: String { recipe.id }
@@ -79,38 +93,10 @@ private struct KitchenToast: ViewModifier {
     }
 }
 
-/// "În săptămână": today, tomorrow and the other days of this week and the next.
-struct PlanDayMenu<MenuLabel: View>: View {
-    let recipe: Recipe
-    var servings: Int?
-    @ViewBuilder let label: () -> MenuLabel
-    @Environment(RecipeStore.self) private var store
-    @Environment(KitchenModel.self) private var kitchen
-
-    var body: some View {
-        Menu {
-            ForEach(Self.days(), id: \.self) { day in
-                Button(Self.label(day)) { plan(day) }
-            }
-        } label: {
-            label()
-        }
-    }
-
-    private func plan(_ day: Date) {
-        Task {
-            if await store.planRecipe(recipe, on: day, servings: servings) {
-                Haptics.success()
-                kitchen.say("Pusă în plan: \(Self.label(day).lowercased())")
-            } else {
-                Haptics.warning()
-                kitchen.say("Nu am putut pune în plan. Verifică internetul.")
-            }
-        }
-    }
-
+/// The days a planned dish can move to, with their names.
+enum PlanDays {
     /// Today and the next 7 days.
-    static func days(from now: Date = Date()) -> [Date] {
+    static func next(from now: Date = Date()) -> [Date] {
         let start = Calendar.current.startOfDay(for: now)
         return (0..<8).compactMap { Calendar.current.date(byAdding: .day, value: $0, to: start) }
     }
@@ -135,13 +121,13 @@ private struct RecipeContextMenu: ViewModifier {
     func body(content: Content) -> some View {
         content.contextMenu {
             Button { kitchen.cook(recipe) } label: { Label("Gătește pas cu pas", systemImage: "play.fill") }
-            PlanDayMenu(recipe: recipe) { Label("Pune în săptămână", systemImage: "calendar.badge.plus") }
+            Button { kitchen.plan(recipe) } label: { Label("Planifică", systemImage: "calendar.badge.plus") }
             Button { addToList() } label: { Label("Pune în listă", systemImage: "cart.badge.plus") }
             let favorite = store.isFavorite(recipe.id)
             Button { Task { await store.toggleFavorite(recipe.id) } } label: {
-                Label(favorite ? "Scoate din favorite" : "Pune la favorite", systemImage: favorite ? "heart.slash" : "heart")
+                Label(favorite ? "Scoate din favorite" : "Adaugă la favorite", systemImage: favorite ? "heart.slash" : "heart")
             }
-            ShareLink(item: RecipeShare.text(recipe)) { Label("Partajează", systemImage: "square.and.arrow.up") }
+            ShareLink(item: RecipeShare.text(recipe)) { Label("Trimite", systemImage: "square.and.arrow.up") }
         } preview: {
             RecipePhoto(recipe: recipe, cornerRadius: 0)
                 .frame(width: 300, height: 220)

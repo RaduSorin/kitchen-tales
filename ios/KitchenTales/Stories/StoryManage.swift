@@ -7,7 +7,8 @@ import SwiftUI
 
 // MARK: The story's ⋯ menu (player)
 
-/// The player's ⋯, in the web's order: sharing, offline, cover, folder, text, voice, delete.
+/// The player's and the story page's ⋯: sharing, download, cover, folder, voice, delete. The text
+/// has its own button on both.
 struct StoryMoreMenu: View {
     let story: Story
     @Environment(StoryStore.self) private var store
@@ -37,15 +38,14 @@ struct StoryMoreMenu: View {
             }
             Section {
                 if saved {
-                    Button { store.offline.remove([s.id]) } label: { Label("Șterge de pe dispozitiv", systemImage: "iphone.slash") }
+                    Button { store.offline.remove([s.id]) } label: { Label("Șterge de pe telefon", systemImage: "iphone.slash") }
                 } else {
-                    Button { Task { await store.offline.download(s, links: store.links) } } label: { Label("Salvează offline", systemImage: "arrow.down.circle") }
+                    Button { Task { await store.offline.download(s, links: store.links) } } label: { Label("Descarcă", systemImage: "arrow.down.circle") }
                 }
                 if s.mine {
                     Button { covering = true } label: { Label("Coperta", systemImage: "photo") }
                     Button { moving = true } label: { Label("Mută în folder", systemImage: "folder") }
                 }
-                Button { reading = true } label: { Label("Textul poveștii", systemImage: "text.alignleft") }
                 if s.mine && (s.source == .generated || !(s.text ?? "").isEmpty) {
                     Button { revoicing = true } label: { Label("Recitește cu altă voce", systemImage: "waveform") }
                 }
@@ -394,7 +394,7 @@ struct FolderSheet: View {
     }
 }
 
-/// The last card of Dosare: "Folder nou · pentru povești sau muzică", gold dashed edge.
+/// The last card of Foldere: "Folder nou · pentru povești sau muzică", gold dashed edge.
 struct NewFolderCard: View {
     var body: some View {
         HStack {

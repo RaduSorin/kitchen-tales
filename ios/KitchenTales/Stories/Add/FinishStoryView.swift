@@ -132,9 +132,9 @@ struct FinishStoryView: View {
             VStack(spacing: 0) {
                 if !names.isEmpty {
                     HStack {
-                        Text("Dosar")
+                        Text("Folder")
                         Spacer()
-                        Picker("Dosar", selection: $draft.collection) {
+                        Picker("Folder", selection: $draft.collection) {
                             Text("Automat").tag(String?.none)
                             ForEach(names, id: \.self) { Text($0).tag(Optional($0)) }
                         }

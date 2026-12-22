@@ -53,5 +53,20 @@ struct RecipeRedesignTests {
         #expect(WeekText.cardMeta(minutes: nil, servings: 1) == "1 porție")
         #expect(WeekText.cardMeta(minutes: nil, servings: nil) == "")
         #expect(WeekText.date(tuesday).hasPrefix("22 dec"))
+        // The shopping takes the 7 days from the first one on screen, into the next month too.
+        #expect(WeekText.span(from: tuesday).hasPrefix("22 dec"))
+        #expect(WeekText.span(from: tuesday).contains(" – 28 dec"))
+        #expect(WeekText.shopLabel(from: tuesday).hasPrefix("Pune în listă 22 dec"))
+        #expect(PlanDays.next(from: tuesday).count == 8)
+        #expect(PlanDays.next(from: tuesday).first == tuesday)
+    }
+
+    @Test func heroButtonsNameTheRecipe() {
+        let soup = Recipe(id: "a", title: "Ciorbă", category: "")
+        #expect(RecipesHomeView.spoken("Gătește", soup) == "Gătește: Ciorbă")
+        let kitchen = KitchenModel()
+        kitchen.plan(soup, servings: 6)
+        #expect(kitchen.planning?.recipe.id == "a")
+        #expect(kitchen.planning?.servings == 6)
     }
 }

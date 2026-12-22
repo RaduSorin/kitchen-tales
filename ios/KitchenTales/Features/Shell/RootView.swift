@@ -171,7 +171,7 @@ struct RecipesTabs: View {
             Tab("Listă", systemImage: "checklist", value: AppTab.list) { ShoppingView().miniPlayerInset() }
                 .badge(store.toBuyCount)
             Tab("Caută", systemImage: "magnifyingglass", value: AppTab.search, role: .search) {
-                NavigationStack { SearchView(inTab: true).recipeDestinations() }.miniPlayerInset()
+                NavigationStack { SearchView().recipeDestinations() }.miniPlayerInset()
             }
         }
         .appShell()
@@ -180,6 +180,7 @@ struct RecipesTabs: View {
             if kitchen.tab == .profile { kitchen.tab = .home; area.profileOpen = true }
         }
         .sheet(isPresented: $area.profileOpen) { ProfileView().presentationDragIndicator(.visible) }
+        .sheet(item: $kitchen.planning) { ask in DayPickerSheet(recipe: ask.recipe, servings: ask.servings) }
         .kitchenToast()
         .storyPlayerSheet()
         .fullScreenCover(item: $kitchen.cooking) { session in

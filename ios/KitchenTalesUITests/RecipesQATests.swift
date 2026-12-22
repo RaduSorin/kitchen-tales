@@ -158,11 +158,11 @@ final class RecipesQATests: QABase {
         openRecipe("Ciorbă de perișoare")
         tap("Scoate din favorite", .button)
         check(toast(containing: "Scoasă din favorite"), "toast 'Scoasă din favorite'")
-        expect("Pune la favorite", .button, "heart switches to 'Pune la favorite'")
-        tap("Pune la favorite", .button)
+        expect("Adaugă la favorite", .button, "heart switches to 'Adaugă la favorite'")
+        tap("Adaugă la favorite", .button)
 
         // În săptămână
-        tap("Pune în săptămână", .button, pick: .lowest)
+        tap("Planifică", .button)
         shot("recipe-day-picker")
         expect("Când o gătești?", .any)
         tap("Mâine", .any)
@@ -451,7 +451,7 @@ final class RecipesQATests: QABase {
         if tap("Vizualizare", .button, exact: false) {
             shot("recipes-view-switch")
             dumpTree("recipes-view-switch")
-            for mode in ["Listă", "Revistă", "Categorii", "Grilă"] {
+            for mode in ["Rânduri", "Revistă", "Categorii", "Grilă"] {
                 // Scrolling would close the menu: look without scrolling.
                 if tap("Vizualizare: \(mode)", .button, optional: true, scroll: false) || tap(mode, .button, scroll: false, pick: .highest) {
                     settle(1)

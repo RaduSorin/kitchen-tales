@@ -1,17 +1,18 @@
 import SwiftUI
 
-/// Bibliotecă, style B by night: the large title with + (new folder) and the view menu in the bar,
-/// the system search field, a segmented control (Colecții, Toate, În curs, Pe telefon), then the
+/// Bibliotecă, style B by night: the large title with + (new story) and the view menu in the bar,
+/// the system search field, a segmented control (Foldere, Toate, În curs, Descărcate), then the
 /// folders as a grouped list or the filtered stories. How stories look
-/// (Pătrate, Listă, Raft, Cover Flow) is the same choice as inside a folder.
+/// (Pătrate, Rânduri, Raft, Cover Flow) is the same choice as inside a folder.
 struct LibraryView: View {
-    enum Filter: String, CaseIterable { case collections = "Dosare", all = "Toate", started = "În curs", offline = "Pe telefon" }
+    enum Filter: String, CaseIterable { case collections = "Foldere", all = "Toate", started = "În curs", offline = "Descărcate" }
 
     @Environment(StoryStore.self) private var store
     @Environment(StoryPlayer.self) private var player
     @Environment(KidMode.self) private var kid
     @State private var query = ""
-    @State private var filter: Filter = .collections
+    @Binding var filter: Filter
+    @Environment(AreaModel.self) private var area
     @State private var creating = LaunchOptions.screen == "folder-new"
     @State private var path = NavigationPath()
     @AppStorage("folder-look") private var look: FolderView.Look = .squares
@@ -31,7 +32,7 @@ struct LibraryView: View {
                         results
                     } else if store.stories.isEmpty && store.folderRows.isEmpty {
                         EmptyStateView(symbol: "books.vertical", title: store.phase == .loading ? "Se încarcă…" : "Biblioteca e goală",
-                                       message: "Poveștile pe care le adaugi din Adaugă apar aici.")
+                                       message: "Cu + poți crea o poveste, o înregistrezi cu vocea ta sau încarci un fișier audio.")
                             .padding(.top, 60)
                     } else if filter == .collections {
                         folderList
@@ -49,18 +50,21 @@ struct LibraryView: View {
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: Self.prompt(store.stories.count))
             .autocorrectionDisabled()
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Menu {
-                        Picker("Vizualizare", selection: $look) {
-                            ForEach(FolderView.Look.allCases, id: \.self) { l in Label(l.rawValue, systemImage: l.symbol).tag(l) }
-                        }
-                    } label: { Image(systemName: look.symbol) }
-                    .accessibilityLabel("Vizualizare: \(look.rawValue)")
+                // Raft and Cover Flow belong to a folder; the folder list itself has one look.
+                if filter != .collections {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Menu {
+                            Picker("Vizualizare", selection: Binding(get: { listLook }, set: { look = $0 })) {
+                                ForEach([FolderView.Look.squares, .list], id: \.self) { l in Label(l.label, systemImage: l.symbol).tag(l) }
+                            }
+                        } label: { Image(systemName: listLook.symbol) }
+                        .accessibilityLabel("Vizualizare: \(listLook.label)")
+                    }
                 }
                 if !kid.active {
                     ToolbarItem(placement: .topBarTrailing) {
-                        Button { creating = true } label: { Image(systemName: "plus") }
-                            .accessibilityLabel("Folder nou")
+                        Button { area.addingStory = true } label: { Image(systemName: "plus") }
+                            .accessibilityLabel("Poveste nouă")
                     }
                 }
             }
@@ -75,6 +79,9 @@ struct LibraryView: View {
             }
         }
     }
+
+    /// The look of the filtered lists: Pătrate, or Rânduri for every other choice.
+    private var listLook: FolderView.Look { look == .squares ? .squares : .list }
 
     // MARK: Header
 
@@ -94,7 +101,7 @@ struct LibraryView: View {
     // MARK: Lists
 
     private var folderList: some View {
-        NotebookGroup(title: "Dosare") {
+        NotebookGroup(title: "Foldere") {
             ForEach(Array(store.folders.enumerated()), id: \.element.id) { i, folder in
                 if i > 0 { NotebookDivider(inset: 68) }
                 NavigationLink(value: folder) { FolderRow(folder: folder) }
@@ -109,7 +116,7 @@ struct LibraryView: View {
                             .font(.title3)
                             .foregroundStyle(Theme.Night.moon)
                             .frame(width: 40, height: 40)
-                        Text("Dosar nou").font(.ktBodyEmphasis).foregroundStyle(Theme.Night.moon)
+                        Text("Folder nou").font(.ktBodyEmphasis).foregroundStyle(Theme.Night.moon)
                         Spacer()
                     }
                     .padding(.horizontal, 12)
@@ -122,7 +129,7 @@ struct LibraryView: View {
         .padding(.horizontal, 16)
     }
 
-    /// Toate, În curs or Pe telefon, shown as squares in Pătrate and as a list otherwise.
+    /// Toate, În curs or Descărcate, shown as squares in Pătrate and as a list otherwise.
     @ViewBuilder private var filtered: some View {
         let list = Self.stories(filter, store.stories, saved: store.offline.saved)
         if list.isEmpty {
@@ -136,6 +143,7 @@ struct LibraryView: View {
                         SquareTile(story: story).overlay(alignment: .topLeading) { QueuePlaceBadge(id: story.id).padding(8) }
                     }
                     .buttonStyle(PressableStyle())
+                    .coverPlayButton(story, queue: list)
                     .storyContextMenu(story)
                 }
             }
@@ -162,7 +170,7 @@ struct LibraryView: View {
     static func emptyNote(_ filter: Filter) -> String {
         switch filter {
         case .started: "Nicio poveste începută. Cele oprite la jumătate apar aici."
-        case .offline: "Nicio poveste pe telefon. Din ⋯ sau ținând apăsat pe o poveste, alege „Descarcă pentru offline”."
+        case .offline: "Nicio poveste descărcată. Ține apăsat pe o poveste și alege „Descarcă”."
         case .collections, .all: "Biblioteca e goală."
         }
     }
@@ -193,7 +201,7 @@ private struct FolderActions: View {
     var body: some View {
         if let first = folder.items.first {
             Button { Task { await player.play(first, queue: folder.items, store: store) } } label: {
-                Label("Redă tot", systemImage: "play.fill")
+                Label("Ascultă tot", systemImage: "play.fill")
             }
             Button {
                 let mixed = folder.items.shuffled()
@@ -202,11 +210,11 @@ private struct FolderActions: View {
             let missing = folder.items.filter { !store.offline.saved.contains($0.id) }
             if !missing.isEmpty {
                 Button { Task { await store.offline.download(missing, links: store.links) } } label: {
-                    Label("Descarcă pentru offline", systemImage: "arrow.down.circle")
+                    Label("Descarcă", systemImage: "arrow.down.circle")
                 }
             } else {
                 Button(role: .destructive) { store.offline.remove(folder.items.map(\.id)) } label: {
-                    Label("Șterge de pe dispozitiv", systemImage: "trash")
+                    Label("Șterge de pe telefon", systemImage: "trash")
                 }
             }
         }
@@ -250,7 +258,7 @@ struct StoryRow: View {
             }
             .buttonStyle(.plain)
             if showsDownload { DownloadButton(story: story) }
-            FavoriteButton(story: story, size: 36)
+            FavoriteButton(story: story, symbol: 20)
         }
         .padding(.vertical, 8)
         .storyContextMenu(story)
@@ -261,6 +269,8 @@ struct StoryRow: View {
 struct FolderView: View {
     enum Look: String, CaseIterable {
         case squares = "Pătrate", list = "Listă", shelf = "Raft", coverFlow = "Cover Flow"
+        /// The word shown; the raw value is what the phone remembers, so it stays as it was.
+        var label: String { self == .list ? "Rânduri" : rawValue }
         var symbol: String {
             switch self {
             case .squares: "square.grid.2x2"
@@ -405,6 +415,7 @@ struct FolderView: View {
                         SquareTile(story: story).overlay(alignment: .topLeading) { QueuePlaceBadge(id: story.id).padding(8) }
                     }
                         .buttonStyle(PressableStyle())
+                        .coverPlayButton(story, queue: items)
                         .storyContextMenu(story)
                 }
             }
@@ -431,7 +442,7 @@ struct FolderView: View {
                 ControlGroup {
                     ForEach(Look.allCases, id: \.self) { l in
                         Button { Haptics.select(); look = l } label: {
-                            Label(l.rawValue, systemImage: l == look ? "checkmark.circle.fill" : l.symbol)
+                            Label(l.label, systemImage: l == look ? "checkmark.circle.fill" : l.symbol)
                         }
                     }
                 }
@@ -443,10 +454,10 @@ struct FolderView: View {
                     }
                     if !items.isEmpty {
                         if missing.isEmpty {
-                            Button { store.offline.remove(items.map(\.id)) } label: { Label("Șterge de pe dispozitiv", systemImage: "iphone.slash") }
+                            Button { store.offline.remove(items.map(\.id)) } label: { Label("Șterge de pe telefon", systemImage: "iphone.slash") }
                         } else {
                             Button { Task { await store.offline.download(missing, links: store.links) } } label: {
-                                Label("Salvează pentru offline (\(missing.count))", systemImage: "arrow.down.circle")
+                                Label("Descarcă (\(missing.count))", systemImage: "arrow.down.circle")
                             }
                         }
                     }
@@ -573,10 +584,11 @@ private struct DownloadButton: View {
                         .foregroundStyle(saved ? Theme.Night.moon : Theme.text.opacity(0.8))
                 }
             }
-            .frame(width: 36, height: 36)
+            .frame(width: 44, height: 44)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(saved ? "Șterge de pe telefon" : "Salvează pentru offline")
+        .accessibilityLabel(saved ? "Șterge de pe telefon" : "Descarcă")
     }
 }
 
@@ -622,26 +634,22 @@ private struct CoverFlowItem: View {
     let story: Story
     let queue: [Story]
     let side: CGFloat
-    @Environment(StoryStore.self) private var store
-    @Environment(StoryPlayer.self) private var player
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         let flat = reduceMotion
-        Button(action: play) {
+        StoryOpenLink(story: story, queue: queue) {
             StoryCover(story: story, cornerRadius: 10)
                 .frame(width: side, height: side)
                 .shadow(color: .black.opacity(0.5), radius: 12, y: 8)
         }
         .buttonStyle(PressableStyle())
+        .accessibilityLabel(story.title)
+        .coverPlayButton(story, queue: queue)
         .storyContextMenu(story)
         .scrollTransition(.interactive, axis: .horizontal) { content, phase in
             content.coverFlowTurn(phase.value, flat: flat)
         }
-    }
-
-    private func play() {
-        Task { await player.play(story, queue: queue, store: store) }
     }
 }
 
@@ -719,6 +727,7 @@ struct FavoritesView: View {
                                 }
                             }
                             .buttonStyle(PressableStyle())
+                            .coverPlayButton(story, queue: favorites)
                             .storyContextMenu(story)
                         }
                     }
@@ -736,7 +745,7 @@ struct FavoritesView: View {
     }
 
     static func subtitle(_ child: String) -> String {
-        child.isEmpty ? "Poveștile preferate" : "Poveștile preferate ale lui \(child)"
+        child.isEmpty ? "Poveștile preferate" : "Poveștile preferate · \(child)"
     }
 }
 
@@ -752,7 +761,7 @@ struct OfflineBadge: View {
             Image(systemName: "arrow.down.circle.fill")
                 .font(.caption)
                 .foregroundStyle(Theme.Night.moon)
-                .accessibilityLabel("Salvată pe telefon")
+                .accessibilityLabel("Descărcată")
         }
     }
 }

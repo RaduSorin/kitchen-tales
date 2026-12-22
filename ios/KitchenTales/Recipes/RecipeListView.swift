@@ -13,7 +13,7 @@ struct RecipesTabRoot: View {
 /// How "Rețetele mele" shows the recipes (the web's views, remembered on the phone).
 enum RecipeListMode: String, CaseIterable {
     case list, grid, magazine, rows
-    var label: String { switch self { case .list: "Listă"; case .grid: "Grilă"; case .magazine: "Revistă"; case .rows: "Categorii" } }
+    var label: String { switch self { case .list: "Rânduri"; case .grid: "Grilă"; case .magazine: "Revistă"; case .rows: "Categorii" } }
     var symbol: String {
         switch self {
         case .list: "list.bullet"
@@ -363,8 +363,8 @@ struct RecipeMagazineCard: View {
                 }
                 .buttonStyle(.plain)
                 Spacer(minLength: 0)
-                PlanDayMenu(recipe: recipe) { round("calendar") }
-                    .accessibilityLabel("Pune \(recipe.title) în săptămână")
+                Button { kitchen.plan(recipe) } label: { round("calendar.badge.plus") }
+                    .accessibilityLabel("Planifică \(recipe.title)")
                 if !recipe.ingredients.isEmpty {
                     Button {
                         Task {

@@ -280,7 +280,7 @@ struct ShoppingView: View {
     private var empty: some View {
         VStack(spacing: 8) {
             Text("Lista e goală.").font(.ktTitle3).foregroundStyle(Theme.text)
-            Text("Deschide o rețetă și apasă „Pune în listă”, sau pune ce ai planificat în Săptămâna mea.")
+            Text("Deschide o rețetă și apasă „Pune în listă”, sau pune ce ai planificat în Săptămâna.")
                 .font(.ktCallout).foregroundStyle(Theme.muted).multilineTextAlignment(.center)
             Button("Pune în listă ce gătești în 7 zile") { addWeek() }
                 .buttonStyle(.ktSecondary)
@@ -294,7 +294,7 @@ struct ShoppingView: View {
 
     private var moreMenu: some View {
         Menu {
-            Button { addWeek() } label: { Label("Pune ce gătești în 7 zile", systemImage: "calendar.badge.plus") }
+            Button { addWeek() } label: { Label("Pune în listă ce gătești în 7 zile", systemImage: "calendar.badge.plus") }
             if !basket.isEmpty {
                 Button { confirm = .basket } label: { Label("Golește coșul", systemImage: "cart") }
             }

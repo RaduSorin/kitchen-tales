@@ -47,7 +47,7 @@ struct OfflineSection: View {
         } header: {
             Text("Offline")
         } footer: {
-            Text("Ține apăsat pe o poveste sau pe un dosar și alege „Descarcă” ca să le asculți fără internet.")
+            Text("Ține apăsat pe o poveste sau pe un folder și alege „Descarcă” ca să le asculți fără internet.")
         }
         .listRowBackground(rowBackground)
         .confirmationDialog("Ștergi poveștile salvate?", isPresented: $confirmClear, titleVisibility: .visible) {

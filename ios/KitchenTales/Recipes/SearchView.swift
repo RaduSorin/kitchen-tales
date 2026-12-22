@@ -1,13 +1,9 @@
 import SwiftUI
 
-/// "Caută", like the web: one search for everything, recipes by name, category or ingredient,
-/// and stories by title. Empty, it shows the categories and "Nu știi ce să gătești?".
+/// "Caută" on the recipes side: recipes by name, category or ingredient (the stories side has
+/// its own, `StorySearchView`). Empty, it shows the categories and "Nu știi ce să gătești?".
 struct SearchView: View {
-    /// Shown as the search tab rather than pushed from Acasă.
-    var inTab = false
     @Environment(RecipeStore.self) private var store
-    @Environment(StoryStore.self) private var stories
-    @Environment(StoryPlayer.self) private var player
     @State private var query = LaunchOptions.screen == "search-results" ? "cartofi" : ""
     @State private var fridge = false
     @FocusState private var focused: Bool
@@ -16,7 +12,6 @@ struct SearchView: View {
 
     var body: some View {
         let recipes = words ? store.search(query, category: nil).sorted { $0.title.compare($1.title, locale: Locale(identifier: "ro")) == .orderedAscending } : []
-        let found = words ? stories.allStories.filter { RecipeText.matches($0.title, query: query) } : []
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 if !words {
@@ -49,7 +44,7 @@ struct SearchView: View {
                     }
                     .buttonStyle(PressableStyle())
                     .padding(.top, 22)
-                } else if recipes.isEmpty && found.isEmpty {
+                } else if recipes.isEmpty {
                     Text("Nimic nu se potrivește cu „\(query)”.")
                         .font(.ktCallout).foregroundStyle(Theme.muted)
                         .frame(maxWidth: .infinity).padding(.top, 40)
@@ -64,21 +59,6 @@ struct SearchView: View {
                             }
                         }
                     }
-                    if !found.isEmpty {
-                        heading("Povești", count: found.count)
-                        LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 14) {
-                            ForEach(found) { s in
-                                Button { Task { await player.play(s, queue: found, store: stories) } } label: {
-                                    VStack(alignment: .leading, spacing: 6) {
-                                        StoryCover(story: s, cornerRadius: 16).aspectRatio(1, contentMode: .fit)
-                                        Text(s.title).font(.system(.subheadline, weight: .semibold))
-                                            .foregroundStyle(Theme.text).lineLimit(2).multilineTextAlignment(.leading)
-                                    }
-                                }
-                                .buttonStyle(PressableStyle())
-                            }
-                        }
-                    }
                 }
             }
             .padding(.horizontal, 16)
@@ -88,7 +68,7 @@ struct SearchView: View {
         .ktKitchenBackground()
         .navigationTitle("Caută")
         .navigationBarTitleDisplayMode(.large)
-        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Rețetă, ingredient sau poveste")
+        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Rețetă sau ingredient")
         .searchFocused($focused)
         .onAppear { if LaunchOptions.screen == nil { focused = true } }
         .fullScreenCover(isPresented: $fridge) {

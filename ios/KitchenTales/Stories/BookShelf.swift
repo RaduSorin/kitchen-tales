@@ -2,7 +2,7 @@ import SwiftUI
 
 /// "Raft cu vitrină" (the web's components/BookShelf.tsx): the folder's stories stand on wooden
 /// shelves with their spines out, and the chosen one's cover sits in the window above. Tap a
-/// spine to choose it, tap it again (or the cover) to listen; ‹ › step to the next book. Keep a
+/// spine to choose it, tap it again (or ▶ on the cover) to listen; the cover opens its page; ‹ › step to the next book. Keep a
 /// finger on the spines and slide sideways: the book under the finger is chosen, with a tick for
 /// each one (an up-and-down slide still scrolls the page, like `touch-action: pan-y` on the web).
 struct BookShelfView: View {
@@ -70,9 +70,9 @@ struct BookShelfView: View {
     private func window(_ s: Story) -> some View {
         let i = stories.firstIndex { $0.id == s.id } ?? 0
         return VStack(spacing: 8) {
-            HStack(spacing: 18) {
+            HStack(spacing: 14) {
                 arrow("chevron.left", enabled: i > 0) { choose(stories[i - 1].id) }
-                Button { open(s) } label: {
+                StoryOpenLink(story: s, queue: stories) {
                     StoryCover(story: s, cornerRadius: 24)
                         .frame(width: 180, height: 180)
                         .shadow(color: .black.opacity(0.4), radius: 17, y: 16)
@@ -80,8 +80,9 @@ struct BookShelfView: View {
                         .transition(.opacity.combined(with: .scale(scale: 0.96)))
                 }
                 .buttonStyle(PressableStyle())
+                .accessibilityLabel(s.title)
+                .coverPlayButton(s, queue: stories)
                 .storyContextMenu(s)
-                .accessibilityLabel("Ascultă „\(s.title)”")
                 arrow("chevron.right", enabled: i < stories.count - 1) { choose(stories[i + 1].id) }
             }
             Text(s.title)
@@ -101,7 +102,8 @@ struct BookShelfView: View {
             Image(systemName: symbol)
                 .font(.system(size: 18, weight: .semibold))
                 .foregroundStyle(Theme.text.opacity(enabled ? 0.8 : 0.2))
-                .frame(width: 36, height: 44)
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
         }
         .disabled(!enabled)
         .accessibilityLabel(symbol == "chevron.left" ? "Povestea dinainte" : "Povestea următoare")

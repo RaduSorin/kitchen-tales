@@ -9,7 +9,7 @@ enum AddMode: String, Identifiable, CaseIterable {
     var title: String {
         switch self {
         case .create: "Creează o poveste"
-        case .record: "Citește tu"
+        case .record: "Înregistrează cu vocea ta"
         case .upload: "Încarcă un fișier"
         }
     }
@@ -17,7 +17,7 @@ enum AddMode: String, Identifiable, CaseIterable {
     var detail: String {
         switch self {
         case .create: "Spui eroul și tema, aplicația o scrie și o citește"
-        case .record: "Înregistrează-ți vocea citind o carte"
+        case .record: "Citești tu o carte, aplicația o păstrează"
         case .upload: "MP3 sau M4A de pe telefon, iCloud sau AirDrop"
         }
     }
@@ -152,6 +152,7 @@ struct AddFlow: View {
     @Environment(\.dismiss) private var dismiss
     @State private var draft: StoryDraft?
     @State private var picking = false
+    @State private var offeredPicker = false
     @State private var pickError: String?
 
     var body: some View {
@@ -220,6 +221,13 @@ struct AddFlow: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .ktNightBackground()
         .toolbar { ToolbarItem(placement: .topBarLeading) { CloseButton(symbol: "chevron.left") { dismiss() } } }
+        // Straight to Fișiere, once: the page stays behind for a cancel or a file it cannot read.
+        .task {
+            guard !offeredPicker, LaunchOptions.screen == nil else { return }
+            offeredPicker = true
+            try? await Task.sleep(for: .milliseconds(500))
+            picking = true
+        }
         .fileImporter(isPresented: $picking, allowedContentTypes: [.audio, .mp3, .mpeg4Audio, .wav]) { result in
             Task { await picked(result) }
         }
@@ -258,6 +266,8 @@ struct CloseButton: View {
                 .foregroundStyle(Theme.text)
                 .frame(width: 36, height: 36)
                 .background(.ultraThinMaterial, in: Circle())
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
         }
         .accessibilityLabel(symbol == "xmark" ? "Închide" : "Înapoi")
     }

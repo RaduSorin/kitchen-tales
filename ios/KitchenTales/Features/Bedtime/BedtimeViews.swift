@@ -54,7 +54,7 @@ struct BedtimeSettingsView: View {
                     Picker("Povești la rând", selection: $bedtime.settings.stories) {
                         ForEach(Bedtime.storyChoices, id: \.self) { n in Text("\(n)").tag(n) }
                     }
-                    Picker("Din dosarul", selection: $bedtime.settings.folder) {
+                    Picker("Din folderul", selection: $bedtime.settings.folder) {
                         Text("Favorite").tag(String?.none)
                         ForEach(stories.allFolders, id: \.self) { folder in Text(folder).tag(String?.some(folder)) }
                     }
@@ -173,7 +173,7 @@ struct BedtimeNightView: View {
                             .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color.white.opacity(0.05)))
                         }
                         if list.isEmpty {
-                            Text("Încă nu sunt povești. Adaugă una din Adaugă.").font(.ktCallout).foregroundStyle(Theme.Night.muted).padding(.top, 20)
+                            Text("Încă nu sunt povești. Adaugă una cu + de pe Acasă.").font(.ktCallout).foregroundStyle(Theme.Night.muted).padding(.top, 20)
                         }
                     }
                     .padding(.horizontal, 16)

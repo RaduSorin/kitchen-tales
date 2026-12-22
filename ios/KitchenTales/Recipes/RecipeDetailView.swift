@@ -16,7 +16,6 @@ struct RecipeDetailView: View {
     @State private var deleting = false
     @State private var tab: RecipeTab = .ingredients
     @State private var done: Set<Int> = []
-    @State private var planning = false
     @State private var writing = false
     @State private var noteText = ""
     /// The page has scrolled past the title: the bar shows it.
@@ -97,9 +96,6 @@ struct RecipeDetailView: View {
                 if let saved { servings = saved.servings }
             }
         }
-        .sheet(isPresented: $planning) {
-            DayPickerSheet(recipe: r, servings: servings)
-        }
         .task {
             if servings == nil { servings = r.servings }
             if ["cook", "cook-ingredients"].contains(LaunchOptions.screen), kitchen.cooking == nil { kitchen.cook(r) }
@@ -121,27 +117,33 @@ struct RecipeDetailView: View {
             Image(systemName: favorite ? "heart.fill" : "heart")
                 .contentTransition(.symbolEffect(.replace))
         }
-        .accessibilityLabel(favorite ? "Scoate din favorite" : "Pune la favorite")
+        .accessibilityLabel(favorite ? "Scoate din favorite" : "Adaugă la favorite")
         ShareLink(item: RecipeShare.text(r)) { Image(systemName: "square.and.arrow.up") }
             .accessibilityLabel("Trimite")
         moreMenu(r)
     }
 
-    /// Gătește and Pune în listă, under the title.
+    /// Gătește, then Planifică and Pune în listă, under the title.
     private func actions(_ r: Recipe) -> some View {
         let left = r.ingredients.enumerated().filter { !RecipeText.isHeading($0.element) && !ticked.contains($0.offset) }.count
-        return HStack(spacing: 10) {
+        return VStack(spacing: 10) {
             if !r.steps.isEmpty {
                 Button { kitchen.cook(r, servings: servings) } label: {
                     Label(cookLabel(r), systemImage: "play.fill").lineLimit(1).minimumScaleFactor(0.8)
                 }
                 .buttonStyle(.ktPrimaryWide)
             }
-            if !r.ingredients.isEmpty {
-                Button { addToList(r) } label: {
-                    Text(Self.listLabel(left: left, ticked: !ticked.isEmpty)).lineLimit(1).minimumScaleFactor(0.8)
+            HStack(spacing: 10) {
+                Button { kitchen.plan(r, servings: servings) } label: {
+                    Text("Planifică").lineLimit(1).minimumScaleFactor(0.8)
                 }
-                .buttonStyle(.ktSecondary)
+                .buttonStyle(.ktSecondaryWide)
+                if !r.ingredients.isEmpty {
+                    Button { addToList(r) } label: {
+                        Text(Self.listLabel(left: left, ticked: !ticked.isEmpty)).lineLimit(1).minimumScaleFactor(0.8)
+                    }
+                    .buttonStyle(.ktSecondaryWide)
+                }
             }
         }
     }
@@ -222,11 +224,8 @@ struct RecipeDetailView: View {
             } else {
                 Section("De la \(r.spaceName ?? "alt cont"). O poți găti, planifica și pune pe listă, dar nu o poți modifica.") {}
             }
-            Section {
-                Button { planning = true } label: { Label("Pune în săptămână", systemImage: "calendar.badge.plus") }
-                if let source = r.sourceUrl, let url = URL(string: source) {
-                    Link(destination: url) { Label("Deschide sursa", systemImage: "safari") }
-                }
+            if let source = r.sourceUrl, let url = URL(string: source) {
+                Section { Link(destination: url) { Label("Deschide sursa", systemImage: "safari") } }
             }
             if r.mine {
                 Section {
@@ -291,6 +290,8 @@ struct RecipeDetailView: View {
             if r.ingredients.isEmpty {
                 Text("Rețeta nu are ingrediente.").font(.ktCallout).foregroundStyle(Theme.muted)
             } else {
+                Label("Atinge ce ai acasă și nu îl mai punem în listă.", systemImage: "house")
+                    .font(.ktFootnote).foregroundStyle(Theme.muted)
                 NotebookGroup {
                     ForEach(Array(r.ingredients.enumerated()), id: \.offset) { i, line in
                         if RecipeText.isHeading(line) {
@@ -317,9 +318,6 @@ struct RecipeDetailView: View {
                         .frame(minHeight: 50)
                     }
                 }
-            }
-            if !ticked.isEmpty {
-                Text("Ce ai bifat nu ajunge în lista de cumpărături.").font(.ktFootnote).foregroundStyle(Theme.muted)
             }
         }
     }
@@ -592,14 +590,11 @@ struct IngredientRow: View {
     var body: some View {
         Button(action: toggle) {
             HStack(spacing: 12) {
-                ZStack {
-                    Circle().strokeBorder(ticked ? Theme.accent : Theme.muted.opacity(0.5), lineWidth: 1.5)
-                    if ticked {
-                        Circle().fill(Theme.accent)
-                        Image(systemName: "checkmark").font(.system(size: 11, weight: .heavy)).foregroundStyle(Theme.onAccent)
-                    }
-                }
-                .frame(width: 22, height: 22)
+                // A house, not the shopping list's tick: this one means "already at home".
+                Image(systemName: ticked ? "house.circle.fill" : "circle")
+                    .font(.system(size: 22))
+                    .foregroundStyle(ticked ? Theme.accent : Theme.muted.opacity(0.7))
+                    .frame(width: 22, height: 22)
                 Text(text)
                     .font(.ktBody)
                     .foregroundStyle(ticked ? Theme.muted : Theme.text)
@@ -611,6 +606,7 @@ struct IngredientRow: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityValue(ticked ? "ai acasă" : "")
         .accessibilityAddTraits(ticked ? .isSelected : [])
     }
 }

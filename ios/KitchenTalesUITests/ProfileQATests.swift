@@ -278,14 +278,22 @@ final class ProfileQATests: QABase {
         shot("badges-1")
         audit("badges-1")
         dumpTree("badges-1")
-        for (title, name) in [("Pașaportul culinar", "passport"), ("Albumul meu", "album")] {
-            tap(title, .button, exact: false)
-            settle(1)
+        for name in ["passport", "album"] {
+            guard tap("insigne." + name, .button) else { return }
             shot(name)
             audit(name)
-            app.swipeLeft()
-            settle(1)
-            shot(name + "-page2")
+            tap("Obținute", .button)
+            let id = name == "passport" ? "pin.scrisa" : "pin.k-star"
+            guard tap(id, .button) else { return }
+            shot(name + "-detail")
+            tap("Revezi momentul", .button)
+            expect("Gata", .button)
+            shot(name + "-replay")
+            tap("Gata", .button)
+            tap("Închide", .button)
+            tap("De obținut", .button)
+            expectGone(id, .button)
+            shot(name + "-missing")
             tap("Închide", .button)
         }
         goBack()
@@ -293,6 +301,32 @@ final class ProfileQATests: QABase {
         launch(area: "stories", tab: "profile")
         shot("stories-profile")
         audit("stories-profile")
+    }
+
+    func testP06b_BadgeSearch() {
+        launch(area: "stories", tab: "profile", screen: "album", extra: ["-kt-qa-appearance", "dark"])
+        tap("Caută insigne", .button)
+        let field = app.textFields.firstMatch
+        guard check(field.waitForExistence(timeout: 4), "badge search opened") else { return }
+        field.clearAndType("bufnita")
+        expect("pin.k-owl", .button)
+        tap("pin.k-owl", .button)
+        expect("14 din 25", .staticText)
+        shot("badge-progress")
+        tap("Închide", .button)
+        field.clearAndType("stafia")
+        expect("Nicio insignă aici deocamdată.", .staticText)
+        expectGone("pin.k-ghost", .button)
+    }
+
+    func testP06c_NewBadge() {
+        launch(area: "stories", tab: "home", screen: "badge-sticker")
+        expect("Norișorul", .staticText)
+        shot("badge-award")
+        tap("Vezi în album", .button)
+        expect("pin.k-cloud", .button)
+        tap("Închide", .button)
+        expectGone("Vezi în album", .button)
     }
 
     // MARK: Login (signed out: no -demo)

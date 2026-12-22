@@ -25,7 +25,7 @@ final class SystemQATests: QABase {
 
         openLink("kitchentales://week")
         shot("link-week")
-        expect("Săptămâna", .staticText, "kitchentales://week opens the week")
+        expect("Săptămâna mea", .staticText, "kitchentales://week opens the week")
 
         openLink("kitchentales://recipe/r3")
         settle(1)

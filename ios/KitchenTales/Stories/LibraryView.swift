@@ -284,6 +284,7 @@ struct FolderView: View {
     @Environment(KidMode.self) private var kid
     @Environment(ProfileStore.self) private var profile
     @Environment(AuthModel.self) private var auth
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.dismiss) private var dismiss
 
     init(folderName: String) {
@@ -308,6 +309,7 @@ struct FolderView: View {
                         .font(.ktCallout).foregroundStyle(Theme.Night.muted)
                         .padding(.horizontal, 16)
                 } else {
+                    playButtons(items)
                     stories(items)
                 }
             }
@@ -374,6 +376,24 @@ struct FolderView: View {
             }
         }
         .padding(.horizontal, 16)
+    }
+
+    /// The whole folder in order, or mixed.
+    private func playButtons(_ items: [Story]) -> some View {
+        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(spacing: 10))
+        return layout {
+            Button { play(items) } label: { Label("Ascultă tot", systemImage: "play.fill").lineLimit(1) }
+                .buttonStyle(.ktPrimaryWide)
+            Button { play(items.shuffled()) } label: { Label("Amestecă", systemImage: "shuffle").lineLimit(1) }
+                .buttonStyle(.ktSecondaryWide)
+        }
+        .padding(.horizontal, 16)
+    }
+
+    private func play(_ items: [Story]) {
+        guard let first = items.first else { return }
+        Task { await player.play(first, queue: items, store: store) }
+        player.showsPlayer = true
     }
 
     @ViewBuilder private func stories(_ items: [Story]) -> some View {

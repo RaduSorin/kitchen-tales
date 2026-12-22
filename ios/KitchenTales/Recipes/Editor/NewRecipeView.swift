@@ -99,6 +99,8 @@ struct NewRecipeWaysView: View {
 
     private var ways: some View {
         VStack(spacing: 0) {
+            pasteLink
+            divider
             way(.link, "Din link sau text", "Site, YouTube, TikTok, Instagram sau text") { draft.mode = .paste }
             divider
             way(.cam, "Din poză", "Din carte, din caiet sau un bilet, chiar pe mai multe pagini") { pickingPages = true }
@@ -107,6 +109,34 @@ struct NewRecipeWaysView: View {
             divider
             way(.pen, "Scriu eu", "Titlu, ingrediente și pași") { draft.mode = .edit }
         }
+    }
+
+    /// The shortest way: a link copied from a site or a video goes in with one tap. The system's
+    /// paste button reads the clipboard without the "permite lipirea" question.
+    private var pasteLink: some View {
+        HStack(spacing: 14) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text("Ai copiat un link?").font(.system(.title3, design: .serif, weight: .semibold)).foregroundStyle(Theme.text)
+                Text("Lipește-l și citim noi rețeta.").font(.system(.footnote)).foregroundStyle(Theme.muted)
+            }
+            Spacer(minLength: 4)
+            PasteButton(payloadType: String.self) { found in
+                if let first = found.first { pasted(first) }
+            }
+            .labelStyle(.titleAndIcon)
+            .buttonBorderShape(.capsule)
+            .tint(Theme.accent)
+        }
+        .padding(.vertical, 14)
+        .padding(.horizontal, 4)
+    }
+
+    /// A link starts the import right away; any other text opens on its page, to be checked first.
+    private func pasted(_ text: String) {
+        draft.paste = text
+        draft.dictated = false
+        withAnimation(.snappy) { draft.mode = .paste }
+        if EditorText.asLink(text) != nil { draft.importText() }
     }
 
     private var divider: some View { Rectangle().fill(Theme.accent.opacity(0.14)).frame(height: 1) }

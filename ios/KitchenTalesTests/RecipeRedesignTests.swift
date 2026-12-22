@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 @testable import KitchenTales
 
@@ -35,5 +36,22 @@ struct RecipeRedesignTests {
         #expect(CookModeView.stepStyle("Toacă ceapa și morcovul mărunt.") == .largeTitle)
         #expect(CookModeView.stepStyle(String(repeating: "a", count: 400)) == .title3)
         #expect(CookModeView.needs(["2 cepe", "1 morcov"], factor: 1) == "2 cepe, 1 morcov")
+    }
+
+    /// "Săptămâna mea" runs from eight weeks back to half a year ahead, with the month on top.
+    @Test func theWeekIsAStripOfDays() throws {
+        let tuesday = try #require(Calendar.current.date(from: DateComponents(year: 2026, month: 12, day: 22)))
+        let days = WeekView.strip(from: tuesday)
+        #expect(days.count == 238)
+        #expect(days.contains(tuesday))
+        #expect(days.first.map { RecipeText.dayKey($0) } == "2026-10-27")
+        #expect(WeekView.monthTitle(tuesday) == "Decembrie 2026")
+        #expect(WeekText.addLabel(tuesday, today: true) == "Adaugă o rețetă azi")
+        #expect(WeekText.addLabel(tuesday, today: false) == "Adaugă o rețetă marți")
+        #expect(WeekText.cardTitle("Ciorbă", leftovers: true) == "Resturi: Ciorbă")
+        #expect(WeekText.cardMeta(minutes: 35, servings: 4) == "35 min · 4 porții")
+        #expect(WeekText.cardMeta(minutes: nil, servings: 1) == "1 porție")
+        #expect(WeekText.cardMeta(minutes: nil, servings: nil) == "")
+        #expect(WeekText.date(tuesday).hasPrefix("22 dec"))
     }
 }

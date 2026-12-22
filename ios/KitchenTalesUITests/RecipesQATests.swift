@@ -266,7 +266,7 @@ final class RecipesQATests: QABase {
         dumpTree("week")
         unlabeledButtons("week")
         log("texts: " + screenTexts())
-        expect("Săptămâna", .staticText)
+        expect("Săptămâna mea", .staticText)
 
         // Add to today.
         if tap("Adaugă o rețetă azi", .button, exact: false) {
@@ -300,7 +300,7 @@ final class RecipesQATests: QABase {
         }
 
         launch(area: "recipes", tab: "week")
-        tap("Lista de cumpărături", .button)
+        tap("Cumpărături", .button)
         shot("week-list-menu")
         dumpTree("week-list-menu")
         tap("Pune în listă ce gătești în 7 zile", .button, exact: false)

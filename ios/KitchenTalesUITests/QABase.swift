@@ -121,8 +121,10 @@ class QABase: XCTestCase {
 
     /// Apple's accessibility audit (contrast, hit areas, Dynamic Type, missing labels) of the
     /// current screen. Every issue is logged as `A11Y`, none fails the test.
-    func audit(_ name: String) {
-        guard #available(iOS 17.0, *) else { return }
+    /// The result indicates whether the audit ran. Review reported findings separately.
+    @discardableResult
+    func audit(_ name: String) -> Bool {
+        guard #available(iOS 17.0, *) else { return false }
         do {
             var lines: [String] = []
             try app.performAccessibilityAudit { issue in
@@ -136,8 +138,10 @@ class QABase: XCTestCase {
             }
             lines.forEach { log($0) }
             if lines.isEmpty { log("A11Y \(name): no issues") }
+            return true
         } catch {
             log("A11Y \(name): audit could not run: \(error)")
+            return false
         }
     }
 

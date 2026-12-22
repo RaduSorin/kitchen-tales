@@ -144,27 +144,36 @@ extension View {
     func storyPlayerSheet() -> some View { modifier(PlayerSheet()) }
 }
 
-/// Before iOS 26.1 the mini player sits above the tab bar inside each tab; from 26.1 the tab view's
-/// bottom accessory shows it instead (see `appShell()`).
+/// Keep the navigation stack mounted across changes of Dynamic Type. Exactly
+/// one host owns the player, even if the size changes during playback.
+enum MiniPlayerHost: Equatable {
+    case accessory, inset
+
+    static func resolve(size: DynamicTypeSize, supportsAccessory: Bool) -> Self {
+        supportsAccessory && !size.isAccessibilitySize ? .accessory : .inset
+    }
+
+    static func current(size: DynamicTypeSize) -> Self {
+        if #available(iOS 26.1, *) { return resolve(size: size, supportsAccessory: true) }
+        return .inset
+    }
+}
+
 private struct MiniPlayerInset: ViewModifier {
     @Environment(\.dynamicTypeSize) private var size
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(StoryPlayer.self) private var player
 
-    @ViewBuilder func body(content: Content) -> some View {
-        if #available(iOS 26.1, *), !size.isAccessibilitySize {
-            content
-        } else {
-            content.safeAreaInset(edge: .bottom, spacing: 0) {
-                if player.current != nil {
-                    MiniPlayer()
-                        .padding(.horizontal, 14)
-                        .padding(.bottom, 6)
-                        .transition(.move(edge: .bottom).combined(with: .opacity))
-                }
+    func body(content: Content) -> some View {
+        content.safeAreaInset(edge: .bottom, spacing: 0) {
+            if MiniPlayerHost.current(size: size) == .inset, player.current != nil {
+                MiniPlayer()
+                    .padding(.horizontal, 14)
+                    .padding(.bottom, 6)
+                    .transition(reduceMotion ? .identity : .move(edge: .bottom).combined(with: .opacity))
             }
-            .animation(reduceMotion ? nil : .snappy, value: player.current?.id)
         }
+        .animation(reduceMotion ? nil : .snappy, value: player.current?.id)
     }
 }
 
@@ -173,7 +182,6 @@ private struct PlayerSheet: ViewModifier {
 
     func body(content: Content) -> some View {
         @Bindable var player = player
-        // Style B: a system sheet with its handle, dragged down to close like Music's player.
         content.sheet(isPresented: $player.showsPlayer) {
             PlayerView()
                 .volumeCapNotice()
@@ -183,13 +191,47 @@ private struct PlayerSheet: ViewModifier {
     }
 }
 
+enum MiniPlayerLayout: Equatable {
+    case compact, regular, stacked
+
+    static func resolve(size: DynamicTypeSize, inline: Bool, typing: Bool, shortScreen: Bool) -> Self {
+        if inline || typing || shortScreen { return .compact }
+        if size.isAccessibilitySize { return .stacked }
+        return size >= .xxLarge ? .compact : .regular
+    }
+}
+
 struct MiniPlayer: View {
     @Environment(\.dynamicTypeSize) private var size
-    /// Inside the tab view's bottom accessory: the system draws the glass, so no card of its own.
-    var inAccessory = false
-    /// The accessory sits beside a shrunk tab bar: only the cover, the title and play.
-    var compact = false
+    @Environment(\.verticalSizeClass) private var height
+    @Environment(\.familyKeyboardVisible) private var typing
     @Environment(StoryPlayer.self) private var player
+    var inAccessory = false
+    var inline = false
+
+    #if DEBUG
+    @Environment(\.colorScheme) private var scheme
+    #endif
+
+    /// A QA run reads the actual SwiftUI traits, not the requested launch arguments.
+    private var openIdentifier: String {
+        #if DEBUG
+        if LaunchOptions.demoAppearance != nil {
+            let category: String = switch size {
+            case .large: "standard"
+            case .accessibility3: "ax3"
+            case .accessibility5: "ax5"
+            default: "other"
+            }
+            return "mini.open.\(scheme == .dark ? "dark" : "light").\(category)"
+        }
+        #endif
+        return "mini.open"
+    }
+
+    private var layout: MiniPlayerLayout {
+        .resolve(size: size, inline: inline, typing: typing, shortScreen: height == .compact)
+    }
 
     /// "Se deschide…", "Urmează: Punguța cu doi bani" when something waits in the queue, or the time left.
     static func subtitle(_ player: StoryPlayer, _ story: Story) -> String {
@@ -213,66 +255,98 @@ struct MiniPlayer: View {
     }
 
     private func row(_ story: Story) -> some View {
-        FamilyLayout.row(size) {
-            Button { player.showsPlayer = true } label: {
-                HStack(spacing: compact ? 6 : 8) {
-                    StoryCover(story: story, cornerRadius: compact ? 6 : 9)
-                        .frame(width: compact ? 30 : 40, height: compact ? 30 : 40)
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(story.title)
-                            .font(.subheadline.weight(.semibold))
-                            .lineLimit(size.isAccessibilitySize ? 2 : 1)
-                        if !compact && size < .xxLarge {
-                            Text(Self.subtitle(player, story))
-                                .font(.ktCaption)
-                                .foregroundStyle(FamilyPalette.stories.muted)
-                                .monospacedDigit()
-                                .lineLimit(1)
-                        }
-                    }
-                    .multilineTextAlignment(.leading)
-                    Spacer(minLength: 0)
-                }
-                .frame(minHeight: 44)
-                .contentShape(Rectangle())
-            }
-            .accessibilityLabel("Deschide playerul, \(story.title)")
-            .accessibilityValue(Self.subtitle(player, story))
-
-            HStack(spacing: 0) {
-                Button {
-                    if player.failure != nil { player.showsPlayer = true } else { player.togglePlay() }
-                } label: {
-                    Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
-                        .font(.system(size: 19, weight: .semibold))
-                        .frame(width: 44, height: 44)
-                }
-                .disabled(player.isLoading)
-                .accessibilityLabel(player.failure != nil ? "Eroare de redare" : player.isPlaying ? "Pauză" : "Redă")
-                if !compact && (size < .xxLarge || size.isAccessibilitySize) {
-                    Button { player.skip(-15) } label: {
-                        Image(systemName: "gobackward.15")
-                            .font(.system(size: 20))
-                            .frame(width: 44, height: 44)
-                    }
-                    .accessibilityLabel("Înapoi 15 secunde")
-                    Button { player.close() } label: {
-                        Image(systemName: "xmark")
-                            .font(.system(size: 15, weight: .bold))
-                            .frame(width: 44, height: 44)
-                    }
-                    .accessibilityLabel("Închide playerul")
-                }
-            }
+        let flow = layout == .stacked
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
+            : AnyLayout(HStackLayout(spacing: 8))
+        return flow {
+            open(story)
+            controls
         }
         .buttonStyle(.plain)
         .foregroundStyle(FamilyPalette.stories.ink)
     }
 
+    private func open(_ story: Story) -> some View {
+        let compact = layout == .compact
+        return Button { player.showsPlayer = true } label: {
+            HStack(spacing: compact ? 6 : 8) {
+                if !compact || size < .xxLarge {
+                    StoryCover(story: story, cornerRadius: compact ? 6 : 9)
+                        .frame(width: compact ? 30 : 40, height: compact ? 30 : 40)
+                }
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(story.title)
+                        .font(.subheadline.weight(.semibold))
+                        .lineLimit(layout == .stacked ? 2 : 1)
+                    if layout == .regular {
+                        Text(Self.subtitle(player, story))
+                            .font(.ktCaption)
+                            .foregroundStyle(FamilyPalette.stories.muted)
+                            .monospacedDigit()
+                            .lineLimit(1)
+                    }
+                }
+                .multilineTextAlignment(.leading)
+                Spacer(minLength: 0)
+            }
+            .frame(minWidth: 44, minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .accessibilityLabel("Deschide playerul, \(story.title)")
+        .accessibilityValue(Self.subtitle(player, story))
+        .accessibilityIdentifier(openIdentifier)
+        .accessibilityActions {
+            if compact {
+                Button("Înapoi 15 secunde") { player.skip(-15) }
+                Button("Închide playerul") { player.close() }
+            }
+        }
+        .contextMenu {
+            if compact {
+                Button("Înapoi 15 secunde", systemImage: "gobackward.15") { player.skip(-15) }
+                Button("Închide playerul", systemImage: "xmark") { player.close() }
+            }
+        }
+    }
+
+    private var controls: some View {
+        HStack(spacing: 0) {
+            Button {
+                if player.failure != nil { player.showsPlayer = true } else { player.togglePlay() }
+            } label: {
+                Image(systemName: player.failure != nil ? "exclamationmark.circle" : player.isPlaying ? "pause.fill" : "play.fill")
+                    .font(.system(size: 19, weight: .semibold))
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .disabled(player.isLoading)
+            .accessibilityLabel(player.failure != nil ? "Vezi eroarea de redare" : player.isPlaying ? "Pauză" : "Redă")
+            .accessibilityIdentifier("mini.play")
+            if layout != .compact {
+                Button { player.skip(-15) } label: {
+                    Image(systemName: "gobackward.15")
+                        .font(.system(size: 20))
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .accessibilityLabel("Înapoi 15 secunde")
+                Button { player.close() } label: {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 15, weight: .bold))
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .accessibilityLabel("Închide playerul")
+                .accessibilityIdentifier("mini.close")
+            }
+        }
+        .fixedSize()
+    }
+
     private func card(_ story: Story) -> some View {
         row(story)
             .padding(.horizontal, 12)
-            .padding(.vertical, 6)
+            .padding(.vertical, layout == .compact ? 2 : 6)
             .background(FamilyPalette.stories.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.sheet))
             .overlay(alignment: .bottom) {
                 if player.duration > 0 {

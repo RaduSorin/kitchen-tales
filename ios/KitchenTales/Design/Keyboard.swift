@@ -2,7 +2,21 @@ import Combine
 import SwiftUI
 import UIKit
 
+extension EnvironmentValues {
+    @Entry var familyKeyboardVisible: Bool = false
+}
+
 extension View {
+    func trackKeyboard(_ visible: Binding<Bool>) -> some View {
+        self
+            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
+                visible.wrappedValue = true
+            }
+            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
+                visible.wrappedValue = false
+            }
+    }
+
     /// Folds this view away while the on-screen keyboard is up: a bar pinned to the bottom (the
     /// recipe's "Gătește pas cu pas") would otherwise sit on the keyboard and cover the field's
     /// own buttons. The view stays in place, so it comes back as soon as the keyboard goes.
@@ -34,12 +48,12 @@ private struct KeyboardDoneBar: ViewModifier {
                     .background(.ultraThinMaterial)
                 }
             }
-            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in typing = true }
-            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in typing = false }
+            .trackKeyboard($typing)
     }
 }
 
 private struct HiddenWhileTyping: ViewModifier {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var typing = false
 
     func body(content: Content) -> some View {
@@ -49,8 +63,7 @@ private struct HiddenWhileTyping: ViewModifier {
             .accessibilityHidden(typing)
             .frame(height: typing ? 0 : nil, alignment: .top)
             .clipped()
-            .animation(.easeInOut(duration: 0.2), value: typing)
-            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in typing = true }
-            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in typing = false }
+            .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: typing)
+            .trackKeyboard($typing)
     }
 }

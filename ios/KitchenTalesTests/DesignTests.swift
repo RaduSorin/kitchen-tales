@@ -112,6 +112,30 @@ struct DesignTests {
         #expect(!RecipeListView.isQuick(31))
     }
 
+    @Test func miniPlayerUsesOneHostAcrossTypeChanges() {
+        for size in DynamicTypeSize.allCases {
+            #expect(MiniPlayerHost.resolve(size: size, supportsAccessory: false) == .inset)
+            let modern = MiniPlayerHost.resolve(size: size, supportsAccessory: true)
+            #expect(modern == (size.isAccessibilitySize ? .inset : .accessory))
+        }
+    }
+
+    @Test func miniPlayerMakesRoomForTypingAndRestoresControls() {
+        for size in DynamicTypeSize.allCases {
+            #expect(MiniPlayerLayout.resolve(size: size, inline: false, typing: true, shortScreen: false) == .compact)
+            #expect(MiniPlayerLayout.resolve(size: size, inline: true, typing: false, shortScreen: false) == .compact)
+            #expect(MiniPlayerLayout.resolve(size: size, inline: false, typing: false, shortScreen: true) == .compact)
+            let restored = MiniPlayerLayout.resolve(size: size, inline: false, typing: false, shortScreen: false)
+            if size.isAccessibilitySize {
+                #expect(restored == .stacked)
+            } else if size >= .xxLarge {
+                #expect(restored == .compact)
+            } else {
+                #expect(restored == .regular)
+            }
+        }
+    }
+
     @Test func shoppingPreviewCountsMergedRows() {
         let rows = ["Pâine", "2 mere", "Lapte"].map {
             ShoppingRow(key: $0, text: $0, ids: [], sources: [], checked: false)

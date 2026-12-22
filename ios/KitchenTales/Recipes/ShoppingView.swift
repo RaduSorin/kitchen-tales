@@ -19,6 +19,7 @@ struct ShoppingView: View {
 
     private var open: [ShoppingLine] { store.shopping.filter { !$0.checked } }
     private var basket: [ShoppingLine] { store.shopping.filter(\.checked) }
+    private var canAdd: Bool { !newText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
     private var busy: Bool { writing || !pending.isEmpty }
 
     var body: some View {
@@ -104,24 +105,45 @@ struct ShoppingView: View {
                 Text("Produsul nu s-a salvat. Încearcă din nou.")
                     .font(.ktFootnote).foregroundStyle(Theme.danger)
             }
-            HStack(spacing: 8) {
-                Image(systemName: "plus").foregroundStyle(Theme.accent).accessibilityHidden(true)
+            HStack(spacing: 4) {
+                if typing {
+                    Button { typing = false } label: {
+                        Image(systemName: "keyboard.chevron.compact.down")
+                            .frame(width: 44, height: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .accessibilityLabel("Ascunde tastatura")
+                    .accessibilityIdentifier("shopping.dismissKeyboard")
+                } else {
+                    Image(systemName: "plus")
+                        .foregroundStyle(Theme.accent)
+                        .padding(.horizontal, 8)
+                        .accessibilityHidden(true)
+                }
                 TextField("Adaugă un produs", text: $newText)
+                    .accessibilityLabel("Adaugă un produs")
+                    .accessibilityIdentifier("shopping.newProduct")
                     .font(.ktBody).foregroundStyle(Theme.text)
                     .focused($typing)
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
                     .submitLabel(.done)
-                    .onSubmit(add)
+                    .onSubmit {
+                        if canAdd { add() } else { typing = false }
+                    }
                     .onChange(of: newText) { addFailed = false }
-                if !newText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                if canAdd {
                     Button(action: add) {
                         Image(systemName: "arrow.up.circle.fill")
                             .font(.system(size: 34)).frame(width: 44, height: 44)
+                            .contentShape(Rectangle())
                     }
                     .disabled(busy)
                     .accessibilityLabel(addFailed ? "Reîncearcă" : "Adaugă")
+                    .accessibilityIdentifier("shopping.add")
                 }
             }
-            .padding(.leading, 14).padding(.trailing, 4)
+            .padding(.horizontal, 4)
             .frame(minHeight: 52)
             .background(Theme.surface, in: RoundedRectangle(cornerRadius: 16))
             .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Theme.border).allowsHitTesting(false))
@@ -286,7 +308,7 @@ struct ShoppingView: View {
 
     private func add() {
         let text = newText
-        guard !busy, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
+        guard !busy, canAdd else { return }
         typing = true
         writing = true
         addFailed = false
@@ -296,9 +318,12 @@ struct ShoppingView: View {
                 if newText == text { newText = "" }
                 Haptics.tap()
             } else {
-                if newText == text { addFailed = true }
-                else { kitchen.say("Nu am putut adăuga \(text)") }
-                AccessibilityNotification.Announcement("Nu am putut adăuga \(text).").post()
+                if newText == text {
+                    addFailed = true
+                    AccessibilityNotification.Announcement("Nu am putut adăuga \(text).").post()
+                } else {
+                    kitchen.say("Nu am putut adăuga \(text).")
+                }
             }
         }
     }

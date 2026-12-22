@@ -1,9 +1,5 @@
 import SwiftUI
 
-// The app's frame, now the system's own: the iOS tab bar (Liquid Glass on iOS 26, the finger can
-// slide along it, it shrinks while you scroll down), the mini player as the tab view's bottom
-// accessory like in Music, and the two round buttons at the top of Acasă (Profil, Poveste nouă).
-
 extension View {
     /// The tab bar's behaviour and the mini player, on a TabView of either side of the app.
     func appShell() -> some View { modifier(AppShell()) }
@@ -16,19 +12,29 @@ private struct AppShell: ViewModifier {
     @Environment(\.dynamicTypeSize) private var size
     @Environment(StoryPlayer.self) private var player
     @Environment(AreaModel.self) private var area
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var typing = false
 
     private var accent: Color { area.current == .stories ? FamilyPalette.stories.accent : Theme.accent }
 
-    @ViewBuilder func body(content: Content) -> some View {
+    func body(content: Content) -> some View {
+        tabs(content)
+            .environment(\.familyKeyboardVisible, typing)
+            .trackKeyboard($typing)
+    }
+
+    @ViewBuilder private func tabs(_ content: Content) -> some View {
         if #available(iOS 26.1, *) {
             content
                 .tint(accent)
-                .tabBarMinimizeBehavior(.onScrollDown)
-                .tabViewBottomAccessory(isEnabled: !size.isAccessibilitySize && player.current != nil) { AccessoryMiniPlayer() }
+                .tabBarMinimizeBehavior(reduceMotion || size.isAccessibilitySize ? .never : .onScrollDown)
+                .tabViewBottomAccessory(isEnabled: MiniPlayerHost.current(size: size) == .accessory && player.current != nil) {
+                    AccessoryMiniPlayer()
+                }
         } else if #available(iOS 26, *) {
             content
                 .tint(accent)
-                .tabBarMinimizeBehavior(.onScrollDown)
+                .tabBarMinimizeBehavior(reduceMotion || size.isAccessibilitySize ? .never : .onScrollDown)
         } else {
             content.tint(accent)
         }
@@ -42,7 +48,7 @@ private struct AccessoryMiniPlayer: View {
     @Environment(\.tabViewBottomAccessoryPlacement) private var placement
 
     var body: some View {
-        MiniPlayer(inAccessory: true, compact: placement == .inline)
+        MiniPlayer(inAccessory: true, inline: placement == .inline)
     }
 }
 

@@ -19,7 +19,7 @@ struct KitchenPrefsView: View {
                         PageChip(title: tool, on: s.kitchenTools.contains(tool)) { toggleTool(tool) }
                     }
                     Button { newTool = ""; addingTool = true } label: {
-                        Text("+ Alt aparat").font(.system(.subheadline, weight: .semibold)).foregroundStyle(Theme.accent)
+                        Text("+ Alt aparat").font(.kt(.subheadline, .semibold)).foregroundStyle(Theme.accent)
                             .padding(.horizontal, 12)
                             .frame(minHeight: 44)
                             .contentShape(Rectangle())
@@ -222,7 +222,7 @@ private struct DietRuleSheet: View {
                 .listRowBackground(Theme.surface)
             }
             .scrollContentBackground(.hidden)
-            .background(Theme.background.ignoresSafeArea())
+            .background { PaperBackground() }
             .navigationTitle(Diet.label(rule.key))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

@@ -176,13 +176,13 @@ private struct StampMoment: View {
         let next = badge.lvl.flatMap { lvl in BadgeCatalog.stamps.first { $0.art == badge.art && ($0.lvl ?? 0) > lvl } }
         return VStack(spacing: 10) {
             Text("TIMBRU NOU")
-                .font(.system(.caption, weight: .bold)).tracking(2)
+                .font(.kt(.caption, .bold)).tracking(2)
                 .foregroundStyle(Color(hex: 0xF2C879))
             Color.clear
                 .frame(width: Self.size, height: Self.size * 124 / 120)
                 .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(BadgeEarnSpace.name)) } action: { home = $0 }
             Text(badge.name)
-                .font(.system(.title, design: .serif, weight: .semibold))
+                .font(.ktSerif(.title))
                 .foregroundStyle(Theme.text)
                 .multilineTextAlignment(.center)
             Text(Self.howText(badge, next: next))
@@ -218,10 +218,10 @@ private struct StampMoment: View {
             Capsule().fill(.white.opacity(0.3)).frame(width: 40, height: 5).padding(.top, 10)
             VStack(spacing: 2) {
                 Text("Pașaportul culinar")
-                    .font(.system(.title3, design: .serif, weight: .semibold))
+                    .font(.ktSerif(.title3))
                     .foregroundStyle(Color(hex: 0xF4DFA2))
                 Text("Vize: \(have) din \(BadgeCatalog.stamps.count)")
-                    .font(.system(.footnote, weight: .semibold))
+                    .font(.kt(.footnote, .semibold))
                     .foregroundStyle(.white.opacity(0.7))
                     .monospacedDigit()
                     .contentTransition(.numericText(value: Double(have)))
@@ -402,7 +402,7 @@ private struct StickerMoment: View {
                     .offset(y: stage == .pop || stage == .shown || stage == .leaving ? h : 0)
                 if stage == .stuck {
                     Text("Lipit!")
-                        .font(.system(.largeTitle, design: .serif, weight: .semibold))
+                        .font(.ktSerif(.largeTitle))
                         .foregroundStyle(Self.gold)
                         .shadow(color: Self.gold.opacity(0.6), radius: 14)
                         .position(x: w / 2, y: max(90, h * 0.13))
@@ -420,15 +420,15 @@ private struct StickerMoment: View {
     private var card: some View {
         VStack(spacing: 12) {
             Text("Ura!")
-                .font(.system(.largeTitle, design: .serif, weight: .semibold))
+                .font(.ktSerif(.largeTitle))
                 .foregroundStyle(Self.gold)
                 .shadow(color: Self.gold.opacity(0.5), radius: 12)
             backingSheet
             Text(badge.name)
-                .font(.system(.title, design: .serif, weight: .semibold))
+                .font(.ktSerif(.title))
                 .foregroundStyle(Self.cream)
             Text(badge.how)
-                .font(.system(.body))
+                .font(.kt(.body))
                 .foregroundStyle(Self.cream.opacity(0.78))
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
@@ -438,7 +438,7 @@ private struct StickerMoment: View {
                 .accessibilityHidden(true)
             Button { stickByButton() } label: {
                 Text("Lipește în album")
-                    .font(.system(.title3, weight: .bold))
+                    .font(.kt(.title3, .bold))
                     .foregroundStyle(Color(hex: 0x171A45))
                     .frame(maxWidth: .infinity, minHeight: 54)
                     .background(Capsule().fill(Self.gold))
@@ -447,7 +447,7 @@ private struct StickerMoment: View {
             .padding(.top, 4)
             Button { later() } label: {
                 Text("Mai târziu")
-                    .font(.system(.body, weight: .semibold))
+                    .font(.kt(.body, .semibold))
                     .foregroundStyle(Self.cream)
                     .frame(maxWidth: .infinity, minHeight: 50)
                     .background(Capsule().fill(.white.opacity(0.12)))
@@ -517,10 +517,10 @@ private struct StickerMoment: View {
             Capsule().fill(.white.opacity(0.3)).frame(width: 40, height: 5).padding(.top, 10)
             VStack(spacing: 2) {
                 Text("Albumul meu")
-                    .font(.system(.title3, design: .serif, weight: .semibold))
+                    .font(.ktSerif(.title3))
                     .foregroundStyle(Self.cream)
                 Text("\(have) din \(BadgeCatalog.stickers.count) abțibilduri")
-                    .font(.system(.footnote, weight: .semibold))
+                    .font(.kt(.footnote, .semibold))
                     .foregroundStyle(.white.opacity(0.7))
                     .monospacedDigit()
                     .contentTransition(.numericText(value: Double(have)))

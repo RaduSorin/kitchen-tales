@@ -52,7 +52,7 @@ struct BookShelfView: View {
                 // Reaches up under the status bar too, so nothing shows above the window.
                 ZStack {
                     Rectangle().fill(.ultraThinMaterial)
-                    Theme.background.opacity(0.72)
+                    Theme.Tale.background.opacity(0.72)
                 }
                 .clipShape(UnevenRoundedRectangle(bottomLeadingRadius: 16, bottomTrailingRadius: 16))
                 .shadow(color: .black.opacity(0.08), radius: 10, y: 6)
@@ -86,11 +86,11 @@ struct BookShelfView: View {
             }
             Text(s.title)
                 .font(.ktStoryTitle)
-                .foregroundStyle(Theme.text)
+                .foregroundStyle(Theme.Tale.text)
                 .multilineTextAlignment(.center)
                 .lineLimit(3)
             Text(Self.meta(s))
-                .font(.system(.footnote))
+                .font(.kt(.footnote))
                 .foregroundStyle(Theme.Night.muted)
         }
         .animation(.snappy, value: s.id)
@@ -100,7 +100,7 @@ struct BookShelfView: View {
         Button(action: action) {
             Image(systemName: symbol)
                 .font(.system(size: 18, weight: .semibold))
-                .foregroundStyle(Theme.text.opacity(enabled ? 0.8 : 0.2))
+                .foregroundStyle(Theme.Tale.text.opacity(enabled ? 0.8 : 0.2))
                 .frame(width: 44, height: 60)
         }
         .disabled(!enabled)
@@ -233,7 +233,7 @@ private struct Spine: View {
                 // The title runs top to bottom; its slot is as tall as the spine allows.
                 GeometryReader { g in
                     Text(story.title)
-                        .font(.system(.caption, design: .serif, weight: .semibold))
+                        .font(.ktSerif(.caption))
                         .tracking(0.3)
                         .lineLimit(1)
                         .truncationMode(.tail)
@@ -247,7 +247,7 @@ private struct Spine: View {
                 band
                 if let d = story.durationSec, d > 0 {
                     Text("\(max(1, Int((d / 60).rounded())))′")
-                        .font(.system(.caption2, weight: .bold))
+                        .font(.kt(.caption2, .bold))
                         .opacity(0.8)
                 }
             }
@@ -257,14 +257,14 @@ private struct Spine: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .clipped()
             if PlaybackMemory.position(story.id) > 5 {
-                Rectangle().fill(Theme.accent).frame(width: 7, height: 28).padding(.trailing, 4)
+                Rectangle().fill(Theme.Tale.accent).frame(width: 7, height: 28).padding(.trailing, 4)
                     .shadow(color: .black.opacity(0.5), radius: 1, y: 1)
             }
         }
         .overlay {
             if on {
                 UnevenRoundedRectangle(topLeadingRadius: 4, bottomLeadingRadius: 2, bottomTrailingRadius: 2, topTrailingRadius: 4)
-                    .strokeBorder(Theme.accent, lineWidth: 1.5)
+                    .strokeBorder(Theme.Tale.accent, lineWidth: 1.5)
             }
         }
         .shadow(color: .black.opacity(on ? 0.35 : 0.25), radius: on ? 10 : 0, x: on ? 0 : 1, y: on ? 10 : 0)

@@ -1,16 +1,17 @@
 import SwiftUI
 
-/// Acasă on the recipes side ("Revista"): today's date, one dish as a photo from edge to edge with
-/// its title and two buttons under it, then only what is about today and this week: the other
-/// dishes of today (or ideas when nothing is planned), the next days and the newest recipes.
+/// Rețete, the first page of the recipes side: "Ce gătim azi?" with one dish as a big picture, then
+/// only what is about today and this week: the other dishes of today (or ideas when nothing is
+/// planned), the next days and the newest recipes. The whole list and the search open from here.
 struct RecipesHomeView: View {
     @Environment(RecipeStore.self) private var store
     @Environment(KitchenModel.self) private var kitchen
     @State private var path: [RecipeRoute] = []
-    /// How many times "Altele" was tapped on the ideas.
+    /// How many times other ideas were asked for.
     @State private var round = 0
     @State private var adding: DayPick?
     @State private var showsNew = false
+    @State private var topInset: CGFloat = 59
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -18,14 +19,11 @@ struct RecipesHomeView: View {
                 page.padding(.bottom, 24)
             }
             .scrollIndicators(.hidden)
+            .statusBarVeil()
+            .readsTopInset($topInset)
             .ktKitchenBackground()
             .refreshable { await store.refresh() }
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                titleItem
-                ToolbarItem(placement: .topBarTrailing) { AddRecipeButton { showsNew = true } }
-                ToolbarItem(placement: .topBarTrailing) { ProfileButton() }
-            }
+            .toolbar(.hidden, for: .navigationBar)
             .recipeDestinations()
             .sheet(item: $adding) { pick in
                 PickRecipeSheet(day: pick.day)
@@ -39,64 +37,74 @@ struct RecipesHomeView: View {
                 }
             }
         }
+        // The list or the search asked for from another screen, and a recipe from Spotlight.
+        .onChange(of: kitchen.tab, initial: true) { openAskedPage() }
+        .onChange(of: kitchen.openRecipe, initial: true) { openAskedRecipe() }
         .task {
             if ["recipe", "cook", "cook-ingredients", "recipe-delete", "recipe-steps", "recipe-notes", "recipe-facts"].contains(LaunchOptions.screen), let first = store.recipes.first, path.isEmpty {
                 path = [.recipe(first.id)]
             }
             if ["search", "search-results"].contains(LaunchOptions.screen), path.isEmpty { path = [.search] }
+            if LaunchOptions.screen?.hasPrefix("editor-") == true, path.isEmpty { path = [.list] }
         }
     }
 
-    /// "Rețete ⌄" at the left of the bar, in the same place as "Povești ⌄" on the other side.
-    @ToolbarContentBuilder private var titleItem: some ToolbarContent {
-        if #available(iOS 26, *) {
-            ToolbarItem(placement: .topBarLeading) { RecipesBarTitle() }
-                .sharedBackgroundVisibility(.hidden)
-        } else {
-            ToolbarItem(placement: .topBarLeading) { RecipesBarTitle() }
+    private func openAskedPage() {
+        switch kitchen.tab {
+        case .recipes: path = [.list]
+        case .search: path = [.search]
+        default: return
         }
+        kitchen.tab = .home
+    }
+
+    private func openAskedRecipe() {
+        guard let id = kitchen.openRecipe else { return }
+        kitchen.openRecipe = nil
+        path = [.recipe(id)]
     }
 
     // MARK: Page
 
     @ViewBuilder private var page: some View {
-        let firstIdeas = store.today.isEmpty ? ideas(0) : []
-        let hero = RecipeHomePlan.hero(cooking: store.cooking, today: store.today, ideas: firstIdeas, recipes: store.recipes)
+        let proposed = store.today.isEmpty ? ideas : []
+        let hero = RecipeHomePlan.hero(cooking: store.cooking, today: store.today, ideas: proposed, recipes: store.recipes)
         if let hero {
             VStack(alignment: .leading, spacing: 0) {
-                Text(NotebookDate.today().uppercased(with: Locale(identifier: "ro")))
-                    .font(.ktLabel).tracking(1.4)
-                    .foregroundStyle(Theme.muted)
-                    .padding(.horizontal, 20)
-                    .padding(.top, 6)
-                    .padding(.bottom, 14)
-                RecipeHero(plan: hero) { path.append(.recipe(hero.recipe.id)) }
-                sections(hero)
+                RecipeHomeTop(plan: hero, topInset: topInset, search: { path.append(.search) }, add: { showsNew = true },
+                              open: { path.append(.recipe(hero.recipe.id)) },
+                              shuffle: hero.isIdea && proposed.count > 1 ? { withAnimation(.snappy) { round += 1 } } : nil)
+                sections(hero, ideas: proposed)
                     .padding(.horizontal, 20)
                     .padding(.top, 34)
             }
         } else {
+            HomeHeader { headerButtons }
             emptyState
         }
     }
 
-    private func sections(_ hero: RecipeHomePlan.Hero) -> some View {
+    @ViewBuilder private var headerButtons: some View {
+        Button { showsNew = true } label: { HeaderIcon(symbol: "plus", filled: true) }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Rețetă nouă")
+    }
+
+    private func sections(_ hero: RecipeHomePlan.Hero, ideas: [TodayIdea]) -> some View {
         let alsoToday = store.today.filter { $0.id != hero.recipe.id }
         let shown = [hero.recipe.id] + alsoToday.map(\.id)
         return VStack(alignment: .leading, spacing: 34) {
             if !alsoToday.isEmpty { AlsoToday(recipes: alsoToday, heroIsToday: hero.isToday) }
-            if store.today.isEmpty {
-                IdeaRows(ideas: ideas(round).filter { $0.recipe.id != hero.recipe.id }) {
-                    withAnimation(.snappy) { round += 1 }
-                }
+            IdeaRows(ideas: ideas.filter { $0.recipe.id != hero.recipe.id }) {
+                withAnimation(.snappy) { round += 1 }
             }
             RestOfWeek(week: { kitchen.tab = .week }, choose: { adding = DayPick(day: $0) })
-            RecipePhotoRow(title: "Adăugate recent", recipes: RecipeHomePlan.recent(store.recipes, without: shown),
-                           link: "Toate", action: { kitchen.tab = .recipes })
+            RecipePhotoRow(title: "Din caietul tău", recipes: RecipeHomePlan.recent(store.recipes, without: shown),
+                           link: RecipeHomePlan.count(store.recipes.count), action: { path.append(.list) })
         }
     }
 
-    private func ideas(_ round: Int) -> [TodayIdea] {
+    private var ideas: [TodayIdea] {
         TodayIdeas.ideas(store.recipes, logs: store.logsById, exclude: store.plannedThisWeek, round: round)
     }
 
@@ -121,33 +129,6 @@ struct RecipesHomeView: View {
     }
 }
 
-private struct RecipesBarTitle: View {
-    var body: some View {
-        AreaSwitchTitle(title: "Rețete", size: .bar)
-            // The bar has a fixed height: bigger text would be cut.
-            .dynamicTypeSize(...DynamicTypeSize.xLarge)
-            .fixedSize()
-    }
-}
-
-/// "+" at the top of Acasă: a new recipe.
-private struct AddRecipeButton: View {
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            Image(systemName: "plus")
-                .font(.system(size: 18, weight: .semibold))
-                .foregroundStyle(Theme.text)
-                .frame(width: 44, height: 44)
-                .background(.ultraThinMaterial, in: Circle())
-                .overlay(Circle().strokeBorder(Theme.ink.opacity(0.08)))
-        }
-        .buttonStyle(PressableStyle())
-        .accessibilityLabel("Rețetă nouă")
-    }
-}
-
 // MARK: - Hero
 
 /// What the first page of the recipes side shows.
@@ -160,15 +141,30 @@ enum RecipeHomePlan {
         /// Whether the dish is in today's menu.
         var isToday: Bool { kind == .planned }
 
+        var isIdea: Bool {
+            if case .idea = kind { return true }
+            return false
+        }
+
+        var isCooking: Bool {
+            if case .cooking = kind { return true }
+            return false
+        }
+
+        /// Why this dish is here: "Azi la masă", "Continuă · pasul 3".
+        var reason: String {
+            switch kind {
+            case .cooking(let step): "Continuă · pasul \(step + 1)"
+            case .planned: "Azi la masă"
+            case .idea: "Idee pentru azi"
+            case .newest: "Adăugată recent"
+            }
+        }
+
         /// "Azi la masă · 50 min · 6 porții", "Continuă · pasul 3".
         var kicker: String {
-            var parts: [String] = []
-            switch kind {
-            case .cooking(let step): return "Continuă · pasul \(step + 1)"
-            case .planned: parts.append("Azi la masă")
-            case .idea: parts.append("Idee pentru azi")
-            case .newest: parts.append("Adăugată recent")
-            }
+            if isCooking { return reason }
+            var parts = [reason]
             if let m = recipe.minutes { parts.append(RecipeText.formatMinutes(m)) }
             if let s = recipe.servings { parts.append(RecipeText.portions(s)) }
             return parts.joined(separator: " · ")
@@ -177,20 +173,7 @@ enum RecipeHomePlan {
         /// The line under the title: why it is proposed, else the family's note.
         var line: String? {
             if case .idea(let why) = kind { return why }
-            return recipe.stickyNote
-        }
-
-        var cookWord: String {
-            if case .cooking = kind { return "Continuă" }
-            return "Gătește"
-        }
-
-        /// A dish already chosen needs its ingredients; one that is only proposed needs a day.
-        var needsDay: Bool {
-            switch kind {
-            case .cooking, .planned: false
-            case .idea, .newest: true
-            }
+            return recipe.pageNote ?? recipe.stickyNote
         }
     }
 
@@ -201,6 +184,9 @@ enum RecipeHomePlan {
         if let idea = ideas.first { return Hero(recipe: idea.recipe, kind: .idea(why: idea.why)) }
         return recipes.first.map { Hero(recipe: $0, kind: .newest) }
     }
+
+    /// "24 de rețete".
+    static func count(_ n: Int) -> String { TodayIdeas.count(n, "1 rețetă", "rețete") }
 
     /// The newest recipes, without the ones already on the page.
     static func recent(_ recipes: [Recipe], without shown: [String], limit: Int = 8) -> [Recipe] {
@@ -217,76 +203,163 @@ enum RecipeHomePlan {
     }
 }
 
-/// The day's dish: the photo from edge to edge (a tap opens the recipe), and under it on the page
-/// the kicker, the title, a line in italics and the two things to do with it.
-private struct RecipeHero: View {
+/// The top of the page: the logo, "Ce gătim azi?" and the day's dish. By day the picture sits in a
+/// frame under the question; in the evening it starts behind the status bar and melts into the
+/// page. A blurred frame of a video, or a recipe without a photo, always gets the frame.
+private struct RecipeHomeTop: View {
+    let plan: RecipeHomePlan.Hero
+    let topInset: CGFloat
+    let search: () -> Void
+    let add: () -> Void
+    let open: () -> Void
+    /// Another idea for today, when the dish is only an idea.
+    let shuffle: (() -> Void)?
+    @Environment(\.colorScheme) private var scheme
+
+    private var onArt: Bool { scheme == .dark && plan.recipe.hasPhoto && !plan.recipe.photoFromVideo }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HomeHeader(onArt: onArt) {
+                Button(action: search) { HeaderIcon(symbol: "magnifyingglass", onArt: onArt) }
+                    .accessibilityLabel("Caută o rețetă")
+                if onArt { shuffleButton }
+                Button(action: add) { HeaderIcon(symbol: "plus", filled: true) }
+                    .accessibilityLabel("Rețetă nouă")
+            }
+            .buttonStyle(.plain)
+            if onArt {
+                picture { Color.clear.frame(height: 250) }
+            } else {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    HomeQuestion(start: "Ce gătim", end: "azi?")
+                    Spacer(minLength: 0)
+                    shuffleButton
+                }
+                .padding(.leading, 20)
+                .padding(.trailing, 14)
+                .padding(.top, 4)
+                .padding(.bottom, 12)
+                picture {
+                    RecipePhoto(recipe: plan.recipe, cornerRadius: 18, drawingOnly: true)
+                        .frame(height: plan.recipe.hasPhoto ? 212 : 170)
+                        .shadow(color: .black.opacity(0.16), radius: 8, y: 4)
+                }
+                .padding(.horizontal, 20)
+            }
+            RecipeHeroWords(plan: plan, open: open)
+                .padding(.horizontal, 20)
+                .padding(.top, onArt ? 0 : 16)
+        }
+        .background(alignment: .top) {
+            if onArt { RecipeEveningPhoto(recipe: plan.recipe, topInset: topInset) }
+        }
+    }
+
+    private func picture<Face: View>(@ViewBuilder _ face: () -> Face) -> some View {
+        Button(action: open) {
+            face().frame(maxWidth: .infinity).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .recipeContextMenu(plan.recipe)
+        .accessibilityLabel(plan.recipe.title)
+        .accessibilityHint("Deschide rețeta")
+    }
+
+    @ViewBuilder private var shuffleButton: some View {
+        if let shuffle {
+            Button { Haptics.select(); shuffle() } label: { HeaderIcon(symbol: "shuffle", onArt: onArt) }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Altă idee pentru azi")
+        }
+    }
+}
+
+/// The evening's picture: from behind the status bar down to the title, fading into the page.
+private struct RecipeEveningPhoto: View {
+    let recipe: Recipe
+    let topInset: CGFloat
+
+    var body: some View {
+        RecipePhoto(recipe: recipe, cornerRadius: 0)
+            .frame(height: topInset + 420)
+            .overlay(alignment: .top) {
+                LinearGradient(colors: [.black.opacity(0.62), .clear], startPoint: .top, endPoint: .bottom)
+                    .frame(height: topInset + 90)
+            }
+            .overlay {
+                LinearGradient(stops: [.init(color: .clear, location: 0.5), .init(color: Theme.background.opacity(0.75), location: 0.8)],
+                               startPoint: .top, endPoint: .bottom)
+            }
+            .mask {
+                LinearGradient(stops: [.init(color: .black, location: 0.55), .init(color: .clear, location: 0.98)],
+                               startPoint: .top, endPoint: .bottom)
+            }
+            .padding(.top, -topInset)
+            .allowsHitTesting(false)
+    }
+}
+
+/// Why the dish is here, its title, the time and the portions, and the round button that opens it
+/// (or goes on with the cooking).
+private struct RecipeHeroWords: View {
     let plan: RecipeHomePlan.Hero
     let open: () -> Void
+    @Environment(KitchenModel.self) private var kitchen
+    @Environment(\.colorScheme) private var scheme
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         let r = plan.recipe
-        VStack(alignment: .leading, spacing: 0) {
-            Button(action: open) {
-                RecipePhoto(recipe: r, cornerRadius: 0, drawingOnly: true)
-                    .frame(maxWidth: .infinity)
-                    .frame(height: r.hasPhoto ? 300 : 180)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .recipeContextMenu(r)
-            .accessibilityLabel(r.title)
-            .accessibilityHint("Deschide rețeta")
-            VStack(alignment: .leading, spacing: 8) {
-                Text(plan.kicker.uppercased(with: Locale(identifier: "ro")))
+        HStack(alignment: .center, spacing: 14) {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(plan.reason.uppercased(with: Locale(identifier: "ro")))
                     .font(.ktLabel).tracking(1.4)
-                    .foregroundStyle(Theme.accent)
+                    .foregroundStyle(scheme == .dark ? Theme.Art.accent : Theme.accent)
                 Text(r.title)
                     .font(.ktTitle)
                     .foregroundStyle(Theme.text)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
+                RecipeMetaLine(minutes: r.minutes, servings: r.servings)
                 if let line = plan.line {
                     Text(line)
-                        .font(.system(.body, design: .serif).italic())
+                        .font(.ktSerif(.callout, italic: true))
                         .foregroundStyle(Theme.muted)
-                        .lineLimit(typeSize.isAccessibilitySize ? nil : 3)
+                        .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
                 }
-                RecipeHeroButtons(plan: plan).padding(.top, 8)
             }
-            .padding(.horizontal, 20)
-            .padding(.top, 18)
+            Spacer(minLength: 0)
+            Button {
+                if plan.isCooking { kitchen.cook(r) } else { open() }
+            } label: {
+                RoundActionIcon(symbol: plan.isCooking ? "play.fill" : "arrow.right")
+            }
+            .buttonStyle(PressableStyle())
+            .accessibilityLabel(plan.isCooking ? "Continuă să gătești \(r.title)" : "Deschide \(r.title)")
         }
     }
 }
 
-private struct RecipeHeroButtons: View {
-    let plan: RecipeHomePlan.Hero
-    @Environment(RecipeStore.self) private var store
-    @Environment(KitchenModel.self) private var kitchen
+/// "35 min  4 porții  320 kcal", each with its small icon.
+struct RecipeMetaLine: View {
+    let minutes: Int?
+    let servings: Int?
+    var kcal: Double?
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        // With the largest text the buttons go one under the other, so their words stay whole.
-        let row = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10)) : AnyLayout(HStackLayout(spacing: 10))
-        let r = plan.recipe
-        row {
-            if !r.steps.isEmpty {
-                Button { kitchen.cook(r) } label: { Label(plan.cookWord, systemImage: "play.fill") }
-                    .buttonStyle(.ktPrimary)
-                    .accessibilityLabel("\(plan.cookWord) \(r.title)")
-            }
-            if plan.needsDay {
-                Button("Planifică") { kitchen.plan(r) }
-                    .buttonStyle(.ktSecondary)
-                    .accessibilityLabel("Planifică \(r.title)")
-            } else if !r.ingredients.isEmpty {
-                Button("Pune în listă") { kitchen.putOnList(r, store: store) }
-                    .buttonStyle(.ktSecondary)
-                    .accessibilityLabel("Pune în listă ingredientele pentru \(r.title)")
+        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout(spacing: 16))
+        if minutes != nil || servings != nil || kcal != nil {
+            layout {
+                if let minutes { MetaItem(symbol: "clock", text: RecipeText.formatMinutes(minutes)) }
+                if let servings { MetaItem(symbol: "person.2", text: RecipeText.portions(servings)) }
+                if let kcal { MetaItem(symbol: "flame", text: Self.kcal(kcal)) }
             }
         }
     }
+
+    static func kcal(_ value: Double) -> String { "\(Int(value.rounded())) kcal" }
 }
 
 // MARK: - Rows
@@ -385,7 +458,7 @@ private struct RestOfWeek: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            SectionHeading(title: "Zilele următoare", link: "Săptămâna", action: week)
+            SectionHeading(title: "Zilele următoare", link: "Săptămâna", opens: true, action: week)
             ForEach(RecipeHomePlan.nextDays(), id: \.self) { day in
                 let dishes = store.entries(on: day).compactMap { store.recipe($0.recipeId) }
                 NextDayRow(day: day, dishes: dishes) { choose(day) }
@@ -429,7 +502,7 @@ private struct NextDayRow: View {
         return HStack(spacing: 12) {
             layout {
                 Text(RecipeText.dayName(day))
-                    .font(.system(.body, design: .serif).italic())
+                    .font(.ktSerif(.body, .regular, italic: true))
                     .foregroundStyle(Theme.text)
                     .frame(minWidth: 88, alignment: .leading)
                 middle()
@@ -463,7 +536,7 @@ struct RecipePhotoRow: View {
     var body: some View {
         if !recipes.isEmpty {
             VStack(alignment: .leading, spacing: 8) {
-                SectionHeading(title: title, link: link, action: action)
+                SectionHeading(title: title, link: link, opens: true, action: action)
                 ScrollView(.horizontal) {
                     LazyHStack(alignment: .top, spacing: 14) {
                         ForEach(recipes) { r in tile(r) }
@@ -481,7 +554,7 @@ struct RecipePhotoRow: View {
             VStack(alignment: .leading, spacing: 3) {
                 RecipePhoto(recipe: r, cornerRadius: 8).frame(width: 164, height: 124)
                 Text(r.title)
-                    .font(.system(.subheadline, weight: .semibold))
+                    .font(.kt(.subheadline, .semibold))
                     .foregroundStyle(Theme.text)
                     .lineLimit(3)
                     .padding(.top, 5)

@@ -28,7 +28,7 @@ The native iPhone app, built next to the web app in the same repo and on the sam
 | `project.yml` | XcodeGen spec; the `.xcodeproj` and `Info.plist` are generated, not committed |
 | `KitchenTales/App` | App entry point and launch options |
 | `KitchenTales/Auth` | Cognito sign-in without an SDK: SRP math (`BigUInt`, `CognitoSRP`), the user pool API, Keychain session, device cache |
-| `KitchenTales/Design` | Style "Revista": colors (`Theme`), fonts (`AppFont`), shared components |
+| `KitchenTales/Design` | Colors (`Theme`), fonts (`AppFont`), shared components |
 | `KitchenTales/Features` | Screens, one folder per area |
 | `KitchenTales/Resources` | Asset catalog (icon, accent color) and the bundled fonts |
 | `ShareExtension` | "Salvează în Bucătăria" in the Share sheet |
@@ -36,23 +36,24 @@ The native iPhone app, built next to the web app in the same repo and on the sam
 | `KitchenTalesTests` | Unit tests (Swift Testing) |
 | `scripts` | Simulator picking and the Linux precheck for CI |
 
-## Style "Revista"
+## Style: "Caietul de familie" by day, "Licurici" in the evening
 
-A magazine page on both sides of the app: warm white paper, ink, paprika for links, serif titles
-(New York, italic for story titles and quotes) and system body text; the main button is an ink
-capsule. The stories side opens with a story's picture from edge to edge; the panel under it takes
-its colour from the bottom of the picture (`ArtColor`, which darkens it until cream text reads
-well). A story without a picture uses the drawn cover (`DrawnCover`) the same way.
+The app follows the phone's light or dark setting (Profil › Pe acest telefon can fix one). Titles are
+in one elegant serif (Gelasio, italic for accents, story titles and quotes), body text in Figtree.
 
-The recipes side is the same page without the coloured panel: a dish's photo from edge to edge, the
-title on the paper under it, rows with a hairline between them (`PageRule`) instead of cards. A
-recipe without a photo shows its category's drawing on tinted paper (`RecipeLabel`). Cook mode
-keeps its own look.
+- **Recipes** (`Theme`): cream paper with brick red by day, dark green with lime in the evening, on a
+  checked tablecloth (`Gingham`). A good photo is large; a frame of a video (`Recipe.photoFromVideo`) is a
+  small print, without the words on it (`VideoPhoto`); without a photo there is a drawing of
+  ingredients (`RecipeVignette`).
+- **Stories** (`Theme.Tale`): pale green with lake green by day, night blue with amber in the evening, on
+  paper hills (`PaperHills`). The stories tab, its sheets, kid mode, the player and bedtime are marked
+  with `.talesSide()`, and the shared pieces (`SectionHeading`, `PageChip`, the buttons) take that
+  side's colours (`SidePalette`).
+- Kid mode and the bedtime screen are always the evening. Cook mode keeps the look it was designed
+  with (`Theme.Cook`), always light.
 
-Every token in `Theme` also has a night value (plum, cream, gold). The night look stays in the
-bedtime screen and kid mode; the player takes its colour from the story's picture (`ArtColor`).
-All text scales with Dynamic Type. Profil › Componente de design shows every component on one
-screen.
+One tab bar: Rețete, Plan, Listă, Povești, Profil (`MainTabs`). All text scales with Dynamic Type.
+Profil › Componente de design shows every component on one screen.
 
 Fonts are Google Fonts static instances (SIL Open Font License), subset to Latin and Latin
 Extended so they include ă â î ș ț.

@@ -73,8 +73,8 @@ struct AddStoryView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     Text("O găsești în Bibliotecă imediat ce o salvezi.")
-                        .font(.system(.body, design: .serif).italic())
-                        .foregroundStyle(Theme.muted)
+                        .font(.ktSerif(.body, .regular, italic: true))
+                        .foregroundStyle(Theme.Tale.muted)
                         .padding(.bottom, 10)
                     ForEach(Array(AddMode.allCases.enumerated()), id: \.element) { i, item in
                         if i > 0 { PageRule() }
@@ -158,7 +158,7 @@ struct AddFlow: View {
             }
             Spacer()
         }
-        .foregroundStyle(Theme.text)
+        .foregroundStyle(Theme.Tale.text)
         .padding(.horizontal, 20)
         .padding(.top, 8)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -206,7 +206,7 @@ struct CloseButton: View {
         Button(action: action) {
             Image(systemName: symbol)
                 .font(.system(size: 17, weight: .semibold))
-                .foregroundStyle(Theme.text)
+                .foregroundStyle(Theme.Tale.text)
                 .frame(width: 44, height: 44)
                 .contentShape(Rectangle())
         }

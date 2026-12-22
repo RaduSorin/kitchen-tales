@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// "Listă", the family shopping list ("Revista"): the large title with "7 de luat · 1 în coș" under
+/// "Listă", the family shopping list: the large title with "7 de luat · 1 în coș" under
 /// it, share and ⋯ in the bar, then lines on the page with a hairline between them, under serif
 /// titles, by shop aisle or by recipe (the same ingredient from several recipes is
 /// one line, amounts added up), the circle ticks (ticked lines fold into "În coș"), a tap on the

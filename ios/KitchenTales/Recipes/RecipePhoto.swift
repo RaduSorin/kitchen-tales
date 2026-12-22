@@ -42,11 +42,15 @@ struct RecipePhoto: View {
             return
         }
         guard let key else { image = nil; return }
-        if let hit = CoverImages.shared.image(key) { image = hit; return }
+        // A frame of a video is kept without the words on it, under its own name.
+        let trims = key == recipe.photoKey && recipe.photoFromVideo
+        let kept = trims ? key + "#trimmed" : key
+        if let hit = CoverImages.shared.image(kept) { image = hit; return }
         guard let links = store.links, let url = await links.url(for: key, ref: recipe.fileRef),
               let loaded = try? await URLSession.shared.data(from: url), let picture = UIImage(data: loaded.0) else { return }
-        CoverImages.shared.keep(picture, key)
-        withAnimation(.easeOut(duration: 0.2)) { image = picture }
+        let shown = trims ? await VideoPhoto.trimmed(picture) : picture
+        CoverImages.shared.keep(shown, kept)
+        withAnimation(.easeOut(duration: 0.2)) { image = shown }
     }
 }
 
@@ -122,7 +126,7 @@ struct RecipeLabel: View {
                                 .lineLimit(1)
                         }
                         Text(title.isEmpty ? "Rețetă nouă" : title)
-                            .font(.system(size: max(14, min(40, w * 0.115)), weight: .semibold, design: .serif))
+                            .font(.custom(AppFont.displaySemibold, fixedSize: max(14, min(40, w * 0.115))))
                             .foregroundStyle(Theme.text)
                             .multilineTextAlignment(.center)
                             .lineLimit(3)
@@ -223,7 +227,7 @@ struct PlateDrawing: View {
 }
 
 extension View {
-    /// The recipes background: the notebook paper.
+    /// The recipes background: the tablecloth.
     func ktKitchenBackground() -> some View {
         paperBackground()
     }

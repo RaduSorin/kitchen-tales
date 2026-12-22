@@ -72,7 +72,7 @@ enum RecipeFactsText {
     }
 }
 
-/// The readable values of "this clashes" and "this is kept", on paper and on plum.
+/// The readable values of "this clashes" and "this is kept", by day and in the evening.
 enum RecipeFactsColor {
     static let clash = Color(light: 0xA3400F, dark: 0xFFB08A)
     static let kept = Color(light: 0x2F6B45, dark: 0x9FD3B4)
@@ -114,17 +114,19 @@ struct RecipeClashNotice: View {
     }
 }
 
-/// On the Ingrediente tab: the values strip (tap: the full card), what clashes with the family's
+/// The Valori tab: the values strip (tap: the full card), what clashes with the family's
 /// diet, and the allergen chips.
 struct RecipeFactsView: View {
     let recipe: Recipe
     @Environment(RecipeStore.self) private var store
     @Environment(ProfileStore.self) private var profile
     @State private var open = LaunchOptions.screen == "recipe-facts"
-    @State private var busy = false
+    /// Asked once already, so without values there is nothing more to wait for.
+    @State private var asked = false
 
     var body: some View {
         let facts = store.facts(recipe)
+        let busy = store.analyzing.contains(recipe.id)
         let diet = profile.settings.diet
         VStack(alignment: .leading, spacing: 12) {
             if let n = facts.nutrition {
@@ -132,7 +134,7 @@ struct RecipeFactsView: View {
                     .buttonStyle(.plain)
                     .accessibilityLabel("Valori nutriționale pe porție, deschide fișa")
                 allergenLine(facts.allergens, diet)
-                    .font(.system(.caption))
+                    .font(.kt(.caption))
                     .multilineTextAlignment(.center)
                     .frame(maxWidth: .infinity)
                     .padding(.top, -4)
@@ -141,13 +143,17 @@ struct RecipeFactsView: View {
                     ProgressView().controlSize(.small)
                     Text("Calculez valorile nutriționale…").font(.ktCallout).foregroundStyle(Theme.muted)
                 }
+            } else if recipe.ingredients.isEmpty {
+                Text("Fără ingrediente nu pot calcula valorile.").font(.ktCallout).foregroundStyle(Theme.muted)
+            } else if asked {
+                Text("Nu am putut calcula valorile acum. Verifică internetul și deschide din nou rețeta.")
+                    .font(.ktCallout).foregroundStyle(Theme.muted)
             }
         }
         .task(id: recipe.id) {
             guard facts.nutrition == nil, !recipe.ingredients.isEmpty else { return }
-            busy = true
             await store.analyze(recipe)
-            busy = false
+            asked = true
         }
         .sheet(isPresented: $open) {
             if let n = facts.nutrition {
@@ -174,9 +180,9 @@ struct RecipeFactsView: View {
 
     private func cell(_ value: String, _ label: String) -> some View {
         VStack(spacing: 2) {
-            Text(value).font(.system(.headline, design: .serif, weight: .semibold)).monospacedDigit()
+            Text(value).font(.ktSerif(.headline)).monospacedDigit()
                 .foregroundStyle(Theme.text)
-            Text(label).font(.system(.caption, weight: .semibold)).foregroundStyle(Theme.muted)
+            Text(label).font(.kt(.caption, .semibold)).foregroundStyle(Theme.muted)
                 .lineLimit(1).minimumScaleFactor(0.8)
         }
         .frame(maxWidth: .infinity)
@@ -199,7 +205,7 @@ struct RecipeFactsView: View {
             let hit = clash.contains { $0.rule.key == a.key || $0.from.contains { a.from.contains($0) } }
             if i > 0 { line = line + Text(", ").foregroundStyle(Theme.text) }
             line = line + Text(RecipeFactsText.label(a.key))
-                .font(.system(.caption, weight: .semibold))
+                .font(.kt(.caption, .semibold))
                 .foregroundStyle(hit ? RecipeFactsColor.clash : Theme.text)
         }
         for r in diet.avoid where !clash.contains(where: { $0.rule.key == r.key }) {
@@ -226,7 +232,7 @@ private struct NutritionSheet: View {
         let parts = [(n.protein * 4 / total, Theme.accent), (n.carbs * 4 / total, Color(hex: 0xE08A5A)), (n.fat * 9 / total, Color(hex: 0x8FB6E0))]
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
+                VStack(alignment: .leading, spacing: 24) {
                     if let s = recipe.servings, s > 1 {
                         Picker("Cât arătăm", selection: $whole) {
                             Text("O porție").tag(false)
@@ -234,7 +240,7 @@ private struct NutritionSheet: View {
                         }
                         .pickerStyle(.segmented)
                     }
-                    HStack(spacing: 18) {
+                    HStack(spacing: 24) {
                         ZStack {
                             Circle().stroke(Theme.surface2, lineWidth: 15)
                             ForEach(0..<3, id: \.self) { i in
@@ -244,23 +250,28 @@ private struct NutritionSheet: View {
                                     .rotationEffect(.degrees(-90))
                             }
                             VStack(spacing: 0) {
-                                Text("\(Int((n.kcal * k).rounded()))").font(.system(.title, design: .serif))
-                                Text("kcal").font(.system(.caption, weight: .bold)).foregroundStyle(Theme.muted)
+                                Text("\(Int((n.kcal * k).rounded()))").font(.ktSerif(.title, .regular))
+                                Text("kcal").font(.kt(.caption, .bold)).foregroundStyle(Theme.muted)
                             }
                         }
-                        .frame(width: 128, height: 128)
+                        .frame(width: 120, height: 120)
+                        // Half of the ring's line is drawn outside its frame.
+                        .padding(7.5)
                         VStack(alignment: .leading, spacing: 10) {
                             macro("Proteine", n.protein * k, parts[0].1)
                             macro("Carbohidrați", n.carbs * k, parts[1].1)
                             macro("Grăsimi", n.fat * k, parts[2].1)
                         }
                     }
-                    HStack(spacing: 8) {
+                    HStack(spacing: 0) {
                         more("Fibre", n.fiber.map { $0 * k })
                         more("Zaharuri", n.sugar.map { $0 * k })
                         more("Sare", n.salt.map { $0 * k })
                     }
-                    Text("ALERGENI").font(.ktLabel).tracking(1.2).foregroundStyle(Theme.accent).padding(.top, 2)
+                    .padding(.vertical, 12)
+                    .overlay(alignment: .top) { PageRule() }
+                    .overlay(alignment: .bottom) { PageRule() }
+                    SectionHeading(title: "Alergeni")
                     VStack(spacing: 0) {
                         ForEach(allergens, id: \.key) { a in
                             row(RecipeFactsText.label(a.key), a.from.joined(separator: ", "), "conține", clash: clashKeys.contains(a.key))
@@ -271,13 +282,13 @@ private struct NutritionSheet: View {
                                 "", "nu conține", clash: false, faint: true)
                         }
                     }
-                    .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Theme.ink.opacity(0.05)))
+                    .padding(.top, -14)
                     Text("Estimate din ingrediente. La o alergie severă, verifică și eticheta produselor.")
                         .font(.ktFootnote).foregroundStyle(Theme.muted)
                 }
-                .padding(16)
+                .padding(20)
             }
-            .background(Theme.background.ignoresSafeArea())
+            .background { PaperBackground() }
             .navigationTitle("Valori nutriționale")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Gata") { dismiss() } } }
@@ -296,12 +307,10 @@ private struct NutritionSheet: View {
 
     private func more(_ name: String, _ value: Double?) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(name).font(.system(.caption, weight: .semibold)).foregroundStyle(Theme.muted)
+            Text(name).font(.kt(.caption, .semibold)).foregroundStyle(Theme.muted)
             Text(RecipeFactsText.grams(value)).font(.ktBodyEmphasis).foregroundStyle(Theme.text)
         }
-        .padding(.horizontal, 12).padding(.vertical, 10)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Theme.ink.opacity(0.05)))
     }
 
     private func row(_ title: String, _ detail: String, _ state: String, clash: Bool, faint: Bool = false) -> some View {
@@ -311,10 +320,10 @@ private struct NutritionSheet: View {
                 if !detail.isEmpty { Text(detail).font(.ktCaption).foregroundStyle(Theme.muted) }
             }
             Spacer()
-            Text(state).font(.system(.subheadline, weight: .bold))
+            Text(state).font(.kt(.subheadline, .bold))
                 .foregroundStyle(faint ? Theme.muted : clash ? RecipeFactsColor.clash : Theme.text)
         }
-        .padding(.horizontal, 14).padding(.vertical, 11)
-        .overlay(alignment: .bottom) { Rectangle().fill(Theme.border).frame(height: 0.5) }
+        .padding(.vertical, 13)
+        .overlay(alignment: .bottom) { PageRule() }
     }
 }

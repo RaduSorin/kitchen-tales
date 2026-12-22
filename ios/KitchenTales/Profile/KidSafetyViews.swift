@@ -126,7 +126,7 @@ private struct VolumeDial: View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .firstTextBaseline) {
                 Text(Self.percent(value))
-                    .font(.system(.largeTitle, design: .serif, weight: .semibold))
+                    .font(.ktSerif(.largeTitle))
                     .foregroundStyle(Theme.text)
                     .monospacedDigit()
                 Spacer()
@@ -189,7 +189,7 @@ private struct PhoneWideVolumeGuide: View {
                 .listRowBackground(Theme.surface)
             }
             .scrollContentBackground(.hidden)
-            .background(Theme.background.ignoresSafeArea())
+            .background { PaperBackground() }
             .navigationTitle("Pentru tot telefonul")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Gata") { dismiss() } } }

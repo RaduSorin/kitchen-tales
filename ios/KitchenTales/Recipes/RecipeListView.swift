@@ -1,15 +1,5 @@
 import SwiftUI
 
-/// The Rețete tab: "Rețetele mele" with its own navigation stack.
-struct RecipesTabRoot: View {
-    var body: some View {
-        NavigationStack {
-            RecipeListView()
-                .recipeDestinations()
-        }
-    }
-}
-
 /// How "Rețetele mele" shows the recipes (the web's views, remembered on the phone).
 enum RecipeListMode: String, CaseIterable {
     case list, grid, magazine, rows
@@ -35,7 +25,6 @@ enum RecipeSort: String, CaseIterable {
 struct RecipeListView: View {
     var category: String?
     @Environment(RecipeStore.self) private var store
-    @Environment(KitchenModel.self) private var kitchen
     @State private var query = ""
     @State private var chosen: String?
     @State private var showsNew = false
@@ -50,12 +39,6 @@ struct RecipeListView: View {
     init(category: String? = nil) {
         self.category = category
         _chosen = State(initialValue: category)
-    }
-
-    private func openAsked() {
-        guard category == nil, let id = kitchen.openRecipe else { return }
-        kitchen.openRecipe = nil
-        opened = id
     }
 
     private var shown: [Recipe] {
@@ -133,8 +116,6 @@ struct RecipeListView: View {
             RecipeEditorScreen(recipe: r, server: store.server) { _ in editing = nil }
         }
         .navigationDestination(item: $opened) { RecipeDetailView(recipeId: $0) }
-        // A recipe picked in Spotlight or a Shortcut opens here, on the Rețete tab.
-        .onChange(of: kitchen.openRecipe, initial: true) { openAsked() }
         .task {
             guard category == nil, let screen = LaunchOptions.screen else { return }
             guard screen.hasPrefix("editor-") else { return }
@@ -174,11 +155,10 @@ struct RecipeListView: View {
                 Button { showsNew = true } label: { Image(systemName: "plus") }
                     .accessibilityLabel("Rețetă nouă")
             }
-            ToolbarItem(placement: .topBarTrailing) { ProfileButton() }
         }
     }
 
-    /// The category chips: Toate, Favorite, then each category; the chosen one is gold.
+    /// The category chips: Toate, Favorite, then each category; the chosen one is filled.
     private var tabs: some View {
         ScrollView(.horizontal) {
             HStack(spacing: 8) {
@@ -198,11 +178,11 @@ struct RecipeListView: View {
             withAnimation(.snappy) { chosen = value }
         } label: {
             Text(title)
-                .font(.system(.subheadline, weight: .semibold))
-                .foregroundStyle(on ? Theme.background : Theme.text)
+                .font(.kt(.subheadline, .semibold))
+                .foregroundStyle(on ? Theme.onAccent : Theme.text)
                 .padding(.horizontal, 14)
                 .frame(height: 34)
-                .background(Capsule().fill(on ? Theme.text : Theme.surface))
+                .background(Capsule().fill(on ? Theme.action : Theme.surface))
                 .overlay(Capsule().strokeBorder(Theme.border.opacity(on ? 0 : 1)))
                 .frame(minHeight: 44)
                 .contentShape(Rectangle())
@@ -236,7 +216,7 @@ struct RecipeListView: View {
                 if let more {
                     Button { withAnimation(.snappy) { chosen = more } } label: {
                         Text("Toate \(xs.count)")
-                            .font(.system(.subheadline, weight: .semibold))
+                            .font(.kt(.subheadline, .semibold))
                             .foregroundStyle(Theme.accent)
                             .frame(minWidth: 44, minHeight: 44, alignment: .trailing)
                             .contentShape(Rectangle())
@@ -251,7 +231,7 @@ struct RecipeListView: View {
                         link(r) {
                             VStack(alignment: .leading, spacing: 6) {
                                 RecipePhoto(recipe: r, cornerRadius: 8).frame(width: 130, height: 130)
-                                Text(r.title).font(.system(.footnote, weight: .semibold))
+                                Text(r.title).font(.kt(.footnote, .semibold))
                                     .foregroundStyle(Theme.text).lineLimit(2).frame(width: 130, alignment: .leading)
                             }
                         }
@@ -286,7 +266,7 @@ struct RecipeTile: View {
                 .overlay { RecipePhoto(recipe: recipe, cornerRadius: 8) }
                 .overlay(alignment: .topTrailing) { heart }
             Text(recipe.title)
-                .font(.system(.subheadline, weight: .semibold))
+                .font(.kt(.subheadline, .semibold))
                 .foregroundStyle(Theme.text)
                 .lineLimit(3)
                 .multilineTextAlignment(.leading)
@@ -338,7 +318,7 @@ struct RecipeMagazineCard: View {
                     .overlay(alignment: .topLeading) {
                         if !recipe.category.isEmpty {
                             Text(recipe.category)
-                                .font(.system(.caption, weight: .bold))
+                                .font(.kt(.caption, .bold))
                                 .foregroundStyle(.white)
                                 .padding(.horizontal, 11).padding(.vertical, 5)
                                 .background(Capsule().fill(.black.opacity(0.45)))
@@ -356,7 +336,7 @@ struct RecipeMagazineCard: View {
                             .foregroundStyle(Theme.text)
                             .multilineTextAlignment(.leading)
                         let meta = [recipe.minutes.map(RecipeText.formatMinutes), recipe.servings.map { "\($0) porții" }].compactMap { $0 }.joined(separator: " · ")
-                        if !meta.isEmpty { Text(meta).font(.system(.footnote, weight: .semibold)).foregroundStyle(Theme.muted) }
+                        if !meta.isEmpty { Text(meta).font(.kt(.footnote, .semibold)).foregroundStyle(Theme.muted) }
                     }
                 }
                 .buttonStyle(.plain)
@@ -395,7 +375,7 @@ struct RecipeRow: View {
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 6) {
                     Text(recipe.title)
-                        .font(.system(.body, weight: .semibold))
+                        .font(.kt(.body, .semibold))
                         .foregroundStyle(Theme.text)
                         .lineLimit(3)
                     if store.isFavorite(recipe.id) {

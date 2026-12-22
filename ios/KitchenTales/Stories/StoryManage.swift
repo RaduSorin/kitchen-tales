@@ -10,8 +10,8 @@ import SwiftUI
 /// The player's ⋯, in the web's order: sharing, offline, cover, folder, text, voice, delete.
 struct StoryMoreMenu: View {
     let story: Story
-    /// Over a picture (the player): in a cream circle.
-    var onArt = false
+    /// In the player, beside the round close button.
+    var inPlayer = false
     @Environment(StoryStore.self) private var store
     @Environment(StoryPlayer.self) private var player
     @Environment(ProfileStore.self) private var profile
@@ -58,7 +58,7 @@ struct StoryMoreMenu: View {
                 }
             }
         } label: {
-            if onArt { ArtCircleIcon(symbol: "ellipsis") } else { Image(systemName: "ellipsis") }
+            if inPlayer { HeaderIcon(symbol: "ellipsis", filled: true) } else { Image(systemName: "ellipsis") }
         }
         .accessibilityLabel("Mai multe")
         .disabled(busy)
@@ -110,14 +110,14 @@ struct StoryTextSheet: View {
             ScrollView {
                 Group {
                     if let text {
-                        Text(text).font(.system(.body, design: .serif)).lineSpacing(7)
+                        Text(text).font(.ktSerif(.body, .regular)).lineSpacing(7)
                     } else if loading {
                         ProgressView().tint(Theme.Night.moon).frame(maxWidth: .infinity).padding(.top, 40)
                     } else {
                         Text("Povestea nu are text, e doar înregistrarea.").font(.ktCallout).foregroundStyle(Theme.Night.muted)
                     }
                 }
-                .foregroundStyle(Theme.text)
+                .foregroundStyle(Theme.Tale.text)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(20)
             }
@@ -201,10 +201,10 @@ struct MoveToFolderSheet: View {
             Text(icon).font(.system(size: gold ? 22 : 21, weight: gold ? .semibold : .regular))
                 .foregroundStyle(Theme.Night.moon)
                 .frame(width: 40, height: 40)
-                .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Theme.surface2))
+                .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Theme.Tale.surface2))
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
-                Text(name).font(.ktBody).foregroundStyle(gold ? Theme.Night.moon : Theme.text)
+                Text(name).font(.ktBody).foregroundStyle(gold ? Theme.Night.moon : Theme.Tale.text)
                 if let note { Text(note).font(.ktFootnote).foregroundStyle(Theme.Night.muted) }
             }
             Spacer()
@@ -273,24 +273,24 @@ struct FolderSheet: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("Numele folderului").font(.ktTitle3).foregroundStyle(Theme.text)
+                    Text("Numele folderului").font(.ktTitle3).foregroundStyle(Theme.Tale.text)
                     TextField("Muzică pentru copii", text: $name)
                         .font(.ktBody)
                         .padding(.horizontal, 14).frame(minHeight: 50)
-                        .fieldBox()
+                        .fieldBox(tales: true)
                         .focused($focused)
                         .submitLabel(.done)
                         .onSubmit(save)
                         .onChange(of: name) { error = nil }
                         .padding(.bottom, 10)
-                    Text("Iconiță").font(.ktTitle3).foregroundStyle(Theme.text)
+                    Text("Iconiță").font(.ktTitle3).foregroundStyle(Theme.Tale.text)
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 5), spacing: 8) {
                         ForEach(StoryLibrary.folderIcons, id: \.self) { x in
                             Button { Haptics.select(); icon = x == icon ? nil : x } label: {
                                 Text(x).font(.system(size: 26))
                                     .frame(maxWidth: .infinity, minHeight: 52)
                                     .background(RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                        .fill(x == icon ? Theme.accentSoft : Theme.surface2))
+                                        .fill(x == icon ? Theme.Tale.accentSoft : Theme.Tale.surface2))
                                     .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous)
                                         .strokeBorder(Theme.Night.moon, lineWidth: x == icon ? 2 : 0))
                             }
@@ -327,14 +327,14 @@ struct FolderSheet: View {
             let fallback = sources.count == 1 ? sources.first! : "folderele lor de bază"
             VStack(alignment: .leading, spacing: 12) {
                 Text(n == 0 ? "Folderul dispare." : "Folderul dispare, \(n == 1 ? "povestea rămâne" : "cele \(n) povești rămân") în \(fallback).")
-                    .font(.ktCallout).foregroundStyle(Theme.text)
+                    .font(.ktCallout).foregroundStyle(Theme.Tale.text)
                 HStack(spacing: 10) {
                     Button("Da, șterge folderul") { remove(folder) }
                         .font(.ktButton).foregroundStyle(Theme.Night.ink)
                         .frame(maxWidth: .infinity, minHeight: 44)
                         .background(Capsule().fill(Theme.Night.danger))
                     Button("Nu") { confirm = false }
-                        .font(.ktButton).foregroundStyle(Theme.text)
+                        .font(.ktButton).foregroundStyle(Theme.Tale.text)
                         .frame(maxWidth: .infinity, minHeight: 44)
                         .background(Capsule().fill(Theme.ink.opacity(0.1)))
                 }

@@ -39,7 +39,7 @@ struct CookModeView: View {
 
     var body: some View {
         ZStack {
-            PaperBackground()
+            Theme.Cook.page.ignoresSafeArea()
             if recipe.steps.isEmpty {
                 EmptyStateView(symbol: "list.number", title: "Fără pași", message: "Rețeta nu are pași de urmat.")
                     .overlay(alignment: .topTrailing) { closeButton.padding(.trailing, 16) }
@@ -49,7 +49,10 @@ struct CookModeView: View {
                 stepScreen
             }
         }
-        .sheet(isPresented: $showsIngredients) { ingredientsSheet }
+        .sheet(isPresented: $showsIngredients) { ingredientsSheet.preferredColorScheme(.light) }
+        // This screen keeps the system fonts, whatever the rest of the app uses.
+        .environment(\.font, nil)
+        .environment(\.systemType, true)
         .onAppear {
             UIApplication.shared.isIdleTimerDisabled = true
             trackBadge(.cookOpened)
@@ -136,7 +139,7 @@ struct CookModeView: View {
             }
             HStack(spacing: 4) {
                 ForEach(0..<recipe.steps.count, id: \.self) { i in
-                    Capsule().fill(i <= step ? Theme.accent : Theme.ink.opacity(0.12)).frame(height: 4)
+                    Capsule().fill(i <= step ? Theme.Cook.accent : Theme.Cook.ink.opacity(0.12)).frame(height: 4)
                 }
             }
             .animation(.snappy, value: step)
@@ -150,28 +153,28 @@ struct CookModeView: View {
                         Button { withAnimation(.snappy) { step = k }; CookProgress.set(recipe.id, step: k) } label: {
                             Text("Pasul \(k + 1) · \(left == 0 ? "gata!" : RecipeText.clock(left))")
                                 .font(.system(.footnote, weight: .semibold).monospacedDigit())
-                                .foregroundStyle(Theme.accent)
+                                .foregroundStyle(Theme.Cook.accent)
                                 .padding(.horizontal, 14).frame(height: 36)
-                                .background(Capsule().fill(Theme.accent.opacity(0.12)))
+                                .background(Capsule().fill(Theme.Cook.accent.opacity(0.12)))
                         }
                         .buttonStyle(.plain)
                     }
                 }
             }
         }
-        .foregroundStyle(Theme.text)
+        .foregroundStyle(Theme.Cook.text)
         .padding(.horizontal, 20)
         .padding(.top, 10)
     }
 
     /// A round glass button, like the system's bar buttons.
-    private func roundGlyph(_ symbol: String, tint: Color = Theme.text) -> some View {
+    private func roundGlyph(_ symbol: String, tint: Color = Theme.Cook.text) -> some View {
         Image(systemName: symbol)
             .font(.system(size: 17, weight: .semibold))
             .foregroundStyle(tint)
             .frame(width: 44, height: 44)
             .background(.regularMaterial, in: Circle())
-            .overlay(Circle().strokeBorder(Theme.border.opacity(0.8), lineWidth: 0.5))
+            .overlay(Circle().strokeBorder(Theme.Cook.border.opacity(0.8), lineWidth: 0.5))
             .contentShape(Circle())
     }
 
@@ -182,7 +185,7 @@ struct CookModeView: View {
 
     private var micButton: some View {
         Button { toggleHandsFree() } label: {
-            roundGlyph(handsFree.on ? "mic.fill" : "mic", tint: handsFree.on ? Theme.accent : Theme.text)
+            roundGlyph(handsFree.on ? "mic.fill" : "mic", tint: handsFree.on ? Theme.Cook.accent : Theme.Cook.text)
                 .symbolEffect(.pulse, isActive: handsFree.listening)
         }
         .buttonStyle(.plain)
@@ -201,12 +204,12 @@ struct CookModeView: View {
         VStack(alignment: .leading, spacing: 14) {
             if handsFree.on || handsFree.error != nil { listenBox }
             Text("Pasul \(step + 1) din \(recipe.steps.count)".uppercased(with: Locale(identifier: "ro")))
-                .font(.ktLabel)
+                .font(.system(.caption, weight: .semibold))
                 .tracking(1.2)
-                .foregroundStyle(Theme.muted)
+                .foregroundStyle(Theme.Cook.muted)
             Text(recipe.steps[step])
                 .font(.system(Self.stepStyle(recipe.steps[step]), design: .serif))
-                .foregroundStyle(Theme.text)
+                .foregroundStyle(Theme.Cook.text)
                 .lineSpacing(1)
                 .minimumScaleFactor(0.6)
                 .fixedSize(horizontal: false, vertical: true)
@@ -214,9 +217,9 @@ struct CookModeView: View {
                 .transition(.opacity)
             if !forStep.isEmpty {
                 let needs = Self.needs(forStep, factor: factor)
-                (Text("Îți trebuie: ").foregroundStyle(Theme.text.opacity(0.75))
+                (Text("Îți trebuie: ").foregroundStyle(Theme.Cook.text.opacity(0.75))
                  + Text(needs)
-                    .font(.system(.subheadline, weight: .semibold)).foregroundStyle(Theme.text))
+                    .font(.system(.subheadline, weight: .semibold)).foregroundStyle(Theme.Cook.text))
                     .font(.system(.subheadline))
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -273,8 +276,8 @@ struct CookModeView: View {
             Button { timers.start(step) } label: {
                 Label("Pune un timer", systemImage: "timer")
             }
-            .font(.ktCallout.weight(.semibold))
-            .foregroundStyle(Theme.accent)
+            .font(.callout.weight(.semibold))
+            .foregroundStyle(Theme.Cook.accent)
             .buttonStyle(.plain)
             .frame(minHeight: 44)
             .padding(.bottom, 6)
@@ -288,16 +291,16 @@ struct CookModeView: View {
             } else {
                 Text(handsFree.listening ? "Te ascult" : "Pornesc microfonul…")
                     .font(.system(.subheadline, weight: .bold))
-                    .foregroundStyle(Theme.accent)
+                    .foregroundStyle(Theme.Cook.accent)
                 Text(handsFree.heard.isEmpty ? "„următorul” · „înapoi” · „repetă” · „ingrediente” · „pornește timerul”" : "„\(handsFree.heard)”")
-                    .foregroundStyle(Theme.muted)
+                    .foregroundStyle(Theme.Cook.muted)
                     .lineLimit(2)
             }
         }
         .font(.system(.footnote))
         .padding(.horizontal, 14).padding(.vertical, 10)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 14).fill(Theme.accent.opacity(0.12)))
+        .background(RoundedRectangle(cornerRadius: 14).fill(Theme.Cook.accent.opacity(0.12)))
     }
 
     // MARK: Ingredients
@@ -311,8 +314,8 @@ struct CookModeView: View {
         return ScrollView {
             VStack(alignment: .leading, spacing: 4) {
                 Text(session.servings.map { "Ingrediente · \($0) porții" } ?? "Ingrediente")
-                    .font(.ktTitle2)
-                    .foregroundStyle(Theme.text)
+                    .font(.system(.title2, design: .serif, weight: .semibold))
+                    .foregroundStyle(Theme.Cook.text)
                     .padding(.bottom, 8)
                 if !first.isEmpty {
                     sheetLabel("Pentru pasul \(step + 1)")
@@ -331,7 +334,7 @@ struct CookModeView: View {
             .padding(.top, 26)
             .padding(.bottom, 20)
         }
-        .background(Theme.background)
+        .background(Theme.Cook.page)
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
     }
@@ -340,7 +343,7 @@ struct CookModeView: View {
         Text(text.uppercased(with: Locale(identifier: "ro")))
             .font(.system(.caption, weight: .bold))
             .tracking(1.1)
-            .foregroundStyle(Theme.muted)
+            .foregroundStyle(Theme.Cook.muted)
             .padding(.vertical, 4)
     }
 
@@ -352,14 +355,14 @@ struct CookModeView: View {
         } label: {
             HStack(spacing: 12) {
                 RoundedRectangle(cornerRadius: 6)
-                    .strokeBorder(on ? Theme.accent : Theme.text.opacity(0.45), lineWidth: 1.6)
-                    .background(RoundedRectangle(cornerRadius: 6).fill(on ? Theme.accent : .clear))
-                    .overlay { if on { Image(systemName: "checkmark").font(.system(size: 12, weight: .bold)).foregroundStyle(Theme.Night.ink) } }
+                    .strokeBorder(on ? Theme.Cook.accent : Theme.Cook.text.opacity(0.45), lineWidth: 1.6)
+                    .background(RoundedRectangle(cornerRadius: 6).fill(on ? Theme.Cook.accent : .clear))
+                    .overlay { if on { Image(systemName: "checkmark").font(.system(size: 12, weight: .bold)).foregroundStyle(Theme.Cook.onAccent) } }
                     .frame(width: 22, height: 22)
                 Text(RecipeText.scaleIngredient(line, factor: factor))
-                    .font(.ktBody)
-                    .foregroundStyle(on ? Theme.muted : Theme.text)
-                    .strikethrough(on, color: Theme.muted)
+                    .font(.body)
+                    .foregroundStyle(on ? Theme.Cook.muted : Theme.Cook.text)
+                    .strikethrough(on, color: Theme.Cook.muted)
                     .multilineTextAlignment(.leading)
                 Spacer(minLength: 0)
             }
@@ -384,15 +387,15 @@ struct CookModeView: View {
                 }
             }
             .accessibilityHidden(true)
-            Text("Poftă bună!").font(.ktLargeTitle).foregroundStyle(Theme.text)
-            Text("Ai terminat \(recipe.title).").font(.ktCallout).foregroundStyle(Theme.muted).multilineTextAlignment(.center)
+            Text("Poftă bună!").font(.system(.largeTitle, design: .serif, weight: .semibold)).foregroundStyle(Theme.Cook.text)
+            Text("Ai terminat \(recipe.title).").font(.callout).foregroundStyle(Theme.Cook.muted).multilineTextAlignment(.center)
             VStack(alignment: .leading, spacing: 8) {
-                Text("O notă pentru data viitoare? (opțional)").font(.ktFootnote).foregroundStyle(Theme.muted)
+                Text("O notă pentru data viitoare? (opțional)").font(.footnote).foregroundStyle(Theme.Cook.muted)
                 TextField("ex. mai puțină sare, copilului i-a plăcut", text: $note, axis: .vertical)
                     .lineLimit(2...4)
-                    .font(.ktBody)
+                    .font(.body)
                     .padding(14)
-                    .background(RoundedRectangle(cornerRadius: 14).fill(Theme.surface2))
+                    .background(RoundedRectangle(cornerRadius: 14).fill(Theme.Cook.surface2))
             }
             .padding(.top, 10)
             Spacer()
@@ -405,8 +408,8 @@ struct CookModeView: View {
             }
             .buttonStyle(.ktPrimaryWide)
             Button("Înapoi la ultimul pas") { withAnimation(.snappy) { finished = false } }
-                .font(.ktButton)
-                .foregroundStyle(Theme.accent)
+                .font(.body.weight(.semibold))
+                .foregroundStyle(Theme.Cook.accent)
                 .padding(.bottom, 8)
         }
         .padding(.horizontal, 24)
@@ -733,14 +736,14 @@ private struct TimerBox: View {
                 HStack(spacing: 14) {
                     Image(systemName: "timer")
                         .font(.system(size: 18, weight: .medium))
-                        .foregroundStyle(Theme.muted)
+                        .foregroundStyle(Theme.Cook.muted)
                         .frame(width: 40, height: 40)
-                        .background(Circle().fill(Theme.surface2))
+                        .background(Circle().fill(Theme.Cook.surface2))
                     VStack(alignment: .leading, spacing: 0) {
-                        Text("Cronometru").font(.ktFootnote).foregroundStyle(Theme.muted)
+                        Text("Cronometru").font(.footnote).foregroundStyle(Theme.Cook.muted)
                         Text(done ? "Gata!" : RecipeText.clock(left))
                             .font(.system(.title, weight: .semibold).monospacedDigit())
-                            .foregroundStyle(done ? Theme.accent : Theme.text)
+                            .foregroundStyle(done ? Theme.Cook.accent : Theme.Cook.text)
                             .contentTransition(.numericText(countsDown: true))
                             .phaseAnimator(done ? [false, true] : [false]) { view, on in
                                 view.scaleEffect(on ? 1.06 : 1, anchor: .leading)
@@ -752,10 +755,10 @@ private struct TimerBox: View {
                     } label: {
                         Text(action)
                             .font(.system(.callout, weight: .semibold))
-                            .foregroundStyle(Theme.accent)
+                            .foregroundStyle(Theme.Cook.accent)
                             .padding(.horizontal, 16)
                             .frame(minHeight: 40)
-                            .background(Capsule().fill(Theme.accent.opacity(0.12)))
+                            .background(Capsule().fill(Theme.Cook.accent.opacity(0.12)))
                             .contentShape(Capsule())
                     }
                     .buttonStyle(.plain)
@@ -766,12 +769,12 @@ private struct TimerBox: View {
                 } else if running {
                     Text("Sună și cu telefonul blocat, chiar dacă ieși din aplicație.")
                         .font(.system(.caption))
-                        .foregroundStyle(Theme.muted)
+                        .foregroundStyle(Theme.Cook.muted)
                         .padding(.leading, 54)
                 }
             }
             .padding(14)
-            .background(Theme.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .background(Theme.Cook.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
             .animation(.snappy, value: left)
         }
     }
@@ -786,12 +789,12 @@ private struct NotificationsOffNote: View {
             Label("Notificările sunt oprite, așa că timerul sună doar cât ții aplicația deschisă.",
                   systemImage: "bell.slash")
                 .font(.system(.caption))
-                .foregroundStyle(Theme.text)
+                .foregroundStyle(Theme.Cook.text)
             Button("Pornește notificările în Setări") {
                 if let url = URL(string: UIApplication.openNotificationSettingsURLString) { openURL(url) }
             }
             .font(.system(.caption, weight: .semibold))
-            .foregroundStyle(Theme.accent)
+            .foregroundStyle(Theme.Cook.accent)
             .buttonStyle(.plain)
             .frame(minHeight: 44, alignment: .leading)
         }

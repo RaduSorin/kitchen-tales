@@ -2,8 +2,6 @@ import SwiftUI
 
 /// "Caută" on the recipes side: recipes by name, category or ingredient. Empty, it shows the categories and "Nu știi ce să gătești?".
 struct SearchView: View {
-    /// Shown as the search tab rather than pushed from Acasă.
-    var inTab = false
     @Environment(RecipeStore.self) private var store
     @State private var query = LaunchOptions.screen == "search-results" ? "cartofi" : ""
     @State private var fridge = false
@@ -22,7 +20,7 @@ struct SearchView: View {
                             ForEach(store.categoryNames.sorted { $0.compare($1, locale: Locale(identifier: "ro")) == .orderedAscending }, id: \.self) { c in
                                 NavigationLink(value: RecipeRoute.category(c)) {
                                     Text(c)
-                                        .font(.system(.callout))
+                                        .font(.kt(.callout))
                                         .foregroundStyle(Theme.text)
                                         .padding(.horizontal, 14).frame(minHeight: 44)
                                         .overlay(Capsule().strokeBorder(Theme.ink.opacity(0.14)))
@@ -78,7 +76,7 @@ struct SearchView: View {
 
     private func heading(_ title: String, count: Int? = nil) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Text(title).font(.system(.title2, design: .serif, weight: .semibold)).foregroundStyle(Theme.text)
+            Text(title).font(.ktSerif(.title2)).foregroundStyle(Theme.text)
             if let count { Text("\(count)").font(.ktFootnote).foregroundStyle(Theme.muted) }
         }
         .padding(.top, 24).padding(.bottom, 10)

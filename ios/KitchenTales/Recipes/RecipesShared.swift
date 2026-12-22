@@ -6,7 +6,7 @@ import SwiftUI
 final class KitchenModel {
     var tab: AppTab = LaunchOptions.tab.flatMap(AppTab.init(rawValue:)) ?? .home
     var cooking: CookSession?
-    /// A recipe Spotlight or a Shortcut asked to open (the Rețete tab shows it).
+    /// A recipe Spotlight or a Shortcut asked to open (the first page opens it).
     var openRecipe: String?
     /// "Planifică" was tapped on a recipe: the day sheet is open for it.
     var planning: PlanAsk?
@@ -63,6 +63,8 @@ struct CookSession: Identifiable, Hashable {
 enum RecipeRoute: Hashable {
     case recipe(String)
     case category(String)
+    /// Every recipe, with its views and filters.
+    case list
     case search
 }
 
@@ -73,6 +75,7 @@ extension View {
             switch route {
             case .recipe(let id): RecipeDetailView(recipeId: id)
             case .category(let name): RecipeListView(category: name)
+            case .list: RecipeListView()
             case .search: SearchView()
             }
         }
@@ -89,7 +92,7 @@ private struct KitchenToast: ViewModifier {
         content.overlay(alignment: .bottom) {
             if let text = kitchen.toast {
                 Text(text)
-                    .font(.system(.subheadline, weight: .semibold))
+                    .font(.kt(.subheadline, .semibold))
                     .foregroundStyle(Theme.text)
                     .padding(.horizontal, 18)
                     .frame(minHeight: 44)

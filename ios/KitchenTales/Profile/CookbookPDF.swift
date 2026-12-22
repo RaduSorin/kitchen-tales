@@ -56,7 +56,7 @@ struct CookbookSheet: View {
                 .listRowBackground(Color.clear)
             }
             .scrollContentBackground(.hidden)
-            .background(Theme.background.ignoresSafeArea())
+            .background { PaperBackground() }
             .navigationTitle("Caietul de rețete")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Închide") { dismiss() } } }

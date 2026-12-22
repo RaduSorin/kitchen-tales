@@ -5,7 +5,7 @@ enum ProfileRoute: Hashable {
     case child, family, people, sharing, prefs, voice, phone, catalog, insigne, bedtime
 }
 
-/// Profil as a page of the magazine: your name in the big serif, the medals, then FAMILIA (the
+/// Profil: your name in the big serif, the medals, then FAMILIA (the
 /// child, family and sharing, bedtime) and APLICAȚIA (kitchen, the stories' voice, this phone), as
 /// plain rows with hairlines. The system navigation bar, chevrons and back swipe throughout.
 struct ProfileView: View {
@@ -40,11 +40,6 @@ struct ProfileView: View {
             list
                 .navigationTitle("Profil")
                 .navigationBarTitleDisplayMode(.inline)
-                .toolbar {
-                    ToolbarItem(placement: .confirmationAction) {
-                        Button("Gata") { area.profileOpen = false }
-                    }
-                }
                 .navigationDestination(for: ProfileRoute.self) { route in
                     destination(route)
                 }
@@ -62,7 +57,6 @@ struct ProfileView: View {
                 }
                 .refreshable { await profile.refresh(isAdmin: auth.account?.isAdmin ?? false) }
         }
-        .preferredColorScheme(.light)
         .task { await profile.refresh(isAdmin: auth.account?.isAdmin ?? false) }
     }
 
@@ -146,7 +140,7 @@ struct ProfileView: View {
             } label: {
                 HStack(spacing: 16) {
                     Text(Self.initial(account.displayName))
-                        .font(.system(.title, design: .serif, weight: .semibold))
+                        .font(.ktSerif(.title))
                         .foregroundStyle(Theme.onAccent)
                         .frame(width: 64, height: 64)
                         .background(Circle().fill(Theme.action))
@@ -157,7 +151,7 @@ struct ProfileView: View {
                             .foregroundStyle(Theme.text)
                             .minimumScaleFactor(0.7)
                         Text(emailLine(account))
-                            .font(.system(.footnote))
+                            .font(.kt(.footnote))
                             .foregroundStyle(Theme.muted)
                     }
                     Spacer(minLength: 0)
@@ -300,9 +294,9 @@ struct ProfileRowLabel: View {
                 .frame(width: 28)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.system(.body)).foregroundStyle(Theme.text)
+                Text(title).font(.kt(.body)).foregroundStyle(Theme.text)
                 if !line.isEmpty {
-                    Text(line).font(.system(.footnote)).foregroundStyle(Theme.muted)
+                    Text(line).font(.kt(.footnote)).foregroundStyle(Theme.muted)
                 }
             }
         }

@@ -1,50 +1,77 @@
 import SwiftUI
 import UIKit
 
-/// Design tokens for the "Revista" style: a magazine page (warm white paper, ink, paprika) on both
-/// sides of the app. Every color also has a night value (plum, cream, gold) for the bedtime
-/// screen, kid mode and the player's sheets, which stay dark, so one token serves both.
+/// Design tokens. By day the app is "Caietul de familie" (cream paper, brick red on the recipes side,
+/// lake green on the stories side), in the evening "Licurici" (dark green with lime for recipes,
+/// night blue with amber for stories). Every color carries both, so the phone's light or dark
+/// setting picks. `Theme.x` is the recipes side, `Theme.Tale.x` the stories side.
 enum Theme {
-    static let background = Color(light: 0xFBF9F5, dark: 0x2A2236)
-    static let surface = Color(light: 0xFFFFFF, dark: 0x352C44)
-    static let surface2 = Color(light: 0xF2EDE4, dark: 0x403552)
-    static let text = Color(light: 0x1A1814, dark: 0xF1E9DA)
-    static let muted = Color(light: 0x6E655B, dark: 0xB9AEC6)
-    static let border = Color(light: 0xE4DDD1, dark: 0x463B57)
-    static let accent = Color(light: 0xB8462E, dark: 0xE9C46A)
-    static let accentHi = Color(light: 0xC95A3F, dark: 0xF5D98C)
-    static let accentSoft = Color(light: 0xB8462E, dark: 0xE9C46A).opacity(0.14)
-    /// The main button: ink on the page, gold at night.
-    static let action = Color(light: 0x1A1814, dark: 0xE9C46A)
-    static let onAccent = Color(light: 0xFFFFFF, dark: 0x2A2236)
+    static let background = Color(light: 0xFCF7EC, dark: 0x0C1915)
+    static let surface = Color(light: 0xFFFBF3, dark: 0x142822)
+    static let surface2 = Color(light: 0xF6E4D3, dark: 0x1F3B32)
+    static let text = Color(light: 0x292D22, dark: 0xF6F7EE)
+    static let muted = Color(light: 0x66665A, dark: 0xA9B8AE)
+    static let border = Color(light: 0xD9CBB4, dark: 0x2C463C)
+    static let accent = Color(light: 0xA93522, dark: 0xD3F487)
+    static let accentHi = Color(light: 0xB33D23, dark: 0xE3FAAF)
+    static let accentSoft = Color(light: 0xF6DBC6, dark: 0x1F3B32)
+    /// The main button.
+    static let action = Color(light: 0xA93522, dark: 0xD3F487)
+    static let onAccent = Color(light: 0xFFF8EC, dark: 0x10201A)
     static let danger = Color(light: 0xA3122A, dark: 0xFF8FA3)
     /// The yellow sticky note for family notes.
     static let sticky = Color(hex: 0xFFF3BF)
     static let stickyInk = Color(hex: 0x4A3F1E)
-    /// Ink for thin fills and strokes that must show on paper and on plum alike
-    /// (use with a low opacity, like `.white.opacity(0.07)` was used on the dark theme).
-    static let ink = Color(light: 0x1A1814, dark: 0xFFFFFF)
+    /// Ink for thin fills and strokes that must show on light and dark alike (use with a low opacity).
+    static let ink = Color(light: 0x292D22, dark: 0xFFFFFF)
 
-    /// Text and accents over a story's picture and the panel in its colour, on both sides of the day.
+    /// The stories side.
+    enum Tale {
+        static let background = Color(light: 0xF3F7EE, dark: 0x111827)
+        static let surface = Color(light: 0xFAFCF6, dark: 0x1B2740)
+        static let surface2 = Color(light: 0xDCEAE1, dark: 0x243352)
+        static let text = Color(light: 0x292D22, dark: 0xF6F7EE)
+        static let muted = Color(light: 0x5B6459, dark: 0xAAB4CB)
+        static let border = Color(light: 0xC5D5C9, dark: 0x30405F)
+        static let accent = Color(light: 0x195956, dark: 0xFFCB72)
+        static let accentSoft = Color(light: 0xCFE3DA, dark: 0x243352)
+        static let action = Color(light: 0x195956, dark: 0xFFCB72)
+        static let onAccent = Color(light: 0xFAFCF6, dark: 0x1B1A22)
+    }
+
+    /// The cook mode screen keeps the page, the inks and the paprika it was designed with.
+    enum Cook {
+        static let page = Color(light: 0xFBF9F5, dark: 0x2A2236)
+        static let surface = Color(light: 0xFFFFFF, dark: 0x352C44)
+        static let surface2 = Color(light: 0xF2EDE4, dark: 0x403552)
+        static let border = Color(light: 0xE4DDD1, dark: 0x463B57)
+        static let text = Color(light: 0x1A1814, dark: 0xF1E9DA)
+        static let muted = Color(light: 0x6E655B, dark: 0xB9AEC6)
+        static let accent = Color(light: 0xB8462E, dark: 0xE9C46A)
+        static let action = Color(light: 0x1A1814, dark: 0xE9C46A)
+        static let onAccent = Color(light: 0xFFFFFF, dark: 0x2A2236)
+        static let ink = Color(light: 0x1A1814, dark: 0xFFFFFF)
+    }
+
+    /// Text and accents over a picture, on both sides of the day.
     enum Art {
         static let text = Color(hex: 0xFFF6E6)
-        static let accent = Color(hex: 0xF9C48A)
+        static let accent = Color(hex: 0xFFCB72)
         static let ink = Color(hex: 0x1A1814)
     }
 
-    /// Stories side. By day these are the magazine's colours, at night (player, bedtime, kid mode)
-    /// the plum with gold accents. `top` and `bottom` are always the night sky.
+    /// The stories side's older names. `top` and `bottom` are always the night sky.
     enum Night {
-        static let top = Color(hex: 0x2A2236)
-        static let bottom = Color(hex: 0x231C2E)
-        static let surface = Color(light: 0xFFFFFF, dark: 0x352C44)
-        static let surface2 = Color(light: 0xF2EDE4, dark: 0x403552)
-        static let muted = Color(light: 0x6E655B, dark: 0xB9AEC6)
-        static let gold = Color(light: 0xB8462E, dark: 0xE9C46A)
+        static let top = Color(hex: 0x111827)
+        static let bottom = Color(hex: 0x0D1424)
+        static let surface = Tale.surface
+        static let surface2 = Tale.surface2
+        static let muted = Tale.muted
+        static let gold = Tale.accent
         static let danger = Color(light: 0xA3122A, dark: 0xFF8FA3)
-        static let moon = Color(light: 0xB8462E, dark: 0xE9C46A)
+        static let moon = Tale.accent
         /// Text on a `moon` fill.
-        static let ink = Color(light: 0xFFFFFF, dark: 0x2A2236)
+        static let ink = Tale.onAccent
         static var gradient: LinearGradient {
             LinearGradient(colors: [top, bottom], startPoint: .top, endPoint: .bottom)
         }
@@ -70,11 +97,11 @@ enum Theme {
             nav.backgroundEffect = UIBlurEffect(style: .systemUltraThinMaterial)
         }
         nav.largeTitleTextAttributes = [
-            .font: AppFont.uiSerif(size: 34, weight: .semibold, textStyle: .largeTitle),
+            .font: AppFont.uiSerif(size: 34, textStyle: .largeTitle),
             .foregroundColor: UIColor(Theme.text),
         ]
         nav.titleTextAttributes = [
-            .font: AppFont.uiSerif(size: 17, weight: .semibold, textStyle: .headline),
+            .font: AppFont.uiSerif(size: 17, textStyle: .headline),
             .foregroundColor: UIColor(Theme.text),
         ]
         let scrollEdge = UINavigationBarAppearance()
@@ -84,7 +111,6 @@ enum Theme {
         UINavigationBar.appearance().standardAppearance = nav
         UINavigationBar.appearance().compactAppearance = nav
         UINavigationBar.appearance().scrollEdgeAppearance = scrollEdge
-        UINavigationBar.appearance().tintColor = UIColor(Theme.accent)
 
         UITableView.appearance().backgroundColor = .clear
     }

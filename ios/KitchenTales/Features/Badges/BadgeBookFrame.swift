@@ -28,7 +28,7 @@ struct BadgeBookFrame<Book: View>: View {
             }
             BookDots(pages: pages, page: $page, tint: glow)
             Text(caption(page))
-                .font(.system(.footnote, weight: .semibold))
+                .font(.kt(.footnote, .semibold))
                 .foregroundStyle(Theme.muted)
                 .contentTransition(.numericText())
                 .animation(.snappy, value: page)
@@ -48,7 +48,7 @@ struct BadgeBookFrame<Book: View>: View {
 
     private var backdrop: some View {
         ZStack {
-            Theme.background
+            PaperBackground()
             RadialGradient(colors: [glow.opacity(0.22), glow.opacity(0.06), .clear], center: UnitPoint(x: 0.5, y: 0.45), startRadius: 10, endRadius: 460)
         }
         .ignoresSafeArea()
@@ -69,10 +69,10 @@ struct BadgeBookFrame<Book: View>: View {
             Spacer(minLength: 0)
             VStack(spacing: 1) {
                 Text(title)
-                    .font(.system(.title3, design: .serif, weight: .semibold))
+                    .font(.ktSerif(.title3))
                     .foregroundStyle(Theme.text)
                 Text(count)
-                    .font(.system(.footnote))
+                    .font(.kt(.footnote))
                     .foregroundStyle(Theme.muted)
                     .monospacedDigit()
             }

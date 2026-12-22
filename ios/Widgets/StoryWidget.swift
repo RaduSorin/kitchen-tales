@@ -26,7 +26,7 @@ struct TonightStoryView: View {
         content
             .widgetURL(WLinks.story(first?.id ?? ""))
             .containerBackground(for: .widget) {
-                if family == .systemSmall || family == .systemMedium { WGlow() } else { AccessoryWidgetBackground() }
+                if family == .systemSmall || family == .systemMedium { WGlow(tale: true) } else { AccessoryWidgetBackground() }
             }
     }
 
@@ -105,20 +105,20 @@ private struct TonightMedium: View {
             WPhoto(name: story.image)
                 .frame(width: 118)
                 .overlay(alignment: .trailing) {
-                    LinearGradient(colors: [.clear, Theme.background], startPoint: .leading, endPoint: .trailing)
+                    LinearGradient(colors: [.clear, Theme.Tale.background], startPoint: .leading, endPoint: .trailing)
                         .frame(width: 24)
                 }
             VStack(alignment: .leading, spacing: 0) {
-                WKicker(text: story.progress == nil ? kicker : "Continuă")
+                WKicker(text: story.progress == nil ? kicker : "Continuă", color: Theme.Tale.accent)
                 Text(story.title)
                     .font(WFont.serif(22))
-                    .foregroundStyle(Theme.text)
+                    .foregroundStyle(Theme.Tale.text)
                     .lineLimit(2)
                     .minimumScaleFactor(0.8)
                     .padding(.top, 6)
                 Text(story.detail)
                     .font(WFont.text(12.5))
-                    .foregroundStyle(Theme.muted)
+                    .foregroundStyle(Theme.Tale.muted)
                     .lineLimit(1)
                     .padding(.top, 3)
                 Spacer(minLength: 6)
@@ -132,7 +132,7 @@ private struct TonightMedium: View {
                     if let next {
                         Text("apoi \(next)")
                             .font(WFont.text(12.5))
-                            .foregroundStyle(Theme.muted)
+                            .foregroundStyle(Theme.Tale.muted)
                             .lineLimit(1)
                     }
                 }
@@ -152,11 +152,11 @@ private struct TonightRectangular: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 1) {
-            Text("Diseară").font(.headline)
+            Text("Diseară").font(.kt(.headline, .semibold))
             Text(story?.title ?? "Nicio poveste").lineLimit(1)
             Text(Self.line(story, bedtime: bedtime)).foregroundStyle(.secondary).lineLimit(1)
         }
-        .font(.subheadline)
+        .font(.kt(.subheadline))
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         .padding(.horizontal, 10)
         .padding(.vertical, 6)

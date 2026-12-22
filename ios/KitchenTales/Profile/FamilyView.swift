@@ -94,7 +94,7 @@ struct PeopleView: View {
                 ForEach(people) { m in
                     HStack(spacing: 12) {
                         Text(String(m.email.prefix(1)).uppercased())
-                            .font(.system(.body, design: .serif, weight: .semibold))
+                            .font(.ktSerif(.body))
                             .foregroundStyle(Theme.text)
                             .frame(width: 40, height: 40)
                             .background(Circle().fill(Theme.surface2))
@@ -106,7 +106,7 @@ struct PeopleView: View {
                         Spacer()
                         if m.pending && m.email.lowercased() != me {
                             Button("Retrimite") { resend(m) }
-                                .font(.system(.footnote, weight: .semibold))
+                                .font(.kt(.footnote, .semibold))
                                 .foregroundStyle(Theme.accent)
                                 .frame(minHeight: 44)
                                 .buttonStyle(.plain)
@@ -176,7 +176,7 @@ private struct InviteSheet: View {
                 .listRowBackground(Theme.surface)
             }
             .scrollContentBackground(.hidden)
-            .background(Theme.background.ignoresSafeArea())
+            .background { PaperBackground() }
             .navigationTitle("Invită pe cineva")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

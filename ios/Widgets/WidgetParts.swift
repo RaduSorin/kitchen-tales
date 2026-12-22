@@ -2,10 +2,10 @@ import SwiftUI
 import UIKit
 import WidgetKit
 
-/// Fonts and pieces of the widgets, in the app's "Revista" style: paper (plum in dark mode),
+/// Fonts and pieces of the widgets, in the app's own colours,
 /// paprika, Young Serif titles and Figtree text, no boxes around symbols.
 enum WFont {
-    static func serif(_ size: CGFloat) -> Font { .custom(AppFont.storyDisplay, size: size) }
+    static func serif(_ size: CGFloat) -> Font { .custom(AppFont.displaySemibold, size: size) }
     static func text(_ size: CGFloat) -> Font { .custom(AppFont.body, size: size) }
     static func semibold(_ size: CGFloat) -> Font { .custom(AppFont.bodySemibold, size: size) }
     static func bold(_ size: CGFloat) -> Font { .custom(AppFont.bodyBold, size: size) }
@@ -48,10 +48,13 @@ struct WPhoto: View {
 
 /// The widget background: the page with a breath of the accent.
 struct WGlow: View {
+    /// The stories side's colours.
+    var tale = false
+
     var body: some View {
         ZStack {
-            Theme.background
-            RadialGradient(colors: [Theme.accent.opacity(0.08), .clear], center: UnitPoint(x: 0.2, y: 0.3),
+            tale ? Theme.Tale.background : Theme.background
+            RadialGradient(colors: [(tale ? Theme.Tale.accent : Theme.accent).opacity(0.08), .clear], center: UnitPoint(x: 0.2, y: 0.3),
                            startRadius: 0, endRadius: 180)
         }
     }
@@ -92,7 +95,7 @@ struct WRecipeTag: View {
     }
 }
 
-/// The gold pill ("Ascultă").
+/// The filled pill ("Ascultă").
 struct WGoldPill: View {
     let title: String
     var play = false
@@ -102,10 +105,10 @@ struct WGoldPill: View {
             if play { Image(systemName: "play.fill").font(.system(size: 11, weight: .bold)) }
             Text(title).font(WFont.semibold(14))
         }
-        .foregroundStyle(Theme.onAccent)
+        .foregroundStyle(Theme.Tale.onAccent)
         .padding(.horizontal, 15)
         .padding(.vertical, 8)
-        .background(Capsule().fill(Theme.accent))
+        .background(Capsule().fill(Theme.Tale.accent))
     }
 }
 

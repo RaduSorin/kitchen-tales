@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import KitchenTales
 
-/// The recipe screens in the "Revista" style.
+/// The words and the choices on the recipe screens.
 @MainActor
 struct RecipeRedesignTests {
     @Test func labelDrawingFollowsTheCategory() {
@@ -51,17 +51,18 @@ struct RecipeRedesignTests {
         let idea = TodayIdea(recipe: pie, kind: .noua, why: "Încă negătită", meta: "")
         let cooking = RecipeHomePlan.hero(cooking: (pie, 2), today: [soup], ideas: [], recipes: [soup, pie])
         #expect(cooking?.kicker == "Continuă · pasul 3")
-        #expect(cooking?.cookWord == "Continuă")
+        #expect(cooking?.isCooking == true)
         #expect(cooking?.isToday == false)
         let today = RecipeHomePlan.hero(cooking: nil, today: [soup, pie], ideas: [], recipes: [pie])
         #expect(today?.recipe.id == "Ciorbă")
         #expect(today?.kicker == "Azi la masă · 50 min · 6 porții")
         #expect(today?.line == "Mai acră.")
-        #expect(today?.needsDay == false)
+        #expect(today?.reason == "Azi la masă")
+        #expect(today?.isIdea == false)
         let proposed = RecipeHomePlan.hero(cooking: nil, today: [], ideas: [idea], recipes: [soup])
         #expect(proposed?.recipe.id == "Plăcintă")
         #expect(proposed?.line == "Încă negătită")
-        #expect(proposed?.needsDay == true)
+        #expect(proposed?.isIdea == true)
         #expect(RecipeHomePlan.hero(cooking: nil, today: [], ideas: [], recipes: [soup])?.kind == .newest)
         #expect(RecipeHomePlan.hero(cooking: nil, today: [], ideas: [], recipes: []) == nil)
         #expect(RecipeHomePlan.recent([soup, pie], without: ["Ciorbă"]).map(\.id) == ["Plăcintă"])
@@ -80,13 +81,65 @@ struct RecipeRedesignTests {
         #expect(KitchenModel.addedToList(1) == "Am pus un ingredient în listă")
     }
 
-    @Test func theWeekButtonNamesTheDaysOnScreen() throws {
-        let monday = try day("2026-12-21"), wednesday = try day("2026-12-23")
-        let week = RecipeText.weekDays(of: monday)
-        #expect(WeekView.ahead(week, from: wednesday).count == 5)
-        #expect(WeekView.ahead(week, from: try day("2026-12-28")).isEmpty)
-        #expect(WeekView.listTitle(WeekView.ahead(week, from: wednesday)) == "Pune 23–27 dec în listă")
-        #expect(WeekView.listTitle(RecipeText.weekDays(of: try day("2026-12-28"))) == "Pune 28 dec – 3 ian în listă")
-        #expect(WeekView.listTitle([wednesday]) == "Pune 23 dec în listă")
+    /// "Săptămâna mea" runs from eight weeks back to half a year ahead, with the month on top.
+    @Test func theWeekIsAStripOfDays() throws {
+        let tuesday = try day("2026-12-22")
+        let days = WeekView.strip(from: tuesday)
+        #expect(days.count == 238)
+        #expect(days.contains(tuesday))
+        #expect(days.first.map { RecipeText.dayKey($0) } == "2026-10-27")
+        #expect(WeekView.monthTitle(tuesday) == "Decembrie 2026")
+        #expect(WeekText.addLabel(tuesday, today: true) == "Adaugă o rețetă azi")
+        #expect(WeekText.addLabel(tuesday, today: false) == "Adaugă o rețetă marți")
+        #expect(WeekText.cardTitle("Ciorbă", leftovers: true) == "Resturi: Ciorbă")
+        #expect(WeekText.cardMeta(minutes: 35, servings: 4) == "35 min · 4 porții")
+        #expect(WeekText.cardMeta(minutes: nil, servings: nil) == "")
+        #expect(WeekText.date(tuesday).hasPrefix("22 dec"))
+        #expect(RecipeHomePlan.count(24) == "24 de rețete")
+    }
+
+    /// The name at the left, the amount at the right; what is not clearly an amount stays whole.
+    @Test(arguments: [
+        ("300 g făină", "făină", "300 g"), ("2 ouă", "ouă", "2"), ("3 căței de usturoi", "usturoi", "3 căței"),
+        ("o lingură de ulei", "ulei", "o lingură"), ("2-3 linguri oțet", "oțet", "2-3 linguri"),
+        ("1 ½ cană lapte", "lapte", "1 ½ cană"), ("500g cartofi", "cartofi", "500g"),
+        ("sare și piper după gust", "sare și piper", "după gust"), ("ulei, pentru prăjit", "ulei", "pentru prăjit"),
+    ])
+    func ingredientSplitsIntoNameAndAmount(_ line: String, _ name: String, _ amount: String) {
+        let parts = RecipeText.splitQuantity(line)
+        #expect(parts.name == name)
+        #expect(parts.amount == amount)
+    }
+
+    @Test(arguments: ["sare", "o ceapă", "1 lingură cu vârf de zahăr", "1 kg (cca 5) cartofi", "2 linguri", "pătrunjel"])
+    func ingredientWithoutAClearAmountStaysWhole(_ line: String) {
+        let parts = RecipeText.splitQuantity(line)
+        #expect(parts.name == line)
+        #expect(parts.amount == nil)
+    }
+
+    @Test func videoPhotosAreKnownByTheirSource() {
+        #expect(Recipe.isVideo("https://www.instagram.com/reel/abc/"))
+        #expect(Recipe.isVideo("https://vm.tiktok.com/xyz"))
+        #expect(Recipe.isVideo("https://youtu.be/xyz"))
+        #expect(!Recipe.isVideo("https://www.jamilacuisine.ro/ciorba"))
+        #expect(!Recipe.isVideo("https://notinstagram.com/x"))
+        #expect(!Recipe.isVideo(nil))
+    }
+
+    /// The part of a video's frame without words is kept, when enough of it is left.
+    @Test func wordsAreCutFromAVideoPhoto() {
+        #expect(VideoPhoto.band(words: []) == nil)
+        #expect(VideoPhoto.band(words: [0.05...0.2]) == 0.2...1)
+        #expect(VideoPhoto.band(words: [0.8...0.9, 0.0...0.1]) == 0.1...0.8)
+        #expect(VideoPhoto.band(words: [0.3...0.35, 0.65...0.7]) == nil)
+    }
+
+    /// Each weight is its own font file, so the names must match the bundled cuts.
+    @Test func textStylesUseTheBundledCuts() {
+        #expect(AppFont.bodyName(.regular) == AppFont.body)
+        #expect(AppFont.bodyName(.semibold) == AppFont.bodySemibold)
+        #expect(AppFont.displayName(.semibold, italic: false) == AppFont.displaySemibold)
+        #expect(AppFont.displayName(.regular, italic: true) == AppFont.displayRegularItalic)
     }
 }

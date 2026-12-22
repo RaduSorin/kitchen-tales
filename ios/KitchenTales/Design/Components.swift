@@ -1,11 +1,11 @@
 import SwiftUI
 import UIKit
 
-// Shared building blocks of the "Revista" style. Screens use these instead of styling controls one by one,
+// Shared building blocks for style B. Screens use these instead of styling controls one by one,
 // so the look stays the same across the app.
 
 /// The main action on a screen ("Salvează", "Gătește"): the system prominent capsule button,
-/// ink by day and gold by night (with dark ink on gold).
+/// olive by day and gold by night (with dark ink on gold).
 struct PrimaryButtonStyle: PrimitiveButtonStyle {
     var fullWidth = false
     func makeBody(configuration: Configuration) -> some View {
@@ -18,7 +18,7 @@ struct PrimaryButtonStyle: PrimitiveButtonStyle {
         .buttonStyle(.borderedProminent)
         .buttonBorderShape(.capsule)
         .controlSize(.large)
-        .tint(Theme.action)
+        .tint(Theme.accent)
     }
 }
 
@@ -34,7 +34,7 @@ struct SecondaryButtonStyle: PrimitiveButtonStyle {
         .buttonStyle(.bordered)
         .buttonBorderShape(.capsule)
         .controlSize(.large)
-        .tint(Theme.action)
+        .tint(Theme.accent)
     }
 }
 
@@ -81,22 +81,19 @@ extension View {
         paperBackground()
     }
 
-    /// The stories-side background: the magazine page by day, the paper forest at night.
+    /// The stories-side background: the paper forest at night (plum, with the same grain).
     func ktNightBackground() -> some View {
         background { NightBackdrop() }
             .scrollContentBackground(.hidden)
     }
 }
 
-/// The stories background. By day the plain page; at night "Pădure de hârtie": a night sky over cut-paper hills with fir trees
-/// (see PaperForest).
+/// The stories background, "Pădure de hârtie": a night sky over cut-paper hills with fir trees
+/// (see PaperForest). Screens that scroll can make the hills move at different speeds by putting a
+/// `NightParallax` in the environment.
 struct NightBackdrop: View {
-    @Environment(\.colorScheme) private var scheme
-
     var body: some View {
-        Group {
-            if scheme == .dark { PaperForest() } else { Theme.background }
-        }
+        PaperForest()
             .ignoresSafeArea()
             .allowsHitTesting(false)
             .accessibilityHidden(true)

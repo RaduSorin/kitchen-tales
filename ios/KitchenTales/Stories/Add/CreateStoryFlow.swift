@@ -324,7 +324,7 @@ struct StepDots: View {
     var body: some View {
         HStack(spacing: 5) {
             ForEach(0..<count, id: \.self) { i in
-                Capsule().fill(i == current ? Theme.accent : Theme.ink.opacity(0.3))
+                Capsule().fill(i == current ? Theme.accent : Color.white.opacity(0.3))
                     .frame(width: i == current ? 20 : 7, height: 7)
             }
         }
@@ -357,7 +357,7 @@ struct NightField: View {
                 .padding(.horizontal, 14)
                 .frame(height: 50)
                 .background(Theme.Night.surface2, in: RoundedRectangle(cornerRadius: 14))
-                .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Theme.ink.opacity(0.12)))
+                .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(.white.opacity(0.12)))
         }
     }
 }

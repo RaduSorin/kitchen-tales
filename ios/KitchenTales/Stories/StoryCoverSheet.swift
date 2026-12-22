@@ -86,7 +86,7 @@ struct StoryCoverSheet: View {
                                 .foregroundStyle(Theme.text)
                                 .padding(.horizontal, 16)
                                 .frame(minHeight: 40)
-                                .background(Capsule().fill(Theme.ink.opacity(0.1)))
+                                .background(Capsule().fill(.white.opacity(0.1)))
                         }
                         search(s)
                     }
@@ -96,11 +96,12 @@ struct StoryCoverSheet: View {
                 }
                 .padding(20)
             }
-            .background(Theme.background.ignoresSafeArea())
+            .background(Theme.Night.ink.ignoresSafeArea())
             .navigationTitle("Coperta")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Renunță") { dismiss() } } }
         }
+        .environment(\.colorScheme, .dark)
         .onChange(of: photo) { _, item in
             guard let item else { return }
             Task { await usePhoto(item, s) }
@@ -127,7 +128,7 @@ struct StoryCoverSheet: View {
                             AsyncImage(url: URL(string: c.url)) { image in
                                 image.resizable().scaledToFill()
                             } placeholder: {
-                                Theme.ink.opacity(0.06)
+                                Color.white.opacity(0.06)
                             }
                             .frame(width: 96, height: 96)
                             .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
@@ -246,11 +247,12 @@ struct RenarrateSheet: View {
                 }
             }
             .scrollContentBackground(.hidden)
-            .background(Theme.background.ignoresSafeArea())
+            .background(Theme.Night.ink.ignoresSafeArea())
             .navigationTitle("Recitește cu altă voce")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Renunță") { dismiss() }.disabled(working) } }
         }
+        .environment(\.colorScheme, .dark)
         .interactiveDismissDisabled(working)
         .task {
             await profile.loadVoices()
@@ -270,7 +272,7 @@ struct RenarrateSheet: View {
                 if on { Image(systemName: "checkmark").foregroundStyle(Theme.Night.moon).fontWeight(.bold) }
             }
         }
-        .listRowBackground(Theme.ink.opacity(0.05))
+        .listRowBackground(Color.white.opacity(0.05))
     }
 
     private func renarrate() {

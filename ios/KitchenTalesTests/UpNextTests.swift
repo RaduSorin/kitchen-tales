@@ -98,7 +98,7 @@ struct UpNextTests {
 
     @Test func messages() {
         #expect(StoryPlayer.message(.first, playing: true) == "Urmează după povestea asta")
-        #expect(StoryPlayer.message(.added, playing: false) == "Adăugată la coadă. O găsești la Ascultă.")
+        #expect(StoryPlayer.message(.added, playing: false) == "Adăugată la coadă. O găsești pe Acasă.")
         #expect(StoryPlayer.message(.alreadyThere, playing: true) == "E deja în coadă")
         #expect(StoryPlayer.message(.kidFull, playing: true) == "Ai ales deja 3 povești")
     }

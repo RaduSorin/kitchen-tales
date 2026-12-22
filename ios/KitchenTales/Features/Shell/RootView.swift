@@ -51,8 +51,8 @@ private struct SignedInRoot: View {
             }
         }
         .animation(.easeInOut(duration: 0.3), value: area.current)
-        // "Revista": both sides are a light page. Kid mode keeps the calm night forest.
-        .preferredColorScheme(kid.active ? .dark : .light)
+        // Style B: the recipes side is the notebook by day, the stories side by night.
+        .preferredColorScheme(area.current == .recipes ? .light : .dark)
         .overlay { BadgeCelebration() }
         .environment(stories)
         .environment(recipes)

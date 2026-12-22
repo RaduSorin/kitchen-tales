@@ -1,20 +1,30 @@
 import SwiftUI
 
-/// The night background "Pădure de hârtie" (kid mode, bedtime): a night sky with stars and the moon over three
+/// How far the stories home has scrolled, for the forest's parallax. A screen that wants the
+/// layers to move puts one in the environment and writes its scroll offset into it; only the
+/// backdrop reads it, so scrolling never redraws the screen itself.
+@MainActor @Observable final class NightParallax {
+    var offset: CGFloat = 0
+}
+
+/// The stories background "Pădure de hârtie": a night sky with stars and the moon over three
 /// layers of cut-paper hills with fir trees and a little house with its window lit. Below the
 /// hills the front layer's plum runs to the bottom of the screen, so lists and text sit on a
 /// plain colour. Every shape comes from a fixed seed, so the same landscape is drawn each time.
 struct PaperForest: View {
+    @Environment(NightParallax.self) private var parallax: NightParallax?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         GeometryReader { geo in
+            let scroll = reduceMotion ? 0 : min(max(parallax?.offset ?? 0, 0), 320)
             ZStack(alignment: .top) {
                 ForestSky()
                 if !reduceMotion { ForestTwinkle() }
                 ForEach(ForestPlan.layers.indices, id: \.self) { index in
                     ForestLayerView(index: index)
-                        .frame(width: geo.size.width, height: geo.size.height)
+                        .frame(width: geo.size.width, height: geo.size.height + ForestPlan.overscan)
+                        .offset(y: -scroll * ForestPlan.layers[index].depth)
                 }
                 Image(uiImage: PaperGrain.tile(dark: true)).resizable(resizingMode: .tile)
             }
@@ -33,15 +43,20 @@ enum ForestPlan {
         let ridge: [CGFloat]
         let trees: Int
         let treeHeight: CGFloat
+        /// How fast the layer moves when the page scrolls: far layers move least.
+        let depth: CGFloat
     }
+
+    /// Extra plum under each layer, so a layer that moves up never shows a gap at the bottom.
+    static let overscan: CGFloat = 120
 
     static let layers: [Layer] = [
         Layer(hill: Color(hex: 0x4B3A69), tree: Color(hex: 0x57447A),
-              ridge: [0.560, 0.531, 0.549, 0.523, 0.543, 0.529, 0.554], trees: 10, treeHeight: 36),
+              ridge: [0.560, 0.531, 0.549, 0.523, 0.543, 0.529, 0.554], trees: 10, treeHeight: 36, depth: 0.05),
         Layer(hill: Color(hex: 0x372A55), tree: Color(hex: 0x2E2348),
-              ridge: [0.646, 0.614, 0.654, 0.609, 0.640, 0.629], trees: 7, treeHeight: 32),
+              ridge: [0.646, 0.614, 0.654, 0.609, 0.640, 0.629], trees: 7, treeHeight: 32, depth: 0.10),
         Layer(hill: Color(hex: 0x221A37), tree: Color(hex: 0x1D1530),
-              ridge: [0.729, 0.717, 0.734, 0.720, 0.731], trees: 7, treeHeight: 28),
+              ridge: [0.729, 0.717, 0.734, 0.720, 0.731], trees: 7, treeHeight: 28, depth: 0.16),
     ]
 
     /// The house stands on the far hills, at this share of the width: near the right edge, away
@@ -182,7 +197,8 @@ private struct ForestLayerView: View {
     var body: some View {
         Canvas { context, size in
             let layer = ForestPlan.layers[index]
-            let height = size.height
+            // Fractions are of the screen, not of this taller frame.
+            let height = size.height - ForestPlan.overscan
             var paper = context
             paper.addFilter(.shadow(color: .black.opacity(0.35), radius: 3, x: 0, y: -2))
             paper.fill(ForestPlan.ridgePath(layer.ridge, width: size.width, height: height, bottom: size.height),

@@ -24,7 +24,7 @@ struct DesignTests {
         }
     }
 
-    /// "Revista": the accent is paprika by day and gold by night (player, bedtime, kid mode).
+    /// Style B: the accent is olive by day (recipes) and gold by night (stories).
     @Test func accentFollowsTheSide() {
         func hex(_ color: Color, _ style: UIUserInterfaceStyle) -> Int {
             let ui = UIColor(color).resolvedColor(with: UITraitCollection(userInterfaceStyle: style))
@@ -32,9 +32,9 @@ struct DesignTests {
             ui.getRed(&r, green: &g, blue: &b, alpha: &a)
             return Int((r * 255).rounded()) << 16 | Int((g * 255).rounded()) << 8 | Int((b * 255).rounded())
         }
-        #expect(hex(Theme.accent, .light) == 0xB8462E)
+        #expect(hex(Theme.accent, .light) == 0x4F5B2E)
         #expect(hex(Theme.accent, .dark) == 0xE9C46A)
-        #expect(hex(Theme.background, .light) == 0xFBF9F5)
+        #expect(hex(Theme.background, .light) == 0xF3EEE3)
         #expect(hex(Theme.background, .dark) == 0x2A2236)
     }
 
@@ -56,5 +56,6 @@ struct DesignTests {
         }
         let average = ridges.map { $0.reduce(0, +) / CGFloat($0.count) }
         #expect(average == average.sorted())
+        #expect(ForestPlan.layers.map(\.depth) == ForestPlan.layers.map(\.depth).sorted())
     }
 }

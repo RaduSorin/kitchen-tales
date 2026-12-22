@@ -1,17 +1,17 @@
 import SwiftUI
 
-/// Bibliotecă: the large title with + (new folder) and the view menu in the bar,
-/// the system search field, a row of filters (Foldere, Toate, Favorite, În curs, Descărcate), then the
+/// Bibliotecă, style B by night: the large title with + (new folder) and the view menu in the bar,
+/// the system search field, a segmented control (Colecții, Toate, În curs, Pe telefon), then the
 /// folders as a grouped list or the filtered stories. How stories look
 /// (Pătrate, Listă, Raft, Cover Flow) is the same choice as inside a folder.
 struct LibraryView: View {
-    enum Filter: String, CaseIterable { case collections = "Foldere", all = "Toate", favorites = "Favorite", started = "În curs", offline = "Descărcate" }
+    enum Filter: String, CaseIterable { case collections = "Dosare", all = "Toate", started = "În curs", offline = "Pe telefon" }
 
     @Environment(StoryStore.self) private var store
     @Environment(StoryPlayer.self) private var player
     @Environment(KidMode.self) private var kid
     @State private var query = ""
-    @State private var filter: Filter = LaunchOptions.tab == "favorites" ? .favorites : .collections
+    @State private var filter: Filter = .collections
     @State private var creating = LaunchOptions.screen == "folder-new"
     @State private var path = NavigationPath()
     @AppStorage("folder-look") private var look: FolderView.Look = .squares
@@ -79,17 +79,11 @@ struct LibraryView: View {
     // MARK: Header
 
     private var header: some View {
-        ScrollView(.horizontal) {
-            HStack(spacing: 8) {
-                ForEach(Filter.allCases, id: \.self) { item in
-                    FilterChip(title: item.rawValue, on: item == filter) {
-                        withAnimation(.snappy) { filter = item }
-                    }
-                }
-            }
-            .padding(.horizontal, 16)
+        Picker("Arată", selection: Binding(get: { filter }, set: { f in withAnimation(.snappy) { filter = f } })) {
+            ForEach(Filter.allCases, id: \.self) { Text($0.rawValue).tag($0) }
         }
-        .scrollIndicators(.hidden)
+        .pickerStyle(.segmented)
+        .padding(.horizontal, 16)
         .padding(.top, 4)
     }
 
@@ -100,7 +94,7 @@ struct LibraryView: View {
     // MARK: Lists
 
     private var folderList: some View {
-        NotebookGroup {
+        NotebookGroup(title: "Dosare") {
             ForEach(Array(store.folders.enumerated()), id: \.element.id) { i, folder in
                 if i > 0 { NotebookDivider(inset: 68) }
                 NavigationLink(value: folder) { FolderRow(folder: folder) }
@@ -115,7 +109,7 @@ struct LibraryView: View {
                             .font(.title3)
                             .foregroundStyle(Theme.Night.moon)
                             .frame(width: 40, height: 40)
-                        Text("Folder nou").font(.ktBodyEmphasis).foregroundStyle(Theme.Night.moon)
+                        Text("Dosar nou").font(.ktBodyEmphasis).foregroundStyle(Theme.Night.moon)
                         Spacer()
                     }
                     .padding(.horizontal, 12)
@@ -160,7 +154,6 @@ struct LibraryView: View {
     static func stories(_ filter: Filter, _ all: [Story], saved: Set<String>) -> [Story] {
         switch filter {
         case .collections, .all: all
-        case .favorites: all.filter(\.favorite)
         case .started: StoryProgress.started(all)
         case .offline: all.filter { saved.contains($0.id) }
         }
@@ -168,9 +161,8 @@ struct LibraryView: View {
 
     static func emptyNote(_ filter: Filter) -> String {
         switch filter {
-        case .favorites: "Nicio poveste favorită. Apasă inima de pe o poveste și o găsești aici."
         case .started: "Nicio poveste începută. Cele oprite la jumătate apar aici."
-        case .offline: "Nicio poveste descărcată. Din ⋯ sau ținând apăsat pe o poveste, alege „Descarcă”."
+        case .offline: "Nicio poveste pe telefon. Din ⋯ sau ținând apăsat pe o poveste, alege „Descarcă pentru offline”."
         case .collections, .all: "Biblioteca e goală."
         }
     }
@@ -185,33 +177,10 @@ struct LibraryView: View {
             }
             ForEach(found) { story in
                 StoryRow(story: story, queue: found)
-                Divider().overlay(Theme.ink.opacity(0.06)).padding(.leading, 84)
+                Divider().overlay(Color.white.opacity(0.06)).padding(.leading, 84)
             }
         }
         .padding(.horizontal, 16)
-    }
-}
-
-/// A filter as a capsule: ink when chosen, outlined otherwise.
-private struct FilterChip: View {
-    let title: String
-    let on: Bool
-    let choose: () -> Void
-
-    var body: some View {
-        Button { Haptics.select(); choose() } label: {
-            Text(title)
-                .font(.system(.subheadline, weight: .semibold))
-                .foregroundStyle(on ? Theme.onAccent : Theme.text)
-                .padding(.horizontal, 16)
-                .frame(minHeight: 40)
-                .background(Capsule().fill(on ? Theme.action : Theme.surface))
-                .overlay(Capsule().strokeBorder(on ? Color.clear : Theme.border))
-                .frame(minHeight: 44)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(on ? .isSelected : [])
     }
 }
 
@@ -233,11 +202,11 @@ private struct FolderActions: View {
             let missing = folder.items.filter { !store.offline.saved.contains($0.id) }
             if !missing.isEmpty {
                 Button { Task { await store.offline.download(missing, links: store.links) } } label: {
-                    Label("Descarcă", systemImage: "arrow.down.circle")
+                    Label("Descarcă pentru offline", systemImage: "arrow.down.circle")
                 }
             } else {
                 Button(role: .destructive) { store.offline.remove(folder.items.map(\.id)) } label: {
-                    Label("Șterge de pe telefon", systemImage: "trash")
+                    Label("Șterge de pe dispozitiv", systemImage: "trash")
                 }
             }
         }
@@ -281,7 +250,7 @@ struct StoryRow: View {
             }
             .buttonStyle(.plain)
             if showsDownload { DownloadButton(story: story) }
-            FavoriteButton(story: story)
+            FavoriteButton(story: story, size: 36)
         }
         .padding(.vertical, 8)
         .storyContextMenu(story)
@@ -454,10 +423,10 @@ struct FolderView: View {
                     }
                     if !items.isEmpty {
                         if missing.isEmpty {
-                            Button { store.offline.remove(items.map(\.id)) } label: { Label("Șterge de pe telefon", systemImage: "iphone.slash") }
+                            Button { store.offline.remove(items.map(\.id)) } label: { Label("Șterge de pe dispozitiv", systemImage: "iphone.slash") }
                         } else {
                             Button { Task { await store.offline.download(missing, links: store.links) } } label: {
-                                Label("Descarcă toate (\(missing.count))", systemImage: "arrow.down.circle")
+                                Label("Salvează pentru offline (\(missing.count))", systemImage: "arrow.down.circle")
                             }
                         }
                     }
@@ -551,7 +520,7 @@ fileprivate struct SquareTile: View {
                             .padding(7)
                     }
                 }
-                .shadow(color: .black.opacity(0.16), radius: 8, y: 4)
+                .shadow(color: .black.opacity(0.35), radius: 8, y: 4)
             if let p = StoryProgress.of(story) {
                 StoryProgressLine(value: p).padding(.top, 6)
             }
@@ -584,11 +553,10 @@ private struct DownloadButton: View {
                         .foregroundStyle(saved ? Theme.Night.moon : Theme.text.opacity(0.8))
                 }
             }
-            .frame(width: 44, height: 44)
-            .contentShape(Rectangle())
+            .frame(width: 36, height: 36)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(saved ? "Șterge de pe telefon" : "Descarcă")
+        .accessibilityLabel(saved ? "Șterge de pe telefon" : "Salvează pentru offline")
     }
 }
 
@@ -720,7 +688,7 @@ struct FavoritesView: View {
                                                     .padding(8)
                                             }
                                         }
-                                        .shadow(color: .black.opacity(0.16), radius: 8, y: 4)
+                                        .shadow(color: .black.opacity(0.35), radius: 8, y: 4)
                                     Text(story.title).font(.system(.subheadline, weight: .semibold))
                                         .foregroundStyle(Theme.text).lineLimit(1)
                                     Text(StoryLibrary.folderOf(story))

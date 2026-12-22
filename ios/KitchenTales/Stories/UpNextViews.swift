@@ -1,7 +1,7 @@
 import SwiftUI
 
 // "Urmează" (the story queue): the long-press items, the line and the list in the player, the
-// child's "Acum sau După?" and the small number on queued covers.
+// child's "Acum sau După?", the card on Acasă and the small number on queued covers.
 
 // MARK: Long-press items
 
@@ -86,13 +86,13 @@ struct UpNextLine: View {
                 Image(systemName: "chevron.up").font(.footnote.bold()).opacity(0.5)
             }
             .padding(.horizontal, 10).padding(.vertical, 7)
-            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Theme.ink.opacity(0.09)))
+            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(.white.opacity(0.09)))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Self.spoken(player))
         .accessibilityHint("Deschide lista Urmează")
-        .sheet(isPresented: $open) { UpNextSheet(night: true) }
+        .sheet(isPresented: $open) { UpNextSheet() }
     }
 
     static func caption(_ player: StoryPlayer) -> String {
@@ -166,8 +166,6 @@ struct PlayerNextLine: View {
 }
 
 struct UpNextSheet: View {
-    /// Opened from the player, which is always dark.
-    var night = false
     @Environment(StoryStore.self) private var store
     @Environment(StoryPlayer.self) private var player
     @Environment(KidMode.self) private var kid
@@ -181,7 +179,7 @@ struct UpNextSheet: View {
                 folderSection
             }
             .scrollContentBackground(.hidden)
-            .background(night ? Theme.Night.top : Theme.background)
+            .background(Theme.Night.top)
             .navigationTitle("Urmează")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -190,8 +188,8 @@ struct UpNextSheet: View {
             }
         }
         .presentationDetents([.medium, .large])
-        .presentationBackground(night ? Theme.Night.top : Theme.background)
-        .environment(\.colorScheme, night || kid.active ? .dark : .light)
+        .presentationBackground(Theme.Night.top)
+        .environment(\.colorScheme, .dark)
         .onAppear {
             if store.phase == .loaded { player.forgetMissing(Set(store.allStories.map(\.id))) }
         }
@@ -230,7 +228,7 @@ struct UpNextSheet: View {
         if let current = player.current {
             Section {
                 QueueRow(story: current, note: "acum", moon: stopsNow, dim: false)
-                    .listRowBackground(Theme.ink.opacity(0.08))
+                    .listRowBackground(Color.white.opacity(0.08))
             } footer: {
                 if stopsNow { Text(Self.stopNote(player.stopAfter)) }
             }
@@ -245,14 +243,14 @@ struct UpNextSheet: View {
                 Text("Ține apăsat pe o poveste și alege „Adaugă la coadă”.")
                     .font(.ktFootnote)
                     .foregroundStyle(Theme.Night.muted)
-                    .listRowBackground(Theme.ink.opacity(0.05))
+                    .listRowBackground(Color.white.opacity(0.05))
             }
             ForEach(chosen) { item in
                 Button { Task { await player.playFromQueue(item.story) } } label: {
                     QueueRow(story: item.story, note: item.byKid ? "ales de copil" : nil, moon: stop == item.story.id, dim: false, handle: !kid.active)
                 }
                 .buttonStyle(.plain)
-                .listRowBackground(Theme.ink.opacity(0.05))
+                .listRowBackground(Color.white.opacity(0.05))
                 .deleteDisabled(kid.active && !item.byKid)
                 .moveDisabled(kid.active)
             }
@@ -283,7 +281,7 @@ struct UpNextSheet: View {
             Section {
                 ForEach(rest) { story in
                     QueueRow(story: story, note: nil, moon: stop == story.id, dim: true)
-                        .listRowBackground(Theme.ink.opacity(0.03))
+                        .listRowBackground(Color.white.opacity(0.03))
                 }
             } header: {
                 Text(Self.folderTitle(player))
@@ -416,5 +414,62 @@ private struct KidChoiceCard: View {
             .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(fill))
         }
         .buttonStyle(PressableStyle())
+    }
+}
+
+// MARK: Acasă
+
+/// On Acasă while nothing plays: the stories waiting in "Urmează", ready to start at bedtime.
+struct QueueTonightCard: View {
+    @Environment(StoryStore.self) private var store
+    @Environment(StoryPlayer.self) private var player
+    @State private var open = false
+
+    var body: some View {
+        let list = player.queuedStories.map(\.story)
+        if player.current == nil, let first = list.first {
+            HStack(spacing: 12) {
+                Button { open = true } label: {
+                    HStack(spacing: 12) {
+                        StoryCover(story: first, cornerRadius: 8).frame(width: 52, height: 52)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(Self.heading(list))
+                                .font(.system(.caption2, weight: .bold))
+                                .tracking(0.8)
+                                .foregroundStyle(Theme.Night.moon)
+                            Text(Self.titles(list))
+                                .font(.ktBodyEmphasis)
+                                .foregroundStyle(Theme.text)
+                                .lineLimit(2)
+                        }
+                        Spacer(minLength: 0)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                Button { Task { await player.playQueue(store: store) } } label: {
+                    Image(systemName: "play.fill")
+                        .font(.system(size: 18, weight: .bold))
+                        .foregroundStyle(Theme.Night.ink)
+                        .frame(width: 46, height: 46)
+                        .background(Circle().fill(.white))
+                }
+                .accessibilityLabel("Pornește coada")
+            }
+            .padding(12)
+            .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Theme.Night.moon.opacity(0.14)))
+            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Theme.Night.moon.opacity(0.3)))
+            .sheet(isPresented: $open) { UpNextSheet() }
+        }
+    }
+
+    static func heading(_ list: [Story]) -> String {
+        let minutes = Int((list.compactMap(\.durationSec).reduce(0, +) / 60).rounded())
+        let count = list.count == 1 ? "1 POVESTE" : "\(list.count) POVEȘTI"
+        return minutes > 0 ? "COADA TA · \(count) · \(minutes) MIN" : "COADA TA · \(count)"
+    }
+
+    static func titles(_ list: [Story]) -> String {
+        list.prefix(3).map(\.title).joined(separator: ", ") + (list.count > 3 ? "…" : "")
     }
 }

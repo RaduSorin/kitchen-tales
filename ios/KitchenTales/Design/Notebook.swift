@@ -109,7 +109,7 @@ struct AreaTitleMenu: View {
         @Bindable var area = area
         Picker("Partea aplicației", selection: $area.current) {
             Label("Rețete", systemImage: "fork.knife").tag(AppArea.recipes)
-            Label("Povești", systemImage: "headphones").tag(AppArea.stories)
+            Label("Povești", systemImage: "moon.stars").tag(AppArea.stories)
         }
     }
 }
@@ -124,15 +124,13 @@ enum NotebookDate {
     }
 }
 
-/// The title of the first page on both sides, with the side switch on it: tap "Caietul de rețete ⌄"
-/// or "Povești ⌄" for the system menu with Povești and Rețete. Large at the top of a page, small in
-/// the bar once the page scrolls, or as the bar's own title. In kid mode it is only the title.
+/// The title of Acasă on both sides, with the side switch on it: tap "Caietul de rețete ⌄" or
+/// "Cartea de seară ⌄" for the system menu with Povești and Rețete. Large at the top of the page,
+/// small in the bar once the page scrolls. In kid mode it is only the title.
 struct AreaSwitchTitle: View {
-    enum Size { case large, bar, small }
-
     let title: String
     var italic = false
-    var size: Size = .large
+    var large = true
     @Environment(KidMode.self) private var kid
     @Environment(AreaModel.self) private var area
 
@@ -151,7 +149,7 @@ struct AreaSwitchTitle: View {
     private func label(chevron: Bool) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 6) {
             Text(title)
-                .font(Self.font(size, italic: italic))
+                .font(Self.font(large: large, italic: italic))
                 .foregroundStyle(Theme.text)
                 .lineLimit(1)
                 .minimumScaleFactor(0.75)
@@ -159,36 +157,22 @@ struct AreaSwitchTitle: View {
             if chevron {
                 // In a tinted circle, so it reads as a control and not as part of the title.
                 Image(systemName: "chevron.down")
-                    .font(Self.chevronFont(size))
+                    .font(Self.chevronFont(large: large))
                     .foregroundStyle(Theme.accent)
-                    .frame(width: size == .small ? 20 : 28, height: size == .small ? 20 : 28)
+                    .frame(width: large ? 28 : 20, height: large ? 28 : 20)
                     .background(Circle().fill(Theme.accent.opacity(0.14)))
-                    .alignmentGuide(.firstTextBaseline) { d in d[VerticalAlignment.center] + chevronLift }
+                    .alignmentGuide(.firstTextBaseline) { d in d[VerticalAlignment.center] + (large ? 11 : 5) }
             }
         }
         .contentShape(Rectangle())
     }
 
-    /// Lifts the chevron to the middle of the letters.
-    private var chevronLift: CGFloat {
-        switch size {
-        case .large: 11
-        case .bar: 9
-        case .small: 5
-        }
-    }
-
-    static func font(_ size: Size, italic: Bool) -> Font {
-        let style: Font.TextStyle = switch size {
-        case .large: .largeTitle
-        case .bar: .title
-        case .small: .headline
-        }
-        let base = Font.system(style, design: .serif, weight: .semibold)
+    static func font(large: Bool, italic: Bool) -> Font {
+        let base = Font.system(large ? .largeTitle : .headline, design: .serif, weight: .semibold)
         return italic ? base.italic() : base
     }
 
-    static func chevronFont(_ size: Size) -> Font {
-        .system(size == .small ? .caption2 : .footnote, weight: .bold)
+    static func chevronFont(large: Bool) -> Font {
+        .system(large ? .footnote : .caption2, weight: .bold)
     }
 }

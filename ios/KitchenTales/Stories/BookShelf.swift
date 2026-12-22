@@ -52,7 +52,7 @@ struct BookShelfView: View {
                 // Reaches up under the status bar too, so nothing shows above the window.
                 ZStack {
                     Rectangle().fill(.ultraThinMaterial)
-                    Theme.background.opacity(0.72)
+                    Theme.Night.top.opacity(0.72)
                 }
                 .clipShape(UnevenRoundedRectangle(bottomLeadingRadius: 26, bottomTrailingRadius: 26))
                 .shadow(color: .black.opacity(0.18), radius: 12, y: 10)

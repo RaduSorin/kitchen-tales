@@ -37,9 +37,9 @@ struct StoryMoreMenu: View {
             }
             Section {
                 if saved {
-                    Button { store.offline.remove([s.id]) } label: { Label("Șterge de pe telefon", systemImage: "iphone.slash") }
+                    Button { store.offline.remove([s.id]) } label: { Label("Șterge de pe dispozitiv", systemImage: "iphone.slash") }
                 } else {
-                    Button { Task { await store.offline.download(s, links: store.links) } } label: { Label("Descarcă", systemImage: "arrow.down.circle") }
+                    Button { Task { await store.offline.download(s, links: store.links) } } label: { Label("Salvează offline", systemImage: "arrow.down.circle") }
                 }
                 if s.mine {
                     Button { covering = true } label: { Label("Coperta", systemImage: "photo") }
@@ -192,6 +192,7 @@ struct MoveToFolderSheet: View {
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Renunță") { dismiss() } } }
         }
         .presentationDetents([.medium, .large])
+        .environment(\.colorScheme, .dark)
     }
 
     private func row(icon: String, name: String, note: String?, on: Bool, gold: Bool = false) -> some View {
@@ -199,7 +200,7 @@ struct MoveToFolderSheet: View {
             Text(icon).font(.system(size: gold ? 22 : 21, weight: gold ? .semibold : .regular))
                 .foregroundStyle(Theme.Night.moon)
                 .frame(width: 40, height: 40)
-                .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.ink.opacity(0.08)))
+                .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(.white.opacity(0.08)))
             VStack(alignment: .leading, spacing: 2) {
                 Text(name).font(.ktBody).foregroundStyle(gold ? Theme.Night.moon : Theme.text)
                 if let note { Text(note).font(.ktFootnote).foregroundStyle(Theme.Night.muted) }
@@ -274,7 +275,7 @@ struct FolderSheet: View {
                     TextField("Muzică pentru copii", text: $name)
                         .font(.ktBody)
                         .padding(.horizontal, 14).frame(height: 50)
-                        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.ink.opacity(0.07)))
+                        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(.white.opacity(0.07)))
                         .focused($focused)
                         .submitLabel(.done)
                         .onSubmit(save)
@@ -287,7 +288,7 @@ struct FolderSheet: View {
                                 Text(x).font(.system(size: 26))
                                     .frame(maxWidth: .infinity, minHeight: 52)
                                     .background(RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                        .fill(x == icon ? Theme.Night.moon.opacity(0.2) : Theme.ink.opacity(0.07)))
+                                        .fill(x == icon ? Theme.Night.moon.opacity(0.2) : .white.opacity(0.07)))
                                     .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
                                         .strokeBorder(Theme.Night.moon, lineWidth: x == icon ? 2 : 0))
                             }
@@ -310,6 +311,7 @@ struct FolderSheet: View {
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Renunță") { dismiss() } } }
         }
         .presentationDetents([.large])
+        .environment(\.colorScheme, .dark)
         .onAppear {
             name = folder?.name ?? ""
             icon = folder.map(\.icon) ?? StoryLibrary.folderIcons[0]
@@ -333,7 +335,7 @@ struct FolderSheet: View {
                     Button("Nu") { confirm = false }
                         .font(.ktButton).foregroundStyle(Theme.text)
                         .frame(maxWidth: .infinity, minHeight: 44)
-                        .background(Capsule().fill(Theme.ink.opacity(0.1)))
+                        .background(Capsule().fill(.white.opacity(0.1)))
                 }
                 .buttonStyle(.plain)
                 .disabled(busy)
@@ -392,7 +394,7 @@ struct FolderSheet: View {
     }
 }
 
-/// The last card of the folders: "Folder nou · pentru povești sau muzică", gold dashed edge.
+/// The last card of Dosare: "Folder nou · pentru povești sau muzică", gold dashed edge.
 struct NewFolderCard: View {
     var body: some View {
         HStack {
@@ -408,7 +410,7 @@ struct NewFolderCard: View {
         .padding(.trailing, 14)
         .frame(maxWidth: .infinity, minHeight: 96)
         .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous)
-            .strokeBorder(Theme.ink.opacity(0.16), style: StrokeStyle(lineWidth: 2, dash: [6, 5])))
+            .strokeBorder(.white.opacity(0.16), style: StrokeStyle(lineWidth: 2, dash: [6, 5])))
         .contentShape(Rectangle())
     }
 }

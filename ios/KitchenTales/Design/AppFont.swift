@@ -54,7 +54,7 @@ extension Font {
     static let ktLabel = Font.system(.caption, weight: .semibold)
     /// Handwritten family notes ("de la bunica"), used sparingly.
     static let ktHand = Font.custom(AppFont.hand, size: 19, relativeTo: .callout)
-    /// The italic serif of the stories side ("Povești", story titles and quotes).
+    /// The italic serif of the stories side ("Cartea de seară", story quotes).
     static let ktStoryItalic = Font.system(.title, design: .serif, weight: .semibold).italic()
 
     // Stories side.

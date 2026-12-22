@@ -131,8 +131,6 @@ struct RecipeLabel: View {
             }
             .frame(width: w, height: h)
         }
-        // A dark card on a light page: cream and gold on it, not the page's ink.
-        .environment(\.colorScheme, .dark)
     }
 }
 

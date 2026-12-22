@@ -7,7 +7,7 @@ import { resizeImage } from '../lib/resizeImage'
 import type { Recipe } from '../lib/types'
 import { useBlobUrl } from '../lib/useBlobUrl'
 import { useFileUrl } from '../lib/useFileUrl'
-import { detectDuration, formatPicked, parsePicked, shortIngredient, stepLines } from '../lib/cooking'
+import { detectDuration, formatLinks, parseLinks, recipeMarks, type StepLink, type StepMark } from '../lib/cooking'
 import { isHeading, parseQuantity } from '../lib/scale'
 import { formatMinutes } from '../lib/format'
 import PlatePlaceholder from '../components/PlatePlaceholder'
@@ -22,14 +22,15 @@ import { canGoBack, useBack } from '../lib/back'
 import { guardedWorkDone, useLeaveGuard } from '../lib/leaveGuard'
 import { LoadError, Loading } from '../components/LoadState'
 import AddArt from '../components/AddArt'
-import Sheet from '../components/Sheet'
+import StepText from '../components/StepText'
+import { fitHeight } from '../lib/fitHeight'
 import PopMenu, { MENU_ICON, MenuRow } from '../components/PopMenu'
 import { clearPickedRecipePages, pickedRecipePages, type RecipeWay } from '../components/NewRecipeFab'
 
 const CATEGORIES = ['Ciorbe și supe', 'Feluri principale', 'Garnituri', 'Salate', 'Deserturi', 'Mic dejun', 'Pentru copii']
 
-/** `picked`: ingredient lines chosen by hand; without it they are found from the text. */
-type Step = { uid: string; text: string; photoKey?: string; photoBlob?: Blob; picked?: string[] }
+/** `links`: words tied to ingredients by hand; the others are found from the text. */
+type Step = { uid: string; text: string; photoKey?: string; photoBlob?: Blob; links?: StepLink[] }
 // Four ways in: a link or text (sites, videos, notes, dictation), photos, AI (a craving or the
 // fridge) and writing it yourself. The older ?din= values still open the right one.
 type Mode = 'choose' | 'paste' | 'photo' | 'ai' | 'edit'
@@ -60,18 +61,11 @@ function PageThumb({ file, n, onRemove }: { file: File; n: number; onRemove: () 
 
 const empty = (): Recipe => ({ id: newId(), title: '', category: '', ingredients: [], steps: [] })
 const lines = (s: string) => s.split('\n').map((l) => l.trim()).filter(Boolean)
-const toSteps = (texts: string[], photos: string[] = [], picked: string[] = []): Step[] =>
-  texts.map((text, k) => ({ uid: newId(), text, photoKey: photos[k] || undefined, picked: parsePicked(picked[k]) }))
+const toSteps = (texts: string[], photos: string[] = [], links: string[] = []): Step[] =>
+  texts.map((text, k) => ({ uid: newId(), text, photoKey: photos[k] || undefined, links: parseLinks(links[k]) }))
 /** Everything the editor would save, to tell whether anything changed since it opened. */
 const snap = (r: Recipe, ing: string, steps: Step[], photo?: Blob) =>
-  JSON.stringify([{ ...r, id: '' }, ing, steps.map((s) => [s.text, s.photoKey ?? '', !!s.photoBlob, s.picked]), !!photo])
-
-/** Sizes a one-line textarea to its text (called on every render through the ref). */
-const fitHeight = (el: HTMLTextAreaElement | null) => {
-  if (!el) return
-  el.style.height = 'auto'
-  el.style.height = `${el.scrollHeight + el.offsetHeight - el.clientHeight}px`
-}
+  JSON.stringify([{ ...r, id: '' }, ing, steps.map((s) => [s.text, s.photoKey ?? '', !!s.photoBlob, s.links]), !!photo])
 
 const LEAVE_EDITS = {
   title: 'Renunți la modificări?',
@@ -88,8 +82,6 @@ const IC = {
   cam: 'M4 8h3.5l1.5-2.5h6L16.5 8H20v11H4zM12 10a3.3 3.3 0 1 0 0 6.6 3.3 3.3 0 0 0 0-6.6z',
   plus: 'M12 5v14M5 12h14',
   trash: 'M5 7h14M9.5 7V4.5h5V7M7 7l1 13h8l1-13',
-  x: 'M7 7l10 10M17 7 7 17',
-  check: 'm5 12.5 4.5 4.5L19 7.5',
   timer: 'M12 6a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15zM12 9.5v4l2.5 1.5M9.5 3h5',
   chev: 'm9.5 5.5 6.5 6.5-6.5 6.5',
   info: 'M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17zM12 11v5.5M12 7.6v.2',
@@ -97,51 +89,12 @@ const IC = {
 }
 
 /**
- * What a step needs: one quiet line under a closed step; under the open one, labels to take out
- * (×) and a + that opens the recipe's ingredients to tick.
- */
-function StepIngredients({ n, step, ingredients, open, onChange }: {
-  n: number; step: Step; ingredients: string[]; open: boolean; onChange: (picked: string[]) => void
-}) {
-  const [picking, setPicking] = useState(false)
-  const close = useCallback(() => setPicking(false), [])
-  const all = ingredients.filter((x) => !isHeading(x))
-  const mine = stepLines(step.text, all, step.picked)
-  if (!all.length) return null
-  if (!open) return mine.length ? <small className="ed-needs">{mine.map(shortIngredient).join(' · ')}</small> : null
-  const toggle = (line: string) => onChange(mine.includes(line) ? mine.filter((x) => x !== line) : all.filter((x) => x === line || mine.includes(x)))
-  return (
-    <div className="ed-labels">
-      {mine.map((x, k) => (
-        <button type="button" className="ed-label" key={k} aria-label={`Scoate ${shortIngredient(x)} de la pasul ${n}`} onClick={() => toggle(x)}>
-          {shortIngredient(x)}<Ic d={IC.x} size={14} />
-        </button>
-      ))}
-      <button type="button" className="ed-label add" aria-label={`Alege ingredientele pasului ${n}`} onClick={() => setPicking(true)}>
-        <Ic d={IC.plus} size={18} />{!mine.length && 'Ingrediente'}
-      </button>
-      {picking && (
-        <Sheet title={`Pasul ${n}`} onClose={close} grab>
-          <div className="ed-picks">
-            {all.map((x, k) => (
-              <button type="button" key={k} aria-pressed={mine.includes(x)} onClick={() => toggle(x)}>
-                <span>{x}</span>{mine.includes(x) && <Ic d={IC.check} size={20} />}
-              </button>
-            ))}
-          </div>
-        </Sheet>
-      )}
-    </div>
-  )
-}
-
-/**
  * One step on the "Pași" tab (calm concept 3): a plain line with the grip, the number, the text,
  * the timer it found and the step's photo. Its tools (poză, dictează, pas după, șterge) show only
  * under the open step, the one being edited.
  */
-function StepItem({ n, step, ingredients, total, drag, open, onOpen, onChange, onMove, onRemove, onAddAfter, onGrab }: {
-  n: number; step: Step; ingredients: string[]; total: number; drag?: { dy: number; lifted: boolean }; open: boolean; onOpen: () => void
+function StepItem({ n, step, marks, ingredients, total, drag, open, onOpen, onChange, onMove, onRemove, onAddAfter, onGrab }: {
+  n: number; step: Step; marks: StepMark[]; ingredients: string[]; total: number; drag?: { dy: number; lifted: boolean }; open: boolean; onOpen: () => void
   onChange: (s: Step) => void; onMove: (d: number) => void; onRemove: () => void; onAddAfter: () => void
   onGrab: (e: React.PointerEvent<HTMLButtonElement>) => void
 }) {
@@ -169,10 +122,9 @@ function StepItem({ n, step, ingredients, total, drag, open, onOpen, onChange, o
       </button>
       <span className="ed-no">{n}</span>
       <div className="ed-step-text">
-        <textarea id={`step-${step.uid}`} aria-label={`Pasul ${n}`} rows={1} value={step.text} placeholder="Ce faci la acest pas?"
-          ref={fitHeight} onFocus={onOpen} onChange={(e) => onChange({ ...step, text: e.target.value })} />
+        <StepText id={`step-${step.uid}`} n={n} text={step.text} marks={marks} links={step.links} ingredients={ingredients}
+          onFocus={onOpen} onText={(text) => onChange({ ...step, text })} onLinks={(links) => onChange({ ...step, links })} />
         {secs > 0 && <small className="ed-timer"><Ic d={IC.timer} size={13} /> {formatMinutes(Math.max(1, Math.round(secs / 60)))}</small>}
-        <StepIngredients n={n} step={step} ingredients={ingredients} open={open} onChange={(picked) => onChange({ ...step, picked })} />
       </div>
       {url && (
         <span className="ed-thumb">
@@ -523,6 +475,10 @@ export default function RecipeEdit() {
     return { dy: 0, lifted: false }
   }
 
+  // What the steps' words can be tied to, and the words that are.
+  const linkable = lines(ing).filter((x) => !isHeading(x))
+  const marks = tab === 'pasi' ? recipeMarks(steps.map((s) => s.text), linkable, steps.map((s) => s.links)) : []
+
   const save = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!r.title.trim()) { setError('Scrie un titlu pentru rețetă.'); return }
@@ -542,7 +498,7 @@ export default function RecipeEdit() {
       const was = factsFor.current ?? (original ? `${original.ingredients.join('\n')}|${original.servings ?? ''}` : undefined)
       const facts = now === was ? { nutrition: r.nutrition, allergens: r.allergens } : { nutrition: undefined, allergens: undefined }
       await saveRecipe({ ...r, ...facts, photoKey, title: r.title.trim(), ingredients, steps: kept.map((s) => s.text.trim()), stepPhotoKeys,
-        stepIngredients: kept.map((s) => formatPicked(s.text, ingredients, s.picked)) }, !id)
+        stepIngredients: kept.map((s) => formatLinks(s.text, s.links)) }, !id)
       if (!id) track({ t: 'recipe-added', way: way.current, category: r.category, photo: !!photoKey })
       // Clean up photos that were replaced or removed.
       if (original?.photoKey && original.photoKey !== photoKey) await removeFile(original.photoKey)
@@ -788,7 +744,7 @@ export default function RecipeEdit() {
         {tab === 'pasi' && <>
           <ol className={'ed-steps' + (drag ? ' dragging' : '')}>
             {steps.map((s, k) => (
-              <StepItem key={s.uid} n={k + 1} step={s} ingredients={lines(ing)} total={steps.length} drag={dragOf(k)} open={openStep === s.uid} onOpen={() => setOpenStep(s.uid)}
+              <StepItem key={s.uid} n={k + 1} step={s} marks={marks[k]} ingredients={linkable} total={steps.length} drag={dragOf(k)} open={openStep === s.uid} onOpen={() => setOpenStep(s.uid)}
                 onChange={(x) => updateStep(k, x)} onMove={(d) => moveStep(k, d)} onRemove={() => removeStep(k)} onAddAfter={() => addStep(k + 1)} onGrab={grab(k)} />
             ))}
           </ol>
@@ -810,8 +766,8 @@ export default function RecipeEdit() {
               }} />
           </div>
           <details className="ed-tip">
-            <summary><Ic d={IC.info} size={16} />Cum merg cronometrul și pozele?</summary>
-            <p>Dacă scrii un timp („10 minute”), apare un cronometru când gătești. Poza unui pas apare pe tot ecranul. Atinge un pas ca să-i vezi uneltele: poză, dictează, pas după și șterge. Trage de ⠿ ca să muți un pas.</p>
+            <summary><Ic d={IC.info} size={16} />Cum merg pașii?</summary>
+            <p>Dacă scrii un timp („10 minute”), apare un cronometru când gătești. Poza unui pas apare pe tot ecranul. Atinge un ingredient evidențiat ca să-l schimbi sau selectează alt cuvânt ca să-l legi. Atinge un pas ca să-i vezi uneltele: poză, dictează, pas după și șterge. Trage de ⠿ ca să muți un pas.</p>
           </details>
         </>}
 

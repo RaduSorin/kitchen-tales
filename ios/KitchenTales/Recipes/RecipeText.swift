@@ -278,7 +278,7 @@ enum RecipeText {
 
 // MARK: Cooking mode
 
-/// Which ingredients a step is about (the web's ingredientsForStep in src/lib/cooking.ts).
+/// Which ingredients and appliances a step is about (the web's recipeMarks in src/lib/cooking.ts).
 extension RecipeText {
     /// Amounts, containers and sizes: never what an ingredient is called.
     private static let stopWords: Set<String> = Set("""
@@ -332,21 +332,72 @@ extension RecipeText {
         }
     }
 
-    /// The words that can name an ingredient, as keys. "Praf de copt" counts as one word, so the
-    /// "copt" of "hârtie de copt" is not baking powder.
-    private static func nameKeys(_ text: String, isStep: Bool) -> [String] {
-        let fish = text.replacingOccurrences(of: "pe[șş]te", with: "pestele", options: [.regularExpression, .caseInsensitive])
-        let plain = norm(fish)
-            .replacingOccurrences(of: #"\bpraf(ul|ului|uri)? de copt\b"#, with: "prafdecopt", options: .regularExpression)
-            .replacingOccurrences(of: #"\b(hartie|hartia|hartiei|foaie|foaia|tava|tavi) de copt\b"#, with: " ", options: .regularExpression)
-        let words = plain.split { !("a"..."z").contains($0) }.map(String.init)
-        var keys: [String] = []
-        for (i, w) in words.enumerated() where w.count >= 2 && !stopWords.contains(w) {
-            let before = i > 0 ? words[i - 1] : ""
-            if isStep && hasOtherMeaning(w, after: before) { continue }
-            keys.append(wordKey(w))
+    private struct Token {
+        let word: String
+        let range: NSRange
+    }
+
+    /// Text without diacritics and capitals, with where each of its UTF-16 units sits in the original.
+    private struct PlainText {
+        let text: String
+        let at: [Int]
+
+        init(_ original: String) {
+            var plain = ""
+            var at: [Int] = []
+            var offset = 0
+            for ch in original {
+                let one = String(ch)
+                let n = ch.isASCII ? one.lowercased() : RecipeText.norm(one)
+                for _ in n.utf16 { at.append(offset) }
+                plain += n
+                offset += one.utf16.count
+            }
+            at.append(offset)
+            text = plain
+            self.at = at
         }
-        return keys
+
+        /// A range of the plain text, in the original.
+        func original(_ r: NSRange) -> NSRange {
+            NSRange(location: at[r.location], length: at[r.location + r.length] - at[r.location])
+        }
+
+        func matches(_ regex: NSRegularExpression) -> [NSRange] {
+            regex.matches(in: text, range: NSRange(location: 0, length: (text as NSString).length)).map(\.range)
+        }
+    }
+
+    private static func pattern(_ p: String) -> NSRegularExpression { try! NSRegularExpression(pattern: p) }
+
+    /// "Praf de copt" is one word, so the "copt" of "hârtie de copt" is not baking powder.
+    nonisolated(unsafe) private static let token = pattern(
+        #"\bpraf(?:ul|ului|uri)? de copt\b|\b(?:hartie|hartia|hartiei|foaie|foaia|tava|tavi) de copt\b|[a-z]+"#)
+
+    private static func tokens(_ text: String) -> [Token] {
+        let plain = PlainText(text)
+        let ns = plain.text as NSString
+        var out: [Token] = []
+        for r in plain.matches(token) {
+            var word = ns.substring(with: r)
+            let range = plain.original(r)
+            if word.hasSuffix(" de copt") {
+                if !word.hasPrefix("praf") { continue }
+                word = "prafdecopt"
+            } else if word == "peste" {
+                let said = (text as NSString).substring(with: range).lowercased().precomposedStringWithCanonicalMapping
+                if said == "pește" || said == "peşte" { word = "pestele" }
+            }
+            out.append(Token(word: word, range: range))
+        }
+        return out
+    }
+
+    private static func canName(_ word: String) -> Bool { word.count >= 2 && !stopWords.contains(word) }
+
+    /// The words of an ingredient line that can name it, as keys.
+    private static func nameKeys(_ text: String) -> [String] {
+        tokens(text).filter { canName($0.word) }.map { wordKey($0.word) }
     }
 
     private struct IngredientName {
@@ -365,7 +416,7 @@ extension RecipeText {
         let parts = named.replacingOccurrences(of: separator, with: "\n", options: [.regularExpression, .caseInsensitive])
             .split(separator: "\n").map(String.init)
         return parts.compactMap { part -> IngredientName? in
-            let keys = nameKeys(part, isStep: false)
+            let keys = nameKeys(part)
             guard let head = keys.first else { return nil }
             let next = keys.count > 1 ? keys[1] : nil
             if let next, pieces.contains(head) { return IngredientName(heads: [head, next], detail: nil) }
@@ -373,78 +424,202 @@ extension RecipeText {
         }
     }
 
-    /// Ingredient lines that a step mentions, in any form of the word ("ceapa" finds "2 cepe mari").
-    static func ingredientsForStep(_ step: String, _ ingredients: [String]) -> [String] {
-        let words = nameKeys(step, isStep: true)
-        let names = ingredients.map { ingredientNames($0) }
-        var found: Set<Int> = []
-        for (at, word) in words.enumerated() {
-            var lines: [(line: Int, detail: String?)] = []
-            for (line, xs) in names.enumerated() {
-                for name in xs where name.heads.contains(word) { lines.append((line: line, detail: name.detail)) }
+    /// Small words inside a name: "coaja de lămâie" is one mark when the line is "coaja unei lămâi".
+    private static let joiners: Set<String> = ["de", "cu", "din", "la", "unei", "unui"]
+
+    private struct RecipeNames {
+        let names: [[IngredientName]]
+        let keys: [Set<String>]
+
+        init(_ ingredients: [String]) {
+            names = ingredients.map { RecipeText.ingredientNames($0) }
+            keys = ingredients.map { RecipeText.isHeading($0) ? [] : Set(RecipeText.nameKeys($0)) }
+        }
+    }
+
+    /// The ingredients a step names by word.
+    private static func namedMarks(_ step: String, _ ingredients: [String], _ recipe: RecipeNames) -> [StepMark] {
+        let all = tokens(step)
+        let ns = step as NSString
+        var words: [(index: Int, key: String)] = []
+        for (i, t) in all.enumerated() where canName(t.word) {
+            if hasOtherMeaning(t.word, after: i > 0 ? all[i - 1].word : "") { continue }
+            words.append((index: i, key: wordKey(t.word)))
+        }
+        var marks: [StepMark] = []
+        var covered = -1
+        for (at, word) in words.enumerated() where word.index > covered {
+            var hits: [(line: Int, detail: String?)] = []
+            for (line, xs) in recipe.names.enumerated() {
+                for name in xs where name.heads.contains(word.key) { hits.append((line: line, detail: name.detail)) }
             }
             // With both "zahăr" and "zahăr vanilat" on the list, each mention goes to the one it names.
-            let next = at + 1 < words.count ? words[at + 1] : nil
-            let exact = lines.filter { $0.detail != nil && $0.detail == next }
-            let bare = lines.filter { $0.detail == nil }
-            let chosen = !exact.isEmpty ? exact : !bare.isEmpty ? bare : lines
-            for x in chosen { found.insert(x.line) }
+            let nextKey: String? = at + 1 < words.count ? words[at + 1].key : nil
+            let exact = hits.filter { $0.detail != nil && $0.detail == nextKey }
+            let bare = hits.filter { $0.detail == nil }
+            let chosen = !exact.isEmpty ? exact : !bare.isEmpty ? bare : hits
+            let found = Set(chosen.map { $0.line })
+            if found.isEmpty { continue }
+            // The mark takes in the rest of the name, when it follows without a comma.
+            var last = word.index
+            var k = word.index + 1
+            while k < all.count {
+                let from = NSMaxRange(all[k - 1].range)
+                let gap = ns.substring(with: NSRange(location: from, length: all[k].range.location - from))
+                if gap.isEmpty || !gap.allSatisfy({ $0.isWhitespace }) { break }
+                let key = wordKey(all[k].word)
+                if found.contains(where: { recipe.keys[$0].contains(key) }) { last = k } else if !joiners.contains(all[k].word) { break }
+                k += 1
+            }
+            covered = last
+            let start = all[word.index].range.location
+            let lines = ingredients.enumerated().filter { found.contains($0.offset) }.map(\.element)
+            marks.append(StepMark(range: NSRange(location: start, length: NSMaxRange(all[last].range) - start), lines: lines))
         }
-        return ingredients.enumerated().filter { found.contains($0.offset) }.map(\.element)
+        return marks
+    }
+
+    /// Appliances a step can need: linked like an ingredient, by these names.
+    static let stepTools = ["cuptor", "Thermomix"]
+
+    /// "Selectează funcția Aluat", "10 sec./viteză 10" and "Varoma" are only said of a Thermomix.
+    nonisolated(unsafe) private static let thermomix = pattern(
+        #"\bthermomix\w*|\btm ?[567]\b|\bvaroma\b|\b(?:functi[ae]|modul|programul|butonul)\s+(?:de\s+)?aluat\b|\bselect\w*\s+aluat\b|\baluat\s*/\s*\d+"#)
+    nonisolated(unsafe) private static let speed = pattern(#"\bvitez[ae]\s+\d+(?:[.,]\d+)?"#)
+    /// "Scoate din cuptor" no longer needs it.
+    nonisolated(unsafe) private static let oven = pattern(#"(?<!\bdin )\bcuptor(?:ul|ului)?\b(?!\s+cu\s+microunde)"#)
+    /// "Toate celelalte ingrediente": what no step names; "toate ingredientele": also what earlier steps name.
+    nonisolated(unsafe) private static let restPhrase = pattern(
+        #"\b(?:toate\s+)?(?:restul|celelalte)\s+(?:de\s+)?ingredient(?:e|ele|elor)\b|\bingredientele\s+ramase\b"#)
+    nonisolated(unsafe) private static let everyPhrase = pattern(
+        #"\btoate\s+ingredientele\b(?!\s+(?:pentru|din|de|uscate|lichide|umede|solide)\b)"#)
+
+    /// The appliances a step's words stand for.
+    private static func toolMarks(_ plain: PlainText) -> [StepMark] {
+        var marks: [StepMark] = plain.matches(thermomix).map { StepMark(range: plain.original($0), lines: ["Thermomix"]) }
+        // A hand mixer has numbered speeds too.
+        if !plain.text.contains("mixer") {
+            marks += plain.matches(speed).map { StepMark(range: plain.original($0), lines: ["Thermomix"]) }
+        }
+        marks += plain.matches(oven).map { StepMark(range: plain.original($0), lines: ["cuptor"]) }
+        return marks
+    }
+
+    /// Where a step says the word, in any capitals and with or without diacritics.
+    private static func places(of word: String, in plain: PlainText) -> [NSRange] {
+        let w = PlainText(word).text
+        guard !w.isEmpty else { return [] }
+        let regex = pattern("(?<![a-z0-9])" + NSRegularExpression.escapedPattern(for: w) + "(?![a-z0-9])")
+        return plain.matches(regex).map { plain.original($0) }
     }
 
     /// What a line is called, without its amount: the key that survives "300 g făină" → "350 g făină".
     private static func lineName(_ line: String) -> String {
         let text = (parseQuantity(line)?.rest ?? line).replacingOccurrences(of: #"\(.*?\)"#, with: " ", options: .regularExpression)
-        return nameKeys(text, isStep: false).joined(separator: " ")
+        return nameKeys(text).joined(separator: " ")
     }
 
-    /// The lines picked by hand for a step that the recipe still has, also when their amount changed since.
-    private static func pickedLines(_ picked: [String], _ ingredients: [String]) -> [String] {
-        let moved = Set(picked.filter { !ingredients.contains($0) }.map { lineName($0) }.filter { !$0.isEmpty })
-        return ingredients.filter { picked.contains($0) || moved.contains(lineName($0)) }
+    /// The linked lines that the recipe still has, also when their amount changed since.
+    private static func currentLines(_ linked: [String], _ ingredients: [String]) -> [String] {
+        let moved = Set(linked.filter { !ingredients.contains($0) }.map { lineName($0) }.filter { !$0.isEmpty })
+        return ingredients.filter { linked.contains($0) || (!moved.isEmpty && moved.contains(lineName($0))) }
     }
 
-    /// A step's ingredients: the ones picked in the editor, else the ones its text mentions.
-    static func stepLines(_ step: String, _ ingredients: [String], picked: [String]?) -> [String] {
-        guard let picked else { return ingredientsForStep(step, ingredients) }
-        return pickedLines(picked, ingredients)
+    private static func isFree(_ range: NSRange, _ marks: [StepMark]) -> Bool {
+        !marks.contains { NSIntersectionRange($0.range, range).length > 0 }
     }
 
-    /// One entry of `Recipe.stepIngredients`: "" = found from the text, else a JSON list of lines.
-    static func parsePicked(_ entry: String) -> [String]? {
-        guard !entry.isEmpty else { return nil }
-        return try? JSONDecoder().decode([String].self, from: Data(entry.utf8))
+    private static func handMarks(_ links: [StepLink], _ plain: PlainText, _ ingredients: [String]) -> [StepMark] {
+        var marks: [StepMark] = []
+        // The newest link wins where two overlap.
+        for link in links.reversed() {
+            let lines = currentLines(link.lines, ingredients + stepTools)
+            // Its ingredient left the recipe: back to what the text says.
+            if !link.lines.isEmpty && lines.isEmpty { continue }
+            for r in places(of: link.word, in: plain) where isFree(r, marks) { marks.append(StepMark(range: r, lines: lines)) }
+        }
+        return marks
     }
 
-    /// The entry to save; "" when the pick is what the text gives anyway.
-    static func formatPicked(_ step: String, _ ingredients: [String], picked: [String]?) -> String {
-        guard let picked else { return "" }
-        let lines = pickedLines(picked, ingredients)
-        if lines == ingredientsForStep(step, ingredients) { return "" }
-        guard let data = try? JSONEncoder().encode(lines) else { return "" }
+    /// The marks of every step: words linked by hand first, then what is found in the text.
+    static func recipeMarks(_ steps: [String], _ ingredients: [String], links: [[StepLink]] = []) -> [[StepMark]] {
+        let recipe = RecipeNames(ingredients)
+        let plain = steps.map { PlainText($0) }
+        var named: [[StepMark]] = []
+        for (i, step) in steps.enumerated() {
+            let hand = handMarks(links.indices.contains(i) ? links[i] : [], plain[i], ingredients)
+            named.append(hand + namedMarks(step, ingredients, recipe).filter { isFree($0.range, hand) })
+        }
+        func group(_ regex: NSRegularExpression, _ i: Int, without others: [[StepMark]]) -> [StepMark] {
+            let found = plain[i].matches(regex)
+            if found.isEmpty { return [] }
+            let taken = Set(others.flatMap { $0 }.flatMap { $0.lines })
+            let lines = ingredients.filter { !isHeading($0) && !taken.contains($0) }
+            return found.map { StepMark(range: plain[i].original($0), lines: lines) }
+        }
+        return steps.indices.map { i in
+            let later = Array(named[(i + 1)...])
+            let extra = toolMarks(plain[i]) + group(restPhrase, i, without: named) + group(everyPhrase, i, without: later)
+            let marks = named[i] + extra.filter { isFree($0.range, named[i]) }
+            return marks.filter { !$0.lines.isEmpty }.sorted { $0.range.location < $1.range.location }
+        }
+    }
+
+    /// The ingredient lines a step needs, in the recipe's order.
+    static func markedLines(_ marks: [StepMark], _ ingredients: [String]) -> [String] {
+        ingredients.filter { line in marks.contains { $0.lines.contains(line) } }
+    }
+
+    /// The appliances a step needs.
+    static func markedTools(_ marks: [StepMark]) -> [String] { markedLines(marks, stepTools) }
+
+    /// Ties a word of a step to these lines, in place of what it was tied to.
+    static func withLink(_ links: [StepLink], _ word: String, _ lines: [String]) -> [StepLink] {
+        links.filter { norm($0.word) != norm(word) } + [StepLink(word: word, lines: lines)]
+    }
+
+    /// One entry of `Recipe.stepIngredients`: "" = all found from the text, else a JSON list of links.
+    static func parseLinks(_ entry: String) -> [StepLink] {
+        guard !entry.isEmpty else { return [] }
+        return (try? JSONDecoder().decode([StepLink].self, from: Data(entry.utf8))) ?? []
+    }
+
+    /// The entry to save: only the links whose word the step still says.
+    static func formatLinks(_ step: String, _ links: [StepLink]) -> String {
+        let plain = PlainText(step)
+        let kept = links.filter { !places(of: $0.word, in: plain).isEmpty }
+        guard !kept.isEmpty, let data = try? JSONEncoder().encode(kept) else { return "" }
         return String(decoding: data, as: UTF8.self)
     }
 
-    private static let unitWords: Set<String> = Set("""
-        g gr kg ml l lg lgt litru litri lingura linguri lingurita lingurite cana cani pahar pahare catel catei felie felii \
-        buc bucata bucati plic plicuri pachet pachete legatura legaturi conserva conserve fir fire varf
-        """.split(separator: " ").map(String.init))
-
-    /// The short name on a label: "10 g praf de copt" → "praf de copt", "2 cepe mari, tocate" → "cepe mari".
-    static func shortIngredient(_ line: String) -> String {
-        let amount = parseQuantity(line)
-        var text = (amount?.rest ?? line)
-            .replacingOccurrences(of: #"\(.*?\)"#, with: " ", options: .regularExpression)
-            .replacingOccurrences(of: #"\s+după gust\s*$"#, with: "", options: [.regularExpression, .caseInsensitive])
-        if amount != nil { text = String(text.prefix { $0 != "," }) }
-        var words = text.split(whereSeparator: \.isWhitespace).map(String.init)
-        if amount != nil, words.count > 1, let firstWord = words.first, let lastWord = words.last {
-            let first = norm(firstWord).replacingOccurrences(of: ".", with: "")
-            // "praf de sare" is an amount of salt, "praf de copt" is a thing.
-            let isUnit = unitWords.contains(first) || (first == "praf" && norm(lastWord) != "copt")
-            if isUnit { words.removeFirst(words[1] == "de" && words.count > 2 ? 2 : 1) }
-        }
-        return words.isEmpty ? line.trimmingCharacters(in: .whitespaces) : words.joined(separator: " ")
+    /// The whole words a selection touches, or nil when it isn't a short piece of one line.
+    static func words(in text: String, _ selection: NSRange) -> NSRange? {
+        guard selection.length > 0, let range = Range(selection, in: text) else { return nil }
+        var from = range.lowerBound
+        var to = range.upperBound
+        func isWord(_ i: String.Index) -> Bool { text[i].isLetter || text[i].isNumber }
+        while from < to, !isWord(from) { from = text.index(after: from) }
+        while to > from, !isWord(text.index(before: to)) { to = text.index(before: to) }
+        if from == to { return nil }
+        while from > text.startIndex, isWord(text.index(before: from)) { from = text.index(before: from) }
+        while to < text.endIndex, isWord(to) { to = text.index(after: to) }
+        let words = text[from..<to]
+        return words.count > 60 || words.contains(where: \.isNewline) ? nil : NSRange(from..<to, in: text)
     }
+
+    /// A phrase like "toate celelalte ingrediente" can stand for several lines; a plain word stands for one.
+    static func standsForMany(_ word: String) -> Bool { norm(word).contains("ingredient") }
+}
+
+/// A word (or a few) of a step tied by hand to ingredient lines or appliances; no lines: it stands
+/// for nothing. It holds wherever the step says the word, so it survives editing the rest.
+struct StepLink: Codable, Equatable {
+    var word: String
+    var lines: [String]
+}
+
+/// A piece of a step's text (in UTF-16 units) that stands for these ingredient lines or appliances.
+struct StepMark: Equatable {
+    var range: NSRange
+    var lines: [String]
 }

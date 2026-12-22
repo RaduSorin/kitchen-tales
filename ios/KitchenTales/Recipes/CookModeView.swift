@@ -88,7 +88,7 @@ struct CookModeView: View {
     // MARK: A step
 
     private var stepScreen: some View {
-        let forStep = recipe.ingredients(forStep: step)
+        let forStep = recipe.ingredients(forStep: step) + recipe.tools(forStep: step)
         return ZStack {
             // Tap the left third to go back, the rest to go on (the web's cook-zones).
             GeometryReader { g in

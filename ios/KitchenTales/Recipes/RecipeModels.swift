@@ -11,8 +11,8 @@ struct Recipe: Codable, Identifiable, Hashable, Sendable {
     var steps: [String]
     /// A photo per step, aligned with `steps` ("" = none).
     var stepPhotoKeys: [String]
-    /// Ingredients picked by hand per step, aligned with `steps` ("" = found from the text; see
-    /// RecipeText.parsePicked). Optional, so recipes stored on the phone before it still open.
+    /// Words linked by hand per step, aligned with `steps` ("" = all found from the text; see
+    /// RecipeText.parseLinks). Optional, so recipes stored on the phone before it still open.
     var stepIngredients: [String]?
     var notes: String?
     var sourceUrl: String?
@@ -44,17 +44,19 @@ struct Recipe: Codable, Identifiable, Hashable, Sendable {
         return stepPhotoKeys[index]
     }
 
-    /// The ingredient lines picked by hand for a step; nil: found from its text.
-    func pickedIngredients(_ index: Int) -> [String]? {
-        guard let entries = stepIngredients, entries.indices.contains(index) else { return nil }
-        return RecipeText.parsePicked(entries[index])
+    /// The words of each step linked by hand to ingredients.
+    var stepLinks: [[StepLink]] { (stepIngredients ?? []).map { RecipeText.parseLinks($0) } }
+
+    private func marks(ofStep index: Int) -> [StepMark] {
+        guard steps.indices.contains(index) else { return [] }
+        return RecipeText.recipeMarks(steps, ingredients, links: stepLinks)[index]
     }
 
     /// The ingredient lines a step needs.
-    func ingredients(forStep index: Int) -> [String] {
-        guard steps.indices.contains(index) else { return [] }
-        return RecipeText.stepLines(steps[index], ingredients, picked: pickedIngredients(index))
-    }
+    func ingredients(forStep index: Int) -> [String] { RecipeText.markedLines(marks(ofStep: index), ingredients) }
+
+    /// The appliances a step needs ("cuptor", "Thermomix").
+    func tools(forStep index: Int) -> [String] { RecipeText.markedTools(marks(ofStep: index)) }
 
     /// From a GraphQL `Recipe` row. `mySpace` is the signed-in account's space group.
     init?(row: [String: Any], mySpace: String?) {

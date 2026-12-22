@@ -1,20 +1,20 @@
 import SwiftUI
 
-/// The steps on "Pași": a plain line each with the grip ⠿, the gold number, the text, the timer
-/// it found and the step's photo. Only the open step shows its tools (Poză, Dictează, Pas după,
+/// The steps on "Pași": a plain line each with the grip ⠿, the gold number, the text with its
+/// ingredients marked, the timer it found and the step's photo. Only the open step shows its tools (Poză, Dictează, Pas după,
 /// Șterge). Drag the grip to move a step; the others make room.
 struct StepList: View {
     @Bindable var draft: RecipeDraft
-    var focus: FocusState<RecipeEditorView.Field?>.Binding
     let pickPhoto: (UUID) -> Void
     @State private var dragging: UUID?
     @State private var dragY: CGFloat = 0
     @State private var heights: [UUID: CGFloat] = [:]
 
     var body: some View {
+        let marks = draft.stepMarks
         VStack(spacing: 0) {
             ForEach(Array(draft.steps.enumerated()), id: \.element.id) { i, step in
-                StepRow(draft: draft, step: step, number: i + 1, open: draft.openStep == step.id, focus: focus,
+                StepRow(draft: draft, step: step, marks: marks[i], number: i + 1, open: draft.openStep == step.id,
                         pickPhoto: { pickPhoto(step.id) }, grip: grip(step.id, index: i))
                     .id(step.id)
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { heights[step.id] = $0 }
@@ -59,7 +59,7 @@ struct StepList: View {
         DragGesture(minimumDistance: 2, coordinateSpace: .global)
             .onChanged { value in
                 if dragging == nil {
-                    focus.wrappedValue = nil
+                    draft.typingStep = nil
                     dragging = id
                     Haptics.tap()
                 }
@@ -78,12 +78,14 @@ struct StepList: View {
 private struct StepRow<G: Gesture>: View {
     @Bindable var draft: RecipeDraft
     let step: RecipeDraft.Step
+    let marks: [StepMark]
     let number: Int
     let open: Bool
-    var focus: FocusState<RecipeEditorView.Field?>.Binding
     let pickPhoto: () -> Void
     let grip: G
     @State private var dictation = Dictation()
+    /// The words whose ingredient is being chosen.
+    @State private var word: StepWord?
 
     var body: some View {
         let seconds = RecipeText.detectDuration(step.text)
@@ -100,24 +102,18 @@ private struct StepRow<G: Gesture>: View {
                     .frame(minWidth: 18, alignment: .leading)
                     .padding(.top, 4)
                 VStack(alignment: .leading, spacing: 4) {
-                    TextField("Ce faci la acest pas?", text: text, axis: .vertical)
-                        .font(.ktBody)
-                        .foregroundStyle(Theme.text)
-                        .focused(focus, equals: .step(step.id))
-                        .accessibilityLabel("Pasul \(number)")
+                    textBox
                     if seconds > 0 {
                         Label(RecipeText.formatMinutes(max(1, Int((Double(seconds) / 60).rounded()))), systemImage: "timer")
                             .font(.system(.caption, weight: .bold))
                             .foregroundStyle(Theme.accent)
                     }
-                    if !open { StepNeedsLine(draft: draft, step: step) }
                 }
                 .padding(.top, 4)
                 Spacer(minLength: 0)
                 thumb
             }
             if open {
-                StepLabels(draft: draft, step: step, number: number).padding(.leading, 32)
                 tools.padding(.leading, 32)
             }
         }
@@ -125,8 +121,31 @@ private struct StepRow<G: Gesture>: View {
         .overlay(alignment: .bottom) { Rectangle().fill(Theme.border).frame(height: 0.5) }
         .contentShape(Rectangle())
         .onTapGesture { if !open { withAnimation(.snappy) { draft.openStep = step.id } } }
-        .onChange(of: focus.wrappedValue) { if focus.wrappedValue == .step(step.id) { draft.openStep = step.id } }
         .onDisappear { dictation.stop() }
+    }
+
+    private var textBox: some View {
+        StepTextView(text: text, marks: marks, label: "Pasul \(number)", typing: draft.typingStep == step.id, onTyping: { typing in
+            if typing {
+                draft.typingStep = step.id
+                draft.openStep = step.id
+            } else if draft.typingStep == step.id {
+                draft.typingStep = nil
+            }
+        }, onWord: { chosen in
+            Haptics.select()
+            draft.openStep = step.id
+            word = chosen
+        })
+        .overlay(alignment: .topLeading) {
+            if step.text.isEmpty {
+                Text("Ce faci la acest pas?").font(.ktBody).foregroundStyle(Theme.muted.opacity(0.7))
+                    .allowsHitTesting(false).accessibilityHidden(true)
+            }
+        }
+        .popover(item: $word, attachmentAnchor: .rect(.rect(word?.rect ?? .zero))) { chosen in
+            StepWordMenu(draft: draft, stepID: step.id, word: chosen)
+        }
     }
 
     private var text: Binding<String> {
@@ -183,7 +202,7 @@ private struct StepRow<G: Gesture>: View {
             tool("Pas după", "plus") {
                 if let i = draft.steps.firstIndex(where: { $0.id == step.id }) {
                     let id = draft.addStep(at: i + 1)
-                    focus.wrappedValue = .step(id)
+                    draft.typingStep = id
                 }
             }
             tool("Șterge", "trash", tint: Theme.danger) { withAnimation(.snappy) { draft.removeStep(step.id) } }

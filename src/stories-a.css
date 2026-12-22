@@ -1434,17 +1434,19 @@
 .ed .ed-step-text textarea { border: 0; background: none; padding: 0; min-height: 24px; resize: none; overflow: hidden; line-height: 1.45; font-size: var(--fs-base); color: var(--text); box-shadow: none; border-radius: 0; }
 .ed .ed-step-text textarea:focus { outline: none; }
 .ed-timer { display: inline-flex; align-items: center; gap: 4px; color: var(--accent); font-weight: 700; font-size: var(--fs-xs); }
-.ed-needs { color: var(--muted); font-size: var(--fs-sm); line-height: 1.4; }
-.ed-labels { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
-.ed .ed-label { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 44px; min-height: 44px; padding: 0 12px 0 16px; border: 0; border-radius: 999px; background: var(--surface-2); color: var(--text);
-  font: inherit; font-size: var(--fs-md); font-weight: 600; cursor: pointer; }
-.ed-label svg { color: var(--muted); flex: none; }
-.ed .ed-label.add { padding: 0 12px; background: none; border: 1.5px solid var(--accent); color: var(--accent); }
-.ed-label.add svg { color: inherit; }
-.ed-picks { display: grid; }
-.ed .ed-picks button { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 50px; padding: 8px 0; border: 0; border-bottom: 1px solid var(--border); border-radius: 0; background: none; color: var(--text);
-  font: inherit; text-align: left; cursor: pointer; }
-.ed-picks svg { color: var(--accent); flex: none; }
+/* The marks lie on a copy of the text, over the text box: same font, line height and wrapping. */
+.ed-text { position: relative; }
+.ed .ed-text textarea { display: block; width: 100%; }
+.ed-marks { position: absolute; inset: 0; pointer-events: none; color: transparent; font: inherit; font-size: var(--fs-base); line-height: 1.45; white-space: pre-wrap; overflow-wrap: break-word; }
+.ed-mark { pointer-events: auto; cursor: pointer; border-radius: 3px; background: linear-gradient(transparent 58%, rgb(242 200 121 / .38) 58%); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.ed-mark:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* While you type in the step, a tap on a mark puts the cursor there and offers to change it. */
+.ed-text textarea:focus + .ed-marks .ed-mark { pointer-events: none; }
+.ed .ed-link { position: absolute; z-index: 30; min-height: 44px; padding: 0 18px; border: 0; border-radius: 999px; background: var(--accent); color: var(--on-accent); font: inherit; font-size: var(--fs-md); font-weight: 700; white-space: nowrap; cursor: pointer; box-shadow: 0 8px 24px rgb(0 0 0 / .45); }
+.ed-link-menu { position: absolute; z-index: 30; }
+.ed-link-menu .pop-menu { left: 0; right: auto; top: 0; width: 272px; max-height: 320px; overflow-y: auto; transform-origin: top left; background: rgb(36 33 44 / .97); }
+.ed-link-menu .menu-row svg { color: var(--accent); }
+.ed-step:has(.ed-link, .ed-link-menu) { position: relative; z-index: 6; }
 .ed-thumb { position: relative; width: 46px; height: 46px; border-radius: 10px; overflow: visible; }
 .ed-thumb img { width: 100%; height: 100%; object-fit: cover; border-radius: 10px; display: block; }
 .ed-thumb button { position: absolute; top: -8px; right: -8px; width: 24px; height: 24px; border-radius: 50%; border: 0; padding: 0; background: rgb(10 9 8 / .8); color: #fff; font-size: 16px; line-height: 1; cursor: pointer; }

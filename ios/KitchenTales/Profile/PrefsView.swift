@@ -15,15 +15,15 @@ struct PrefsView: View {
 
     var body: some View {
         let s = profile.settings
-        ProfilePage(title: "Bucătărie și povești") {
+        ProfilePage(title: "Preferințe") {
             Section {
                 FlowLayout(spacing: 8) {
                     ForEach(toolChoices, id: \.self) { tool in
-                        Chip(title: tool, on: s.kitchenTools.contains(tool)) { toggleTool(tool) }
+                        FamilyFilter(title: tool, selected: s.kitchenTools.contains(tool)) { toggleTool(tool) }
                     }
                     Button { newTool = ""; addingTool = true } label: {
                         Text("+ Alt aparat").font(.system(.subheadline, weight: .semibold)).foregroundStyle(Theme.accent)
-                            .padding(.horizontal, 13).frame(height: 34)
+                            .padding(.horizontal, 13).frame(minHeight: 44)
                             .background(Capsule().fill(Theme.ink.opacity(0.08)))
                     }
                     .buttonStyle(.plain)
@@ -39,7 +39,7 @@ struct PrefsView: View {
             Section {
                 FlowLayout(spacing: 8) {
                     ForEach(Diet.items, id: \.key) { item in
-                        Chip(title: item.label, on: s.diet.avoid.contains { $0.key == item.key }) { toggleDiet(item.key) }
+                        FamilyFilter(title: item.label, selected: s.diet.avoid.contains { $0.key == item.key }) { toggleDiet(item.key) }
                     }
                 }
                 .padding(.vertical, 6)
@@ -121,7 +121,7 @@ struct PrefsView: View {
     }
 
     private func header(_ text: String) -> some View {
-        Text(text.uppercased(with: Locale(identifier: "ro"))).font(.ktLabel).tracking(1.1).foregroundStyle(Theme.accent)
+        Text(text).textCase(nil).font(.headline).foregroundStyle(Theme.text)
     }
 
     private func voiceRow(_ voice: NarratorVoice?, name: String, detail: String?) -> some View {
@@ -138,12 +138,12 @@ struct PrefsView: View {
                                 .font(.system(size: 12)).foregroundStyle(Theme.accent)
                         }
                     }
-                    .frame(width: 32, height: 32)
+                    .frame(width: 44, height: 44)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Ascultă \(name)")
             } else {
-                Image(systemName: "waveform").font(.system(size: 15)).foregroundStyle(Theme.accent).frame(width: 32, height: 32)
+                Image(systemName: "waveform").font(.system(size: 15)).foregroundStyle(Theme.accent).frame(width: 44, height: 44)
             }
             Button {
                 profile.chooseVoice(voice)
@@ -152,11 +152,12 @@ struct PrefsView: View {
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(name).font(.ktBody).foregroundStyle(Theme.text)
-                        if let detail { Text(detail).font(.ktFootnote).foregroundStyle(Theme.muted).lineLimit(2) }
+                        if let detail { Text(detail).font(.ktFootnote).foregroundStyle(Theme.muted) }
                     }
                     Spacer()
                     if chosen { Image(systemName: "checkmark").font(.system(size: 15, weight: .bold)).foregroundStyle(Theme.accent) }
                 }
+                .frame(minHeight: 44)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -204,8 +205,9 @@ private struct DietRuleSheet: View {
                         Text("Alergie").tag(true)
                         Text("Evităm").tag(false)
                     }
-                    .pickerStyle(.segmented)
-                    TextField("Pentru cine (toată familia)", text: $who)
+                    LabeledContent("Pentru cine") {
+                        TextField("Toată familia", text: $who).multilineTextAlignment(.trailing)
+                    }
                 } footer: {
                     Text(strict ? "Nu apare deloc în rețetele noi." : "Se înlocuiește cu altceva când se poate.")
                 }
@@ -219,8 +221,7 @@ private struct DietRuleSheet: View {
                 }
                 .listRowBackground(Theme.surface)
             }
-            .scrollContentBackground(.hidden)
-            .background(Theme.background.ignoresSafeArea())
+            .ktProfileList(night: false)
             .navigationTitle(Diet.label(rule.key))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -238,28 +239,8 @@ private struct DietRuleSheet: View {
                 }
             }
         }
-        .presentationDetents([.medium])
+        .presentationDetents([.medium, .large])
         .onAppear { strict = rule.strict; who = rule.who ?? "" }
-    }
-}
-
-/// A round choice that is gold when on.
-struct Chip: View {
-    let title: String
-    let on: Bool
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            Text(title)
-                .font(.system(.subheadline, weight: .semibold))
-                .foregroundStyle(on ? Theme.onAccent : Theme.text)
-                .padding(.horizontal, 13)
-                .frame(height: 34)
-                .background(Capsule().fill(on ? Theme.accent : Color.white.opacity(0.08)))
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(on ? .isSelected : [])
     }
 }
 

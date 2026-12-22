@@ -31,9 +31,11 @@ struct CreateStoryFlow: View {
     var body: some View {
         VStack(spacing: 0) {
             if generating {
-                GeneratingView(title: title)
+                ScrollView { GeneratingView(title: title) }
+                    .defaultScrollAnchor(.center, for: .alignment)
             } else if ownText != nil {
-                ownTextStep
+                ScrollView { ownTextStep }
+                    .scrollDismissesKeyboard(.interactively)
             } else {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 22) {
@@ -41,35 +43,21 @@ struct CreateStoryFlow: View {
                                       text: step == .who ? "Completează în Profil și nu te mai întrebăm." : nil)
                         stepContent
                         if let error {
-                            Text(error).font(.ktFootnote).foregroundStyle(Theme.Night.danger)
+                            Text(error).font(.ktFootnote).foregroundStyle(Theme.danger)
                         }
+                        stepActions
                     }
                     .padding(.horizontal, 20)
                     .padding(.top, 8)
+                    .padding(.bottom, FamilyLayout.section)
                 }
                 .scrollDismissesKeyboard(.interactively)
-                VStack(spacing: 8) {
-                    Button(action: next) {
-                        HStack(spacing: 6) {
-                            Text(step == .title ? "Creează povestea" : "Mai departe")
-                            if step != .title { Image(systemName: "chevron.right").font(.system(size: 14, weight: .bold)) }
-                        }
-                    }
-                    .buttonStyle(.ktPrimaryWide)
-                    if step == .topic {
-                        Button("Am deja textul poveștii ›") { ownText = "" }
-                            .font(.ktButton).foregroundStyle(Theme.accent)
-                    } else if step != .title {
-                        Text("Urmează: \(step == .who ? "tema" : "titlul (opțional)")")
-                            .font(.ktCaption).foregroundStyle(Theme.Night.muted)
-                    }
-                }
-                .padding(.horizontal, 20)
-                .padding(.bottom, 12)
+                .id(step)
             }
         }
-        .foregroundStyle(Theme.text)
-        .ktNightBackground()
+        .foregroundStyle(FamilyPalette.stories.ink)
+        .storyPaper()
+        .keyboardDoneButton()
         .navigationBarBackButtonHidden()
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
@@ -89,6 +77,26 @@ struct CreateStoryFlow: View {
             }
             // The Profile already says who the story is for: start with the topic.
             if step == .who, !needsWho { step = .topic }
+        }
+    }
+
+    private var stepActions: some View {
+        VStack(spacing: 8) {
+            Button(action: next) {
+                HStack(spacing: 6) {
+                    Text(step == .title ? "Creează povestea" : "Mai departe")
+                    if step != .title { Image(systemName: "chevron.right").font(.system(size: 14, weight: .bold)) }
+                }
+            }
+            .buttonStyle(StoryActionStyle())
+            if step == .topic {
+                Button("Am deja textul poveștii") { ownText = "" }
+                    .font(.ktButton).foregroundStyle(FamilyPalette.stories.accent)
+                    .frame(minHeight: FamilyLayout.target)
+            } else if step != .title {
+                Text(step == .who ? "Urmează tema" : "Urmează titlul opțional")
+                    .font(.ktCaption).foregroundStyle(FamilyPalette.stories.muted)
+            }
         }
     }
 
@@ -117,7 +125,7 @@ struct CreateStoryFlow: View {
     private var whoStep: some View {
         VStack(alignment: .leading, spacing: 22) {
             if family.childName.isEmpty {
-                NightField(label: "Eroul poveștii", text: $brief.childName, placeholder: "Ana")
+                StoryField(label: "Eroul poveștii", text: $brief.childName, placeholder: "Ana")
             }
             if family.childGender == nil {
                 VStack(alignment: .leading, spacing: 8) {
@@ -126,13 +134,13 @@ struct CreateStoryFlow: View {
                 }
             }
             if family.childBirthYear == nil {
-            VStack(alignment: .leading, spacing: 8) {
-                FieldLabel("Vârsta")
-                ChipRow(items: Self.ages.map { (id: "\($0)", label: "\($0) ani") }, selected: brief.age.map { String($0) }) { value in
-                    let age = Int(value)
-                    brief.age = brief.age == age ? nil : age
+                VStack(alignment: .leading, spacing: 8) {
+                    FieldLabel("Vârsta")
+                    ChipRow(items: Self.ages.map { (id: "\($0)", label: "\($0) ani") }, selected: brief.age.map { String($0) }) { value in
+                        let age = Int(value)
+                        brief.age = brief.age == age ? nil : age
+                    }
                 }
-            }
             }
         }
     }
@@ -142,7 +150,7 @@ struct CreateStoryFlow: View {
             ChipRow(items: Self.topics.map { (id: $0, label: $0) }, selectedSet: Set(brief.topics)) { topic in
                 if let i = brief.topics.firstIndex(of: topic) { brief.topics.remove(at: i) } else { brief.topics.append(topic) }
             }
-            NightField(label: "Altceva?", text: $brief.prompt, placeholder: "Ex.: prima zi de grădiniță")
+            StoryField(label: "Altceva?", text: $brief.prompt, placeholder: "Ex.: prima zi de grădiniță")
         }
     }
 
@@ -153,25 +161,27 @@ struct CreateStoryFlow: View {
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(item.label).font(.ktBodyEmphasis)
-                            Text(item.note).font(.ktFootnote).foregroundStyle(Theme.Night.muted)
+                            Text(item.note).font(.ktFootnote).foregroundStyle(FamilyPalette.stories.muted)
                         }
                         Spacer()
                         Image(systemName: brief.length == item.id ? "checkmark.circle.fill" : "circle")
                             .font(.title3)
-                            .foregroundStyle(brief.length == item.id ? Theme.accent : Theme.Night.muted)
+                            .foregroundStyle(brief.length == item.id ? FamilyPalette.stories.accent : FamilyPalette.stories.muted)
                     }
                     .padding(16)
-                    .background(Theme.Night.surface, in: RoundedRectangle(cornerRadius: 16))
-                    .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(brief.length == item.id ? Theme.accent : .clear, lineWidth: 1.5))
+                    .background(FamilyPalette.stories.surface, in: RoundedRectangle(cornerRadius: 16))
+                    .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(brief.length == item.id ? FamilyPalette.stories.accent : .clear, lineWidth: 1.5))
                 }
                 .buttonStyle(.plain)
+                .multilineTextAlignment(.leading)
+                .accessibilityAddTraits(brief.length == item.id ? .isSelected : [])
             }
         }
     }
 
     private var titleStep: some View {
         VStack(alignment: .leading, spacing: 16) {
-            NightField(label: "Titlul", text: $title, placeholder: brief.topics.first.map { "O poveste despre \($0)" } ?? "Ursulețul curajos")
+            StoryField(label: "Titlul", text: $title, placeholder: brief.topics.first.map { "O poveste despre \($0)" } ?? "Ursulețul curajos")
             voiceLine
         }
     }
@@ -179,7 +189,7 @@ struct CreateStoryFlow: View {
     /// "Citită de Carmen" (the voice is chosen in Profil › Vocea poveștilor).
     private var voiceLine: some View {
         let name = family.narratorName.isEmpty ? "Carmen" : String(family.narratorName.split(separator: " - ").first ?? "")
-        return (Text("Citită de ").foregroundStyle(Theme.Night.muted) + Text(name).bold().foregroundStyle(Theme.text))
+        return (Text("Citită de ").foregroundStyle(FamilyPalette.stories.muted) + Text(name).bold().foregroundStyle(FamilyPalette.stories.ink))
             .font(.ktCallout)
     }
 
@@ -188,19 +198,19 @@ struct CreateStoryFlow: View {
             StoryQuestion(kicker: brief.childName.isEmpty ? "Poveste nouă" : "Poveste nouă pentru \(brief.childName)",
                           title: "Am deja textul", text: "Lipește povestea, iar aplicația o citește cu voce tare.")
             TextEditor(text: Binding(get: { ownText ?? "" }, set: { ownText = $0 }))
+                .accessibilityLabel("Textul poveștii")
                 .scrollContentBackground(.hidden)
                 .font(.ktBody)
                 .padding(10)
                 .frame(minHeight: 220)
-                .background(Theme.Night.surface2, in: RoundedRectangle(cornerRadius: 14))
-            NightField(label: "Titlul (opțional)", text: $title, placeholder: "Vulpița Fifi")
+                .background(FamilyPalette.stories.secondarySurface, in: RoundedRectangle(cornerRadius: 14))
+            StoryField(label: "Titlul (opțional)", text: $title, placeholder: "Vulpița Fifi")
             voiceLine
             if let error {
-                Text(error).font(.ktFootnote).foregroundStyle(Theme.Night.danger)
+                Text(error).font(.ktFootnote).foregroundStyle(Theme.danger)
             }
-            Spacer(minLength: 0)
             Button { Task { await generate(useOwnText: true) } } label: { Text("Citește textul meu") }
-                .buttonStyle(.ktPrimaryWide)
+                .buttonStyle(StoryActionStyle())
                 .disabled((ownText ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
         }
         .padding(.horizontal, 20)
@@ -210,6 +220,7 @@ struct CreateStoryFlow: View {
     // MARK: Steps
 
     private func back() {
+        error = nil
         if ownText != nil { ownText = nil; return }
         let i = steps.firstIndex(of: step) ?? 0
         if i > 0 { withAnimation(.snappy) { step = steps[i - 1] } } else { onClose() }
@@ -275,24 +286,27 @@ struct CreateStoryFlow: View {
 /// While the story is being written and read (up to a few minutes).
 private struct GeneratingView: View {
     let title: String
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var pulse = false
 
     var body: some View {
         VStack(spacing: 18) {
             Spacer()
-            Text("✨")
+            Image(systemName: "sparkles")
+                .foregroundStyle(FamilyPalette.stories.accent)
+                .accessibilityHidden(true)
                 .font(.system(size: 72))
-                .scaleEffect(pulse ? 1.08 : 0.94)
+                .scaleEffect(pulse && !reduceMotion ? 1.08 : 0.94)
                 .animation(.easeInOut(duration: 1.2).repeatForever(autoreverses: true), value: pulse)
             Text("Scriem povestea").font(.system(.title, design: .serif, weight: .semibold))
-            Text("„\(title)”").font(.ktCallout).foregroundStyle(Theme.Night.muted)
+            Text("„\(title)”").font(.ktCallout).foregroundStyle(FamilyPalette.stories.muted)
             Text("Durează cam un minut sau două: o scriem, apoi o citim cu vocea aleasă.")
-                .font(.ktFootnote).foregroundStyle(Theme.Night.muted).multilineTextAlignment(.center)
-            ProgressView().tint(Theme.Night.moon).padding(.top, 6)
+                .font(.ktFootnote).foregroundStyle(FamilyPalette.stories.muted).multilineTextAlignment(.center)
+            ProgressView().tint(FamilyPalette.stories.accent).padding(.top, 6)
             Spacer()
         }
         .padding(.horizontal, 32)
-        .onAppear { pulse = true }
+        .onAppear { pulse = !reduceMotion }
     }
 }
 
@@ -304,15 +318,15 @@ struct StoryQuestion: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(kicker.uppercased(with: Locale(identifier: "ro")))
-                .font(.system(.caption, weight: .bold)).tracking(1.4)
-                .foregroundStyle(Theme.accent)
+            Text(kicker).font(.subheadline.bold())
+                .foregroundStyle(FamilyPalette.stories.accent)
             Text(title)
-                .font(.system(.largeTitle, design: .serif, weight: .semibold))
-                .foregroundStyle(Theme.text)
+                .font(.ktTitle)
+                .accessibilityAddTraits(.isHeader)
+                .foregroundStyle(FamilyPalette.stories.ink)
                 .fixedSize(horizontal: false, vertical: true)
             if let text {
-                Text(text).font(.ktCallout).foregroundStyle(Theme.Night.muted).fixedSize(horizontal: false, vertical: true)
+                Text(text).font(.ktCallout).foregroundStyle(FamilyPalette.stories.muted).fixedSize(horizontal: false, vertical: true)
             }
         }
     }
@@ -324,11 +338,11 @@ struct StepDots: View {
     var body: some View {
         HStack(spacing: 5) {
             ForEach(0..<count, id: \.self) { i in
-                Capsule().fill(i == current ? Theme.accent : Color.white.opacity(0.3))
+                Capsule().fill(i == current ? FamilyPalette.stories.accent : FamilyPalette.stories.muted.opacity(0.4))
                     .frame(width: i == current ? 20 : 7, height: 7)
             }
         }
-        .animation(.snappy, value: current)
+        .accessibilityElement(children: .ignore)
         .accessibilityLabel("Pasul \(current + 1) din \(count)")
     }
 }
@@ -337,27 +351,26 @@ struct FieldLabel: View {
     let text: String
     init(_ text: String) { self.text = text }
     var body: some View {
-        Text(text.uppercased(with: Locale(identifier: "ro")))
-            .font(.ktLabel).tracking(1.2)
-            .foregroundStyle(Theme.Night.muted)
+        Text(text).font(.headline)
+            .foregroundStyle(FamilyPalette.stories.muted)
     }
 }
 
-/// A labelled text field on the night background (the keyboard's microphone dictates).
-struct NightField: View {
+/// Keep the label visible while typing or dictating.
+struct StoryField: View {
     let label: String
     @Binding var text: String
     var placeholder = ""
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            FieldLabel(label)
-            TextField("", text: $text, prompt: Text(placeholder).foregroundStyle(Theme.Night.muted))
+            FieldLabel(label).accessibilityHidden(true)
+            TextField(label, text: $text, prompt: Text(placeholder).foregroundStyle(FamilyPalette.stories.muted))
                 .font(.ktBody)
                 .padding(.horizontal, 14)
-                .frame(height: 50)
-                .background(Theme.Night.surface2, in: RoundedRectangle(cornerRadius: 14))
-                .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(.white.opacity(0.12)))
+                .frame(minHeight: 52)
+                .background(FamilyPalette.stories.secondarySurface, in: RoundedRectangle(cornerRadius: 14))
+                .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(FamilyPalette.stories.ink.opacity(0.15)))
         }
     }
 }
@@ -373,16 +386,10 @@ struct ChipRow: View {
         FlowLayout(spacing: 8) {
             ForEach(items, id: \.id) { item in
                 let on = item.id == selected || selectedSet.contains(item.id)
-                Button { onTap(item.id); Haptics.select() } label: {
-                    Text(item.label)
-                        .font(.system(.subheadline, weight: .semibold))
-                        .foregroundStyle(on ? Theme.onAccent : Theme.text)
-                        .padding(.horizontal, 14)
-                        .frame(height: 38)
-                        .background(Capsule().fill(on ? Theme.accent : Theme.Night.surface2))
+                FamilyFilter(palette: .stories, title: item.label, selected: on) {
+                    onTap(item.id)
+                    Haptics.select()
                 }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(on ? .isSelected : [])
             }
         }
     }
@@ -396,7 +403,7 @@ struct FlowLayout: Layout {
         let width = proposal.width ?? .infinity
         var x: CGFloat = 0, y: CGFloat = 0, rowHeight: CGFloat = 0, widest: CGFloat = 0
         for view in subviews {
-            let size = view.sizeThatFits(.unspecified)
+            let size = view.sizeThatFits(ProposedViewSize(width: proposal.width, height: nil))
             if x > 0, x + size.width > width { x = 0; y += rowHeight + spacing; rowHeight = 0 }
             x += size.width + spacing
             rowHeight = max(rowHeight, size.height)
@@ -408,7 +415,7 @@ struct FlowLayout: Layout {
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
         var x = bounds.minX, y = bounds.minY, rowHeight: CGFloat = 0
         for view in subviews {
-            let size = view.sizeThatFits(.unspecified)
+            let size = view.sizeThatFits(ProposedViewSize(width: bounds.width, height: nil))
             if x > bounds.minX, x + size.width > bounds.maxX { x = bounds.minX; y += rowHeight + spacing; rowHeight = 0 }
             view.place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(size))
             x += size.width + spacing

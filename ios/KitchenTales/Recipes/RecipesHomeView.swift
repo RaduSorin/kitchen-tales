@@ -46,10 +46,10 @@ struct RecipesHomeView: View {
             handledLaunch = true
             if ["recipe", "cook", "cook-ingredients", "recipe-delete", "recipe-steps", "recipe-notes", "recipe-facts"].contains(LaunchOptions.screen),
                let first = store.recipes.first, kitchen.homePath.isEmpty {
-                kitchen.homePath = [.recipe(first.id)]
+                kitchen.homePath.append(RecipeRoute.recipe(first.id))
             }
             if ["search", "search-results"].contains(LaunchOptions.screen), kitchen.homePath.isEmpty {
-                kitchen.homePath = [.search]
+                kitchen.homePath.append(RecipeRoute.search)
             }
         }
     }
@@ -276,7 +276,7 @@ private struct RestOfWeek: View {
                 dayLabel(name)
                 Text("Nimic plănuit").font(.ktBody).foregroundStyle(Theme.muted)
                 Spacer(minLength: 4)
-                Button("Alege") { kitchen.homePath.append(.week) }
+                Button("Alege") { kitchen.homePath.append(RecipeRoute.week) }
                     .font(.ktBodyEmphasis).frame(minHeight: 44)
                     .foregroundStyle(Theme.accent)
                     .accessibilityLabel("Alege ceva pentru \(name.lowercased(with: Locale(identifier: "ro")))")

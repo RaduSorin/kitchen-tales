@@ -180,7 +180,7 @@ struct AddFlow: View {
                     FinishStoryView(draft: draft, onDone: { dismiss(); onAdded() })
                 }
         }
-        .environment(\.colorScheme, .dark)
+        .tint(FamilyPalette.stories.accent)
         .onAppear {
             if LaunchOptions.screen == "add-finish", draft == nil {
                 let demo = StoryDraft(source: .recording, collection: folder)
@@ -209,35 +209,35 @@ struct AddFlow: View {
 
     /// The web's "Încarcă un fișier": the question, then a dashed box to pick the file.
     private var uploadStart: some View {
-        VStack(alignment: .leading, spacing: 22) {
-            StoryQuestion(kicker: "Încarcă un fișier", title: "Adaugă o poveste de pe telefon", text: nil)
-            Button { picking = true } label: {
-                VStack(spacing: 8) {
-                    Image(systemName: "arrow.up")
-                        .font(.system(size: 22, weight: .bold))
-                        .foregroundStyle(Theme.Night.ink)
-                        .frame(width: 52, height: 52)
-                        .background(RoundedRectangle(cornerRadius: 16).fill(Color(hex: 0x74E0D0)))
-                    Text("Alege un fișier audio").font(.ktBodyEmphasis).foregroundStyle(Theme.text)
-                    Text("MP3, M4A sau WAV, din Fișiere, iCloud sau AirDrop")
-                        .font(.ktFootnote).foregroundStyle(Theme.Night.muted).multilineTextAlignment(.center)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 22) {
+                StoryQuestion(kicker: "Încarcă un fișier", title: "Adaugă o poveste de pe telefon", text: nil)
+                Button { picking = true } label: {
+                    VStack(spacing: 8) {
+                        Image(systemName: "arrow.up")
+                            .font(.system(size: 22, weight: .bold))
+                            .foregroundStyle(FamilyPalette.stories.onAccent)
+                            .frame(width: 52, height: 52)
+                            .background(RoundedRectangle(cornerRadius: 16).fill(FamilyPalette.stories.accent))
+                        Text("Alege un fișier audio").font(.ktBodyEmphasis).foregroundStyle(FamilyPalette.stories.ink)
+                        Text("MP3, M4A sau WAV, din Fișiere, iCloud sau AirDrop")
+                            .font(.ktFootnote).foregroundStyle(FamilyPalette.stories.muted).multilineTextAlignment(.center)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 34).padding(.horizontal, 16)
+                    .background(RoundedRectangle(cornerRadius: 24).fill(FamilyPalette.stories.surface))
+                    .overlay(RoundedRectangle(cornerRadius: 24).strokeBorder(FamilyPalette.stories.accent.opacity(0.45), style: StrokeStyle(lineWidth: 2, dash: [7, 5])))
                 }
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 34).padding(.horizontal, 16)
-                .background(RoundedRectangle(cornerRadius: 24).fill(Theme.Night.surface))
-                .overlay(RoundedRectangle(cornerRadius: 24).strokeBorder(.white.opacity(0.18), style: StrokeStyle(lineWidth: 2, dash: [7, 5])))
+                .buttonStyle(PressableStyle())
+                if let pickError {
+                    Text(pickError).font(.ktFootnote).foregroundStyle(Theme.danger)
+                }
             }
-            .buttonStyle(PressableStyle())
-            if let pickError {
-                Text(pickError).font(.ktFootnote).foregroundStyle(Theme.Night.danger)
-            }
-            Spacer()
+            .foregroundStyle(FamilyPalette.stories.ink)
+            .padding(.horizontal, 20)
+            .padding(.top, 8)
         }
-        .foregroundStyle(Theme.text)
-        .padding(.horizontal, 20)
-        .padding(.top, 8)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .ktNightBackground()
+        .storyPaper()
         .toolbar { ToolbarItem(placement: .topBarLeading) { CloseButton(symbol: "chevron.left") { dismiss() } } }
         .fileImporter(isPresented: $picking, allowedContentTypes: [.audio, .mp3, .mpeg4Audio, .wav]) { result in
             Task { await picked(result) }
@@ -274,7 +274,7 @@ struct CloseButton: View {
         Button(action: action) {
             Image(systemName: symbol)
                 .font(.system(size: 15, weight: .bold))
-                .foregroundStyle(Theme.text)
+                .foregroundStyle(FamilyPalette.stories.ink)
                 .frame(width: 44, height: 44)
                 .background(.ultraThinMaterial, in: Circle())
         }

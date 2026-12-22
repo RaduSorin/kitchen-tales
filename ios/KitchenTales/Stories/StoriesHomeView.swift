@@ -50,7 +50,6 @@ struct StoriesHomeView: View {
                             StoryLeadActions(slide: first, queue: slides.map(\.story))
                         }
                     }
-                    .padding(.top, kid.active ? 48 : 0)
 
                     VStack(alignment: .leading, spacing: 20) {
                         if store.showingCopy { FamilyCopyNotice { await store.refresh() } }

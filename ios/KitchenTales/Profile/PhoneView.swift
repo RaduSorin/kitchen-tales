@@ -8,7 +8,7 @@ struct PhoneView: View {
 
     var body: some View {
         ProfilePage(title: "Pe acest telefon") {
-            OfflineSection(rowBackground: night ? Theme.Night.surface : Theme.surface)
+            OfflineSection(rowBackground: night ? FamilyPalette.stories.surface : Theme.surface)
             Section {
                 Toggle("Clic pe raft", isOn: $shelfClick).tint(Theme.accent)
             } footer: {

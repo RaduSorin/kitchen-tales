@@ -136,14 +136,14 @@ private struct SignedInRoot: View {
         case .openRecipe(let id):
             guard !kid.active else { return }
             area.selection = .recipes
-            kitchen.recipePath = [.recipe(id)]
+            kitchen.recipePath = NavigationPath([RecipeRoute.recipe(id)])
         case .bedtime:
             area.current = .stories
             Bedtime.shared.open()
         case .openList, .openWeek:
             guard !kid.active else { return }
             area.selection = .home
-            kitchen.homePath = command == .openList ? [.list] : [.week]
+            kitchen.homePath = NavigationPath([command == .openList ? RecipeRoute.list : RecipeRoute.week])
         }
     }
 }

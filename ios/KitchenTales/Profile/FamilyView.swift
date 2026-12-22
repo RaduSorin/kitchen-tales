@@ -1,8 +1,9 @@
 import SwiftUI
 
-/// "Familie și partajare": the people who can sign in (only admins see them and invite), the
+/// "Familie și invitații": the people who can sign in (only admins see them and invite), the
 /// space's name and what this space shares with every account.
 struct FamilyView: View {
+    @Environment(\.dynamicTypeSize) private var size
     @Environment(AuthModel.self) private var auth
     @Environment(ProfileStore.self) private var profile
     @Environment(RecipeStore.self) private var recipes
@@ -55,12 +56,15 @@ struct FamilyView: View {
                 .foregroundStyle(Theme.accent)
                 .frame(width: 34, height: 34)
                 .background(Circle().fill(Theme.accent.opacity(0.12)))
-                .overlay(Circle().strokeBorder(Theme.accent.opacity(0.3)))
-            Text(title).font(.ktBody).foregroundStyle(Theme.text)
-            Spacer()
-            if let value { Text(value).font(.ktBody).foregroundStyle(Theme.muted) }
-            if chevron { Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.muted.opacity(0.6)) }
+                .accessibilityHidden(true)
+            FamilyLayout.row(size) {
+                Text(title).font(.ktBody).foregroundStyle(Theme.text)
+                if !size.isAccessibilitySize { Spacer(minLength: 0) }
+                if let value { Text(value).font(.ktBody).foregroundStyle(Theme.muted) }
+            }
+            if chevron { Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.muted).accessibilityHidden(true) }
         }
+        .frame(minHeight: FamilyLayout.target)
         .contentShape(Rectangle())
     }
 }
@@ -68,6 +72,7 @@ struct FamilyView: View {
 /// "Persoane", like the web: who is in our space, who has a separate account, resending an
 /// invitation that was not used yet, and "Invită pe cineva".
 struct PeopleView: View {
+    @Environment(\.dynamicTypeSize) private var size
     @Environment(AuthModel.self) private var auth
     @Environment(ProfileStore.self) private var profile
     @Environment(KitchenModel.self) private var kitchen
@@ -95,14 +100,15 @@ struct PeopleView: View {
         if !people.isEmpty {
             Section {
                 ForEach(people) { m in
-                    HStack(spacing: 12) {
+                    FamilyLayout.row(size) {
                         Text(String(m.email.prefix(1)).uppercased())
                             .font(.system(.body, weight: .semibold))
-                            .foregroundStyle(.white)
-                            .frame(width: 34, height: 34)
-                            .background(Circle().fill(LinearGradient(colors: [Color(hex: 0xE7A26B), Color(hex: 0xC4664A)], startPoint: .topLeading, endPoint: .bottomTrailing)))
+                            .foregroundStyle(Theme.onAccent)
+                            .frame(minWidth: 44, minHeight: 44)
+                            .background(Theme.accent, in: Circle())
+                            .accessibilityHidden(true)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(m.email).font(.ktBody).foregroundStyle(Theme.text).lineLimit(1).truncationMode(.middle)
+                            Text(m.email).font(.ktBody).foregroundStyle(Theme.text)
                             Text(note(m, me: me)).font(.ktFootnote).foregroundStyle(Theme.muted)
                         }
                         Spacer()
@@ -110,14 +116,14 @@ struct PeopleView: View {
                             Button("Retrimite") { resend(m) }
                                 .font(.system(.footnote, weight: .semibold))
                                 .foregroundStyle(Theme.text)
-                                .padding(.horizontal, 12).frame(height: 32)
+                                .padding(.horizontal, 12).frame(minHeight: 44)
                                 .background(Capsule().fill(Theme.ink.opacity(0.1)))
                                 .buttonStyle(.plain)
                         }
                     }
                 }
             } header: {
-                Text(title.uppercased(with: Locale(identifier: "ro"))).font(.ktLabel).tracking(1.1).foregroundStyle(Theme.accent)
+                Text(title).textCase(nil).font(.headline).foregroundStyle(Theme.text)
             } footer: {
                 Text(hint)
             }
@@ -158,6 +164,7 @@ private struct InviteSheet: View {
         NavigationStack {
             List {
                 Section {
+                    Text("E-mail").font(.headline).accessibilityHidden(true)
                     TextField("E-mailul persoanei", text: $email)
                         .keyboardType(.emailAddress)
                         .textContentType(.emailAddress)
@@ -172,14 +179,13 @@ private struct InviteSheet: View {
                     choice("Doar ce partajez", "un prieten, bunica", on: separate) { separate = true }
                     choice("Tot, în spațiul nostru", "partenerul de viață", on: !separate) { separate = false }
                 } header: {
-                    Text("CE VEDE").font(.ktLabel).tracking(1.1).foregroundStyle(Theme.accent)
+                    Text("Ce vede").textCase(nil).font(.headline).foregroundStyle(Theme.text)
                 } footer: {
                     Text("Primește un e-mail cu parola de început, apoi poate intra din aplicație.")
                 }
                 .listRowBackground(Theme.surface)
             }
-            .scrollContentBackground(.hidden)
-            .background(Theme.background.ignoresSafeArea())
+            .ktProfileList(night: false)
             .navigationTitle("Invită pe cineva")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -244,7 +250,7 @@ struct SharingView: View {
             Section {
                 ForEach(myStories) { story in
                     Toggle(isOn: Binding(get: { story.shared }, set: { on in Task { _ = await stories.setShared(story.id, on, spaceName: name) } })) {
-                        Text("\(story.emoji)  \(story.title)").font(.ktBody).lineLimit(1)
+                        Text("\(story.emoji)  \(story.title)").font(.ktBody)
                     }
                 }
                 if myStories.isEmpty { Text("Nicio poveste încă.").foregroundStyle(Theme.muted) }
@@ -255,7 +261,7 @@ struct SharingView: View {
             Section {
                 ForEach(myRecipes) { recipe in
                     Toggle(isOn: Binding(get: { recipe.shared }, set: { on in Task { _ = await recipes.setShared(recipe.id, on, spaceName: name) } })) {
-                        Text(recipe.title).font(.ktBody).lineLimit(1)
+                        Text(recipe.title).font(.ktBody)
                     }
                 }
                 if myRecipes.isEmpty { Text("Nicio rețetă încă.").foregroundStyle(Theme.muted) }
@@ -270,6 +276,6 @@ struct SharingView: View {
     }
 
     private func header(_ text: String) -> some View {
-        Text(text.uppercased(with: Locale(identifier: "ro"))).font(.ktLabel).tracking(1.1).foregroundStyle(Theme.accent)
+        Text(text).textCase(nil).font(.headline).foregroundStyle(Theme.text)
     }
 }

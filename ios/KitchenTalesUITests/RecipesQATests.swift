@@ -14,6 +14,18 @@ final class RecipesQATests: QABase {
 
     // MARK: Acasă
 
+    func testR01b_SearchAcrossCollections() {
+        launch(area: "recipes", tab: "home", screen: "search")
+        enter("Aladdin")
+        expect("Nimic nu se potrivește", .any, exact: false)
+        tap("Toate", .button)
+        tap("Aladdin", .button, exact: false)
+        expect("Ascultă", .button, exact: false)
+        goBack()
+        expect("Aladdin", .button, exact: false)
+        check(el("Toate", .button).isSelected, "returning keeps the selected search scope")
+    }
+
     func testR01_Home() {
         launch(area: "recipes", tab: "home", extra: ["-kt-recipes-view", "grid"])
         shot("home-azi")

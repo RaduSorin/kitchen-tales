@@ -46,7 +46,7 @@ struct WeekView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                Button { kitchen.homePath.append(.list) } label: { Label("Cumpărături", systemImage: "basket") }
+                Button { kitchen.homePath.append(RecipeRoute.list) } label: { Label("Cumpărături", systemImage: "basket") }
             }
         }
         .sheet(item: $adding) { pick in PickRecipeSheet(day: pick.day) }
@@ -313,7 +313,7 @@ private struct PlannedCard: View {
     @Environment(RecipeStore.self) private var store
     @Environment(KitchenModel.self) private var kitchen
 
-    private func open() { kitchen.homePath.append(.recipe(recipe.id)) }
+    private func open() { kitchen.homePath.append(RecipeRoute.recipe(recipe.id)) }
 
     var body: some View {
         HStack(spacing: 2) {

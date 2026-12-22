@@ -4,8 +4,9 @@ import SwiftUI
 /// (full screen over every tab) and a short message at the bottom ("Am pus 6 ingrediente în listă").
 @MainActor @Observable
 final class KitchenModel {
-    var homePath: [RecipeRoute] = LaunchOptions.area == .stories ? [] : RecipeRoute.initialHomePath(LaunchOptions.tab.flatMap(AppTab.init(rawValue:)))
-    var recipePath: [RecipeRoute] = []
+    /// Search can push both RecipeRoute and StoryRoute on either stack.
+    var homePath = NavigationPath(LaunchOptions.area == .stories ? [] : RecipeRoute.initialHomePath(LaunchOptions.tab.flatMap(AppTab.init(rawValue:))))
+    var recipePath = NavigationPath()
     var cooking: CookSession?
     private(set) var toast: String?
     @ObservationIgnored private var toastTask: Task<Void, Never>?
@@ -57,7 +58,7 @@ extension View {
             switch route {
             case .recipe(let id): RecipeDetailView(recipeId: id)
             case .category(let name): RecipeListView(category: name)
-            case .search: SearchView()
+            case .search: SearchView().storyDetailDestination()
             case .week: WeekView()
             case .list: ShoppingView()
             }

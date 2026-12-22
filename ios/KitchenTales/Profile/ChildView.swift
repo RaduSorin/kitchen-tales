@@ -18,17 +18,19 @@ struct ChildView: View {
         let s = profile.settings
         ProfilePage(title: s.childName.isEmpty ? "Copilul" : s.childName) {
             Section {
-                TextField("Prenume", text: $name)
-                    .font(.ktBody)
-                    .textContentType(.givenName)
-                    .submitLabel(.done)
-                    .onSubmit(saveName)
-                    .onChange(of: name) { saveName() }
+                LabeledContent("Prenume") {
+                    TextField("Prenume", text: $name)
+                        .multilineTextAlignment(.trailing)
+                        .font(.ktBody)
+                        .textContentType(.givenName)
+                        .submitLabel(.done)
+                        .onSubmit(saveName)
+                        .onChange(of: name) { saveName() }
+                }
                 Picker("Fetiță sau băiețel", selection: Binding(get: { s.childGender ?? "" }, set: { v in profile.update { $0.childGender = v.isEmpty ? nil : v } })) {
                     Text("Fetiță").tag("girl")
                     Text("Băiețel").tag("boy")
                 }
-                .pickerStyle(.segmented)
                 Picker("Anul nașterii", selection: Binding(get: { s.childBirthYear ?? 0 }, set: { v in profile.update { $0.childBirthYear = v == 0 ? nil : v } })) {
                     Text("Nu spun").tag(0)
                     ForEach(years, id: \.self) { year in Text(verbatim: "\(year) · \(ageLabel(year))").tag(year) }
@@ -47,7 +49,7 @@ struct ChildView: View {
                 NavigationLink(value: ProfileRoute.bedtime) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Ora de culcare").font(.ktBody)
-                        Text(bedtimeSummary).font(.ktFootnote).foregroundStyle(Theme.muted).lineLimit(1)
+                        Text(bedtimeSummary).font(.ktFootnote).foregroundStyle(Theme.muted)
                     }
                 }
             } header: {
@@ -87,7 +89,7 @@ struct ChildView: View {
                 NavigationLink {
                     KidFoldersView()
                 } label: {
-                    LabeledContent("Foldere", value: foldersSummary)
+                    LabeledContent("Dosare", value: Self.folderSummary(selected: s.kidFolders, available: stories.allFolders))
                 }
                 NavigationLink {
                     KidVolumeView()
@@ -120,11 +122,11 @@ struct ChildView: View {
         return name.isEmpty ? "Dă-i telefonul copilului" : "Dă-i telefonul \(Self.dative(name))"
     }
 
-    private var foldersSummary: String {
-        let all = stories.allFolders
-        let picked = profile.settings.kidFolders.filter { all.contains($0) }
-        if picked.isEmpty { return "toate" }
-        return picked.count == 1 ? picked[0] : "\(picked.count) din \(all.count)"
+    static func folderSummary(selected: [String], available: [String]) -> String {
+        guard !selected.isEmpty else { return "Toate dosarele" }
+        let picked = selected.filter { available.contains($0) }
+        guard !picked.isEmpty else { return "Niciun dosar disponibil" }
+        return picked.count == 1 ? picked[0] : "\(picked.count) din \(available.count)"
     }
 
     private var volumeSummary: String {
@@ -164,7 +166,7 @@ struct ChildView: View {
     }
 
     private func header(_ text: String) -> some View {
-        Text(text.uppercased(with: Locale(identifier: "ro"))).font(.ktLabel).tracking(1.1).foregroundStyle(Theme.accent)
+        Text(text).textCase(nil).font(.headline).foregroundStyle(Theme.text)
     }
 
     private func saveName() {
@@ -192,24 +194,59 @@ private struct KidFoldersView: View {
     @Environment(StoryStore.self) private var stories
     @Environment(\.profileNight) private var night
 
+    @State private var confirmAll = false
+
     var body: some View {
         let picked = Set(profile.settings.kidFolders)
-        ProfilePage(title: "Ce foldere vede") {
+        let available = stories.allFolders
+        let missing = picked.subtracting(available).sorted()
+        ProfilePage(title: "Dosare pentru copil") {
             Section {
-                Button { profile.update { $0.kidFolders = [] } } label: { row("Toate folderele", on: picked.isEmpty) }
-                ForEach(stories.allFolders, id: \.self) { name in
-                    Button {
-                        profile.update { s in
-                            if s.kidFolders.contains(name) { s.kidFolders.removeAll { $0 == name } } else { s.kidFolders.append(name) }
-                        }
-                        Haptics.select()
-                    } label: { row(name, on: picked.contains(name)) }
-                }
+                Button { confirmAll = true } label: { row("Toate dosarele", on: picked.isEmpty) }
+                    .disabled(picked.isEmpty)
             } footer: {
-                Text("În modul copil se văd doar poveștile din folderele bifate.")
+                Text("Fără dosare bifate, copilul vede toate poveștile, inclusiv din dosarele adăugate pe viitor.")
             }
             .profileRows(night)
+            Section("Alege doar anumite dosare") {
+                ForEach(available, id: \.self) { name in
+                    choice(name, picked: picked)
+                }
+            }
+            .profileRows(night)
+            if !missing.isEmpty {
+                Section {
+                    ForEach(missing, id: \.self) { name in
+                        choice(name, picked: picked)
+                    }
+                } header: {
+                    Text("Dosare indisponibile")
+                } footer: {
+                    Text("Aceste dosare sunt încă în selecție. Dacă sunt singurele bifate, copilul nu vede nicio poveste.")
+                }
+                .profileRows(night)
+            }
         }
+        .alert("Permiți toate dosarele?", isPresented: $confirmAll) {
+            Button("Permite toate dosarele") { profile.update { $0.kidFolders = [] } }
+            Button("Renunță", role: .cancel) {}
+        } message: {
+            Text("Copilul va avea acces și la poveștile din dosarele noi.")
+        }
+    }
+
+    private func choice(_ name: String, picked: Set<String>) -> some View {
+        Button {
+            if picked.count == 1 && picked.contains(name) {
+                confirmAll = true
+            } else {
+                profile.update { s in
+                    if picked.contains(name) { s.kidFolders.removeAll { $0 == name } }
+                    else { s.kidFolders.append(name) }
+                }
+                Haptics.select()
+            }
+        } label: { row(name, on: picked.contains(name)) }
     }
 
     private func row(_ title: String, on: Bool) -> some View {
@@ -218,6 +255,8 @@ private struct KidFoldersView: View {
             Spacer()
             if on { Image(systemName: "checkmark").font(.system(size: 15, weight: .bold)).foregroundStyle(Theme.accent) }
         }
+        .frame(minHeight: FamilyLayout.target)
+        .accessibilityAddTraits(on ? .isSelected : [])
         .contentShape(Rectangle())
     }
 }
@@ -231,23 +270,26 @@ struct NewPinSheet: View {
 
     var body: some View {
         NavigationStack {
-            PinPad(title: first == nil ? "Alege un PIN de 4 cifre" : "Scrie-l încă o dată", message: message) { pin in
-                if let first {
-                    if first == pin {
-                        onDone(pin)
-                        Haptics.success()
-                        dismiss()
+            ScrollView {
+                PinPad(title: first == nil ? "Alege un PIN de 4 cifre" : "Scrie-l încă o dată", message: message) { pin in
+                    if let first {
+                        if first == pin {
+                            onDone(pin)
+                            Haptics.success()
+                            dismiss()
+                        } else {
+                            self.first = nil
+                            message = "Nu se potrivesc. Începe din nou."
+                            Haptics.warning()
+                        }
                     } else {
-                        self.first = nil
-                        message = "Nu se potrivesc. Începe din nou."
-                        Haptics.warning()
+                        first = pin
+                        message = "Cu el ieși din modul copil."
                     }
-                } else {
-                    first = pin
-                    message = "Cu el ieși din modul copil."
                 }
             }
-            .background(Theme.background.ignoresSafeArea())
+            .defaultScrollAnchor(.center, for: .alignment)
+            .background { FamilyPaper(palette: .kitchen).ignoresSafeArea() }
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Renunță") { dismiss() } } }
         }
         .presentationDetents([.large])
@@ -266,7 +308,6 @@ struct PinPad: View {
 
     var body: some View {
         VStack(spacing: 22) {
-            Spacer(minLength: 10)
             Text(title).font(.ktTitle2).foregroundStyle(Theme.text).multilineTextAlignment(.center)
             HStack(spacing: 18) {
                 ForEach(0..<4, id: \.self) { i in
@@ -276,44 +317,52 @@ struct PinPad: View {
                         .frame(width: 16, height: 16)
                 }
             }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("PIN")
+            .accessibilityValue("\(digits.count) din 4 cifre introduse")
             Text(message ?? " ").font(.ktFootnote).foregroundStyle(Theme.muted).multilineTextAlignment(.center).frame(minHeight: 34)
-            LazyVGrid(columns: Array(repeating: GridItem(.fixed(84), spacing: 22), count: 3), spacing: 16) {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(minimum: 44), spacing: 12), count: 3), spacing: 16) {
                 ForEach(["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "⌫"], id: \.self) { key in
                     if key.isEmpty, let faceAction {
                         Button { faceAction() } label: {
                             Image(systemName: ParentCheck.symbol)
                                 .font(.system(size: 30, weight: .regular))
                                 .foregroundStyle(Theme.accent)
-                                .frame(width: 76, height: 76)
+                                .frame(maxWidth: .infinity, minHeight: 64)
+                                .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel(ParentCheck.biometryName ?? "Face ID")
                     } else if key.isEmpty {
-                        Color.clear.frame(width: 76, height: 76)
+                        Color.clear.frame(maxWidth: .infinity, minHeight: 64)
                     } else {
                         Button { press(key) } label: {
                             Text(key)
-                                .font(.system(size: 30, weight: .regular, design: .rounded))
+                                .font(.system(.title, design: .rounded))
+                                .minimumScaleFactor(0.6)
+                                .lineLimit(1)
                                 .foregroundStyle(Theme.text)
-                                .frame(width: 76, height: 76)
-                                .background(Circle().fill(key == "⌫" ? Color.clear : Color.white.opacity(0.09)))
+                                .frame(maxWidth: .infinity, minHeight: 64)
+                                .background(Circle().fill(key == "⌫" ? Color.clear : Theme.accent.opacity(0.12)))
+                                .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel(key == "⌫" ? "Șterge" : key)
                     }
                 }
             }
-            .disabled(disabled)
+            .frame(maxWidth: 300)
+            .disabled(disabled || digits.count == 4)
             .opacity(disabled ? 0.4 : 1)
-            Spacer()
         }
+        .padding(FamilyLayout.gutter)
         .frame(maxWidth: .infinity)
     }
 
     private func press(_ key: String) {
+        guard !disabled, digits.count < 4 else { return }
         Haptics.tap()
         if key == "⌫" { if !digits.isEmpty { digits.removeLast() }; return }
-        guard digits.count < 4 else { return }
         digits += key
         if digits.count == 4 {
             let pin = digits

@@ -145,6 +145,9 @@ final class SystemQATests: QABase {
             ("recipes", "week", nil, "week"),
             ("recipes", "list", nil, "list"),
             ("recipes", "profile", nil, "profile"),
+            ("recipes", "profile", "profile-child", "child-settings"),
+            ("recipes", "home", "search-results", "search-results"),
+            ("stories", "favorites", nil, "favorites"),
             ("stories", "home", nil, "stories-home"),
             ("stories", "library", nil, "library"),
             ("stories", "home", "player", "player"),
@@ -158,6 +161,9 @@ final class SystemQATests: QABase {
         }
         launch(demo: false, extra: big)
         shot("ax3-login")
+        launch(screen: "login-code", demo: false, extra: big)
+        shot("ax3-login-code")
+        audit("ax3-login-code")
     }
 
     /// The main screens at normal text size: run alone on a small iPhone and an iPad.

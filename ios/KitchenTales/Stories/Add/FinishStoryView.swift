@@ -11,6 +11,7 @@ struct FinishStoryView: View {
     @Environment(StoryStore.self) private var store
     @Environment(AuthModel.self) private var auth
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var size
     @State private var photo: PhotosPickerItem?
     @State private var saving = false
     @State private var error: String?
@@ -18,39 +19,36 @@ struct FinishStoryView: View {
     static let emojis = ["🐻", "🦊", "🐰", "🦁", "🐉", "🧚", "👑", "🚀", "🌙", "⭐", "🐢", "🦄"]
 
     var body: some View {
-        VStack(spacing: 0) {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 24) {
-                    PreviewPlayer(draft: draft)
-                    NightField(label: "Titlul", text: $draft.title, placeholder: "Titlul poveștii")
-                    coverPicker
-                    shelf
-                    if draft.source != .generated {
-                        Text("Se salvează și pe acest telefon, merge și fără internet.")
-                            .font(.ktFootnote).foregroundStyle(Theme.Night.muted)
-                    }
-                    if let error {
-                        Text(error).font(.ktFootnote).foregroundStyle(Theme.Night.danger)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 24) {
+                PreviewPlayer(draft: draft)
+                StoryField(label: "Titlul", text: $draft.title, placeholder: "Titlul poveștii")
+                coverPicker
+                shelf
+                if draft.source != .generated {
+                    Text("Se salvează și pe acest telefon, merge și fără internet.")
+                        .font(.ktFootnote).foregroundStyle(FamilyPalette.stories.muted)
+                }
+                if let error {
+                    Text(error).font(.ktFootnote).foregroundStyle(Theme.danger)
+                }
+                Button { Task { await save() } } label: {
+                    if saving {
+                        HStack(spacing: 10) { ProgressView().tint(FamilyPalette.stories.onAccent); Text("Se încarcă…") }
+                    } else {
+                        Text("Pune pe raft")
                     }
                 }
-                .padding(.horizontal, 20)
-                .padding(.vertical, 8)
+                .buttonStyle(StoryActionStyle())
+                .disabled(saving || draft.title.trimmingCharacters(in: .whitespaces).isEmpty)
             }
-            .scrollDismissesKeyboard(.interactively)
-            Button { Task { await save() } } label: {
-                if saving {
-                    HStack(spacing: 10) { ProgressView().tint(Theme.onAccent); Text("Se încarcă…") }
-                } else {
-                    Text("Pune pe raft")
-                }
-            }
-            .buttonStyle(.ktPrimaryWide)
-            .disabled(saving || draft.title.trimmingCharacters(in: .whitespaces).isEmpty)
-            .padding(.horizontal, 20)
-            .padding(.bottom, 12)
+            .padding(.horizontal, FamilyLayout.gutter)
+            .padding(.vertical, 16)
         }
-        .foregroundStyle(Theme.text)
-        .ktNightBackground()
+        .scrollDismissesKeyboard(.interactively)
+        .keyboardDoneButton()
+        .foregroundStyle(FamilyPalette.stories.ink)
+        .storyPaper()
         .navigationTitle("Aproape gata")
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden()
@@ -74,7 +72,7 @@ struct FinishStoryView: View {
                         Image(uiImage: cover).resizable().scaledToFill()
                             .frame(width: 76, height: 76)
                             .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                            .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Theme.accent, lineWidth: 3))
+                            .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(FamilyPalette.stories.accent, lineWidth: 3))
                     }
                     ForEach(CoverScene.all.indices, id: \.self) { index in
                         SceneTile(scene: CoverScene.all[index], emoji: draft.emoji,
@@ -89,10 +87,10 @@ struct FinishStoryView: View {
                             Image(systemName: "photo")
                             Text("Poză").font(.ktCaption)
                         }
-                        .foregroundStyle(Theme.Night.muted)
-                        .frame(width: 76, height: 76)
-                        .background(RoundedRectangle(cornerRadius: 14).fill(Theme.Night.surface))
-                        .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(style: StrokeStyle(lineWidth: 1, dash: [4])).foregroundStyle(.white.opacity(0.3)))
+                        .foregroundStyle(FamilyPalette.stories.muted)
+                        .frame(minWidth: 76, minHeight: 76)
+                        .background(RoundedRectangle(cornerRadius: 14).fill(FamilyPalette.stories.surface))
+                        .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(style: StrokeStyle(lineWidth: 1, dash: [4])).foregroundStyle(FamilyPalette.stories.muted.opacity(0.6)))
                     }
                 }
                 .padding(4)
@@ -104,10 +102,11 @@ struct FinishStoryView: View {
                         ForEach(Self.emojis, id: \.self) { emoji in
                             Button { draft.emoji = emoji; Haptics.select() } label: {
                                 Text(emoji).font(.system(size: 24))
-                                    .frame(width: 40, height: 40)
-                                    .background(Circle().fill(draft.emoji == emoji ? Theme.accent.opacity(0.35) : .clear))
+                                    .frame(width: 44, height: 44)
+                                    .background(Circle().fill(draft.emoji == emoji ? FamilyPalette.stories.accent.opacity(0.35) : .clear))
                             }
                             .buttonStyle(.plain)
+                            .accessibilityAddTraits(draft.emoji == emoji ? .isSelected : [])
                         }
                     }
                 }
@@ -131,31 +130,31 @@ struct FinishStoryView: View {
             FieldLabel("Pe raft")
             VStack(spacing: 0) {
                 if !names.isEmpty {
-                    HStack {
+                    FamilyLayout.row(size) {
                         Text("Dosar")
                         Spacer()
                         Picker("Dosar", selection: $draft.collection) {
                             Text("Automat").tag(String?.none)
                             ForEach(names, id: \.self) { Text($0).tag(Optional($0)) }
                         }
-                        .tint(Theme.Night.muted)
+                        .tint(FamilyPalette.stories.accent)
                     }
                     .padding(.horizontal, 14)
                     .frame(minHeight: 50)
-                    Divider().overlay(Color.white.opacity(0.08))
+                    Divider().overlay(Theme.border)
                 }
                 Toggle(isOn: $draft.shared) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Văzută și de celelalte conturi")
                         Text(draft.shared ? "O văd toți cei care au cont în aplicație" : "Doar în spațiul nostru")
-                            .font(.ktFootnote).foregroundStyle(Theme.Night.muted)
+                            .font(.ktFootnote).foregroundStyle(FamilyPalette.stories.muted)
                     }
                 }
                 .padding(.horizontal, 14)
                 .frame(minHeight: 60)
             }
-            .background(Theme.Night.surface, in: RoundedRectangle(cornerRadius: 14))
-            .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(.white.opacity(0.1)))
+            .background(FamilyPalette.stories.surface, in: RoundedRectangle(cornerRadius: 14))
+            .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(FamilyPalette.stories.ink.opacity(0.15)))
         }
     }
 
@@ -212,10 +211,10 @@ struct SceneTile: View {
             DrawnCover(scene: scene, emoji: emoji)
                 .frame(width: 76, height: 76)
                 .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(selected ? Theme.accent : .clear, lineWidth: 3))
+                .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(selected ? FamilyPalette.stories.accent : .clear, lineWidth: 3))
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("Copertă desenată")
+        .accessibilityLabel("Copertă desenată \((CoverScene.all.firstIndex(of: scene) ?? 0) + 1)")
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
@@ -256,33 +255,36 @@ private struct PreviewPlayer: View {
     let draft: StoryDraft
     @Environment(StoryStore.self) private var store
     @State private var model = PreviewModel()
+    @Environment(\.dynamicTypeSize) private var size
 
     var body: some View {
         let total = max(draft.duration ?? 0, 1)
-        HStack(spacing: 12) {
+        FamilyLayout.row(size) {
             Button { model.toggle() } label: {
                 Image(systemName: model.playing ? "pause.fill" : "play.fill")
                     .font(.system(size: 18, weight: .bold))
-                    .foregroundStyle(Theme.onAccent)
+                    .foregroundStyle(FamilyPalette.stories.onAccent)
                     .frame(width: 46, height: 46)
-                    .background(Circle().fill(Theme.accent))
+                    .background(Circle().fill(FamilyPalette.stories.accent))
             }
             .accessibilityLabel(model.playing ? "Pauză" : "Ascultă")
             VStack(spacing: 4) {
                 Slider(value: Binding(get: { min(model.position, total) }, set: { model.seek($0) }), in: 0...total)
-                    .tint(Theme.accent)
+                    .tint(FamilyPalette.stories.accent)
+                    .accessibilityLabel("Poziția în poveste")
+                    .accessibilityValue(clockTime(model.position))
                 HStack {
                     Text(clockTime(model.position))
                     Spacer()
                     Text(clockTime(draft.duration ?? 0))
                 }
                 .font(.ktCaption.monospacedDigit())
-                .foregroundStyle(Theme.Night.muted)
+                .foregroundStyle(FamilyPalette.stories.muted)
             }
         }
         .padding(12)
-        .background(Theme.Night.surface, in: RoundedRectangle(cornerRadius: 20))
-        .overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(.white.opacity(0.1)))
+        .background(FamilyPalette.stories.surface, in: RoundedRectangle(cornerRadius: 20))
+        .overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(FamilyPalette.stories.ink.opacity(0.15)))
         .task { await prepare() }
         .onDisappear { model.stop() }
     }

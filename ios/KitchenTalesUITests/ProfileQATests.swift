@@ -11,7 +11,7 @@ final class ProfileQATests: QABase {
         dumpTree("profile")
         unlabeledButtons("profile")
         log("texts: " + screenTexts())
-        expect("Sorin", .staticText, exact: false)
+        expect("Sorin", .button, exact: false)
         app.swipeUp()
         settle()
         shot("profile-scrolled")
@@ -25,7 +25,7 @@ final class ProfileQATests: QABase {
             field.clearAndType("Sorin QA")
             tap("Salvează", .button)
             settle(1)
-            expect("Sorin QA", .staticText, exact: false, "new name shows on Profil")
+            expect("Sorin QA", .button, exact: false, "new name shows on Profil")
             shot("renamed")
         }
 
@@ -36,12 +36,12 @@ final class ProfileQATests: QABase {
         let cancel = el("Cancel", .button).exists ? el("Cancel", .button) : el("Renunță", .button)
         if cancel.exists { cancel.tap() } else { dismissMenu() }
         settle()
-        check(el("Profil", .button, exact: false).exists, "still signed in after cancelling sign-out")
+        check(app.navigationBars["Profil"].exists, "still signed in after cancelling sign-out")
     }
 
     func testP02_FamilyAndInvite() {
         launch(area: "recipes", tab: "profile")
-        tap("Familie și partajare", .any, exact: false)
+        tap("Familie și invitații", .any, exact: false)
         settle(1)
         shot("family")
         audit("family")
@@ -75,7 +75,7 @@ final class ProfileQATests: QABase {
 
     func testP03_PrefsAndCookbook() {
         launch(area: "recipes", tab: "profile")
-        tap("Bucătărie și povești", .any, exact: false)
+        tap("Preferințe", .any, exact: false)
         settle(1.5)
         shot("prefs")
         audit("prefs")
@@ -99,6 +99,14 @@ final class ProfileQATests: QABase {
             dumpTree("cookbook")
             log("cookbook: " + screenTexts())
         }
+    }
+
+    func testP03b_CookbookFromProfile() {
+        launch(area: "stories", tab: "profile")
+        tap("Caietul de rețete", .button, exact: false)
+        expect("Creează PDF-ul", .button)
+        tap("Închide", .button)
+        expect("Colecțiile noastre", .staticText)
     }
 
     func testP04_PhoneAndCatalog() {
@@ -125,7 +133,7 @@ final class ProfileQATests: QABase {
 
     func testP05_ChildSettings() {
         launch(area: "recipes", tab: "profile")
-        tap("5 ani", .any, exact: false, note: "the child row (Ana, 5 ani)")
+        tap("Copil și ora de culcare", .button)
         settle(1)
         shot("child")
         audit("child")
@@ -139,6 +147,23 @@ final class ProfileQATests: QABase {
             dumpTree("child-pin")
             tap("Renunță", .button, optional: true)
         }
+    }
+
+    func testP05c_FolderAccessConfirmation() {
+        launch(area: "recipes", tab: "profile", screen: "profile-child")
+        tap("Dosare", .any, exact: false)
+        tap("Toate dosarele", .button, exact: false)
+        expect("Permiți toate dosarele?", .any)
+        tap("Renunță", .button)
+        // Cancelling must leave the restriction in place.
+        tap("Toate dosarele", .button, exact: false)
+        tap("Permite toate dosarele", .button)
+        tap("Povești de seară", .button, exact: false)
+        tap("Povești de seară", .button, exact: false)
+        expect("Permiți toate dosarele?", .any)
+        tap("Renunță", .button)
+        goBack()
+        expect("Povești de seară", .any, exact: false)
     }
 
     /// qa-1: the app stopped twice while Apple's accessibility audit ran over the "Numele tău"
@@ -161,36 +186,23 @@ final class ProfileQATests: QABase {
 
     func testP06_Badges() {
         launch(area: "recipes", tab: "profile")
-        // The badge cards under the name: the passport (recipes) and the album (stories).
-        let cards = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", " din "))
-        log("badge cards: " + cards.allElementsBoundByIndex.map(\.label).joined(separator: " | "))
-        if cards.count > 0 {
-            cards.element(boundBy: 0).tap()
-            settle(1.5)
-            shot("badges-1")
-            audit("badges-1")
-            dumpTree("badges-1")
-            let page = app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5))
-            page.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.5)))
-            settle(1.5)
-            shot("badges-1-page2")
-            page.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.5)))
-            settle(1.5)
-            shot("badges-1-page3")
-            goBack()
+        tap("Insigne", .button, exact: false)
+        settle(1)
+        shot("badges-1")
+        audit("badges-1")
+        dumpTree("badges-1")
+        for (title, name) in [("Pașaportul culinar", "passport"), ("Albumul meu", "album")] {
+            tap(title, .button, exact: false)
+            settle(1)
+            shot(name)
+            audit(name)
+            app.swipeLeft()
+            settle(1)
+            shot(name + "-page2")
+            tap("Închide", .button)
         }
-        if cards.count > 1 {
-            cards.element(boundBy: 1).tap()
-            settle(1.5)
-            shot("badges-2")
-            audit("badges-2")
-            let page = app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5))
-            page.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.5)))
-            settle(1.5)
-            shot("badges-2-page2")
-            goBack()
-        }
-        // Profil on the stories side (night look).
+        goBack()
+
         launch(area: "stories", tab: "profile")
         shot("stories-profile")
         audit("stories-profile")

@@ -39,7 +39,6 @@ struct AppRoot: View {
                 PaperBackground()
             case .signedOut:
                 LoginView()
-                    .preferredColorScheme(.light)
                     .transition(.opacity)
             case .signedIn:
                 if let screen = LaunchOptions.screen, screen.hasPrefix("share-") {

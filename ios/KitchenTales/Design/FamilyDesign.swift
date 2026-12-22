@@ -275,6 +275,7 @@ extension View {
 
 struct StoryActionStyle: ButtonStyle {
     var primary = true
+    @Environment(\.isEnabled) private var isEnabled
     private var colors: FamilyPalette { .stories }
 
     func makeBody(configuration: Configuration) -> some View {
@@ -286,6 +287,6 @@ struct StoryActionStyle: ButtonStyle {
             .padding(.vertical, 10)
             .frame(maxWidth: .infinity, minHeight: 52)
             .background(primary ? colors.accent : colors.secondarySurface, in: RoundedRectangle(cornerRadius: 18))
-            .opacity(configuration.isPressed ? 0.8 : 1)
+            .opacity(isEnabled ? (configuration.isPressed ? 0.8 : 1) : 0.5)
     }
 }

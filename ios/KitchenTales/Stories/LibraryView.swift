@@ -700,13 +700,16 @@ private struct CoverCaption: View {
 struct FavoritesView: View {
     @Environment(KidMode.self) private var kid
     @Environment(StoryStore.self) private var store
-    @Environment(StoryPlayer.self) private var player
+    @State private var query = ""
     @Environment(ProfileStore.self) private var profile
 
     var body: some View {
         Group {
             ScrollView {
                 let favorites = store.favorites
+                let matches = favorites.filter {
+                    RecipeText.matches($0.title + " " + StoryLibrary.folderOf($0), query: query)
+                }
                 let child = profile.settings.childName
                 Text(Self.subtitle(child))
                     .font(.ktCallout)
@@ -718,14 +721,21 @@ struct FavoritesView: View {
                     EmptyStateView(symbol: "heart", title: "Nicio poveste favorită",
                                    message: kid.active ? "Aici apar poveștile preferate." : "Apasă inima de pe o poveste și o găsești aici.")
                         .padding(.top, 60)
+                } else if matches.isEmpty {
+                    EmptyStateView(symbol: "magnifyingglass", title: "Niciun rezultat",
+                                   message: "Încearcă alt titlu sau alt dosar.")
+                    Button("Arată toate favoritele") { query = "" }
+                        .frame(minHeight: FamilyLayout.target)
                 } else {
-                    LibraryStories(items: favorites, look: .squares, shelfName: "favorites")
+                    LibraryStories(items: matches, look: .squares, shelfName: "favorites")
                     .padding(.bottom, 24)
                 }
             }
             .scrollIndicators(.hidden)
             .storyPaper()
             .refreshable { await store.refresh() }
+            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Titlu sau dosar")
+            .scrollDismissesKeyboard(.immediately)
             .navigationTitle("Favorite")
             .navigationBarTitleDisplayMode(.inline)
         }

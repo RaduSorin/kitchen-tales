@@ -4,6 +4,14 @@ import Testing
 
 @MainActor
 struct ProfileTests {
+    @Test func emptyAndUnavailableFolderSelectionsHaveDifferentMeanings() {
+        let names = ["Basme", "De seară"]
+        #expect(ChildView.folderSummary(selected: [], available: names) == "Toate dosarele")
+        #expect(ChildView.folderSummary(selected: ["Vechi"], available: names) == "Niciun dosar disponibil")
+        #expect(ChildView.folderSummary(selected: ["Vechi", "Basme"], available: names) == "Basme")
+        #expect(ChildView.folderSummary(selected: names, available: names) == "2 din 2")
+    }
+
     @Test func hashesThePinLikeTheWeb() {
         // sha256("abc:1234") as hex, the same as kidMode.ts hashPin.
         #expect(KidPin.hash("1234", salt: "abc") == "1755a2d5b309d75bede226f2b6cf858bb14287b917e76ad3b943de0dda4683fb")

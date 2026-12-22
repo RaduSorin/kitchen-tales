@@ -273,6 +273,17 @@ final class StoriesQATests: QABase {
         }
     }
 
+    func testS04b_SearchWithinFavorites() {
+        launch(area: "stories", tab: "favorites")
+        enter("Disney")
+        expect("Aladdin", .any, exact: false)
+        check(!el("Nemo", .any, exact: false).exists, "a non-favorite in the same folder stays hidden")
+        app.searchFields.firstMatch.clearAndType("Nemo")
+        expect("Niciun rezultat", .any)
+        tap("Arată toate favoritele", .button)
+        expect("Aladdin", .any, exact: false)
+    }
+
     func testS05_AddStory() {
         launch(area: "stories", tab: "add")
         shot("add")
@@ -287,8 +298,10 @@ final class StoriesQATests: QABase {
         dumpTree("create-1")
         audit("create")
         log("texts: " + screenTexts())
-        tap("aventură", .button, exact: false, optional: true, scroll: false)
-        tap("Mai departe", .button, exact: false)
+        if el("Pentru cine e povestea?", .any).exists {
+            tap("Mai departe", .button, exact: false)
+        }
+        tap("curaj", .button, exact: false)
         shot("create-2")
         log("texts: " + screenTexts())
         tap("Mai departe", .button, exact: false)
@@ -416,7 +429,7 @@ final class StoriesQATests: QABase {
 
     func testS07_Bedtime() {
         launch(area: "recipes", tab: "profile")
-        tap("5 ani", .any, exact: false, note: "the child row (Ana, 5 ani)")
+        tap("Copil și ora de culcare", .button)
         settle(1)
         shot("child")
         audit("child")

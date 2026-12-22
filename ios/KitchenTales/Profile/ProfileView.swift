@@ -2,14 +2,13 @@ import SwiftUI
 
 /// The pages Profil opens.
 enum ProfileRoute: Hashable {
-    case child, family, people, sharing, prefs, phone, catalog, insigne, bedtime
+    case child, family, people, sharing, prefs, voice, phone, catalog, insigne, bedtime
 }
 
-/// Profil in style B: an inset grouped list on paper (plum paper on the stories side). You at the
-/// top, the medals, then FAMILIA (the child, family and sharing, bedtime) and APLICAȚIA (kitchen
-/// and stories, this phone). The system navigation bar, chevrons and back swipe throughout.
+/// Profil as a page of the magazine: your name in the big serif, the medals, then FAMILIA (the
+/// child, family and sharing, bedtime) and APLICAȚIA (kitchen, the stories' voice, this phone), as
+/// plain rows with hairlines. The system navigation bar, chevrons and back swipe throughout.
 struct ProfileView: View {
-    var night = false
     @Environment(AuthModel.self) private var auth
     @Environment(ProfileStore.self) private var profile
     @Environment(RecipeStore.self) private var recipes
@@ -47,7 +46,7 @@ struct ProfileView: View {
                     }
                 }
                 .navigationDestination(for: ProfileRoute.self) { route in
-                    destination(route).environment(\.profileNight, night)
+                    destination(route)
                 }
                 .confirmationDialog("Ieși din cont?", isPresented: $confirmSignOut, titleVisibility: .visible) {
                     Button("Ieși din cont", role: .destructive) { Task { await auth.signOut() } }
@@ -63,8 +62,7 @@ struct ProfileView: View {
                 }
                 .refreshable { await profile.refresh(isAdmin: auth.account?.isAdmin ?? false) }
         }
-        .environment(\.profileNight, night)
-        .preferredColorScheme(night ? .dark : .light)
+        .preferredColorScheme(.light)
         .task { await profile.refresh(isAdmin: auth.account?.isAdmin ?? false) }
     }
 
@@ -75,7 +73,8 @@ struct ProfileView: View {
         case .family: FamilyView()
         case .people: PeopleView()
         case .sharing: SharingView()
-        case .prefs: PrefsView()
+        case .prefs: KitchenPrefsView()
+        case .voice: VoicePrefsView()
         case .phone: PhoneView()
         case .catalog: DesignCatalogView()
         case .insigne: InsigneView()
@@ -92,9 +91,9 @@ struct ProfileView: View {
             Section {
                 NavigationLink(value: ProfileRoute.insigne) { InsigneRow() }
             }
-            .profileRows(night)
+            .profileRows()
 
-            Section("Familia") {
+            Section {
                 NavigationLink(value: ProfileRoute.child) {
                     ProfileRowLabel(title: Self.childTitle(s.childName), line: childLine, symbol: "figure.child")
                 }
@@ -110,32 +109,34 @@ struct ProfileView: View {
                 NavigationLink(value: ProfileRoute.bedtime) {
                     ProfileRowLabel(title: "Ora de culcare", line: "", symbol: "moon.zzz")
                 }
-            }
-            .profileRows(night)
+            } header: { ProfileHeader("Familia") }
+            .profileRows()
 
-            Section("Aplicația") {
+            Section {
                 NavigationLink(value: ProfileRoute.prefs) {
-                    ProfileRowLabel(title: "Bucătărie și povești", line: prefsLine, symbol: "fork.knife")
+                    ProfileRowLabel(title: "Bucătăria", line: prefsLine, symbol: "fork.knife")
+                }
+                NavigationLink(value: ProfileRoute.voice) {
+                    ProfileRowLabel(title: "Vocea poveștilor", line: profile.settings.voiceName, symbol: "waveform")
                 }
                 NavigationLink(value: ProfileRoute.phone) {
                     ProfileRowLabel(title: "Pe acest telefon", line: phoneLine, symbol: "iphone")
                 }
-            }
-            .profileRows(night)
+            } header: { ProfileHeader("Aplicația") }
+            .profileRows()
 
             Section {
                 Button("Ieși din cont", role: .destructive) { confirmSignOut = true }
                     .frame(maxWidth: .infinity)
             }
-            .profileRows(night)
+            .profileRows()
         }
-        .listStyle(.insetGrouped)
-        .ktProfileList(night: night)
+        .ktProfileList()
     }
 
     // MARK: Parts
 
-    /// You: the initial in a round olive (gold at night) badge, your name in serif (tap to change
+    /// You: the initial in an ink circle, your name in the big serif (tap to change
     /// it), then e-mail · space underneath.
     @ViewBuilder private var you: some View {
         if let account = auth.account {
@@ -143,20 +144,21 @@ struct ProfileView: View {
                 newName = account.name ?? ""
                 renaming = true
             } label: {
-                HStack(spacing: 14) {
+                HStack(spacing: 16) {
                     Text(Self.initial(account.displayName))
                         .font(.system(.title, design: .serif, weight: .semibold))
                         .foregroundStyle(Theme.onAccent)
                         .frame(width: 64, height: 64)
-                        .background(Circle().fill(Theme.accent))
+                        .background(Circle().fill(Theme.action))
+                        .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 3) {
                         Text(Self.nameTitle(account))
-                            .font(.system(.title2, design: .serif, weight: .semibold))
+                            .font(.ktLargeTitle)
                             .foregroundStyle(Theme.text)
+                            .minimumScaleFactor(0.7)
                         Text(emailLine(account))
                             .font(.system(.footnote))
                             .foregroundStyle(Theme.muted)
-                            .lineLimit(1).truncationMode(.tail)
                     }
                     Spacer(minLength: 0)
                     // A visible sign that the name can be changed here.
@@ -164,7 +166,6 @@ struct ProfileView: View {
                         .font(.system(.body, weight: .semibold))
                         .foregroundStyle(Theme.accent)
                         .frame(width: 32, height: 32)
-                        .background(Circle().fill(Theme.accent.opacity(0.12)))
                         .accessibilityHidden(true)
                 }
                 .contentShape(Rectangle())
@@ -226,7 +227,7 @@ struct ProfileView: View {
 
     private var prefsLine: String {
         let s = profile.settings
-        return [s.kitchenTools.count.ro("aparat", "aparate"), "mâncăm \(s.diet.summary)", "vocea \(s.voiceName)"].joined(separator: " · ")
+        return [s.kitchenTools.count.ro("aparat", "aparate"), "mâncăm \(s.diet.summary)"].joined(separator: " · ")
     }
 
     private var phoneLine: String {
@@ -254,28 +255,34 @@ struct ProfileView: View {
 
 // MARK: Shared look
 
-private struct ProfileNightKey: EnvironmentKey { static let defaultValue = false }
-
-extension EnvironmentValues {
-    /// Profil on the stories side: the night background and surfaces.
-    var profileNight: Bool {
-        get { self[ProfileNightKey.self] }
-        set { self[ProfileNightKey.self] = newValue }
-    }
-}
-
 extension View {
-    /// The grouped list look of every Profil page: paper by day, plum paper at night (the
-    /// colours follow the colour scheme Profil sets).
-    func ktProfileList(night: Bool) -> some View {
+    /// The list look of every Profil page: full-width rows on the paper, parted by hairlines.
+    func ktProfileList() -> some View {
         self
+            .listStyle(.grouped)
             .scrollContentBackground(.hidden)
             .background { PaperBackground().ignoresSafeArea() }
     }
 
-    /// The row background of a Profil section.
-    func profileRows(_ night: Bool) -> some View {
-        listRowBackground(Theme.surface)
+    /// The rows of a Profil section: no card behind them, only the hairlines.
+    func profileRows() -> some View {
+        listRowBackground(Color.clear)
+            .listRowSeparatorTint(Theme.border)
+    }
+}
+
+/// The title over a section of a list, in the serif.
+struct ProfileHeader: View {
+    let text: String
+    init(_ text: String) { self.text = text }
+
+    var body: some View {
+        Text(text)
+            .font(.ktTitle2)
+            .foregroundStyle(Theme.text)
+            .textCase(nil)
+            .padding(.top, 6)
+            .accessibilityAddTraits(.isHeader)
     }
 }
 
@@ -295,25 +302,23 @@ struct ProfileRowLabel: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(.system(.body)).foregroundStyle(Theme.text)
                 if !line.isEmpty {
-                    Text(line).font(.system(.footnote)).foregroundStyle(Theme.muted).lineLimit(1)
+                    Text(line).font(.system(.footnote)).foregroundStyle(Theme.muted)
                 }
             }
         }
-        .padding(.vertical, 3)
+        .padding(.vertical, 5)
     }
 }
 
 /// A page under Profil: the system navigation bar with a large serif title and back button, then
-/// the grouped list on paper.
+/// the rows on paper.
 struct ProfilePage<Content: View>: View {
     let title: String
     @ViewBuilder var content: Content
-    @Environment(\.profileNight) private var night
 
     var body: some View {
         List { content }
-            .listStyle(.insetGrouped)
-            .ktProfileList(night: night)
+            .ktProfileList()
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.large)
     }

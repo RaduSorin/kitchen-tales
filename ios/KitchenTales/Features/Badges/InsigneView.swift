@@ -1,9 +1,8 @@
 import SwiftUI
 
-/// "Insigne" (concept C in design-polish/ios-medals/): the two medal books standing on a lit
-/// shelf, each with its count; "Aproape gata" with the medals closest to being earned, as rings;
-/// "Recente" with the newest. A book opens full screen, growing out of the shelf. Reached from
-/// Profil and from the album button on Povești.
+/// "Insigne": the two medal books side by side on the page, each with its count; "Aproape gata"
+/// with the medals closest to being earned, as rings; "Recente" with the newest. A book opens full
+/// screen, growing out of its cover. Reached from Profil.
 struct InsigneView: View {
     @Environment(BadgeStore.self) private var badges
     @Namespace private var shelf
@@ -13,9 +12,11 @@ struct InsigneView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                header
-                shelfRow
-                    .padding(.top, 26)
+                Text(Self.countLine(badges.count(BadgeCatalog.all)))
+                    .font(.system(.body, design: .serif).italic())
+                    .foregroundStyle(Theme.muted)
+                books
+                    .padding(.top, 22)
                 nearly
                 recent
             }
@@ -23,13 +24,9 @@ struct InsigneView: View {
             .padding(.bottom, 28)
         }
         .scrollIndicators(.hidden)
-        .background(NightBackdrop())
-        // The title is drawn in the page, white on the night sky: a large navigation title takes
-        // its colour from the stack, which is light when Insigne opens from Rețete (black on violet).
+        .ktBackground()
         .navigationTitle("Insigne")
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar { ToolbarItem(placement: .principal) { Text(verbatim: "").accessibilityHidden(true) } }
-        .toolbarColorScheme(.dark, for: .navigationBar)
+        .navigationBarTitleDisplayMode(.large)
         .fullScreenCover(item: $book) { b in
             Group {
                 switch b {
@@ -37,7 +34,6 @@ struct InsigneView: View {
                 case .album: AlbumView()
                 }
             }
-            .environment(\.colorScheme, .dark)
             .navigationTransition(.zoom(sourceID: b, in: shelf))
         }
         .sheet(item: $open) { BadgeSheet(badge: $0) }
@@ -48,95 +44,59 @@ struct InsigneView: View {
         }
     }
 
-    private var header: some View {
-        let have = badges.count(BadgeCatalog.all)
-        return VStack(alignment: .leading, spacing: 2) {
-            Text("Insigne")
-                .font(.ktLargeTitle)
-                .foregroundStyle(.white)
-                .accessibilityAddTraits(.isHeader)
-            Text("\(have) din \(BadgeCatalog.all.count) adunate")
-                .font(.ktHand)
-                .foregroundStyle(.white.opacity(0.65))
-                .monospacedDigit()
-        }
-        .padding(.top, 8)
-    }
+    static func countLine(_ have: Int) -> String { "\(have) din \(BadgeCatalog.all.count) adunate" }
 
-    // MARK: Shelf
+    // MARK: The books
 
-    private var shelfRow: some View {
-        VStack(spacing: 0) {
-            HStack(alignment: .bottom, spacing: 26) {
-                shelfBook(.passport)
-                shelfBook(.album)
-            }
-            .padding(.horizontal, 12)
-            .frame(maxWidth: .infinity)
-            .zIndex(1)
-            ShelfBoard()
-                .frame(height: 16)
-                .padding(.top, -2)
-            HStack(spacing: 26) {
-                bookCount(.passport)
-                bookCount(.album)
-            }
-            .padding(.horizontal, 12)
-            .padding(.top, 12)
-        }
-        .background(alignment: .bottom) {
-            // The lamp over the shelf.
-            RadialGradient(colors: [Color(hex: 0xFFD99A).opacity(0.28), .clear], center: UnitPoint(x: 0.5, y: 0.75), startRadius: 4, endRadius: 220)
-                .frame(height: 300)
-                .allowsHitTesting(false)
+    private var books: some View {
+        HStack(alignment: .top, spacing: 22) {
+            bookTile(.passport)
+            bookTile(.album)
         }
     }
 
-    private func shelfBook(_ b: InsigneBook) -> some View {
+    private func bookTile(_ b: InsigneBook) -> some View {
         let waiting = b == .album && BadgeCatalog.stickers.contains(where: badges.waiting)
         return Button {
             book = b
         } label: {
-            Group {
-                switch b {
-                case .passport: PassportShelfCover()
-                case .album: AlbumShelfCover()
+            VStack(alignment: .leading, spacing: 12) {
+                cover(b)
+                    .aspectRatio(282 / 470 * 1.18, contentMode: .fit)
+                    .shadow(color: .black.opacity(0.22), radius: 12, x: 2, y: 8)
+                    .matchedTransitionSource(id: b, in: shelf)
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(b.title).font(.ktTitle3).foregroundStyle(Theme.text)
+                    bookCount(b)
+                    if waiting {
+                        Text("Ai un abțibild de lipit").font(.system(.footnote, weight: .semibold)).foregroundStyle(Theme.accent)
+                    }
                 }
+                .multilineTextAlignment(.leading)
             }
-            .aspectRatio(282 / 470 * 1.18, contentMode: .fit)
-            .frame(maxWidth: .infinity)
-            .rotationEffect(.degrees(b == .passport ? -1.5 : 1.2), anchor: .bottom)
-            .shadow(color: .black.opacity(0.55), radius: 10, x: 4, y: 6)
-            .overlay(alignment: .topTrailing) {
-                if waiting {
-                    Circle().fill(Color(hex: 0xFF5F6D)).frame(width: 14, height: 14)
-                        .overlay(Circle().strokeBorder(.black.opacity(0.35)))
-                        .offset(x: 4, y: -4)
-                }
-            }
-            .matchedTransitionSource(id: b, in: shelf)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
         }
         .buttonStyle(PressableStyle())
-        .accessibilityLabel(b == .passport ? "Pașaportul culinar" : (waiting ? "Albumul meu: ai un abțibild de lipit" : "Albumul meu"))
+        .accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder private func cover(_ b: InsigneBook) -> some View {
+        switch b {
+        case .passport: PassportShelfCover()
+        case .album: AlbumShelfCover()
+        }
     }
 
     private func bookCount(_ b: InsigneBook) -> some View {
         let list = b == .passport ? BadgeCatalog.stamps : BadgeCatalog.stickers
         let have = badges.count(list)
-        return VStack(alignment: .leading, spacing: 6) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(b == .passport ? "Timbre" : "Abțibilduri")
-                    .font(.system(.subheadline, weight: .semibold))
-                    .foregroundStyle(AlbumView.cream)
-                Spacer(minLength: 4)
-                Text("\(have) / \(list.count)")
-                    .font(.system(.footnote)).monospacedDigit()
-                    .foregroundStyle(.white.opacity(0.6))
-            }
-            BadgeBar(value: Double(have) / Double(max(list.count, 1)), tint: Color(hex: 0xF2C879), height: 5)
+        return VStack(alignment: .leading, spacing: 8) {
+            Text("\(have) din \(list.count) \(b.things)")
+                .font(.ktFootnote).monospacedDigit()
+                .foregroundStyle(Theme.muted)
+            BadgeBar(value: Double(have) / Double(max(list.count, 1)), height: 4)
         }
-        .frame(maxWidth: .infinity)
-        .accessibilityElement(children: .combine)
     }
 
     // MARK: Nearly there
@@ -165,8 +125,9 @@ struct InsigneView: View {
         let rows = closest
         if !rows.isEmpty {
             sectionTitle("Aproape gata")
-            VStack(spacing: 10) {
+            VStack(spacing: 0) {
                 ForEach(rows) { row in
+                    PageRule()
                     nearRow(row.badge, fraction: row.fraction, have: row.have, need: row.need)
                 }
             }
@@ -177,9 +138,9 @@ struct InsigneView: View {
         Button { open = b } label: {
             HStack(spacing: 14) {
                 ZStack {
-                    Circle().stroke(.white.opacity(0.1), lineWidth: 4)
+                    Circle().stroke(Theme.border, lineWidth: 4)
                     Circle().trim(from: 0, to: fraction)
-                        .stroke(Color(hex: 0xF2C879), style: StrokeStyle(lineWidth: 4, lineCap: .round))
+                        .stroke(Theme.accent, style: StrokeStyle(lineWidth: 4, lineCap: .round))
                         .rotationEffect(.degrees(-90))
                     BadgeArt(badge: b, earned: nil, plain: b.kind == .stamp)
                         .padding(10)
@@ -189,22 +150,20 @@ struct InsigneView: View {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(b.name)
                         .font(.system(.body, weight: .semibold))
-                        .foregroundStyle(AlbumView.cream)
+                        .foregroundStyle(Theme.text)
                     Text(b.how)
                         .font(.system(.footnote))
-                        .foregroundStyle(.white.opacity(0.6))
-                        .lineLimit(2)
+                        .foregroundStyle(Theme.muted)
                         .multilineTextAlignment(.leading)
                 }
                 Spacer(minLength: 4)
                 Text("\(have) din \(need)")
                     .font(.system(.footnote, weight: .semibold)).monospacedDigit()
-                    .foregroundStyle(Color(hex: 0xF2C879))
+                    .foregroundStyle(Theme.accent)
                     .fixedSize()
             }
-            .padding(12)
-            .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(.white.opacity(0.05)))
-            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(.white.opacity(0.07)))
+            .padding(.vertical, 12)
+            .contentShape(Rectangle())
         }
         .buttonStyle(PressableStyle())
         .accessibilityElement(children: .combine)
@@ -218,7 +177,7 @@ struct InsigneView: View {
         if !list.isEmpty {
             sectionTitle("Recente")
             ScrollView(.horizontal) {
-                HStack(spacing: 12) {
+                HStack(alignment: .top, spacing: 14) {
                     ForEach(list) { b in
                         Button { open = b } label: {
                             VStack(spacing: 6) {
@@ -226,15 +185,14 @@ struct InsigneView: View {
                                     .frame(width: 64, height: 64)
                                 Text(b.name)
                                     .font(.system(.caption, weight: .semibold))
-                                    .foregroundStyle(AlbumView.cream)
-                                    .lineLimit(1)
+                                    .foregroundStyle(Theme.text)
+                                    .multilineTextAlignment(.center)
                                 Text(Self.shortDay(badges.earnedDate(b)))
                                     .font(.system(.caption2))
-                                    .foregroundStyle(.white.opacity(0.5))
+                                    .foregroundStyle(Theme.muted)
                             }
                             .frame(width: 86)
-                            .padding(.vertical, 12)
-                            .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(.white.opacity(0.05)))
+                            .contentShape(Rectangle())
                         }
                         .buttonStyle(PressableStyle())
                         .accessibilityElement(children: .combine)
@@ -258,34 +216,22 @@ struct InsigneView: View {
     }
 
     private func sectionTitle(_ s: String) -> some View {
-        Text(s)
-            .font(.system(.title3, design: .serif, weight: .semibold))
-            .foregroundStyle(AlbumView.cream)
-            .padding(.top, 30)
+        SectionHeading(title: s)
+            .padding(.top, 32)
             .padding(.bottom, 12)
     }
 }
 
-/// The two books on the shelf.
+/// The two books.
 enum InsigneBook: String, Identifiable, Hashable {
     case passport, album
     var id: String { rawValue }
+
+    var title: String { self == .passport ? "Pașaportul culinar" : "Albumul meu" }
+    var things: String { self == .passport ? "timbre" : "abțibilduri" }
 }
 
-/// A wooden shelf board, lit from above.
-private struct ShelfBoard: View {
-    var body: some View {
-        ZStack(alignment: .top) {
-            RoundedRectangle(cornerRadius: 3)
-                .fill(LinearGradient(colors: [Color(hex: 0x8A5A34), Color(hex: 0x5E3A1F), Color(hex: 0x3A2312)], startPoint: .top, endPoint: .bottom))
-            Rectangle().fill(Color(hex: 0xE2B07A).opacity(0.7)).frame(height: 1.5)
-        }
-        .shadow(color: .black.opacity(0.6), radius: 10, y: 8)
-        .accessibilityHidden(true)
-    }
-}
-
-/// The passport standing on the shelf: leather, gold foil emblem and title.
+/// The passport's cover: leather, gold foil emblem and title.
 private struct PassportShelfCover: View {
     var body: some View {
         GeometryReader { geo in
@@ -312,7 +258,7 @@ private struct PassportShelfCover: View {
     }
 }
 
-/// The album standing on the shelf: cardboard cover, wire on the left, a paper label.
+/// The album's cover: cardboard cover, wire on the left, a paper label.
 private struct AlbumShelfCover: View {
     var body: some View {
         GeometryReader { geo in
@@ -348,14 +294,14 @@ struct InsigneRow: View {
         let latest = badges.latest(BadgeCatalog.all, 3)
         let waiting = BadgeCatalog.stickers.contains(where: badges.waiting)
         HStack(spacing: 14) {
-            Image(systemName: "book.closed")
+            Image(systemName: "rosette")
                 .font(.system(.body, weight: .medium))
                 .foregroundStyle(Theme.accent)
                 .frame(width: 28)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
-                    Text("Pașaportul meu").font(.system(.body)).foregroundStyle(Theme.text)
+                    Text("Insigne").font(.system(.body)).foregroundStyle(Theme.text)
                     if waiting {
                         Circle().fill(Theme.danger).frame(width: 7, height: 7)
                     }
@@ -364,8 +310,6 @@ struct InsigneRow: View {
                     .font(.system(.footnote))
                     .foregroundStyle(Theme.muted)
                     .monospacedDigit()
-                    .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
-                    .minimumScaleFactor(typeSize.isAccessibilitySize ? 1 : 0.8)
             }
             Spacer(minLength: 4)
             // With the largest text the words need the whole row: the stamps step aside.
@@ -373,7 +317,7 @@ struct InsigneRow: View {
                 HStack(spacing: -10) {
                     ForEach(latest) { b in
                         BadgeArt(badge: b, earned: badges.earnedDate(b), plain: true)
-                            .frame(width: 34, height: 34)
+                            .frame(width: 40, height: 40)
                     }
                 }
                 .accessibilityHidden(true)

@@ -162,21 +162,17 @@ struct RecordStoryView: View {
     /// Before the first word, like the web: the question, three tips, a quiet 0:00 and the gold mic.
     private var idle: some View {
         VStack(alignment: .leading, spacing: 22) {
-            StoryQuestion(kicker: "Citește tu", title: "Ia cartea și citește cu glas tare", text: nil)
+            PageQuestion(kicker: "Citește tu", title: "Ia cartea și citește cu glas tare")
             VStack(alignment: .leading, spacing: 14) {
                 tip("mic", "Ține telefonul la o palmă de gură")
                 tip("pause", "Poți face pauză oricând și continui")
                 tip("text.alignleft", "Titlul și coperta le alegi la final")
             }
-            .padding(18)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 20).fill(Theme.Night.surface))
-            .overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(Theme.ink.opacity(0.08)))
             Spacer(minLength: 12)
             VStack(spacing: 14) {
                 Text(clockTime(0))
                     .font(.system(.largeTitle, design: .serif, weight: .semibold).monospacedDigit())
-                    .foregroundStyle(Theme.Night.muted)
+                    .foregroundStyle(Theme.muted)
                 Button {
                     Task { await recorder.start() }
                 } label: {
@@ -184,10 +180,9 @@ struct RecordStoryView: View {
                         Circle().strokeBorder(Theme.accent.opacity(0.35), lineWidth: 2)
                         Circle().fill(Theme.accent.opacity(0.12)).padding(12)
                         Circle().fill(Theme.accent).frame(width: 64, height: 64)
-                            .shadow(color: Theme.accent.opacity(0.5), radius: 18)
                         Image(systemName: "mic.fill")
                             .font(.system(size: 26, weight: .semibold))
-                            .foregroundStyle(Theme.Night.ink)
+                            .foregroundStyle(Theme.onAccent)
                     }
                     .frame(width: 116, height: 116)
                 }
@@ -198,7 +193,7 @@ struct RecordStoryView: View {
                     .foregroundStyle(Theme.accent)
                     .accessibilityHidden(true)
                 if recorder.state == .denied || recorder.state == .failed {
-                    Text(status).font(.ktFootnote).foregroundStyle(Theme.Night.danger).multilineTextAlignment(.center)
+                    Text(status).font(.ktFootnote).foregroundStyle(Theme.danger).multilineTextAlignment(.center)
                 }
             }
             .frame(maxWidth: .infinity)
@@ -226,8 +221,6 @@ struct RecordStoryView: View {
             VStack(alignment: .leading, spacing: 8) {
                 Text("Ia cartea și citește cu glas tare")
                     .font(.system(.largeTitle, design: .serif, weight: .semibold))
-                Text("Ține telefonul aproape, pe masă sau în mână.")
-                    .font(.ktCallout).foregroundStyle(Theme.Night.muted)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 24)
@@ -237,8 +230,8 @@ struct RecordStoryView: View {
                 .padding(.horizontal, 24)
             VStack(spacing: 8) {
                 Text(clockTime(recorder.elapsed))
-                    .font(.system(size: 64, weight: .light).monospacedDigit())
-                Text(status).font(.system(.footnote, weight: .semibold)).foregroundStyle(Theme.Night.muted)
+                    .font(.system(size: 64, weight: .regular, design: .serif).monospacedDigit())
+                Text(status).font(.system(.footnote, weight: .semibold)).foregroundStyle(Theme.muted)
             }
             .padding(.top, 28)
             Spacer()
@@ -249,7 +242,7 @@ struct RecordStoryView: View {
         .background {
             ZStack {
                 NightBackdrop()
-                RadialGradient(colors: [Color(hex: 0xFF6E6E).opacity(recorder.state == .recording ? 0.22 : 0.08), .clear],
+                RadialGradient(colors: [Theme.accent.opacity(recorder.state == .recording ? 0.22 : 0.08), .clear],
                                center: UnitPoint(x: 0.5, y: 0.45), startRadius: 10, endRadius: 320)
             }
             .ignoresSafeArea()
@@ -259,7 +252,7 @@ struct RecordStoryView: View {
 
     private var status: String {
         switch recorder.state {
-        case .idle: recorder.hasAudio ? "Gata" : "Apasă butonul roșu și începe să citești"
+        case .idle: recorder.hasAudio ? "Gata" : "Apasă butonul și începe să citești"
         case .recording: "Se înregistrează"
         case .paused: "Pauză"
         case .denied: "Aplicația nu are voie la microfon. Dă-i voie din Configurări."
@@ -282,16 +275,21 @@ struct RecordStoryView: View {
                 ZStack {
                     Circle().strokeBorder(Theme.ink, lineWidth: 4)
                     RoundedRectangle(cornerRadius: started ? 8 : 30, style: .continuous)
-                        .fill(Color(hex: 0xFF5A5A))
+                        .fill(Theme.accent)
                         .frame(width: started ? 32 : 60, height: started ? 32 : 60)
                 }
                 .frame(width: 84, height: 84)
                 .animation(.snappy, value: started)
             }
-            .accessibilityLabel(started ? "Oprește și salvează" : "Înregistrează")
-            RoundControl(symbol: "checkmark", caption: "Gata", tint: Theme.accent) { save() }
-                .opacity(started && recorder.hasAudio ? 1 : 0)
-                .disabled(!(started && recorder.hasAudio))
+            .overlay(alignment: .bottom) {
+                Text("Gata").font(.ktFootnote).foregroundStyle(Theme.muted).fixedSize()
+                    .offset(y: 24)
+                    .opacity(started ? 1 : 0)
+                    .accessibilityHidden(true)
+            }
+            .accessibilityLabel(started ? "Gata, oprește înregistrarea" : "Înregistrează")
+            // Keeps the big button in the middle.
+            Color.clear.frame(width: 56, height: 56).accessibilityHidden(true)
         }
     }
 
@@ -306,7 +304,6 @@ struct RecordStoryView: View {
 private struct RoundControl: View {
     let symbol: String
     let caption: String
-    var tint: Color = Theme.text
     let action: () -> Void
 
     var body: some View {
@@ -314,10 +311,10 @@ private struct RoundControl: View {
             VStack(spacing: 8) {
                 Image(systemName: symbol)
                     .font(.system(size: 20, weight: .bold))
-                    .foregroundStyle(tint)
+                    .foregroundStyle(Theme.text)
                     .frame(width: 56, height: 56)
-                    .background(Circle().fill(Theme.ink.opacity(0.12)))
-                Text(caption).font(.ktCaption).foregroundStyle(Theme.Night.muted)
+                    .background(Circle().fill(Theme.surface)).overlay(Circle().strokeBorder(Theme.border))
+                Text(caption).font(.ktCaption).foregroundStyle(Theme.muted)
             }
         }
         .buttonStyle(.plain)

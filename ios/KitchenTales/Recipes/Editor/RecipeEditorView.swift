@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// The editor itself (RecipeEdit.tsx, "calm concept 3"): the photo or the drawn plate on top with
-/// ‹ and "Poza", "Editează" and the big name, the tabs Detalii / Ingrediente / Pași / Note and
-/// one gold "Salvează rețeta" always at the bottom.
+/// The editor itself, laid out like the recipe's own page: the photo (or the drawn plate) on top
+/// with ‹ and "Poza", the big name under it, the system tabs Detalii / Ingrediente / Pași / Note
+/// and one "Salvează rețeta" always at the bottom.
 struct RecipeEditorView: View {
     @Bindable var draft: RecipeDraft
     let onClose: (Recipe?) -> Void
@@ -40,8 +40,8 @@ struct RecipeEditorView: View {
                             Text(draft.error).font(.ktCallout).foregroundStyle(Theme.danger)
                         }
                     }
-                    .padding(.horizontal, 16)
-                    .padding(.top, -64)
+                    .padding(.horizontal, 20)
+                    .padding(.top, 20)
                 }
                 .padding(.bottom, 24)
             }
@@ -104,7 +104,7 @@ struct RecipeEditorView: View {
                     .font(.system(.subheadline, weight: .semibold))
                     .foregroundStyle(Theme.text)
                     .padding(.horizontal, 14)
-                    .frame(height: 40)
+                    .frame(minHeight: 44)
                     .background(.ultraThinMaterial, in: Capsule())
                     .overlay(Capsule().strokeBorder(Theme.ink.opacity(0.12)))
             }
@@ -112,6 +112,10 @@ struct RecipeEditorView: View {
         .padding(.horizontal, 16)
         .padding(.top, 4)
     }
+
+    private var showsPicture: Bool { hasPhoto || draft.recipe.demoPhoto != nil }
+    /// A photo gets the room it has on the recipe's page; the drawn plate needs less.
+    private var heroHeight: CGFloat { showsPicture ? 300 : 210 }
 
     private var hero: some View {
         Button { pickingPhoto = true } label: {
@@ -130,12 +134,14 @@ struct RecipeEditorView: View {
                     RecipeLabel(title: draft.recipe.title, category: draft.recipe.category)
                 }
             }
-            .frame(height: 340)
+            .frame(height: heroHeight)
             .frame(maxWidth: .infinity)
-            .overlay {
-                LinearGradient(stops: [.init(color: .black.opacity(0.3), location: 0), .init(color: .clear, location: 0.3),
-                                       .init(color: Theme.background.opacity(0.7), location: 0.82), .init(color: Theme.background, location: 1)],
-                               startPoint: .top, endPoint: .bottom)
+            .overlay(alignment: .top) {
+                // Keeps the clock readable over a bright photo.
+                if showsPicture {
+                    LinearGradient(colors: [.black.opacity(0.3), .clear], startPoint: .top, endPoint: .bottom)
+                        .frame(height: 100)
+                }
             }
             .overlay(alignment: .bottomTrailing) {
                 if draft.aiBusy {
@@ -145,7 +151,7 @@ struct RecipeEditorView: View {
                     }
                     .padding(.horizontal, 12).frame(height: 34)
                     .background(.ultraThinMaterial, in: Capsule())
-                    .padding(.trailing, 16).padding(.bottom, 80)
+                    .padding(.trailing, 16).padding(.bottom, 16)
                 }
             }
         }
@@ -155,41 +161,32 @@ struct RecipeEditorView: View {
 
     private var head: some View {
         VStack(alignment: .leading, spacing: 8) {
-            EditorEyebrow(text: draft.isNew ? "Rețetă nouă" : "Editează")
+            PageKicker(text: draft.isNew ? "Rețetă nouă" : "Editează")
             TextField("Numele rețetei", text: Binding(get: { draft.recipe.title }, set: { draft.recipe.title = $0.replacingOccurrences(of: #"\s*\n\s*"#, with: " ", options: .regularExpression) }),
                       axis: .vertical)
-                .font(.system(.largeTitle, design: .serif, weight: .semibold))
+                .font(.ktLargeTitle)
                 .foregroundStyle(Theme.text)
                 .focused($focus, equals: .title)
                 .submitLabel(.done)
                 .onSubmit { focus = nil }
                 .padding(.bottom, 12)
-                .overlay(alignment: .bottom) { Rectangle().fill(Theme.border).frame(height: 1) }
+                .overlay(alignment: .bottom) { PageRule() }
         }
     }
 
     private var tabs: some View {
-        HStack(spacing: 0) {
-            ForEach(RecipeDraft.Tab.allCases) { t in
-                let on = draft.tab == t
-                Button {
-                    Haptics.select()
-                    focus = nil
-                    withAnimation(.snappy(duration: 0.2)) { draft.tab = t }
-                } label: {
-                    Text(t.rawValue)
-                        .font(.system(.subheadline, weight: on ? .bold : .semibold))
-                        .foregroundStyle(on ? Theme.text : Theme.muted)
-                        .frame(maxWidth: .infinity, minHeight: 36)
-                        .background { if on { RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Theme.ink.opacity(0.16)) } }
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(on ? .isSelected : [])
-            }
+        Picker("Partea rețetei", selection: tab) {
+            ForEach(RecipeDraft.Tab.allCases) { t in Text(t.rawValue).tag(t) }
         }
-        .padding(4)
-        .background(RoundedRectangle(cornerRadius: 13, style: .continuous).fill(Theme.surface))
+        .pickerStyle(.segmented)
+        .sensoryFeedback(.selection, trigger: draft.tab)
+    }
+
+    private var tab: Binding<RecipeDraft.Tab> {
+        Binding(get: { draft.tab }, set: { chosen in
+            focus = nil
+            withAnimation(.snappy(duration: 0.2)) { draft.tab = chosen }
+        })
     }
 
     // MARK: Detalii
@@ -255,8 +252,6 @@ struct RecipeEditorView: View {
             .contentShape(Rectangle())
             .onTapGesture { focus = .source }
         }
-        .padding(.horizontal, 16)
-        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Theme.surface))
     }
 
     private var categoryChoices: [String] {
@@ -276,7 +271,7 @@ struct RecipeEditorView: View {
         .frame(minHeight: 54)
     }
 
-    private var rowDivider: some View { Rectangle().fill(Theme.border).frame(height: 0.5) }
+    private var rowDivider: some View { PageRule() }
 
     private var chevron: some View {
         Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.muted.opacity(0.7))
@@ -286,7 +281,7 @@ struct RecipeEditorView: View {
         Button { Haptics.select(); action() } label: {
             Image(systemName: symbol).font(.system(size: 15, weight: .bold))
                 .foregroundStyle(enabled ? (gold ? Theme.accent : Theme.text) : Theme.muted.opacity(0.4))
-                .frame(width: 38, height: 38)
+                .frame(width: 44, height: 44)
         }
         .buttonStyle(.plain)
         .disabled(!enabled)
@@ -300,7 +295,7 @@ struct RecipeEditorView: View {
             MicField(text: $draft.ingredients, placeholder: "500 g carne tocată",
                      minHeight: CGFloat(max(10, EditorText.lines(draft.ingredients).count + 2)) * 24,
                      hint: "Spune câte un ingredient, cu o mică pauză între ele.",
-                     asLines: EditorText.spokenIngredientLines, gold: false)
+                     asLines: EditorText.spokenIngredientLines)
             EditorTip(title: "Cum scriu ingredientele?",
                       text: "Câte unul pe rând, cu cantitatea la început (de exemplu „500 g carne tocată”), ca să se poată recalcula porțiile.")
         }
@@ -310,7 +305,7 @@ struct RecipeEditorView: View {
 
     private var notes: some View {
         MicField(text: Binding(get: { draft.recipe.notes ?? "" }, set: { draft.recipe.notes = $0 }),
-                 placeholder: "Ce vrei să ții minte despre rețetă", minHeight: 200, gold: false)
+                 placeholder: "Ce vrei să ții minte despre rețetă", minHeight: 200)
     }
 
     // MARK: Pași
@@ -352,9 +347,9 @@ struct RecipeEditorView: View {
                 if let saved = await draft.save(store: store, spaceName: name) { onClose(saved) }
             }
         }
-        .buttonStyle(EditorBigButtonStyle())
+        .buttonStyle(.ktPrimaryWide)
         .disabled(draft.saving)
-        .padding(.horizontal, 16)
+        .padding(.horizontal, 20)
         .padding(.top, 10)
         .padding(.bottom, 6)
         .background {

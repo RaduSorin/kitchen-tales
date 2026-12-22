@@ -110,12 +110,16 @@ private struct StepRow<G: Gesture>: View {
                             .font(.system(.caption, weight: .bold))
                             .foregroundStyle(Theme.accent)
                     }
+                    if !open { StepNeedsLine(draft: draft, step: step) }
                 }
                 .padding(.top, 4)
                 Spacer(minLength: 0)
                 thumb
             }
-            if open { tools.padding(.leading, 32) }
+            if open {
+                StepLabels(draft: draft, step: step, number: number).padding(.leading, 32)
+                tools.padding(.leading, 32)
+            }
         }
         .padding(.vertical, 12)
         .overlay(alignment: .bottom) { Rectangle().fill(Theme.border).frame(height: 0.5) }

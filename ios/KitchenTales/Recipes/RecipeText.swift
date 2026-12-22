@@ -392,4 +392,59 @@ extension RecipeText {
         }
         return ingredients.enumerated().filter { found.contains($0.offset) }.map(\.element)
     }
+
+    /// What a line is called, without its amount: the key that survives "300 g făină" → "350 g făină".
+    private static func lineName(_ line: String) -> String {
+        let text = (parseQuantity(line)?.rest ?? line).replacingOccurrences(of: #"\(.*?\)"#, with: " ", options: .regularExpression)
+        return nameKeys(text, isStep: false).joined(separator: " ")
+    }
+
+    /// The lines picked by hand for a step that the recipe still has, also when their amount changed since.
+    private static func pickedLines(_ picked: [String], _ ingredients: [String]) -> [String] {
+        let moved = Set(picked.filter { !ingredients.contains($0) }.map { lineName($0) }.filter { !$0.isEmpty })
+        return ingredients.filter { picked.contains($0) || moved.contains(lineName($0)) }
+    }
+
+    /// A step's ingredients: the ones picked in the editor, else the ones its text mentions.
+    static func stepLines(_ step: String, _ ingredients: [String], picked: [String]?) -> [String] {
+        guard let picked else { return ingredientsForStep(step, ingredients) }
+        return pickedLines(picked, ingredients)
+    }
+
+    /// One entry of `Recipe.stepIngredients`: "" = found from the text, else a JSON list of lines.
+    static func parsePicked(_ entry: String) -> [String]? {
+        guard !entry.isEmpty else { return nil }
+        return try? JSONDecoder().decode([String].self, from: Data(entry.utf8))
+    }
+
+    /// The entry to save; "" when the pick is what the text gives anyway.
+    static func formatPicked(_ step: String, _ ingredients: [String], picked: [String]?) -> String {
+        guard let picked else { return "" }
+        let lines = pickedLines(picked, ingredients)
+        if lines == ingredientsForStep(step, ingredients) { return "" }
+        guard let data = try? JSONEncoder().encode(lines) else { return "" }
+        return String(decoding: data, as: UTF8.self)
+    }
+
+    private static let unitWords: Set<String> = Set("""
+        g gr kg ml l lg lgt litru litri lingura linguri lingurita lingurite cana cani pahar pahare catel catei felie felii \
+        buc bucata bucati plic plicuri pachet pachete legatura legaturi conserva conserve fir fire varf
+        """.split(separator: " ").map(String.init))
+
+    /// The short name on a label: "10 g praf de copt" → "praf de copt", "2 cepe mari, tocate" → "cepe mari".
+    static func shortIngredient(_ line: String) -> String {
+        let amount = parseQuantity(line)
+        var text = (amount?.rest ?? line)
+            .replacingOccurrences(of: #"\(.*?\)"#, with: " ", options: .regularExpression)
+            .replacingOccurrences(of: #"\s+după gust\s*$"#, with: "", options: [.regularExpression, .caseInsensitive])
+        if amount != nil { text = String(text.prefix { $0 != "," }) }
+        var words = text.split(whereSeparator: \.isWhitespace).map(String.init)
+        if amount != nil, words.count > 1, let firstWord = words.first, let lastWord = words.last {
+            let first = norm(firstWord).replacingOccurrences(of: ".", with: "")
+            // "praf de sare" is an amount of salt, "praf de copt" is a thing.
+            let isUnit = unitWords.contains(first) || (first == "praf" && norm(lastWord) != "copt")
+            if isUnit { words.removeFirst(words[1] == "de" && words.count > 2 ? 2 : 1) }
+        }
+        return words.isEmpty ? line.trimmingCharacters(in: .whitespaces) : words.joined(separator: " ")
+    }
 }

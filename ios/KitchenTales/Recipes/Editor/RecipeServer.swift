@@ -132,6 +132,8 @@ struct RecipeServer {
             "ingredients": r.ingredients, "steps": r.steps, "notes": orNull(r.notes), "sourceUrl": orNull(r.sourceUrl),
             "photoKey": orNull(r.photoKey), "stepPhotoKeys": r.stepPhotoKeys.contains { !$0.isEmpty } ? r.stepPhotoKeys as Any : NSNull(),
         ]
+        let picked = r.stepIngredients ?? []
+        input["stepIngredients"] = picked.contains { !$0.isEmpty } ? picked as Any : NSNull()
         if let facts {
             input["nutrition"] = orNull(facts?.nutrition)
             input["allergens"] = orNull(facts?.allergens)

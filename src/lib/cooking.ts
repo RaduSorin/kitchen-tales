@@ -109,6 +109,52 @@ export function ingredientsForStep(step: string, ingredients: string[]) {
   return ingredients.filter((_, i) => found.has(i))
 }
 
+/** What a line is called, without its amount: the key that survives "300 g făină" → "350 g făină". */
+const lineName = (line: string) => nameKeys((parseQuantity(line)?.rest ?? line).replace(/\(.*?\)/g, ' '), false).join(' ')
+
+/** The lines picked by hand for a step that the recipe still has, also when their amount changed since. */
+function pickedLines(picked: string[], ingredients: string[]) {
+  const moved = new Set(picked.filter((x) => !ingredients.includes(x)).map(lineName).filter(Boolean))
+  return ingredients.filter((line) => picked.includes(line) || moved.has(lineName(line)))
+}
+
+/** A step's ingredients: the ones picked in the editor, else the ones its text mentions. */
+export const stepLines = (step: string, ingredients: string[], picked?: string[]) =>
+  picked ? pickedLines(picked, ingredients) : ingredientsForStep(step, ingredients)
+
+/** One entry of Recipe.stepIngredients: '' = found from the text, else a JSON list of lines. */
+export function parsePicked(entry?: string): string[] | undefined {
+  if (!entry) return undefined
+  try {
+    const xs: unknown = JSON.parse(entry)
+    return Array.isArray(xs) ? xs.filter((x): x is string => typeof x === 'string') : undefined
+  } catch { return undefined }
+}
+
+/** The entry to save; '' when the pick is what the text gives anyway. */
+export function formatPicked(step: string, ingredients: string[], picked?: string[]) {
+  if (!picked) return ''
+  const lines = pickedLines(picked, ingredients)
+  return lines.join('\n') === ingredientsForStep(step, ingredients).join('\n') ? '' : JSON.stringify(lines)
+}
+
+const UNIT_WORDS = new Set(('g gr kg ml l lg lgt litru litri lingura linguri lingurita lingurite cana cani pahar pahare catel catei felie felii ' +
+  'buc bucata bucati plic plicuri pachet pachete legatura legaturi conserva conserve fir fire varf').split(' '))
+
+/** The short name on a label: "10 g praf de copt" → "praf de copt", "2 cepe mari, tocate" → "cepe mari". */
+export function shortIngredient(line: string) {
+  const amount = parseQuantity(line)
+  let words = (amount?.rest ?? line).replace(/\(.*?\)/g, ' ').replace(/\s+după gust\s*$/i, '').trim().split(/\s+/)
+  if (amount) {
+    words = words.join(' ').split(',')[0].split(' ')
+    const first = norm(words[0] ?? '').replace(/\.$/, '')
+    // "praf de sare" is an amount of salt, "praf de copt" is a thing.
+    const isUnit = UNIT_WORDS.has(first) || (first === 'praf' && norm(words[words.length - 1]) !== 'copt')
+    if (isUnit && words.length > 1) words = words.slice(words[1] === 'de' && words.length > 2 ? 2 : 1)
+  }
+  return words.join(' ') || line.trim()
+}
+
 export function formatClock(sec: number) {
   const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60
   const pad = (n: number) => String(n).padStart(2, '0')

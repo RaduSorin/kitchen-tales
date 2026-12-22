@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ingredientsForStep } from '../src/lib/cooking'
+import { formatPicked, ingredientsForStep, parsePicked, shortIngredient, stepLines } from '../src/lib/cooking'
 
 // The same cases are in ios/KitchenTalesTests/CookModeTests.swift.
 const INGREDIENTS = [
@@ -22,3 +22,28 @@ describe('ingredientsForStep', () => {
     expect(ingredientsForStep(step, INGREDIENTS)).toEqual(expected)
   })
 })
+
+describe('ingredients picked by hand', () => {
+  const step = 'Amestecă făina cu zahărul.'
+
+  it('come instead of the ones found, and stay when an amount changes', () => {
+    expect(stepLines(step, INGREDIENTS)).toEqual(['300 g făină', '100 g zahăr'])
+    expect(stepLines(step, INGREDIENTS, ['1 ou'])).toEqual(['1 ou'])
+    expect(stepLines(step, INGREDIENTS, [])).toEqual([])
+    expect(stepLines(step, ['350 g făină', '100 g zahăr'], ['300 g făină', '2 roșii'])).toEqual(['350 g făină'])
+  })
+
+  it('are saved only when they differ from the text', () => {
+    expect(formatPicked(step, INGREDIENTS)).toBe('')
+    expect(formatPicked(step, INGREDIENTS, ['300 g făină', '100 g zahăr'])).toBe('')
+    expect(parsePicked(formatPicked(step, INGREDIENTS, ['1 ou']))).toEqual(['1 ou'])
+    expect(parsePicked(formatPicked(step, INGREDIENTS, []))).toEqual([])
+    expect(parsePicked('')).toBeUndefined()
+    expect(parsePicked('{oops')).toBeUndefined()
+  })
+})
+
+it.each([
+  ['10 g praf de copt', 'praf de copt'], ['un praf de sare', 'sare'], ['1 plic zahăr vanilat (8 g)', 'zahăr vanilat'],
+  ['2 cepe mari, tocate', 'cepe mari'], ['3 căței de usturoi', 'usturoi'], ['sare și piper după gust', 'sare și piper'], ['1 ou', 'ou'],
+])('shortIngredient %s', (line, name) => expect(shortIngredient(line)).toBe(name))

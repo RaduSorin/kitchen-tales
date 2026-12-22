@@ -3,7 +3,7 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { getRecipe } from '../lib/db'
 import type { Recipe } from '../lib/types'
 import { useFileUrl } from '../lib/useFileUrl'
-import { detectDuration, formatClock, getProgress, ingredientsForStep, loadTimers, saveTimers, setProgress, type CookTimer } from '../lib/cooking'
+import { detectDuration, formatClock, getProgress, loadTimers, parsePicked, saveTimers, setProgress, stepLines, type CookTimer } from '../lib/cooking'
 import PlatePlaceholder from '../components/PlatePlaceholder'
 import { ringAlarm, unlockAlarm } from '../lib/alarm'
 import { canGoBack } from '../lib/back'
@@ -226,7 +226,7 @@ export default function CookMode() {
   }
   const problem = running && !timer?.push ? pushProblem() : ''
   const otherRunning = Object.entries(timers).filter(([k, t]) => +k !== i && (t.endsAt || t.left === 0))
-  const forStep = ingredientsForStep(step, r.ingredients)
+  const forStep = stepLines(step, r.ingredients, parsePicked(r.stepIngredients?.[i]))
 
   onCommand.current = (c: Command) => {
     if (c.kind === 'next') { go(1); track({ t: 'hands-free' }) }

@@ -11,6 +11,9 @@ struct Recipe: Codable, Identifiable, Hashable, Sendable {
     var steps: [String]
     /// A photo per step, aligned with `steps` ("" = none).
     var stepPhotoKeys: [String]
+    /// Ingredients picked by hand per step, aligned with `steps` ("" = found from the text; see
+    /// RecipeText.parsePicked). Optional, so recipes stored on the phone before it still open.
+    var stepIngredients: [String]?
     var notes: String?
     var sourceUrl: String?
     var photoKey: String?
@@ -41,6 +44,18 @@ struct Recipe: Codable, Identifiable, Hashable, Sendable {
         return stepPhotoKeys[index]
     }
 
+    /// The ingredient lines picked by hand for a step; nil: found from its text.
+    func pickedIngredients(_ index: Int) -> [String]? {
+        guard let entries = stepIngredients, entries.indices.contains(index) else { return nil }
+        return RecipeText.parsePicked(entries[index])
+    }
+
+    /// The ingredient lines a step needs.
+    func ingredients(forStep index: Int) -> [String] {
+        guard steps.indices.contains(index) else { return [] }
+        return RecipeText.stepLines(steps[index], ingredients, picked: pickedIngredients(index))
+    }
+
     /// From a GraphQL `Recipe` row. `mySpace` is the signed-in account's space group.
     init?(row: [String: Any], mySpace: String?) {
         guard let id = row["id"] as? String, let title = row["title"] as? String else { return nil }
@@ -52,6 +67,7 @@ struct Recipe: Codable, Identifiable, Hashable, Sendable {
         ingredients = Self.lines(row["ingredients"])
         steps = Self.lines(row["steps"])
         stepPhotoKeys = (row["stepPhotoKeys"] as? [Any])?.map { ($0 as? String) ?? "" } ?? []
+        stepIngredients = (row["stepIngredients"] as? [Any])?.map { ($0 as? String) ?? "" }
         notes = Self.nonEmpty(row["notes"])
         sourceUrl = Self.nonEmpty(row["sourceUrl"])
         photoKey = Self.nonEmpty(row["photoKey"])
@@ -70,13 +86,13 @@ struct Recipe: Codable, Identifiable, Hashable, Sendable {
          mine: Bool = true, shared: Bool = false, spaceName: String? = nil, demoPhoto: String? = nil,
          nutrition: String? = nil, allergens: String? = nil) {
         self.id = id; self.title = title; self.category = category; self.servings = servings; self.minutes = minutes
-        self.ingredients = ingredients; self.steps = steps; stepPhotoKeys = []; self.notes = notes; sourceUrl = nil
+        self.ingredients = ingredients; self.steps = steps; stepPhotoKeys = []; stepIngredients = nil; self.notes = notes; sourceUrl = nil
         photoKey = nil; self.createdAt = createdAt; self.mine = mine; self.shared = shared; self.spaceName = spaceName
         self.demoPhoto = demoPhoto
         self.nutrition = nutrition; self.allergens = allergens
     }
 
-    static let fields = "id title category servings minutes ingredients steps stepPhotoKeys notes sourceUrl photoKey createdAt spaceGroups readerGroups spaceName nutrition allergens"
+    static let fields = "id title category servings minutes ingredients steps stepPhotoKeys stepIngredients notes sourceUrl photoKey createdAt spaceGroups readerGroups spaceName nutrition allergens"
 
     private static func lines(_ value: Any?) -> [String] {
         ((value as? [Any]) ?? []).compactMap { $0 as? String }.filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }

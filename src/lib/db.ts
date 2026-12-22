@@ -32,6 +32,7 @@ const toRecipe = (r: RecipeRow): Recipe => (fileOwner(`Recipe:${r.id}`, r.photoK
   ingredients: clean(r.ingredients),
   steps: clean(r.steps),
   stepPhotoKeys: r.stepPhotoKeys?.map((k) => k ?? '') ?? undefined,
+  stepIngredients: r.stepIngredients?.map((k) => k ?? '') ?? undefined,
   notes: r.notes ?? undefined,
   sourceUrl: r.sourceUrl ?? undefined,
   photoKey: r.photoKey ?? undefined,
@@ -291,6 +292,7 @@ export async function saveRecipe(r: Recipe, isNew: boolean) {
   const input = { ...fields, category: fields.category || null, notes: fields.notes || null, sourceUrl: fields.sourceUrl || null,
     servings: fields.servings ?? null, minutes: fields.minutes ?? null, photoKey: fields.photoKey ?? null,
     stepPhotoKeys: fields.stepPhotoKeys?.some(Boolean) ? fields.stepPhotoKeys : null,
+    stepIngredients: fields.stepIngredients?.some(Boolean) ? fields.stepIngredients : null,
     nutrition: fields.nutrition ? JSON.stringify(fields.nutrition) : null, allergens: fields.allergens ? JSON.stringify(fields.allergens) : null }
   // A new recipe starts private to its space.
   const res = isNew

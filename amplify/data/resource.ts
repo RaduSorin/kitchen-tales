@@ -29,6 +29,8 @@ const schema = a.schema({
       steps: a.string().array(),
       // Optional photo per step, aligned with steps by index ('' = no photo).
       stepPhotoKeys: a.string().array(),
+      // Ingredient lines picked by hand per step (JSON lists), aligned with steps; '' = found from the text.
+      stepIngredients: a.string().array(),
       // Estimated by AI from the ingredients (JSON, see src/lib/diet.ts): values per serving and
       // the allergens with the ingredients they come from. Empty until worked out.
       nutrition: a.string(),

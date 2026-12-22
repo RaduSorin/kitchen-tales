@@ -20,6 +20,8 @@ final class RecipeDraft {
         var photoKey: String?
         /// A photo picked now, uploaded on save.
         var photo: UIImage?
+        /// Ingredient lines picked by hand; nil: found from the text.
+        var picked: [String]?
     }
 
     /// The editor opened on a saved recipe (nil: a new one).
@@ -78,7 +80,7 @@ final class RecipeDraft {
         mode = original != nil ? .edit : (startMode ?? .choose)
         if let original {
             ingredients = original.ingredients.joined(separator: "\n")
-            steps = original.steps.enumerated().map { i, text in Step(text: text, photoKey: original.stepPhoto(i)) }
+            steps = original.steps.enumerated().map { i, text in Step(text: text, photoKey: original.stepPhoto(i), picked: original.pickedIngredients(i)) }
         }
         base = Snapshot(Recipe(id: "", title: "", category: ""), "", [], false)
         base = snapshot
@@ -96,7 +98,7 @@ final class RecipeDraft {
             title = r.title; category = r.category; servings = r.servings; minutes = r.minutes
             notes = r.notes ?? ""; source = r.sourceUrl ?? ""; photoKey = r.photoKey
             self.ingredients = ingredients
-            self.steps = steps.map { "\($0.text)|\($0.photoKey ?? "")|\($0.photo != nil)" }
+            self.steps = steps.map { "\($0.text)|\($0.photoKey ?? "")|\($0.photo != nil)|\($0.picked?.joined(separator: "\n") ?? "auto")" }
             self.newPhoto = newPhoto
         }
     }
@@ -287,6 +289,23 @@ final class RecipeDraft {
         steps.insert(s, at: to)
     }
 
+    /// The recipe's ingredient lines a step can use (no headings).
+    var pickableIngredients: [String] { EditorText.lines(ingredients).filter { !RecipeText.isHeading($0) } }
+
+    /// The ingredient lines shown under a step.
+    func ingredientLines(of step: Step) -> [String] {
+        RecipeText.stepLines(step.text, pickableIngredients, picked: step.picked)
+    }
+
+    /// Adds the line to the step or takes it out; from then on the step keeps what was picked.
+    func toggleIngredient(_ line: String, step id: UUID) {
+        guard let i = steps.firstIndex(where: { $0.id == id }) else { return }
+        let now = ingredientLines(of: steps[i])
+        steps[i].picked = now.contains(line)
+            ? now.filter { $0 != line }
+            : pickableIngredients.filter { $0 == line || now.contains($0) }
+    }
+
     // MARK: Saving
 
     /// Saves (create or update); returns the saved recipe, or nil with `error` set.
@@ -301,6 +320,7 @@ final class RecipeDraft {
         next.title = title
         next.ingredients = lines
         next.steps = kept.map { $0.text.trimmingCharacters(in: .whitespacesAndNewlines) }
+        next.stepIngredients = kept.map { RecipeText.formatPicked($0.text, lines, picked: $0.picked) }
         next.notes = recipe.notes.flatMap { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : $0 }
         next.sourceUrl = recipe.sourceUrl.flatMap { $0.trimmingCharacters(in: .whitespaces).isEmpty ? nil : $0.trimmingCharacters(in: .whitespaces) }
         guard let server else {

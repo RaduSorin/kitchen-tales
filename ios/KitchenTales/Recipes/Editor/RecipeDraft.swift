@@ -166,8 +166,9 @@ final class RecipeDraft {
             return
         }
         let p = EditorText.parseRecipe(text)
-        // Clear "Ingrediente / Mod de preparare" text is split on the phone; anything looser is read by the AI.
-        if !dictated && !p.ingredients.isEmpty && !p.steps.isEmpty {
+        // Clear "Ingrediente / Mod de preparare" text is split on the phone; anything looser is read by the AI,
+        // and so is a recipe pasted under its link (the server takes the photo and the source from the link).
+        if !dictated && !EditorText.hasLink(text) && !p.ingredients.isEmpty && !p.steps.isEmpty {
             fill(p.title, p.ingredients, p.steps)
             if let n = p.servings { recipe.servings = n }
             if let n = p.minutes { recipe.minutes = n }

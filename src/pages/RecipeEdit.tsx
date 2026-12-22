@@ -406,8 +406,9 @@ export default function RecipeEdit() {
     const link = asLink(text)
     if (link) { importLink(link); return }
     const p = parseRecipeText(text)
-    // Clear "Ingrediente / Mod de preparare" text is split on the phone; anything looser is read by the AI.
-    if (!dictated && p.ingredients.length && p.steps.length) { fill(p.title, p.ingredients, p.steps, { servings: p.servings ?? r.servings, minutes: p.minutes ?? r.minutes }); way.current = 'text' }
+    // Clear "Ingrediente / Mod de preparare" text is split on the phone; anything looser is read by the AI,
+    // and so is a recipe pasted under its link (the server takes the photo and the source from the link).
+    if (!dictated && !/https?:\/\//i.test(text) && p.ingredients.length && p.steps.length) { fill(p.title, p.ingredients, p.steps, { servings: p.servings ?? r.servings, minutes: p.minutes ?? r.minutes }); way.current = 'text' }
     else doImport('Citesc rețeta…', dictated ? 'dictation' : 'text', () => importRecipeFromText(text))
   }
 

@@ -182,6 +182,43 @@ export async function videoText(url: string): Promise<VideoText | undefined> {
   return undefined
 }
 
+const RECIPE_WORD = /re[tțţ]et|recipe|ingredient|cantit[aăâ]/i
+const IN_COMMENTS = /(?:^|\s)(?:[iî]n|la|primul|first|the)\s+(?:\p{L}+\s+)?(?:comentari|comment)/iu
+const ASKS_VIEWER = /(?:^|\s)(?:spune|spune[tț]i|scrie|scrie[tț]i|las[aă]|l[aă]sa[tț]i|comenteaz[aă]|comenta[tț]i|let me know|tell me|drop|leave|comment)(?![\p{L}])/iu
+const IN_PRIVATE = /trimit|mesaj|privat|send|(?:^|\s)dm(?![\p{L}])/iu
+const IN_BIO = /(?:[iî]n|la)\s+(?:bio|profil|descrierea profilului)|(?:in|on)\s+(?:my\s+|the\s+)?(?:bio|profile)/iu
+
+/**
+ * Where a caption without a recipe says the recipe is ("Rețetă completă în comentarii"), or undefined
+ * when it does not say. Only sentences about the recipe count, not "scrie în comentarii ce părere ai".
+ */
+export function recipeElsewhere(caption: string | undefined): 'comments' | 'private' | 'bio' | undefined {
+  for (const s of (caption ?? '').split(/[\n.!?]+/)) {
+    if (!RECIPE_WORD.test(s)) continue
+    if (ASKS_VIEWER.test(s)) { if (IN_PRIVATE.test(s)) return 'private'; continue }
+    if (IN_COMMENTS.test(s)) return 'comments'
+    if (IN_BIO.test(s)) return 'bio'
+  }
+  return undefined
+}
+
+/** Why a video gave no recipe and what to do about it. Starts with "Nu am găsit rețeta" (isNoRecipe). */
+export function noRecipeMessage(v: VideoText): string {
+  const name = PLATFORM_NAME[v.platform]
+  switch (recipeElsewhere(v.caption)) {
+    case 'comments': return `Nu am găsit rețeta în descriere: autorul spune că e în comentarii, iar pe acelea nu le putem citi din ${name}. Copiază comentariul și lipește-l aici, sub link, sau fă-i o captură de ecran și import-o ca poză.`
+    case 'private': return 'Nu am găsit rețeta în descriere: autorul spune că o trimite în mesaj privat. După ce o primești, lipește-o aici, sub link.'
+    case 'bio': return 'Nu am găsit rețeta în descriere: autorul spune că linkul ei e în profilul lui. Deschide profilul, copiază linkul rețetei și lipește-l aici.'
+    default: return 'Nu am găsit rețeta în textul videoclipului. Dacă e doar spusă în video, dictează-o sau lipește-o aici.'
+  }
+}
+
+/** A video link pasted together with the recipe's text (a copied comment under the link), or undefined. */
+export function videoLinkInText(text: string): { url: string; rest: string } | undefined {
+  const url = text.match(/https?:\/\/\S+/gi)?.find((l) => platformOf(l))
+  return url ? { url, rest: text.replace(url, ' ').trim() } : undefined
+}
+
 /** What the model reads. */
 export function videoSource(v: VideoText) {
   return [

@@ -226,7 +226,7 @@ private struct NutritionSheet: View {
         let parts = [(n.protein * 4 / total, Theme.accent), (n.carbs * 4 / total, Color(hex: 0xE08A5A)), (n.fat * 9 / total, Color(hex: 0x8FB6E0))]
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
+                VStack(alignment: .leading, spacing: 24) {
                     if let s = recipe.servings, s > 1 {
                         Picker("Cât arătăm", selection: $whole) {
                             Text("O porție").tag(false)
@@ -234,7 +234,7 @@ private struct NutritionSheet: View {
                         }
                         .pickerStyle(.segmented)
                     }
-                    HStack(spacing: 18) {
+                    HStack(spacing: 24) {
                         ZStack {
                             Circle().stroke(Theme.surface2, lineWidth: 15)
                             ForEach(0..<3, id: \.self) { i in
@@ -248,19 +248,24 @@ private struct NutritionSheet: View {
                                 Text("kcal").font(.system(.caption, weight: .bold)).foregroundStyle(Theme.muted)
                             }
                         }
-                        .frame(width: 128, height: 128)
+                        .frame(width: 120, height: 120)
+                        // Half of the ring's line is drawn outside its frame.
+                        .padding(7.5)
                         VStack(alignment: .leading, spacing: 10) {
                             macro("Proteine", n.protein * k, parts[0].1)
                             macro("Carbohidrați", n.carbs * k, parts[1].1)
                             macro("Grăsimi", n.fat * k, parts[2].1)
                         }
                     }
-                    HStack(spacing: 8) {
+                    HStack(spacing: 0) {
                         more("Fibre", n.fiber.map { $0 * k })
                         more("Zaharuri", n.sugar.map { $0 * k })
                         more("Sare", n.salt.map { $0 * k })
                     }
-                    Text("ALERGENI").font(.ktLabel).tracking(1.2).foregroundStyle(Theme.accent).padding(.top, 2)
+                    .padding(.vertical, 12)
+                    .overlay(alignment: .top) { PageRule() }
+                    .overlay(alignment: .bottom) { PageRule() }
+                    SectionHeading(title: "Alergeni")
                     VStack(spacing: 0) {
                         ForEach(allergens, id: \.key) { a in
                             row(RecipeFactsText.label(a.key), a.from.joined(separator: ", "), "conține", clash: clashKeys.contains(a.key))
@@ -271,11 +276,11 @@ private struct NutritionSheet: View {
                                 "", "nu conține", clash: false, faint: true)
                         }
                     }
-                    .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Theme.ink.opacity(0.05)))
+                    .padding(.top, -14)
                     Text("Estimate din ingrediente. La o alergie severă, verifică și eticheta produselor.")
                         .font(.ktFootnote).foregroundStyle(Theme.muted)
                 }
-                .padding(16)
+                .padding(20)
             }
             .background(Theme.background.ignoresSafeArea())
             .navigationTitle("Valori nutriționale")
@@ -299,9 +304,7 @@ private struct NutritionSheet: View {
             Text(name).font(.system(.caption, weight: .semibold)).foregroundStyle(Theme.muted)
             Text(RecipeFactsText.grams(value)).font(.ktBodyEmphasis).foregroundStyle(Theme.text)
         }
-        .padding(.horizontal, 12).padding(.vertical, 10)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Theme.ink.opacity(0.05)))
     }
 
     private func row(_ title: String, _ detail: String, _ state: String, clash: Bool, faint: Bool = false) -> some View {
@@ -314,7 +317,7 @@ private struct NutritionSheet: View {
             Text(state).font(.system(.subheadline, weight: .bold))
                 .foregroundStyle(faint ? Theme.muted : clash ? RecipeFactsColor.clash : Theme.text)
         }
-        .padding(.horizontal, 14).padding(.vertical, 11)
-        .overlay(alignment: .bottom) { Rectangle().fill(Theme.border).frame(height: 0.5) }
+        .padding(.vertical, 13)
+        .overlay(alignment: .bottom) { PageRule() }
     }
 }

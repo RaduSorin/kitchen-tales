@@ -152,11 +152,10 @@ struct StoryDetailView: View {
                     .opacity(scrolled ? 1 : 0)
                     .accessibilityHidden(!scrolled)
             }
-            ToolbarItem(placement: .topBarTrailing) { favoriteButton(story) }
-            ToolbarItem(placement: .topBarTrailing) { StoryMoreMenu(story: story) }
+            ToolbarItem(placement: .topBarTrailing) { favoriteButton(story).barTint(onArt: !scrolled) }
+            ToolbarItem(placement: .topBarTrailing) { StoryMoreMenu(story: story).barTint(onArt: !scrolled) }
         }
-        .toolbarBackground(scrolled ? .automatic : .hidden, for: .navigationBar)
-        .toolbarColorScheme(scrolled ? nil : .dark, for: .navigationBar)
+        .barOverArt(!scrolled)
         .hidesAppTabBar()
         .sheet(isPresented: $reading) { StoryTextSheet(story: story) }
         .task(id: story.id) { text = await store.text(of: story.id) }

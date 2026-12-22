@@ -177,7 +177,7 @@ enum RecipeHomePlan {
         /// The line under the title: why it is proposed, else the family's note.
         var line: String? {
             if case .idea(let why) = kind { return why }
-            return recipe.stickyNote
+            return recipe.pageNote ?? recipe.stickyNote
         }
 
         var cookWord: String {

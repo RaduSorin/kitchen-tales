@@ -71,11 +71,9 @@ struct RecipeDetailView: View {
                     .opacity(scrolled ? 1 : 0)
                     .accessibilityHidden(!scrolled)
             }
-            ToolbarItemGroup(placement: .topBarTrailing) { barButtons(r) }
+            ToolbarItemGroup(placement: .topBarTrailing) { barButtons(r, onArt: photo && !scrolled) }
         }
-        .toolbarBackground(scrolled ? .automatic : .hidden, for: .navigationBar)
-        // Light icons over the photo.
-        .toolbarColorScheme(photo && !scrolled ? .dark : nil, for: .navigationBar)
+        .barOverArt(photo && !scrolled)
         .keyboardDoneButton()
         .hidesAppTabBar()
         .confirmationDialog("Ștergi rețeta? Nu se mai poate recupera.", isPresented: $confirmDelete, titleVisibility: .visible) {
@@ -99,7 +97,7 @@ struct RecipeDetailView: View {
     // MARK: Bar and actions
 
     /// The heart, Trimite and ⋯ in the navigation bar (glass on iOS 26).
-    @ViewBuilder private func barButtons(_ r: Recipe) -> some View {
+    @ViewBuilder private func barButtons(_ r: Recipe, onArt: Bool) -> some View {
         let favorite = store.isFavorite(r.id)
         Button {
             Haptics.select()
@@ -109,10 +107,13 @@ struct RecipeDetailView: View {
             Image(systemName: favorite ? "heart.fill" : "heart")
                 .contentTransition(.symbolEffect(.replace))
         }
+        .barTint(onArt: onArt)
         .accessibilityLabel(favorite ? "Scoate din favorite" : "Pune la favorite")
         ShareLink(item: RecipeShare.text(r)) { Image(systemName: "square.and.arrow.up") }
+            .barTint(onArt: onArt)
             .accessibilityLabel("Trimite")
         moreMenu(r)
+            .barTint(onArt: onArt)
     }
 
     // MARK: Header and tabs
@@ -129,7 +130,7 @@ struct RecipeDetailView: View {
                 .foregroundStyle(Theme.text)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
-            if r.notes != nil, let note = r.stickyNote {
+            if let note = r.pageNote {
                 Text(note)
                     .font(.system(.title3, design: .serif).italic())
                     .foregroundStyle(Theme.text)
@@ -671,5 +672,20 @@ extension Recipe {
         if let first { return first.count > 70 ? String(first.prefix(68)) + "…" : first }
         if !mine, let name = spaceName { return "de la \(name)" }
         return nil
+    }
+
+    /// The line under the title: the first thought of the notes, whole. See `firstThought`.
+    var pageNote: String? { Self.firstThought(notes) }
+
+    /// The first sentence of the first line; a very long one stops after a whole word.
+    nonisolated static func firstThought(_ notes: String?, limit: Int = 140) -> String? {
+        let lines = (notes ?? "").split(whereSeparator: \.isNewline).map { $0.trimmingCharacters(in: .whitespaces) }
+        guard let first = lines.first(where: { !$0.isEmpty }) else { return nil }
+        guard first.count > limit else { return first }
+        let start = String(first.prefix(limit))
+        if let stop = start.range(of: ". ", options: .backwards) {
+            return String(start[..<stop.lowerBound]) + "."
+        }
+        return start.split(separator: " ").dropLast().joined(separator: " ") + "…"
     }
 }

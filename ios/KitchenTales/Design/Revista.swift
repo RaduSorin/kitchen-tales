@@ -181,3 +181,23 @@ extension View {
             .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Theme.border))
     }
 }
+
+extension View {
+    /// The navigation bar over a picture that starts at the top of the screen. While `on`, nothing
+    /// is drawn behind the bar: iOS 26 would otherwise lay a milky band over the picture.
+    @ViewBuilder func barOverArt(_ on: Bool) -> some View {
+        if #available(iOS 26, *) {
+            self.toolbarBackground(on ? .hidden : .automatic, for: .navigationBar)
+                .toolbarColorScheme(on ? .dark : nil, for: .navigationBar)
+                .scrollEdgeEffectHidden(on, for: .top)
+        } else {
+            self.toolbarBackground(on ? .hidden : .automatic, for: .navigationBar)
+                .toolbarColorScheme(on ? .dark : nil, for: .navigationBar)
+        }
+    }
+
+    /// A bar button over a picture is cream; on the page it has the accent.
+    func barTint(onArt: Bool) -> some View {
+        tint(onArt ? Theme.Art.text : Theme.accent)
+    }
+}

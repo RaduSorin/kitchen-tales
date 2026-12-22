@@ -50,7 +50,7 @@ struct RecipeEditorView: View {
         .ignoresSafeArea(edges: .top)
         .background(Theme.background.ignoresSafeArea())
         .overlay(alignment: .top) { topBar }
-        .safeAreaInset(edge: .bottom) { footer.hiddenWhileTyping() }
+        .safeAreaInset(edge: .bottom, spacing: 0) { footer.hiddenWhileTyping() }
         .keyboardDoneButton()
         .recipePhotoSource(isPresented: $pickingPhoto, title: photoLabel) { images in
             if let image = images.first { draft.pickPhoto(image) }
@@ -137,9 +137,9 @@ struct RecipeEditorView: View {
             .frame(height: heroHeight)
             .frame(maxWidth: .infinity)
             .overlay(alignment: .top) {
-                // Keeps the clock readable over a bright photo.
+                // Keeps the clock, which is black here, readable over any photo.
                 if showsPicture {
-                    LinearGradient(colors: [.black.opacity(0.3), .clear], startPoint: .top, endPoint: .bottom)
+                    LinearGradient(colors: [Theme.background.opacity(0.7), Theme.background.opacity(0)], startPoint: .top, endPoint: .bottom)
                         .frame(height: 100)
                 }
             }
@@ -353,9 +353,10 @@ struct RecipeEditorView: View {
         .padding(.top, 10)
         .padding(.bottom, 6)
         .background {
-            LinearGradient(colors: [Theme.background.opacity(0), Theme.background.opacity(0.92), Theme.background],
-                           startPoint: .top, endPoint: .bottom)
-                .ignoresSafeArea()
+            // Solid, so the steps don't show around the button.
+            Theme.background
+                .overlay(alignment: .top) { PageRule() }
+                .ignoresSafeArea(edges: .bottom)
         }
     }
 }

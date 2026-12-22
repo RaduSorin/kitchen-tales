@@ -46,9 +46,7 @@ struct StoriesHomeView: View {
                 }
                 ToolbarItem(placement: .topBarTrailing) { ProfileButton() }
             }
-            .toolbarBackground(onArt ? .hidden : .automatic, for: .navigationBar)
-            // Light status bar over the picture.
-            .toolbarColorScheme(onArt ? .dark : nil, for: .navigationBar)
+            .barOverArt(onArt)
             .navigationDestination(for: StoryFolder.self) { FolderView(folderName: $0.name) }
             .storyDetailDestination()
             .sheet(isPresented: $queueOpen) { UpNextSheet() }

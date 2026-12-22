@@ -1,266 +1,337 @@
 import SwiftUI
 
-/// "Creează o poveste", like the web: one question per screen (for whom, only when the Profile
-/// doesn't say; about what; how long; its name), then the app writes and reads it; or "Am deja
-/// textul" to have a text read.
+/// The idea and its defaults stay together when the parent visits a shortcut or comes back from preview.
 struct CreateStoryFlow: View {
-    enum Step: Int, CaseIterable { case who, topic, length, title }
-
     let folder: String?
     let onClose: () -> Void
     let onReady: (StoryDraft) -> Void
+    let onAddedElsewhere: () -> Void
 
     @Environment(StoryStore.self) private var store
     @Environment(AuthModel.self) private var auth
-    @State private var step: Step = .who
+    @Environment(\.dynamicTypeSize) private var size
     @State private var brief = CreateStoryFlow.savedBrief()
-    @State private var title = ""
-    @State private var ownText: String?
     @State private var family = StoryCreator.Family()
+    @State private var loaded = false
+    @State private var editingChild = false
+    @State private var showingText = false
+    @State private var ownText = ""
+    @State private var shortcut: AddMode?
     @State private var generating = false
     @State private var error: String?
+    @State private var confirmStop = false
+    @State private var showAll = false
+    @State private var confirmIdea = false
+    private let colors = FamilyPalette.stories
 
     static let ages = Array(2...10)
-    static let topics = ["animale", "prietenie", "curaj", "pădurea", "marea", "spațiu", "dragoni", "somn"]
-    static let lengths: [(id: String, label: String, note: String)] = [
-        ("short", "2 min", "Scurtă, pentru când e deja somnoros"),
-        ("medium", "4 min", "Cât o poveste obișnuită de culcare"),
-        ("long", "7 min", "Pentru o seară fără grabă"),
+    static let topics = ["prietenie", "curaj", "somn", "animale", "pădurea", "marea", "spațiu", "dragoni"]
+    static let lengths = [("short", "2 min"), ("medium", "4 min"), ("long", "7 min")]
+    static let ideas = [
+        ("O vulpiță ajută un licurici să găsească drumul spre casă.", "Vulpița și licuriciul"),
+        ("Un dragon timid învață să cânte ca să adoarmă pădurea.", "Cântecul dragonului"),
+        ("O broscuță pleacă pe mare să afle unde doarme soarele.", "Unde doarme soarele?")
     ]
 
+    private var voice: String {
+        family.narratorName.isEmpty ? "Carmen" : family.narratorName.components(separatedBy: " - ")[0]
+    }
+
+    private var child: String {
+        let name = brief.childName.trimmingCharacters(in: .whitespacesAndNewlines)
+        let result = [name, brief.age.map { "\($0) ani" } ?? ""].filter { !$0.isEmpty }.joined(separator: ", ")
+        return result.isEmpty ? "Alege copilul" : result
+    }
+
     var body: some View {
-        VStack(spacing: 0) {
+        Group {
             if generating {
-                ScrollView { GeneratingView(title: title) }
-                    .defaultScrollAnchor(.center, for: .alignment)
-            } else if ownText != nil {
-                ScrollView { ownTextStep }
-                    .scrollDismissesKeyboard(.interactively)
-            } else {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 22) {
-                        StoryQuestion(kicker: "Poveste nouă", title: question,
-                                      text: step == .who ? "Completează în Profil și nu te mai întrebăm." : nil)
-                        stepContent
-                        if let error {
-                            Text(error).font(.ktFootnote).foregroundStyle(Theme.danger)
-                        }
-                        stepActions
-                    }
-                    .padding(.horizontal, 20)
-                    .padding(.top, 8)
-                    .padding(.bottom, FamilyLayout.section)
+                GeneratingView(child: showingText ? "" : brief.childName, voice: voice, reading: showingText) {
+                    confirmStop = true
                 }
-                .scrollDismissesKeyboard(.interactively)
-                .id(step)
+                .task { await generate() }
+            } else {
+                form
             }
         }
-        .foregroundStyle(FamilyPalette.stories.ink)
-        .storyPaper()
-        .keyboardDoneButton()
-        .navigationBarBackButtonHidden()
-        .toolbar {
-            ToolbarItem(placement: .topBarLeading) {
-                CloseButton(symbol: "chevron.left", action: back)
-                    .disabled(generating)
-            }
-            ToolbarItem(placement: .principal) {
-                if ownText == nil && !generating { StepDots(count: steps.count, current: steps.firstIndex(of: step) ?? 0) }
-            }
+        .toolbar(.hidden, for: .navigationBar)
+        .interactiveDismissDisabled(generating)
+        .confirmationDialog("Oprești așteptarea?", isPresented: $confirmStop, titleVisibility: .visible) {
+            Button("Oprește așteptarea", role: .destructive) { generating = false }
+            Button("Continuă", role: .cancel) {}
+        } message: {
+            Text("Generarea poate continua pe server. Dacă pleci, rezultatul nu va fi salvat pe raft.")
         }
         .task {
-            family = await creator?.family() ?? StoryCreator.Family()
-            if brief.childName.isEmpty { brief.childName = family.childName }
-            if brief.gender == nil { brief.gender = family.childGender }
-            if brief.age == nil, let year = family.childBirthYear {
+            guard !loaded else { return }
+            let profile = await creator?.family() ?? StoryCreator.Family()
+            guard !Task.isCancelled else { return }
+            family = profile
+            if !profile.childName.isEmpty { brief.childName = profile.childName }
+            if let gender = profile.childGender { brief.gender = gender }
+            if let year = profile.childBirthYear {
                 brief.age = Calendar.current.component(.year, from: Date()) - year
             }
-            // The Profile already says who the story is for: start with the topic.
-            if step == .who, !needsWho { step = .topic }
+            loaded = true
+        }
+        .sheet(isPresented: $editingChild) { childEditor }
+        .fullScreenCover(item: $shortcut) { mode in
+            AddFlow(mode: mode, folder: folder, onAdded: onAddedElsewhere)
         }
     }
 
-    private var stepActions: some View {
-        VStack(spacing: 8) {
-            Button(action: next) {
-                HStack(spacing: 6) {
-                    Text(step == .title ? "Creează povestea" : "Mai departe")
-                    if step != .title { Image(systemName: "chevron.right").font(.system(size: 14, weight: .bold)) }
-                }
-            }
-            .buttonStyle(StoryActionStyle())
-            if step == .topic {
-                Button("Am deja textul poveștii") { ownText = "" }
-                    .font(.ktButton).foregroundStyle(FamilyPalette.stories.accent)
-                    .frame(minHeight: FamilyLayout.target)
-            } else if step != .title {
-                Text(step == .who ? "Urmează tema" : "Urmează titlul opțional")
-                    .font(.ktCaption).foregroundStyle(FamilyPalette.stories.muted)
-            }
-        }
-    }
-
-    private var question: String {
-        switch step {
-        case .who: "Pentru cine e povestea?"
-        case .topic: "Despre ce să fie povestea?"
-        case .length: "Cât de lungă?"
-        case .title: "Cum se numește?"
-        }
-    }
-
-    @ViewBuilder private var stepContent: some View {
-        switch step {
-        case .who: whoStep
-        case .topic: topicStep
-        case .length: lengthStep
-        case .title: titleStep
-        }
-    }
-
-    /// Only what the Profile doesn't say (the web's needsWho).
-    private var needsWho: Bool { family.childName.isEmpty || family.childBirthYear == nil || family.childGender == nil }
-    private var steps: [Step] { needsWho ? Step.allCases : [.topic, .length, .title] }
-
-    private var whoStep: some View {
-        VStack(alignment: .leading, spacing: 22) {
-            if family.childName.isEmpty {
-                StoryField(label: "Eroul poveștii", text: $brief.childName, placeholder: "Ana")
-            }
-            if family.childGender == nil {
-                VStack(alignment: .leading, spacing: 8) {
-                    FieldLabel("Este")
-                    ChipRow(items: [(id: "girl", label: "fetiță"), (id: "boy", label: "băiețel")], selected: brief.gender) { brief.gender = brief.gender == $0 ? nil : $0 }
-                }
-            }
-            if family.childBirthYear == nil {
-                VStack(alignment: .leading, spacing: 8) {
-                    FieldLabel("Vârsta")
-                    ChipRow(items: Self.ages.map { (id: "\($0)", label: "\($0) ani") }, selected: brief.age.map { String($0) }) { value in
-                        let age = Int(value)
-                        brief.age = brief.age == age ? nil : age
+    private var form: some View {
+        ScrollView {
+            VStack(spacing: 0) {
+                header
+                VStack(alignment: .leading, spacing: 14) {
+                    ideaEditor
+                    preferences
+                    if let error {
+                        Text(error).font(.ktCallout).foregroundStyle(Theme.danger)
                     }
-                }
-            }
-        }
-    }
-
-    private var topicStep: some View {
-        VStack(alignment: .leading, spacing: 22) {
-            ChipRow(items: Self.topics.map { (id: $0, label: $0) }, selectedSet: Set(brief.topics)) { topic in
-                if let i = brief.topics.firstIndex(of: topic) { brief.topics.remove(at: i) } else { brief.topics.append(topic) }
-            }
-            StoryField(label: "Altceva?", text: $brief.prompt, placeholder: "Ex.: prima zi de grădiniță")
-        }
-    }
-
-    private var lengthStep: some View {
-        VStack(spacing: 10) {
-            ForEach(Self.lengths, id: \.id) { item in
-                Button { brief.length = item.id; Haptics.select() } label: {
-                    HStack {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(item.label).font(.ktBodyEmphasis)
-                            Text(item.note).font(.ktFootnote).foregroundStyle(FamilyPalette.stories.muted)
-                        }
-                        Spacer()
-                        Image(systemName: brief.length == item.id ? "checkmark.circle.fill" : "circle")
-                            .font(.title3)
-                            .foregroundStyle(brief.length == item.id ? FamilyPalette.stories.accent : FamilyPalette.stories.muted)
+                    Button {
+                        error = nil
+                        generating = true
+                    } label: {
+                        Label(showingText ? "Citește textul meu" : "Creează povestea",
+                              systemImage: showingText ? "waveform" : "sparkles")
                     }
-                    .padding(16)
-                    .background(FamilyPalette.stories.surface, in: RoundedRectangle(cornerRadius: 16))
-                    .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(brief.length == item.id ? FamilyPalette.stories.accent : .clear, lineWidth: 1.5))
+                    .buttonStyle(StoryActionStyle())
+                    .disabled(!loaded || !hasContent)
+                    shortcuts
                 }
-                .buttonStyle(.plain)
-                .multilineTextAlignment(.leading)
-                .accessibilityAddTraits(brief.length == item.id ? .isSelected : [])
+                .padding(FamilyLayout.gutter)
+                .background { FamilyPaper(palette: .stories) }
+                .clipShape(UnevenRoundedRectangle(topLeadingRadius: 28, topTrailingRadius: 28))
+                .padding(.top, -FamilyLayout.overlap)
             }
         }
+        .scrollDismissesKeyboard(.interactively)
+        .keyboardDoneButton()
+        .foregroundStyle(colors.ink)
+        .storyPaper()
     }
 
-    private var titleStep: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            StoryField(label: "Titlul", text: $title, placeholder: brief.topics.first.map { "O poveste despre \($0)" } ?? "Ursulețul curajos")
-            voiceLine
+    private var hasContent: Bool {
+        if showingText { return !ownText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+        return !brief.topics.isEmpty || !brief.prompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    private var header: some View {
+        VStack(alignment: .leading, spacing: 28) {
+            HStack {
+                Button(action: onClose) {
+                    Image(systemName: "xmark").frame(width: 44, height: 44)
+                        .background(.black.opacity(0.35), in: Circle())
+                }
+                .accessibilityLabel("Închide")
+                Text("Poveste nouă").font(.ktBodyEmphasis)
+            }
+            Text(showingText ? "Citim textul\ntău" : "Ce poveste\ninventăm?")
+                .font(.ktLargeTitle).accessibilityAddTraits(.isHeader)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .foregroundStyle(FamilyPalette.coverIvory)
+        .padding(.horizontal, FamilyLayout.gutter)
+        .padding(.top, 16).padding(.bottom, 52)
+        .frame(maxWidth: .infinity, minHeight: 228, alignment: .leading)
+        .background {
+            Color.clear.overlay { Image("StoryWorkshop").resizable().scaledToFill() }.clipped()
+                .overlay(LinearGradient(colors: [.black.opacity(0.64), .black.opacity(size.isAccessibilitySize ? 0.6 : 0)],
+                                        startPoint: .leading, endPoint: .trailing))
         }
     }
 
-    /// "Citită de Carmen" (the voice is chosen in Profil › Vocea poveștilor).
-    private var voiceLine: some View {
-        let name = family.narratorName.isEmpty ? "Carmen" : String(family.narratorName.split(separator: " - ").first ?? "")
-        return (Text("Citită de ").foregroundStyle(FamilyPalette.stories.muted) + Text(name).bold().foregroundStyle(FamilyPalette.stories.ink))
-            .font(.ktCallout)
+    private func suggestIdea() {
+        let previous = Self.ideas.firstIndex { $0.0 == brief.prompt } ?? -1
+        brief.prompt = Self.ideas[(previous + 1) % Self.ideas.count].0
     }
 
-    private var ownTextStep: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            StoryQuestion(kicker: brief.childName.isEmpty ? "Poveste nouă" : "Poveste nouă pentru \(brief.childName)",
-                          title: "Am deja textul", text: "Lipește povestea, iar aplicația o citește cu voce tare.")
-            TextEditor(text: Binding(get: { ownText ?? "" }, set: { ownText = $0 }))
+    @ViewBuilder private var ideaEditor: some View {
+        if showingText {
+            Text("Textul poveștii").font(.ktTitle3)
+            TextEditor(text: $ownText)
                 .accessibilityLabel("Textul poveștii")
-                .scrollContentBackground(.hidden)
-                .font(.ktBody)
-                .padding(10)
-                .frame(minHeight: 220)
-                .background(FamilyPalette.stories.secondarySurface, in: RoundedRectangle(cornerRadius: 14))
-            StoryField(label: "Titlul (opțional)", text: $title, placeholder: "Vulpița Fifi")
-            voiceLine
-            if let error {
-                Text(error).font(.ktFootnote).foregroundStyle(Theme.danger)
-            }
-            Button { Task { await generate(useOwnText: true) } } label: { Text("Citește textul meu") }
-                .buttonStyle(StoryActionStyle())
-                .disabled((ownText ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-        }
-        .padding(.horizontal, 20)
-        .padding(.bottom, 12)
-    }
-
-    // MARK: Steps
-
-    private func back() {
-        error = nil
-        if ownText != nil { ownText = nil; return }
-        let i = steps.firstIndex(of: step) ?? 0
-        if i > 0 { withAnimation(.snappy) { step = steps[i - 1] } } else { onClose() }
-    }
-
-    private func next() {
-        Haptics.tap()
-        let i = steps.firstIndex(of: step) ?? 0
-        if i + 1 < steps.count {
-            let following = steps[i + 1]
-            withAnimation(.snappy) { step = following }
+                .scrollContentBackground(.hidden).font(.ktBody)
+                .padding(10).frame(minHeight: 210)
+                .background(colors.surface, in: RoundedRectangle(cornerRadius: 16))
         } else {
-            Task { await generate(useOwnText: false) }
+            VStack(alignment: .leading, spacing: 8) {
+                FamilyLayout.row(size) {
+                    Text("Ideea ta").font(.ktTitle3)
+                    Spacer(minLength: 0)
+                    Button {
+                        if brief.prompt.isEmpty || Self.ideas.contains(where: { $0.0 == brief.prompt }) {
+                            suggestIdea()
+                        } else {
+                            confirmIdea = true
+                        }
+                    } label: {
+                        Label("Inspiră-mă", systemImage: "dice").frame(minHeight: 44)
+                    }
+                    .font(.ktBodyEmphasis)
+                    .confirmationDialog("Înlocuiești ideea scrisă?", isPresented: $confirmIdea, titleVisibility: .visible) {
+                        Button("Înlocuiește ideea", role: .destructive) { suggestIdea() }
+                        Button("Păstrează ideea", role: .cancel) {}
+                    }
+                }
+                TextField("Ideea ta", text: $brief.prompt,
+                          prompt: Text("Scrie o idee sau alege o temă…").foregroundStyle(colors.muted), axis: .vertical)
+                    .lineLimit(3...7).font(.ktBody).padding(14)
+                    .background(colors.surface, in: RoundedRectangle(cornerRadius: 16))
+                    .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(colors.muted.opacity(0.25)))
+                FlowLayout(spacing: 6) {
+                    ForEach(Self.topics.filter { showAll || Self.topics.prefix(3).contains($0) || brief.topics.contains($0) }, id: \.self) { topic in
+                        FamilyFilter(palette: .stories, title: topic.capitalized, selected: brief.topics.contains(topic)) {
+                            if let i = brief.topics.firstIndex(of: topic) { brief.topics.remove(at: i) }
+                            else { brief.topics.append(topic) }
+                            Haptics.select()
+                        }
+                    }
+                    Button { showAll.toggle() } label: {
+                        Image(systemName: showAll ? "minus" : "ellipsis").frame(width: 44, height: 44)
+                    }
+                    .accessibilityLabel(showAll ? "Mai puține teme" : "Toate temele")
+                }
+            }
         }
+    }
+
+    private var preferences: some View {
+        VStack(spacing: 0) {
+            if !showingText {
+                Button { editingChild = true } label: {
+                    FamilyLayout.row(size) {
+                        Label("Pentru", systemImage: "person")
+                        Spacer(minLength: 0)
+                        Text(loaded ? child : "Se încarcă…").font(.ktBodyEmphasis)
+                        Image(systemName: "chevron.right").font(.ktCaption)
+                    }
+                    .frame(maxWidth: .infinity, minHeight: 54, alignment: .leading)
+                    .contentShape(Rectangle())
+                }
+                .disabled(!loaded)
+                Divider()
+                FamilyLayout.row(size) {
+                    Label("Durată", systemImage: "clock")
+                    Spacer(minLength: 0)
+                    Picker("Durată", selection: $brief.length) {
+                        ForEach(Self.lengths, id: \.0) { item in
+                            Text(item.1).tag(item.0)
+                        }
+                    }
+                    .labelsHidden().pickerStyle(.menu).frame(minHeight: 44)
+                }
+                .frame(minHeight: 54)
+                Divider()
+            }
+            FamilyLayout.row(size) {
+                Label("Vocea din profil", systemImage: "waveform")
+                Spacer(minLength: 0)
+                Text(loaded ? voice : "…").font(.ktBodyEmphasis)
+            }
+            .frame(minHeight: 54)
+        }
+        .font(.ktBody)
+        .padding(.horizontal, 14)
+        .padding(.vertical, size.isAccessibilitySize ? 12 : 0)
+        .background(colors.surface, in: RoundedRectangle(cornerRadius: 20))
+    }
+
+    private var shortcuts: some View {
+        FlowLayout(spacing: 12) {
+            Button {
+                showingText.toggle()
+                error = nil
+            } label: {
+                Label(showingText ? "Dintr-o idee" : "Am textul", systemImage: showingText ? "sparkles" : "doc.text")
+                    .frame(minHeight: 44)
+            }
+            Button { shortcut = .record } label: {
+                Label("Înregistrez", systemImage: "mic").frame(minHeight: 44)
+            }
+            Button { shortcut = .upload } label: {
+                Label("Import", systemImage: "folder").frame(minHeight: 44)
+            }
+        }
+        .font(.ktFootnote.bold())
+    }
+
+    private var childEditor: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 18) {
+                    StoryField(label: "Prenume", text: $brief.childName, placeholder: "Ana")
+                    FieldLabel("Este")
+                    ChipRow(items: [("girl", "Fetiță"), ("boy", "Băiețel")], selected: brief.gender) {
+                        brief.gender = brief.gender == $0 ? nil : $0
+                    }
+                    FieldLabel("Vârsta")
+                    ChipRow(items: Self.ages.map { ("\($0)", "\($0) ani") }, selected: brief.age.map { String($0) }) {
+                        brief.age = brief.age == Int($0) ? nil : Int($0)
+                    }
+                }
+                .padding(FamilyLayout.gutter)
+            }
+            .storyPaper()
+            .navigationTitle("Pentru cine?")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Gata") { editingChild = false }
+                }
+            }
+        }
+        .presentationDetents([.medium, .large])
     }
 
     private var creator: StoryCreator? { store.creator(account: auth.account) }
 
-    private func generate(useOwnText: Bool) async {
-        guard let creator else { error = "Contul nu are încă un spațiu. Ieși din cont și intră din nou."; return }
-        let about = useOwnText ? nil : (brief.topics.first ?? (brief.prompt.isEmpty ? nil : brief.prompt))
-        let name = title.trimmingCharacters(in: .whitespaces).isEmpty
-            ? (about.map { "O poveste despre \($0)" } ?? "O poveste nouă") : title.trimmingCharacters(in: .whitespaces)
-        title = name
-        error = nil
-        generating = true
-        defer { generating = false }
-        if !useOwnText { Self.save(brief) }
+    static func suggestedTitle(for brief: StoryCreator.Brief) -> String {
+        let prompt = brief.prompt.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let match = ideas.first(where: { $0.0 == prompt }) { return match.1 }
+        if let topic = brief.topics.first { return "O poveste despre \(topic)" }
+        if prompt.isEmpty { return "O poveste nouă" }
+        return prompt.count > 56 ? String(prompt.prefix(55)) + "…" : prompt
+    }
+
+    private func generate() async {
+        defer {
+            if !Task.isCancelled {
+                generating = false
+                confirmStop = false
+            }
+        }
+        guard let creator else {
+            error = "Contul nu are încă un spațiu. Ieși din cont și intră din nou."
+            return
+        }
+        let name = showingText ? "Povestea mea" : Self.suggestedTitle(for: brief)
+        if !showingText { Self.save(brief) }
         do {
-            let result = try await creator.generate(title: name, brief: useOwnText ? nil : brief,
-                                                    ownText: useOwnText ? ownText : nil, voice: family.narratorId)
+            try Task.checkCancellation()
+            let result = try await creator.generate(title: name, brief: showingText ? nil : brief,
+                                                    ownText: showingText ? ownText : nil, voice: family.narratorId)
+            try Task.checkCancellation()
             let draft = StoryDraft(source: .generated, collection: folder)
             draft.title = name
+            draft.narrator = voice
             draft.audioKey = result.audioKey
             draft.text = result.text
-            if let first = brief.topics.first { draft.emoji = Self.emoji(for: first) }
+            if !showingText {
+                if let first = brief.topics.first { draft.emoji = Self.emoji(for: first) }
+                if brief.prompt == Self.ideas[0].0 {
+                    draft.emoji = "🦊"
+                    draft.cover = UIImage(named: "StoryWorkshop")?.resized(maxSide: 800)
+                }
+            }
             if let url = await store.links?.url(for: result.audioKey, ref: nil) { draft.duration = await audioSeconds(url) }
+            try Task.checkCancellation()
             Haptics.success()
             onReady(draft)
         } catch {
+            guard !Task.isCancelled else { return }
             self.error = (error as? LocalizedError)?.errorDescription ?? "Nu am putut crea povestea."
         }
     }
@@ -283,30 +354,48 @@ struct CreateStoryFlow: View {
     }
 }
 
-/// While the story is being written and read (up to a few minutes).
 private struct GeneratingView: View {
-    let title: String
+    let child: String
+    let voice: String
+    let reading: Bool
+    let stop: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var pulse = false
+    private let night = Color(hex: 0x082A35)
 
     var body: some View {
-        VStack(spacing: 18) {
-            Spacer()
-            Image(systemName: "sparkles")
-                .foregroundStyle(FamilyPalette.stories.accent)
-                .accessibilityHidden(true)
-                .font(.system(size: 72))
-                .scaleEffect(pulse && !reduceMotion ? 1.08 : 0.94)
-                .animation(.easeInOut(duration: 1.2).repeatForever(autoreverses: true), value: pulse)
-            Text("Scriem povestea").font(.system(.title, design: .serif, weight: .semibold))
-            Text("„\(title)”").font(.ktCallout).foregroundStyle(FamilyPalette.stories.muted)
-            Text("Durează cam un minut sau două: o scriem, apoi o citim cu vocea aleasă.")
-                .font(.ktFootnote).foregroundStyle(FamilyPalette.stories.muted).multilineTextAlignment(.center)
-            ProgressView().tint(FamilyPalette.stories.accent).padding(.top, 6)
-            Spacer()
+        GeometryReader { proxy in
+            ScrollView {
+                VStack(spacing: 16) {
+                    Color.clear
+                        .frame(height: max(240, proxy.size.height * 0.56))
+                        .overlay {
+                            Image("StoryWorkshop").resizable().scaledToFill()
+                                .frame(width: proxy.size.width * 1.4)
+                                .offset(x: -proxy.size.width * 0.18)
+                        }
+                        .clipped()
+                        .overlay(LinearGradient(colors: [.clear, night], startPoint: UnitPoint(x: 0.5, y: 0.75), endPoint: .bottom))
+                        .accessibilityHidden(true)
+                    Image(systemName: "sparkles")
+                        .font(.ktTitle).foregroundStyle(FamilyPalette.coverGold)
+                        .opacity(pulse && !reduceMotion ? 0.48 : 1)
+                        .animation(reduceMotion ? nil : .easeInOut(duration: 1.4).repeatForever(), value: pulse)
+                        .accessibilityHidden(true)
+                    Text(reading ? "Pregătim lectura" : child.isEmpty ? "Scriem povestea" : "Scriem povestea pentru \(child)")
+                        .font(.ktLargeTitle).padding(.horizontal, 24).accessibilityAddTraits(.isHeader)
+                    Text("\(voice) o va citi cu voce tare. Poate dura câteva minute.")
+                        .font(.ktBody).padding(.horizontal, 24)
+                    Button("Oprește așteptarea", action: stop)
+                        .font(.ktButton).foregroundStyle(FamilyPalette.coverGold)
+                        .frame(minHeight: 44).padding(.vertical, 12)
+                }
+                .multilineTextAlignment(.center)
+                .foregroundStyle(FamilyPalette.coverIvory)
+            }
         }
-        .padding(.horizontal, 32)
-        .onAppear { pulse = !reduceMotion }
+        .background(night.ignoresSafeArea())
+        .onAppear { pulse = true }
     }
 }
 
@@ -329,21 +418,6 @@ struct StoryQuestion: View {
                 Text(text).font(.ktCallout).foregroundStyle(FamilyPalette.stories.muted).fixedSize(horizontal: false, vertical: true)
             }
         }
-    }
-}
-
-struct StepDots: View {
-    let count: Int
-    let current: Int
-    var body: some View {
-        HStack(spacing: 5) {
-            ForEach(0..<count, id: \.self) { i in
-                Capsule().fill(i == current ? FamilyPalette.stories.accent : FamilyPalette.stories.muted.opacity(0.4))
-                    .frame(width: i == current ? 20 : 7, height: 7)
-            }
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Pasul \(current + 1) din \(count)")
     }
 }
 

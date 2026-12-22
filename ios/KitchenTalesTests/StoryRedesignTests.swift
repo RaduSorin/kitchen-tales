@@ -4,6 +4,19 @@ import Testing
 /// C3 library, playback and bedtime.
 @MainActor
 struct StoryRedesignTests {
+    @Test func composerSuggestsEditableTitles() {
+        var brief = StoryCreator.Brief()
+        #expect(CreateStoryFlow.suggestedTitle(for: brief) == "O poveste nouă")
+        brief.prompt = "  Prietenii din parc  "
+        #expect(CreateStoryFlow.suggestedTitle(for: brief) == "Prietenii din parc")
+        brief.prompt = String(repeating: "a", count: 100)
+        #expect(CreateStoryFlow.suggestedTitle(for: brief).count == 56)
+        brief.topics = ["curaj"]
+        #expect(CreateStoryFlow.suggestedTitle(for: brief) == "O poveste despre curaj")
+        brief.prompt = CreateStoryFlow.ideas[0].0
+        #expect(CreateStoryFlow.suggestedTitle(for: brief) == "Vulpița și licuriciul")
+    }
+
     @Test func excerptCutsAtAWord() {
         let text = String(repeating: "lampa fermecată ", count: 30)
         let cut = StoryDetailView.excerpt(text, limit: 40)

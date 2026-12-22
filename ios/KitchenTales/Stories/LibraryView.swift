@@ -1,73 +1,72 @@
 import SwiftUI
 
-/// Bibliotecă, style B by night: the large title with + (new folder) and the view menu in the bar,
-/// the system search field, a segmented control (Colecții, Toate, În curs, Pe telefon), then the
-/// folders as a grouped list or the filtered stories. How stories look
-/// (Pătrate, Listă, Raft, Cover Flow) is the same choice as inside a folder.
 struct LibraryView: View {
-    enum Filter: String, CaseIterable { case collections = "Dosare", all = "Toate", started = "În curs", offline = "Pe telefon" }
+    enum Filter: String, CaseIterable {
+        case all = "Toate", collections = "Dosare", started = "În curs", offline = "Pe telefon"
+    }
+    enum Order: String, CaseIterable {
+        case library = "Ordinea bibliotecii", title = "Titlu", shortest = "Cele mai scurte"
+    }
 
     @Environment(StoryStore.self) private var store
-    @Environment(StoryPlayer.self) private var player
     @Environment(KidMode.self) private var kid
     @State private var query = ""
-    @State private var filter: Filter = .collections
+    @State private var filter: Filter = LaunchOptions.screen == "folder-new" ? .collections : .all
+    @State private var order = Order.library
     @State private var creating = LaunchOptions.screen == "folder-new"
     @Binding var path: NavigationPath
     @State private var didOpenDemoFolder = false
     @AppStorage("folder-look") private var look: FolderView.Look = .squares
+    @Environment(\.dynamicTypeSize) private var size
+
+    private var searching: Bool { !StoryStore.fold(query).isEmpty }
 
     var body: some View {
-        Group {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    header
-                    if store.showingCopy {
-                        Label("Fără internet: se vede copia de pe telefon.", systemImage: "icloud.slash")
-                            .font(.ktFootnote).foregroundStyle(Theme.Night.muted)
-                            .padding(.horizontal, 16)
-                    }
-
-                    if !query.trimmingCharacters(in: .whitespaces).isEmpty {
-                        results
-                    } else if store.stories.isEmpty && store.folderRows.isEmpty {
-                        EmptyStateView(symbol: "books.vertical", title: store.phase == .loading ? "Se încarcă…" : "Biblioteca e goală",
-                                       message: "Poveștile pe care le adaugi din Adaugă apar aici.")
-                            .padding(.top, 60)
-                    } else if filter == .collections {
-                        folderList
-                    } else {
-                        filtered
-                    }
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                if store.showingCopy {
+                    FamilyCopyNotice { await store.refresh() }.padding(.horizontal, FamilyLayout.gutter)
                 }
-                .padding(.bottom, 24)
+                filters
+                if store.stories.isEmpty && store.folders.isEmpty {
+                    EmptyStateView(symbol: "books.vertical", title: store.phase == .loading ? "Se încarcă…" : "Biblioteca e goală",
+                                   message: kid.active ? "Nu sunt povești disponibile acum." : "Poveștile adăugate din Povești apar aici.")
+                        .padding(.top, 40)
+                } else if filter == .collections {
+                    folderList
+                } else {
+                    filtered
+                }
             }
-            .scrollIndicators(.hidden)
-            .scrollDismissesKeyboard(.immediately)
-            .ktNightBackground()
-            .refreshable { await store.refresh() }
-            .navigationTitle("Bibliotecă")
-            .navigationBarTitleDisplayMode(.large)
-            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: Self.prompt(store.stories.count))
-            .autocorrectionDisabled()
-            .toolbar {
+            .padding(.bottom, FamilyLayout.section)
+        }
+        .scrollDismissesKeyboard(.immediately)
+        .storyPaper()
+        .refreshable { await store.refresh() }
+        .navigationTitle("Bibliotecă")
+        .navigationBarTitleDisplayMode(.inline)
+        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always),
+                    prompt: filter == .collections ? "Caută un dosar" : Self.prompt(store.stories.count))
+        .autocorrectionDisabled()
+        .toolbar {
+            if filter != .collections {
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu {
                         Picker("Vizualizare", selection: $look) {
                             ForEach(FolderView.Look.allCases, id: \.self) { l in Label(l.rawValue, systemImage: l.symbol).tag(l) }
                         }
                     } label: { Image(systemName: look.symbol) }
-                    .accessibilityLabel("Vizualizare: \(look.rawValue)")
-                }
-                if !kid.active {
-                    ToolbarItem(placement: .topBarTrailing) {
-                        Button { creating = true } label: { Image(systemName: "plus") }
-                            .accessibilityLabel("Folder nou")
-                    }
+                    .accessibilityLabel("Vizualizare, \(look.rawValue)")
                 }
             }
-            .sheet(isPresented: $creating) { FolderSheet(folder: nil) }
+            if !kid.active {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button(action: createFolder) { Image(systemName: "folder.badge.plus") }
+                        .accessibilityLabel("Folder nou")
+                }
+            }
         }
+        .sheet(isPresented: $creating) { if !kid.active { FolderSheet(folder: nil) } }
         .onAppear {
             // Screenshots: `-screen folder` opens the first folder.
             if ["folder", "folder-menu", "folder-edit", "folder-delete", "folder-share", "folder-shelf", "folder-list", "folder-flow"].contains(LaunchOptions.screen ?? ""), !didOpenDemoFolder, let first = store.folders.first(where: { $0.items.count > 1 }) ?? store.folders.first(where: { !$0.items.isEmpty }) {
@@ -77,78 +76,106 @@ struct LibraryView: View {
         }
     }
 
-    // MARK: Header
+    private func createFolder() {
+        query = ""
+        filter = .collections
+        creating = true
+    }
 
-    private var header: some View {
-        Picker("Arată", selection: Binding(get: { filter }, set: { f in withAnimation(.snappy) { filter = f } })) {
-            ForEach(Filter.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+    private var filters: some View {
+        ScrollView(.horizontal) {
+            HStack(spacing: 8) {
+                ForEach(Filter.allCases, id: \.self) { f in
+                    FamilyFilter(palette: .stories, title: f.rawValue, selected: filter == f) {
+                        filter = f
+                    }
+                }
+            }
+            .padding(.horizontal, FamilyLayout.gutter)
         }
-        .pickerStyle(.segmented)
-        .padding(.horizontal, 16)
-        .padding(.top, 4)
+        .scrollIndicators(.hidden)
     }
 
     static func prompt(_ n: Int) -> String {
         n == 1 ? "Caută într-o poveste" : "Caută în \(n) povești"
     }
 
-    // MARK: Lists
-
     private var folderList: some View {
-        NotebookGroup(title: "Dosare") {
-            ForEach(Array(store.folders.enumerated()), id: \.element.id) { i, folder in
-                if i > 0 { NotebookDivider(inset: 68) }
+        let q = StoryStore.fold(query)
+        let folders = store.folders.filter { q.isEmpty || StoryStore.fold($0.name).contains(q) }
+        return VStack(alignment: .leading, spacing: 0) {
+            Text("Dosare").font(.ktTitle2).accessibilityAddTraits(.isHeader)
+            if folders.isEmpty && searching { noMatches }
+            ForEach(folders) { folder in
                 NavigationLink(value: folder) { FolderRow(folder: folder) }
-                    .buttonStyle(.plain)
+                    .buttonStyle(PressableStyle())
+                    .accessibilityIdentifier("library.folder." + folder.name)
                     .contextMenu { FolderActions(folder: folder) }
+                Divider()
             }
             if !kid.active {
-                if !store.folders.isEmpty { NotebookDivider(inset: 68) }
-                Button { creating = true } label: {
-                    HStack(spacing: 12) {
-                        Image(systemName: "folder.badge.plus")
-                            .font(.title3)
-                            .foregroundStyle(Theme.Night.moon)
-                            .frame(width: 40, height: 40)
-                        Text("Dosar nou").font(.ktBodyEmphasis).foregroundStyle(Theme.Night.moon)
-                        Spacer()
-                    }
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 8)
-                    .contentShape(Rectangle())
+                Button(action: createFolder) {
+                    Label("Dosar nou", systemImage: "folder.badge.plus")
+                        .font(.headline).frame(minHeight: 52)
                 }
-                .buttonStyle(.plain)
             }
         }
-        .padding(.horizontal, 16)
+        .foregroundStyle(FamilyPalette.stories.ink)
+        .padding(.horizontal, FamilyLayout.gutter)
     }
 
-    /// Toate, În curs or Pe telefon, shown as squares in Pătrate and as a list otherwise.
+    private var noMatches: some View {
+        Text("Niciun rezultat pentru „\(query.trimmingCharacters(in: .whitespacesAndNewlines))”.")
+            .font(.ktCallout).foregroundStyle(FamilyPalette.stories.muted).padding(.vertical, 16)
+    }
+
     @ViewBuilder private var filtered: some View {
-        let list = Self.stories(filter, store.stories, saved: store.offline.saved)
-        if list.isEmpty {
-            Text(Self.emptyNote(filter))
-                .font(.ktCallout).foregroundStyle(Theme.Night.muted)
-                .padding(.horizontal, 20).padding(.top, 24)
-        } else if look == .squares {
-            LazyVGrid(columns: [GridItem(.flexible(), spacing: 14), GridItem(.flexible(), spacing: 14)], alignment: .leading, spacing: 16) {
-                ForEach(list) { story in
-                    StoryOpenLink(story: story, queue: list) {
-                        SquareTile(story: story).overlay(alignment: .topLeading) { QueuePlaceBadge(id: story.id).padding(8) }
+        let matches = Self.stories(filter, store.search(query), saved: store.offline.saved)
+        let list = Self.sorted(matches, by: order)
+        FamilyLayout.row(size) {
+            Text(searching ? "Rezultate" : filter == .all ? "Pe raft" : filter.rawValue)
+                .font(.ktTitle2).foregroundStyle(FamilyPalette.stories.ink)
+                .frame(maxWidth: .infinity, alignment: .leading).accessibilityAddTraits(.isHeader)
+            if list.count > 1 {
+                Menu {
+                    Picker("Sortează", selection: $order) {
+                        ForEach(Order.allCases, id: \.self) { sort in Text(sort.rawValue).tag(sort) }
                     }
-                    .buttonStyle(PressableStyle())
-                    .storyContextMenu(story)
+                } label: {
+                    HStack { Text("Sortează"); Image(systemName: "chevron.down").font(.caption) }
+                        .font(.subheadline.bold()).frame(minHeight: 44)
                 }
+                .accessibilityLabel("Sortează")
+                .accessibilityValue(order.rawValue)
             }
-            .padding(.horizontal, 16)
+        }
+        .padding(.horizontal, FamilyLayout.gutter)
+        if list.isEmpty {
+            if searching {
+                noMatches.padding(.horizontal, FamilyLayout.gutter)
+            } else {
+                Text(kid.active && filter == .offline ? "Nu sunt povești pe telefon." : Self.emptyNote(filter))
+                    .font(.ktCallout).foregroundStyle(FamilyPalette.stories.muted)
+                    .padding(.horizontal, FamilyLayout.gutter)
+            }
         } else {
-            LazyVStack(spacing: 0) {
-                ForEach(list) { story in
-                    StoryRow(story: story, queue: list, showsDownload: !kid.active)
-                    Divider().overlay(Theme.border).padding(.leading, 74)
-                }
+            LibraryStories(items: list, look: look, shelfName: "library." + filter.rawValue)
+        }
+    }
+
+    static func sorted(_ stories: [Story], by order: Order) -> [Story] {
+        switch order {
+        case .library: return stories
+        case .title:
+            return stories.sorted {
+                $0.title.compare($1.title, options: [.caseInsensitive, .numeric], locale: Locale(identifier: "ro_RO")) == .orderedAscending
             }
-            .padding(.horizontal, 16)
+        case .shortest:
+            func length(_ story: Story) -> Double {
+                guard let duration = story.durationSec, duration > 0 else { return .infinity }
+                return duration
+            }
+            return stories.sorted { length($0) < length($1) }
         }
     }
 
@@ -167,21 +194,40 @@ struct LibraryView: View {
         case .collections, .all: "Biblioteca e goală."
         }
     }
+}
 
-    private var results: some View {
-        let found = store.search(query)
-        return LazyVStack(spacing: 0) {
-            if found.isEmpty {
-                Text("Nicio poveste găsită pentru „\(query.trimmingCharacters(in: .whitespaces))”.")
-                    .font(.ktCallout).foregroundStyle(Theme.Night.muted)
-                    .padding(.top, 40)
+/// Shared views for the full library, filtered results, favorites and folder contents.
+private struct LibraryStories: View {
+    let items: [Story]
+    let look: FolderView.Look
+    let shelfName: String
+    @Environment(\.dynamicTypeSize) private var size
+    @Environment(KidMode.self) private var kid
+
+    var body: some View {
+        switch look {
+        case .squares:
+            LazyVGrid(columns: FamilyLayout.columns(size), alignment: .leading, spacing: 18) {
+                ForEach(items) { story in
+                    StoryOpenLink(story: story, queue: items) { SquareTile(story: story) }
+                        .buttonStyle(PressableStyle())
+                        .storyContextMenu(story)
+                }
             }
-            ForEach(found) { story in
-                StoryRow(story: story, queue: found)
-                Divider().overlay(Color.white.opacity(0.06)).padding(.leading, 84)
+            .padding(.horizontal, FamilyLayout.gutter)
+        case .list:
+            LazyVStack(spacing: 0) {
+                ForEach(items) { story in
+                    StoryRow(story: story, queue: items, showsDownload: !kid.active)
+                    Divider()
+                }
             }
+            .padding(.horizontal, FamilyLayout.gutter)
+        case .shelf:
+            BookShelfView(stories: items, folderName: shelfName)
+        case .coverFlow:
+            CoverFlow(stories: items)
         }
-        .padding(.horizontal, 16)
     }
 }
 
@@ -190,6 +236,7 @@ private struct FolderActions: View {
     let folder: StoryFolder
     @Environment(StoryStore.self) private var store
     @Environment(StoryPlayer.self) private var player
+    @Environment(KidMode.self) private var kid
 
     var body: some View {
         if let first = folder.items.first {
@@ -200,14 +247,16 @@ private struct FolderActions: View {
                 let mixed = folder.items.shuffled()
                 Task { await player.play(mixed[0], queue: mixed, store: store) }
             } label: { Label("Amestecă", systemImage: "shuffle") }
-            let missing = folder.items.filter { !store.offline.saved.contains($0.id) }
-            if !missing.isEmpty {
-                Button { Task { await store.offline.download(missing, links: store.links) } } label: {
-                    Label("Descarcă pentru offline", systemImage: "arrow.down.circle")
-                }
-            } else {
-                Button(role: .destructive) { store.offline.remove(folder.items.map(\.id)) } label: {
-                    Label("Șterge de pe dispozitiv", systemImage: "trash")
+            if !kid.active {
+                let missing = folder.items.filter { !store.offline.saved.contains($0.id) }
+                if !missing.isEmpty {
+                    Button { Task { await store.offline.download(missing, links: store.links) } } label: {
+                        Label("Descarcă pentru offline", systemImage: "arrow.down.circle")
+                    }
+                } else {
+                    Button(role: .destructive) { store.offline.remove(folder.items.map(\.id)) } label: {
+                        Label("Șterge de pe dispozitiv", systemImage: "trash")
+                    }
                 }
             }
         }
@@ -222,9 +271,11 @@ struct StoryRow: View {
     var showsDownload = false
     @Environment(StoryStore.self) private var store
     @Environment(StoryPlayer.self) private var player
+    @Environment(KidMode.self) private var kid
+    @Environment(\.dynamicTypeSize) private var size
 
     var body: some View {
-        HStack(spacing: 14) {
+        FamilyLayout.row(size) {
             StoryOpenLink(story: story, queue: queue) {
                 HStack(spacing: 14) {
                     StoryCover(story: story, cornerRadius: 10)
@@ -233,16 +284,16 @@ struct StoryRow: View {
                         .overlay(alignment: .bottomTrailing) {
                             if player.current?.id == story.id {
                                 Image(systemName: player.isPlaying ? "speaker.wave.2.fill" : "pause.fill")
-                                    .font(.caption2.bold()).foregroundStyle(Theme.Night.ink)
-                                    .padding(4).background(Circle().fill(Theme.Night.moon)).padding(3)
+                                    .font(.caption2.bold()).foregroundStyle(FamilyPalette.stories.onAccent)
+                                    .padding(4).background(Circle().fill(FamilyPalette.stories.accent)).padding(3)
                             }
                         }
                     VStack(alignment: .leading, spacing: 3) {
-                        Text(story.title).font(.ktBodyEmphasis).foregroundStyle(Theme.text).lineLimit(2)
+                        Text(story.title).font(.ktBodyEmphasis).foregroundStyle(FamilyPalette.stories.ink)
                         HStack(spacing: 5) {
                             OfflineBadge(id: story.id)
                             Text(story.detailLine)
-                                .font(.ktFootnote).foregroundStyle(Theme.Night.muted).lineLimit(1)
+                                .font(.ktFootnote).foregroundStyle(FamilyPalette.stories.muted)
                         }
                     }
                     Spacer(minLength: 0)
@@ -250,8 +301,12 @@ struct StoryRow: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            if showsDownload { DownloadButton(story: story) }
-            FavoriteButton(story: story, size: 36)
+            if !kid.active {
+                HStack(spacing: 2) {
+                    if showsDownload { DownloadButton(story: story) }
+                    FavoriteButton(story: story)
+                }
+            }
         }
         .padding(.vertical, 8)
         .storyContextMenu(story)
@@ -285,6 +340,7 @@ struct FolderView: View {
     @Environment(KidMode.self) private var kid
     @Environment(ProfileStore.self) private var profile
     @Environment(AuthModel.self) private var auth
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.dismiss) private var dismiss
 
@@ -303,25 +359,25 @@ struct FolderView: View {
                 subtitle(folder, all)
                 if all.isEmpty {
                     Text("Niciun fișier încă.")
-                        .font(.ktFootnote).foregroundStyle(Theme.Night.muted)
+                        .font(.ktFootnote).foregroundStyle(FamilyPalette.stories.muted)
                         .padding(.horizontal, 16)
                 } else if items.isEmpty {
                     Text("Nimic găsit pentru „\(q)”.")
-                        .font(.ktCallout).foregroundStyle(Theme.Night.muted)
+                        .font(.ktCallout).foregroundStyle(FamilyPalette.stories.muted)
                         .padding(.horizontal, 16)
                 } else {
                     playButtons(items)
-                    stories(items)
+                    LibraryStories(items: items, look: look, shelfName: name)
                 }
             }
             // Room to scroll the last shelf above the floating tab bar.
             .padding(.bottom, 24)
-            .animation(.snappy, value: look)
+            .animation(reduceMotion ? nil : .snappy, value: look)
         }
         .scrollIndicators(.hidden)
-        .ktNightBackground()
+        .storyPaper()
         .navigationTitle(Self.title(folder?.icon, name))
-        .navigationBarTitleDisplayMode(.large)
+        .navigationBarTitleDisplayMode(.inline)
         .searchable(text: $search, prompt: Self.searchPrompt(name))
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
@@ -365,15 +421,15 @@ struct FolderView: View {
     private func subtitle(_ folder: StoryFolder?, _ items: [Story]) -> some View {
         HStack(spacing: 8) {
             Text(Self.countLine(items.count))
-                .font(.ktHand)
-                .foregroundStyle(Theme.Night.muted)
+                .font(.ktCallout)
+                .foregroundStyle(FamilyPalette.stories.muted)
             if let folder, folder.mine, folder.shared, !folder.builtin {
                 Label("Partajat", systemImage: "person.2")
                     .font(.system(.caption, weight: .bold))
-                    .foregroundStyle(Theme.Night.moon)
+                    .foregroundStyle(FamilyPalette.stories.accent)
                     .padding(.horizontal, 9)
                     .padding(.vertical, 3)
-                    .background(Capsule().fill(Theme.Night.moon.opacity(0.15)))
+                    .background(Capsule().fill(FamilyPalette.stories.accent.opacity(0.15)))
             }
         }
         .padding(.horizontal, 16)
@@ -383,10 +439,10 @@ struct FolderView: View {
     private func playButtons(_ items: [Story]) -> some View {
         let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(spacing: 10))
         return layout {
-            Button { play(items) } label: { Label("Ascultă tot", systemImage: "play.fill").lineLimit(1) }
-                .buttonStyle(.ktPrimaryWide)
-            Button { play(items.shuffled()) } label: { Label("Amestecă", systemImage: "shuffle").lineLimit(1) }
-                .buttonStyle(.ktSecondaryWide)
+            Button { play(items) } label: { Label("Ascultă tot", systemImage: "play.fill") }
+                .buttonStyle(StoryActionStyle())
+            Button { play(items.shuffled()) } label: { Label("Amestecă", systemImage: "shuffle") }
+                .buttonStyle(StoryActionStyle(primary: false))
         }
         .padding(.horizontal, 16)
     }
@@ -397,33 +453,6 @@ struct FolderView: View {
         player.showsPlayer = true
     }
 
-    @ViewBuilder private func stories(_ items: [Story]) -> some View {
-        switch look {
-        case .squares:
-            LazyVGrid(columns: [GridItem(.flexible(), spacing: 14), GridItem(.flexible(), spacing: 14)], alignment: .leading, spacing: 16) {
-                ForEach(items) { story in
-                    StoryOpenLink(story: story, queue: items) {
-                        SquareTile(story: story).overlay(alignment: .topLeading) { QueuePlaceBadge(id: story.id).padding(8) }
-                    }
-                        .buttonStyle(PressableStyle())
-                        .storyContextMenu(story)
-                }
-            }
-            .padding(.horizontal, 16)
-        case .list:
-            LazyVStack(spacing: 0) {
-                ForEach(items) { story in
-                    StoryRow(story: story, queue: items, showsDownload: !kid.active)
-                    Divider().overlay(Theme.border).padding(.leading, 74)
-                }
-            }
-            .padding(.horizontal, 16)
-        case .shelf:
-            BookShelfView(stories: items, folderName: name)
-        case .coverFlow:
-            CoverFlow(stories: items)
-        }
-    }
 
     private func moreMenu(_ folder: StoryFolder?, _ items: [Story]) -> some View {
         let missing = items.filter { !store.offline.saved.contains($0.id) }
@@ -507,50 +536,38 @@ struct FolderView: View {
         }
     }
 
-    private func play(_ queue: [Story], from story: Story? = nil) {
-        guard let first = story ?? queue.first else { return }
-        Task { await player.play(first, queue: queue, store: store) }
-    }
 }
 
-/// A story as a square cover with its title and length under it ("Pătrate"): a heart on the
-/// cover for a favourite and the length in its corner, like the web.
-fileprivate struct SquareTile: View {
+private struct SquareTile: View {
     let story: Story
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            StoryCover(story: story, cornerRadius: 16)
-                .aspectRatio(1, contentMode: .fit)
-                .overlay(alignment: .topLeading) {
+        VStack(alignment: .leading, spacing: 5) {
+            Color.clear.aspectRatio(1.28, contentMode: .fit)
+                .overlay { StoryCover(story: story, cornerRadius: 16) }
+                .clipShape(RoundedRectangle(cornerRadius: 16))
+                .overlay(alignment: .topLeading) { QueuePlaceBadge(id: story.id).padding(8) }
+                .overlay(alignment: .topTrailing) {
                     if story.favorite {
-                        Image(systemName: "heart.fill")
-                            .font(.system(size: 15))
-                            .foregroundStyle(Theme.Night.moon)
-                            .shadow(color: .black.opacity(0.6), radius: 4, y: 1)
-                            .padding(10)
+                        Image(systemName: "heart.fill").font(.system(size: 14))
+                            .foregroundStyle(FamilyPalette.stories.accent)
+                            .padding(7).background(FamilyPalette.stories.surface, in: Circle()).padding(8)
+                            .accessibilityLabel("Favorită")
                     }
                 }
-                .overlay(alignment: .bottomTrailing) {
-                    if let time = story.minutesLabel {
-                        Text(time)
-                            .font(.system(.caption2, weight: .bold))
-                            .foregroundStyle(.white)
-                            .padding(.horizontal, 7).padding(.vertical, 2)
-                            .background(Capsule().fill(.black.opacity(0.5)))
-                            .padding(7)
-                    }
+            if let progress = StoryProgress.of(story) { StoryProgressLine(value: progress) }
+            Text(story.title).font(.headline).foregroundStyle(FamilyPalette.stories.ink)
+                .fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: 4) {
+                OfflineBadge(id: story.id)
+                if let time = StoryProgress.left(story) ?? story.minutesLabel {
+                    Label(time, systemImage: "clock")
                 }
-                .shadow(color: .black.opacity(0.35), radius: 8, y: 4)
-            if let p = StoryProgress.of(story) {
-                StoryProgressLine(value: p).padding(.top, 6)
             }
-            Text(story.title).font(.system(.subheadline, weight: .bold)).foregroundStyle(Theme.text).lineLimit(1)
-                .padding(.top, 4)
-            if let time = StoryProgress.left(story) ?? story.minutesLabel {
-                Text(time).font(.system(.footnote)).foregroundStyle(Theme.Night.muted)
-            }
+            .font(.ktFootnote).foregroundStyle(FamilyPalette.stories.muted)
         }
+        .multilineTextAlignment(.leading)
+        .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
     }
 }
@@ -567,23 +584,26 @@ private struct DownloadButton: View {
         } label: {
             Group {
                 if store.offline.downloading.contains(story.id) {
-                    ProgressView().controlSize(.small).tint(Theme.Night.moon)
+                    ProgressView().controlSize(.small).tint(FamilyPalette.stories.accent)
                 } else {
                     Image(systemName: saved ? "checkmark.circle.fill" : "arrow.down.circle")
                         .font(.system(size: 20))
-                        .foregroundStyle(saved ? Theme.Night.moon : Theme.text.opacity(0.8))
+                        .foregroundStyle(saved ? FamilyPalette.stories.accent : FamilyPalette.stories.ink.opacity(0.8))
                 }
             }
-            .frame(width: 36, height: 36)
+            .frame(width: 44, height: 44).contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .disabled(store.offline.downloading.contains(story.id))
         .accessibilityLabel(saved ? "Șterge de pe telefon" : "Salvează pentru offline")
+        .accessibilityValue(story.title)
     }
 }
 
 /// Covers in a row that turn as they move away from the middle, like Cover Flow on the iPod.
 struct CoverFlow: View {
     let stories: [Story]
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var centered: String?
     @AppStorage(PhoneSettings.shelfClickKey) private var shelfClick = true
     private let side: CGFloat = 220
@@ -614,7 +634,7 @@ struct CoverFlow: View {
         if let story = stories.first(where: { $0.id == id }) {
             CoverCaption(story: story)
                 .padding(.horizontal, 24)
-                .animation(.snappy, value: centered)
+                .animation(reduceMotion ? nil : .snappy, value: centered)
         }
     }
 }
@@ -635,6 +655,7 @@ private struct CoverFlowItem: View {
                 .shadow(color: .black.opacity(0.5), radius: 12, y: 8)
         }
         .buttonStyle(PressableStyle())
+        .accessibilityLabel("Ascultă " + story.title)
         .storyContextMenu(story)
         .scrollTransition(.interactive, axis: .horizontal) { content, phase in
             content.coverFlowTurn(phase.value, flat: flat)
@@ -642,7 +663,7 @@ private struct CoverFlowItem: View {
     }
 
     private func play() {
-        Task { await player.play(story, queue: queue, store: store) }
+        Task { await player.play(story, queue: queue, store: store); player.showsPlayer = true }
     }
 }
 
@@ -666,17 +687,18 @@ private struct CoverCaption: View {
         VStack(spacing: 4) {
             Text(story.title)
                 .font(.ktStoryTitle)
-                .foregroundStyle(Theme.text)
+                .foregroundStyle(FamilyPalette.stories.ink)
                 .multilineTextAlignment(.center)
             Text(story.detailLine)
                 .font(.ktFootnote)
-                .foregroundStyle(Theme.Night.muted)
+                .foregroundStyle(FamilyPalette.stories.muted)
         }
     }
 }
 
 /// Favorite: every story with a heart, as a grid of covers.
 struct FavoritesView: View {
+    @Environment(KidMode.self) private var kid
     @Environment(StoryStore.self) private var store
     @Environment(StoryPlayer.self) private var player
     @Environment(ProfileStore.self) private var profile
@@ -687,51 +709,25 @@ struct FavoritesView: View {
                 let favorites = store.favorites
                 let child = profile.settings.childName
                 Text(Self.subtitle(child))
-                    .font(.ktHand)
-                    .foregroundStyle(Theme.Night.muted)
+                    .font(.ktCallout)
+                    .foregroundStyle(FamilyPalette.stories.muted)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 16)
                     .padding(.bottom, 10)
                 if favorites.isEmpty {
                     EmptyStateView(symbol: "heart", title: "Nicio poveste favorită",
-                                   message: "Apasă inima de pe o poveste și o găsești aici.")
+                                   message: kid.active ? "Aici apar poveștile preferate." : "Apasă inima de pe o poveste și o găsești aici.")
                         .padding(.top, 60)
                 } else {
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 14)], spacing: 18) {
-                        ForEach(favorites) { story in
-                            StoryOpenLink(story: story, queue: favorites) {
-                                VStack(alignment: .leading, spacing: 6) {
-                                    StoryCover(story: story).aspectRatio(1, contentMode: .fit)
-                                        .overlay(alignment: .bottomTrailing) {
-                                            if let m = story.minutesLabel {
-                                                Text(m)
-                                                    .font(.system(.caption, weight: .bold))
-                                                    .foregroundStyle(.white)
-                                                    .padding(.horizontal, 7).padding(.vertical, 3)
-                                                    .background(Capsule().fill(.black.opacity(0.55)))
-                                                    .padding(8)
-                                            }
-                                        }
-                                        .shadow(color: .black.opacity(0.35), radius: 8, y: 4)
-                                    Text(story.title).font(.system(.subheadline, weight: .semibold))
-                                        .foregroundStyle(Theme.text).lineLimit(1)
-                                    Text(StoryLibrary.folderOf(story))
-                                        .font(.ktCaption).foregroundStyle(Theme.Night.muted).lineLimit(1)
-                                }
-                            }
-                            .buttonStyle(PressableStyle())
-                            .storyContextMenu(story)
-                        }
-                    }
-                    .padding(.horizontal, 16)
+                    LibraryStories(items: favorites, look: .squares, shelfName: "favorites")
                     .padding(.bottom, 24)
                 }
             }
             .scrollIndicators(.hidden)
-            .ktNightBackground()
+            .storyPaper()
             .refreshable { await store.refresh() }
             .navigationTitle("Favorite")
-            .navigationBarTitleDisplayMode(.large)
+            .navigationBarTitleDisplayMode(.inline)
         }
     }
 
@@ -747,11 +743,11 @@ struct OfflineBadge: View {
 
     var body: some View {
         if store.offline.downloading.contains(id) {
-            ProgressView().controlSize(.mini).tint(Theme.Night.moon)
+            ProgressView().controlSize(.mini).tint(FamilyPalette.stories.accent)
         } else if store.offline.saved.contains(id) {
             Image(systemName: "arrow.down.circle.fill")
                 .font(.caption)
-                .foregroundStyle(Theme.Night.moon)
+                .foregroundStyle(FamilyPalette.stories.accent)
                 .accessibilityLabel("Salvată pe telefon")
         }
     }

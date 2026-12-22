@@ -9,6 +9,8 @@ enum FamilyPalette: Hashable {
     var muted: Color { self == .kitchen ? Theme.muted : Color(light: 0x446165, dark: 0xBED3D4) }
     var paper: Color { self == .kitchen ? Theme.background : Color(light: 0xFAF3E6, dark: 0x11262D) }
     var surface: Color { self == .kitchen ? Theme.surface : Color(light: 0xFFFCF6, dark: 0x1C373D) }
+    var onAccent: Color { self == .kitchen ? Theme.onAccent : Color(light: 0xFFFFFF, dark: 0x11262D) }
+    var secondarySurface: Color { self == .kitchen ? Theme.surface2 : Color(light: 0xDFEAE5, dark: 0x254148) }
     var photoInk: Color { Color(hex: self == .kitchen ? 0x402619 : 0x113B40) }
 }
 
@@ -169,6 +171,7 @@ struct FamilyShortcut: View {
 }
 
 struct FamilyFilter: View {
+    var palette: FamilyPalette = .kitchen
     let title: String
     let selected: Bool
     let action: () -> Void
@@ -180,10 +183,10 @@ struct FamilyFilter: View {
                 Text(title)
             }
             .font(.subheadline.weight(.semibold))
-            .foregroundStyle(selected ? Theme.onAccent : Theme.text)
-            .padding(.horizontal, 14)
+            .foregroundStyle(selected ? palette.onAccent : palette.ink)
+            .padding(.horizontal, palette == .stories ? 10 : 14)
             .frame(minHeight: FamilyLayout.target)
-            .background(selected ? Theme.accent : Theme.surface2, in: Capsule())
+            .background(selected ? palette.accent : palette.secondarySurface, in: Capsule())
         }
         .buttonStyle(PressableStyle())
         .accessibilityAddTraits(selected ? .isSelected : [])
@@ -230,6 +233,7 @@ struct FamilyCopyNotice: View {
 
 /// Sections can wrap or stack instead of truncating the Romanian labels.
 struct FamilySections<Item: Hashable>: View {
+    var palette: FamilyPalette = .kitchen
     let items: [Item]
     let selection: Item
     let label: (Item) -> String
@@ -247,10 +251,10 @@ struct FamilySections<Item: Hashable>: View {
                     Text(label(item))
                         .font((items.count > 3 ? Font.footnote : Font.subheadline).weight(selected ? .bold : .medium))
                         .multilineTextAlignment(.center)
-                        .foregroundStyle(Theme.text)
+                        .foregroundStyle(palette.ink)
                         .padding(.horizontal, 4)
                         .frame(maxWidth: .infinity, minHeight: 44)
-                        .background(selected ? Theme.surface : .clear, in: RoundedRectangle(cornerRadius: 10))
+                        .background(selected ? palette.surface : .clear, in: RoundedRectangle(cornerRadius: 10))
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(PressableStyle())
@@ -258,6 +262,30 @@ struct FamilySections<Item: Hashable>: View {
             }
         }
         .padding(3)
-        .background(Theme.surface2, in: RoundedRectangle(cornerRadius: 13))
+        .background(palette.secondarySurface, in: RoundedRectangle(cornerRadius: 13))
+    }
+}
+
+extension View {
+    func storyPaper() -> some View {
+        self.background { FamilyPaper(palette: .stories).ignoresSafeArea() }
+            .tint(FamilyPalette.stories.accent)
+    }
+}
+
+struct StoryActionStyle: ButtonStyle {
+    var primary = true
+    private var colors: FamilyPalette { .stories }
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.headline)
+            .multilineTextAlignment(.center)
+            .foregroundStyle(primary ? colors.onAccent : colors.accent)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 10)
+            .frame(maxWidth: .infinity, minHeight: 52)
+            .background(primary ? colors.accent : colors.secondarySurface, in: RoundedRectangle(cornerRadius: 18))
+            .opacity(configuration.isPressed ? 0.8 : 1)
     }
 }

@@ -7,16 +7,9 @@ private enum StorySection: Hashable {
 extension View {
     func storyDestinations() -> some View {
         navigationDestination(for: StoryFolder.self) { folder in
-            FolderView(folderName: folder.name).nightDestination()
+            FolderView(folderName: folder.name)
         }
         .storyDetailDestination()
-    }
-
-    /// The immersive library and detail screens still use the night backdrop.
-    func nightDestination() -> some View {
-        environment(\.colorScheme, .dark)
-            .toolbarColorScheme(.dark, for: .navigationBar)
-            .tint(Theme.Night.moon)
     }
 }
 
@@ -37,7 +30,7 @@ struct StoriesHomeView: View {
         NavigationStack(path: $path) {
             ScrollView {
                 VStack(spacing: 0) {
-                    FamilyLead(palette: .stories, title: "Povești") {
+                    FamilyLead(palette: .stories, title: kid.active ? "Poveștile mele" : "Povești") {
                         if let first = slides.first {
                             StoryCover(story: first.story, cornerRadius: 0).id(first.id)
                         } else {
@@ -89,8 +82,8 @@ struct StoriesHomeView: View {
             .navigationDestination(for: StorySection.self) { section in
                 if !kid.active {
                     switch section {
-                    case .library: LibraryView(path: $path).nightDestination()
-                    case .favorites: FavoritesView().nightDestination()
+                    case .library: LibraryView(path: $path)
+                    case .favorites: FavoritesView()
                     case .search: SearchView(scope: .stories).recipeDestinations()
                     }
                 }
@@ -115,8 +108,8 @@ struct StoriesHomeView: View {
     @ViewBuilder private var shortcuts: some View {
         if kid.active {
             if let surprise {
-                Button(action: surprise) { Label("Surpriză", systemImage: "shuffle") }
-                    .buttonStyle(.ktPrimaryWide)
+                Button(action: surprise) { Label("Surpriză", systemImage: "sparkles") }
+                    .buttonStyle(StoryActionStyle())
                     .disabled(store.stories.isEmpty)
             }
         } else {
@@ -213,8 +206,8 @@ struct FolderRow: View {
             }
             .frame(width: 40, height: 40)
             VStack(alignment: .leading, spacing: 1) {
-                Text(CollectionCard.title(folder)).font(.ktBody).foregroundStyle(Theme.text).lineLimit(1)
-                Text(folder.subtitle + CollectionCard.tags(folder)).font(.ktFootnote).foregroundStyle(FamilyPalette.stories.muted).lineLimit(1)
+                Text(CollectionCard.title(folder)).font(.ktBodyEmphasis).foregroundStyle(FamilyPalette.stories.ink)
+                Text(folder.subtitle + CollectionCard.tags(folder)).font(.ktFootnote).foregroundStyle(FamilyPalette.stories.muted)
             }
             Spacer(minLength: 4)
             RowChevron()
@@ -227,6 +220,7 @@ struct FolderRow: View {
 }
 
 private struct StoryLeadActions: View {
+    @Environment(KidMode.self) private var kid
     let slide: StoryHomePlan.Slide
     let queue: [Story]
     @Environment(StoryStore.self) private var store
@@ -261,7 +255,7 @@ private struct StoryLeadActions: View {
             .buttonStyle(PressableStyle())
             .storyContextMenu(story)
             HStack(spacing: 4) {
-                FavoriteButton(story: story).environment(\.colorScheme, .dark)
+                if !kid.active { FavoriteButton(story: story).environment(\.colorScheme, .dark) }
                 Button {
                     if isCurrent { player.togglePlay() }
                     else {
@@ -519,8 +513,8 @@ struct FavoriteButton: View {
         } label: {
             Image(systemName: favorite ? "heart.fill" : "heart")
                 .font(.system(size: size * 0.56, weight: .medium))
-                .foregroundStyle(favorite ? Theme.Night.moon : Theme.text)
-                .frame(width: size, height: size)
+                .foregroundStyle(favorite ? FamilyPalette.stories.accent : FamilyPalette.stories.ink)
+                .frame(width: max(44, size), height: max(44, size))
                 .contentShape(Rectangle())
                 .contentTransition(.symbolEffect(.replace))
         }
@@ -559,17 +553,19 @@ private struct StoryContextMenu: ViewModifier {
         content.contextMenu {
             Section { QueueMenuItems(story: story) }
             Button { Task { await player.play(story, store: store) } } label: { Label("Ascultă acum", systemImage: "play.fill") }
-            let favorite = store.story(story.id)?.favorite ?? story.favorite
-            Button { Task { await store.toggleFavorite(story.id) } } label: {
-                Label(favorite ? "Scoate de la favorite" : "Adaugă la favorite", systemImage: favorite ? "heart.slash" : "heart")
-            }
-            if store.offline.saved.contains(story.id) {
-                Button(role: .destructive) { store.offline.remove([story.id]) } label: {
-                    Label("Șterge de pe telefon", systemImage: "trash")
+            if kid?.active != true {
+                let favorite = store.story(story.id)?.favorite ?? story.favorite
+                Button { Task { await store.toggleFavorite(story.id) } } label: {
+                    Label(favorite ? "Scoate de la favorite" : "Adaugă la favorite", systemImage: favorite ? "heart.slash" : "heart")
                 }
-            } else {
-                Button { Task { await store.offline.download(story, links: store.links) } } label: {
-                    Label("Descarcă pentru offline", systemImage: "arrow.down.circle")
+                if store.offline.saved.contains(story.id) {
+                    Button(role: .destructive) { store.offline.remove([story.id]) } label: {
+                        Label("Șterge de pe telefon", systemImage: "trash")
+                    }
+                } else {
+                    Button { Task { await store.offline.download(story, links: store.links) } } label: {
+                        Label("Descarcă pentru offline", systemImage: "arrow.down.circle")
+                    }
                 }
             }
             // Our own story can be deleted for good (audio, cover and the copy on the phone),

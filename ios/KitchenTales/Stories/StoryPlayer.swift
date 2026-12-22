@@ -71,6 +71,7 @@ final class StoryPlayer {
     private var shufflePick: Story?
     @ObservationIgnored private var artwork: MPMediaItemArtwork?
     @ObservationIgnored private weak var store: StoryStore?
+    @ObservationIgnored private var audioRequest: UUID?
     /// The volume is lowered over this many seconds before a sleep stop.
     nonisolated static let fadeSeconds: Double = 30
 
@@ -166,11 +167,12 @@ final class StoryPlayer {
 
     private func start(_ story: Story, queue: [Story]?, store: StoryStore, origin: Origin, continued: Bool) async {
         guard !lockedByKidMode else { return }
+        if !store.kidFolders.isEmpty && !store.stories.contains(where: { $0.id == story.id }) { return }
         self.store = store
         switch origin {
         case .chosen:
             if queue != nil || current?.id != story.id {
-                self.queue = queue ?? [story]
+                self.queue = StoryLibrary.permitted(queue ?? [story], folders: store.kidFolders)
                 anchor = story.id
             }
         case .folder: anchor = story.id
@@ -178,6 +180,7 @@ final class StoryPlayer {
         case .upNext: break
         }
         if current?.id == story.id {
+            if failure != nil { await retry(); return }
             resume()
             return
         }
@@ -197,6 +200,35 @@ final class StoryPlayer {
         // A story from "Urmează" starts from the beginning, like one the folder plays by itself.
         position = origin == .upNext ? 0 : PlaybackMemory.position(story.id)
         duration = story.durationSec ?? 0
+        await loadAudio(story, store: store, continued: continued)
+    }
+
+    /// Keep persisted choices intact. The mini-player and transport must use the same library as the tabs.
+    func useLibrary(_ library: StoryStore) {
+        store = library
+        pendingChoice = nil
+        guard !library.kidFolders.isEmpty else { return }
+        let allowed = Set(library.stories.map(\.id))
+        if let current, !allowed.contains(current.id) { close() }
+        queue.removeAll { !allowed.contains($0.id) }
+        history.removeAll { !allowed.contains($0) }
+        if let anchor, !allowed.contains(anchor) { self.anchor = current?.id }
+        pickShuffle()
+    }
+
+    /// Retrying a failed link does not advance the queue or reset the sleep timer.
+    func retry() async {
+        guard failure != nil, !isLoading, !lockedByKidMode, let story = current, let store else { return }
+        guard store.kidFolders.isEmpty || visible(story.id) != nil else { return }
+        await loadAudio(story, store: store, continued: false)
+    }
+
+    private func loadAudio(_ story: Story, store: StoryStore, continued: Bool) async {
+        player.pause()
+        player.replaceCurrentItem(with: nil)
+        isPlaying = false
+        let request = UUID()
+        audioRequest = request
         failure = nil
         artwork = nil
         isLoading = true
@@ -215,6 +247,7 @@ final class StoryPlayer {
         fromDevice = local != nil
         var remote: URL?
         if local == nil, let links = store.links { remote = await links.url(for: story.audioKey, ref: story.fileRef) }
+        guard audioRequest == request else { return }
         guard let url = local ?? remote else {
             // Going on by itself without internet: skip the story that is not on the phone.
             if continued, let step = nextStep {
@@ -227,7 +260,7 @@ final class StoryPlayer {
             return
         }
         let art = await picture.value
-        guard current?.id == story.id else { return }
+        guard audioRequest == request else { return }
         artwork = Self.artwork(art.image)
         activateSession()
         let item = AVPlayerItem(url: url)
@@ -237,10 +270,12 @@ final class StoryPlayer {
         if start > 5, duration == 0 || start < duration - 5 {
             _ = await player.seek(to: CMTime(seconds: start, preferredTimescale: 600))
         }
+        guard audioRequest == request else { return }
+        isLoading = false
+        guard !lockedByKidMode else { return }
         setFade(1)
         player.playImmediately(atRate: rate)
         isPlaying = true
-        isLoading = false
         updateNowPlaying()
         if let next = following { NowPlayingArt.prepare(next, links: store.links) }
         Task { [weak self] in await self?.loadDetails(item: item, story: story, hasCover: art.isCover) }
@@ -293,7 +328,8 @@ final class StoryPlayer {
     }
 
     func resume() {
-        guard current != nil, !lockedByKidMode else { return }
+        guard current != nil, !lockedByKidMode, !isLoading else { return }
+        if failure != nil { Task { await retry() }; return }
         if let why = stopped {
             // Stopped in the middle by the timer: go on from before the volume went down.
             seek(to: why == .sleepMidway ? position - StoryPlayer.fadeSeconds : 0)
@@ -319,7 +355,7 @@ final class StoryPlayer {
     func skip(_ seconds: Double) { seek(to: position + seconds) }
 
     func seek(to seconds: Double) {
-        let target = min(max(0, seconds), duration > 0 ? duration - 0.5 : seconds)
+        let target = max(0, min(seconds, duration > 0 ? duration - 0.5 : seconds))
         position = target
         player.seek(to: CMTime(seconds: target, preferredTimescale: 600))
         updateNowPlaying()
@@ -436,6 +472,12 @@ final class StoryPlayer {
         player.pause()
         player.replaceCurrentItem(with: nil)
         current = nil
+        audioRequest = nil
+        isLoading = false
+        failure = nil
+        queue = []
+        anchor = nil
+        shufflePick = nil
         isPlaying = false
         stopped = nil
         timerAgain = nil
@@ -447,7 +489,7 @@ final class StoryPlayer {
     // MARK: Time, sleep and the end of a story
 
     private func tick(_ seconds: Double) {
-        guard current != nil, seconds.isFinite else { return }
+        guard current != nil, !isLoading, failure == nil, seconds.isFinite else { return }
         position = seconds
         if Int(seconds) % 5 == 0 { savePosition() }
         countSleep()

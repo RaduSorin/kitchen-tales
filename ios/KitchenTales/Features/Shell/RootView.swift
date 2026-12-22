@@ -77,6 +77,7 @@ private struct SignedInRoot: View {
             } else {
                 stories.kidFolders = []
             }
+            StoryPlayer.shared.useLibrary(stories)
         }
         .onChange(of: area.selection) { Haptics.select() }
         .task { await badges.start() }

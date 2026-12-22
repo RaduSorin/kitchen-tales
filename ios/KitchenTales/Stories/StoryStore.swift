@@ -12,7 +12,7 @@ final class StoryStore {
     var kidFolders: [String] = []
     /// What the app shows: every story, or in kid mode only the allowed folders.
     var stories: [Story] {
-        kidFolders.isEmpty ? allStories : allStories.filter { kidFolders.contains(StoryLibrary.folderOf($0)) }
+        StoryLibrary.permitted(allStories, folders: kidFolders)
     }
     private(set) var folderRows: [StoryFolderRow] = []
     private(set) var phase: Phase = .idle
@@ -50,7 +50,10 @@ final class StoryStore {
         }
     }
 
-    var folders: [StoryFolder] { StoryLibrary.groupFolders(stories, rows: folderRows) }
+    var folders: [StoryFolder] {
+        let rows = folderRows.filter { kidFolders.isEmpty || kidFolders.contains($0.name) }
+        return StoryLibrary.groupFolders(stories, rows: rows)
+    }
     var favorites: [Story] { stories.filter(\.favorite) }
     /// Every folder name, also in kid mode (for choosing what the child sees).
     var allFolders: [String] { StoryLibrary.groupFolders(allStories, rows: folderRows).map(\.name) }

@@ -147,6 +147,12 @@ enum StoryLibrary {
         return s.collection ?? sourceFolder[s.source] ?? "Fișierele mele"
     }
 
+    nonisolated static func permitted(_ stories: [Story], folders: [String]) -> [Story] {
+        guard !folders.isEmpty else { return stories }
+        let allowed = Set(folders)
+        return stories.filter { allowed.contains(folderOf($0)) }
+    }
+
     static func groupFolders(_ stories: [Story], rows: [StoryFolderRow] = []) -> [StoryFolder] {
         var order: [String] = []
         var map: [String: [Story]] = [:]

@@ -56,7 +56,7 @@ struct StoryMoreMenu: View {
                 }
             }
         } label: {
-            Image(systemName: "ellipsis")
+            Image(systemName: "ellipsis").frame(width: 44, height: 44).contentShape(Rectangle())
         }
         .accessibilityLabel("Mai multe")
         .disabled(busy)
@@ -110,22 +110,24 @@ struct StoryTextSheet: View {
                     if let text {
                         Text(text).font(.system(.body, design: .serif, weight: .semibold)).lineSpacing(6)
                     } else if loading {
-                        ProgressView().tint(Theme.Night.moon).frame(maxWidth: .infinity).padding(.top, 40)
+                        ProgressView().tint(FamilyPalette.stories.accent).frame(maxWidth: .infinity).padding(.top, 40)
                     } else {
-                        Text("Povestea nu are text, e doar înregistrarea.").font(.ktCallout).foregroundStyle(Theme.Night.muted)
+                        Text("Povestea nu are text, e doar înregistrarea.").font(.ktCallout).foregroundStyle(FamilyPalette.stories.muted)
                     }
                 }
-                .foregroundStyle(Theme.text)
+                .foregroundStyle(FamilyPalette.stories.ink)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(20)
             }
-            .background(NightBackdrop().ignoresSafeArea())
+            .storyPaper()
             .navigationTitle("Textul poveștii")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Gata") { dismiss() } } }
         }
         .presentationDetents([.medium, .large])
-        .task {
+        .task(id: story.id) {
+            text = nil
+            loading = true
             text = await store.text(of: story.id)
             loading = false
         }

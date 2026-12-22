@@ -81,6 +81,7 @@ struct KidSearchView: View {
     @Environment(StoryStore.self) private var store
     @Environment(StoryPlayer.self) private var player
     @State private var query = ""
+    @Environment(\.dynamicTypeSize) private var size
     @FocusState private var focused: Bool
 
     var body: some View {
@@ -88,28 +89,28 @@ struct KidSearchView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 Text("Caută")
-                    .font(.system(.largeTitle, design: .serif, weight: .semibold))
-                    .foregroundStyle(Theme.text)
+                    .font(.ktLargeTitle)
+                    .foregroundStyle(FamilyPalette.stories.ink)
                 HStack(spacing: 8) {
-                    Image(systemName: "magnifyingglass").font(.system(size: 16, weight: .semibold)).foregroundStyle(Theme.Night.muted)
-                    TextField("", text: $query, prompt: Text("Caută o poveste").foregroundStyle(Theme.Night.muted))
-                        .font(.custom(AppFont.kidsSemibold, size: 18, relativeTo: .body)).foregroundStyle(Theme.text)
+                    Image(systemName: "magnifyingglass").font(.system(size: 16, weight: .semibold)).foregroundStyle(FamilyPalette.stories.muted)
+                    TextField("", text: $query, prompt: Text("Caută o poveste").foregroundStyle(FamilyPalette.stories.muted))
+                        .font(.custom(AppFont.kidsSemibold, size: 18, relativeTo: .body)).foregroundStyle(FamilyPalette.stories.ink)
                         .focused($focused)
                 }
-                .padding(.horizontal, 14).frame(height: 52)
+                .padding(.horizontal, 14).frame(minHeight: 52)
                 .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(.white.opacity(0.08)))
                 if found.isEmpty {
-                    Text("Nicio poveste găsită pentru „\(query)”.").font(.ktCallout).foregroundStyle(Theme.Night.muted)
+                    Text("Nicio poveste găsită pentru „\(query)”.").font(.ktCallout).foregroundStyle(FamilyPalette.stories.muted)
                         .frame(maxWidth: .infinity).padding(.top, 30)
                 }
-                LazyVGrid(columns: [GridItem(.flexible(), spacing: 14), GridItem(.flexible(), spacing: 14)], spacing: 18) {
+                LazyVGrid(columns: FamilyLayout.columns(size), spacing: 18) {
                     ForEach(found) { s in
                         Button { Task { await player.play(s, queue: found, store: store); player.showsPlayer = true } } label: {
                             VStack(alignment: .leading, spacing: 6) {
                                 StoryCover(story: s, cornerRadius: 18).aspectRatio(1, contentMode: .fit)
                                     .shadow(color: .black.opacity(0.35), radius: 8, y: 4)
                                 Text(s.title).font(.custom(AppFont.kidsSemibold, size: 16, relativeTo: .callout))
-                                    .foregroundStyle(Theme.text).lineLimit(2).multilineTextAlignment(.leading)
+                                    .foregroundStyle(FamilyPalette.stories.ink).fixedSize(horizontal: false, vertical: true).multilineTextAlignment(.leading)
                             }
                         }
                         .buttonStyle(PressableStyle())
@@ -121,7 +122,7 @@ struct KidSearchView: View {
             .padding(.bottom, 24)
         }
         .scrollDismissesKeyboard(.immediately)
-        .ktNightBackground()
+        .storyPaper()
     }
 }
 
@@ -185,8 +186,10 @@ struct MiniPlayer: View {
     /// "Se deschide…", "Urmează: Punguța cu doi bani" when something waits in the queue, or the time left.
     static func subtitle(_ player: StoryPlayer, _ story: Story) -> String {
         if player.isLoading { return "Se deschide…" }
-        if let next = player.queuedNext { return "Urmează: \(next.title)" }
+        if player.failure != nil { return "Nu se poate reda" }
+        if player.storiesUntilStop == 0 { return "Se oprește după această poveste" }
         if player.duration > 0 { return "\(clockTime(player.remaining)) rămase" }
+        if let next = player.queuedNext { return "Urmează: \(next.title)" }
         return StoryLibrary.folderOf(story)
     }
 
@@ -214,7 +217,7 @@ struct MiniPlayer: View {
                         if !compact && size < .xxLarge {
                             Text(Self.subtitle(player, story))
                                 .font(.ktCaption)
-                                .foregroundStyle(Theme.muted)
+                                .foregroundStyle(FamilyPalette.stories.muted)
                                 .monospacedDigit()
                                 .lineLimit(1)
                         }
@@ -229,13 +232,16 @@ struct MiniPlayer: View {
             .accessibilityValue(Self.subtitle(player, story))
 
             HStack(spacing: 0) {
-                Button { player.togglePlay() } label: {
+                Button {
+                    if player.failure != nil { player.showsPlayer = true } else { player.togglePlay() }
+                } label: {
                     Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
                         .font(.system(size: 19, weight: .semibold))
                         .frame(width: 44, height: 44)
                 }
-                .accessibilityLabel(player.isPlaying ? "Pauză" : "Redă")
-                if !compact {
+                .disabled(player.isLoading)
+                .accessibilityLabel(player.failure != nil ? "Eroare de redare" : player.isPlaying ? "Pauză" : "Redă")
+                if !compact && (size < .xxLarge || size.isAccessibilitySize) {
                     Button { player.skip(-15) } label: {
                         Image(systemName: "gobackward.15")
                             .font(.system(size: 20))
@@ -252,7 +258,7 @@ struct MiniPlayer: View {
             }
         }
         .buttonStyle(.plain)
-        .foregroundStyle(Theme.text)
+        .foregroundStyle(FamilyPalette.stories.ink)
     }
 
     private func card(_ story: Story) -> some View {

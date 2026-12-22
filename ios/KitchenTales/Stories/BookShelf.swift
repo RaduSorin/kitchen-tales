@@ -11,6 +11,8 @@ struct BookShelfView: View {
     @Environment(StoryStore.self) private var store
     @Environment(StoryPlayer.self) private var player
     @AppStorage(PhoneSettings.shelfClickKey) private var shelfClick = true
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var size
     @State private var chosen: String?
     @State private var width: CGFloat = 0
     /// Where each spine stands, in the shelves' own space, so a slide knows which book is under the finger.
@@ -25,7 +27,7 @@ struct BookShelfView: View {
         let sel = stories.first { $0.id == (chosen ?? Self.pick(folderName)) } ?? stories.first
         // As on the web, the window with the chosen cover stays pinned at the top and the shelves
         // scroll beneath it; once pinned it gets a frosted background so the books don't show through.
-        LazyVStack(spacing: 18, pinnedViews: [.sectionHeaders]) {
+        LazyVStack(spacing: 18, pinnedViews: size.isAccessibilitySize ? [] : [.sectionHeaders]) {
             Section {
                 VStack(spacing: 0) {
                     ForEach(Array(rows().enumerated()), id: \.offset) { _, row in
@@ -52,7 +54,7 @@ struct BookShelfView: View {
                 // Reaches up under the status bar too, so nothing shows above the window.
                 ZStack {
                     Rectangle().fill(.ultraThinMaterial)
-                    Theme.Night.top.opacity(0.72)
+                    FamilyPalette.stories.paper.opacity(0.9)
                 }
                 .clipShape(UnevenRoundedRectangle(bottomLeadingRadius: 26, bottomTrailingRadius: 26))
                 .shadow(color: .black.opacity(0.18), radius: 12, y: 10)
@@ -70,11 +72,11 @@ struct BookShelfView: View {
     private func window(_ s: Story) -> some View {
         let i = stories.firstIndex { $0.id == s.id } ?? 0
         return VStack(spacing: 8) {
-            HStack(spacing: 18) {
+            HStack(spacing: 8) {
                 arrow("chevron.left", enabled: i > 0) { choose(stories[i - 1].id) }
                 Button { open(s) } label: {
                     StoryCover(story: s, cornerRadius: 24)
-                        .frame(width: 180, height: 180)
+                        .frame(width: size.isAccessibilitySize ? 124 : 172, height: size.isAccessibilitySize ? 124 : 172)
                         .shadow(color: .black.opacity(0.4), radius: 17, y: 16)
                         .id(s.id)
                         .transition(.opacity.combined(with: .scale(scale: 0.96)))
@@ -88,12 +90,12 @@ struct BookShelfView: View {
                 .font(.ktStoryTitle)
                 .foregroundStyle(Theme.text)
                 .multilineTextAlignment(.center)
-                .lineLimit(2)
+                .lineLimit(size.isAccessibilitySize ? nil : 2)
             Text(Self.meta(s))
                 .font(.system(.footnote))
-                .foregroundStyle(Theme.Night.muted)
+                .foregroundStyle(FamilyPalette.stories.muted)
         }
-        .animation(.snappy, value: s.id)
+        .animation(reduceMotion ? nil : .snappy, value: s.id)
     }
 
     private func arrow(_ symbol: String, enabled: Bool, _ action: @escaping () -> Void) -> some View {
@@ -101,7 +103,7 @@ struct BookShelfView: View {
             Image(systemName: symbol)
                 .font(.system(size: 18, weight: .semibold))
                 .foregroundStyle(Theme.text.opacity(enabled ? 0.8 : 0.2))
-                .frame(width: 36, height: 44)
+                .frame(width: 44, height: 44)
         }
         .disabled(!enabled)
         .accessibilityLabel(symbol == "chevron.left" ? "Povestea dinainte" : "Povestea următoare")

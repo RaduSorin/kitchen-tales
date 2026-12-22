@@ -40,10 +40,10 @@ struct QueuePlaceBadge: View {
         if let place = player.upNext.place(of: id) {
             Text(place, format: .number)
                 .font(.system(.caption2, weight: .heavy))
-                .foregroundStyle(Theme.Night.ink)
+                .foregroundStyle(FamilyPalette.stories.onAccent)
                 .frame(minWidth: 18, minHeight: 18)
                 .padding(.horizontal, 2)
-                .background(Capsule().fill(Theme.Night.moon))
+                .background(Capsule().fill(FamilyPalette.stories.accent))
                 .accessibilityLabel("În coadă, a \(place)-a")
         }
     }
@@ -110,46 +110,45 @@ struct UpNextLine: View {
     }
 }
 
-/// "Urmează": the story playing, the ones the family chose (drag to move, swipe to take out) and
-/// then what the folder plays by itself. A moon marks the story after which the player stops.
-/// The player's last line: a small cover and "Urmează: Regele Leu · apoi se oprește", or the moon
-/// with "Se oprește după povestea asta" when the sleep timer is on. Tap it for the whole list.
+/// The same sleep boundary is shown in the player and spoken by VoiceOver.
 struct PlayerNextLine: View {
     let open: () -> Void
     @Environment(StoryPlayer.self) private var player
+    @Environment(\.dynamicTypeSize) private var size
 
     var body: some View {
         let next = player.following
         let left = player.storiesUntilStop
-        Button { open() } label: {
-            HStack(spacing: 10) {
-                if let next, left != 0 {
-                    StoryCover(story: next, cornerRadius: 6).frame(width: 28, height: 28)
-                } else {
-                    Image(systemName: left == 0 ? "moon.fill" : "list.bullet").font(.system(size: 15)).foregroundStyle(Theme.Night.moon)
-                        .frame(width: 28, height: 28)
+        let title = Self.title(next, left: left) + Self.tail(next, left: left)
+        Button(action: open) {
+            HStack(spacing: 12) {
+                if !size.isAccessibilitySize {
+                    if let next, left != 0 {
+                        StoryCover(story: next, cornerRadius: 10).frame(width: 48, height: 48)
+                    } else {
+                        Image(systemName: left == 0 ? "moon.fill" : "music.note.list")
+                            .foregroundStyle(FamilyPalette.stories.accent).frame(width: 44, height: 44)
+                    }
                 }
-                (Text(Self.lead(next, left: left)).foregroundStyle(Theme.Night.muted)
-                    + Text(Self.title(next, left: left)).foregroundStyle(Theme.text).bold()
-                    + Text(Self.tail(next, left: left)).foregroundStyle(Theme.Night.muted))
-                    .font(.system(.footnote, weight: .semibold))
-                    .lineLimit(1)
-                Spacer(minLength: 0)
-                if !player.upNext.isEmpty {
-                    Text("\(player.upNext.count)")
-                        .font(.system(.caption, weight: .heavy))
-                        .foregroundStyle(Theme.Night.moon)
+                VStack(alignment: .leading, spacing: 4) {
+                    if next != nil, left != 0 {
+                        Text("Urmează").font(.headline).foregroundStyle(FamilyPalette.stories.ink)
+                    }
+                    Text(title).font(.ktFootnote).foregroundStyle(FamilyPalette.stories.muted)
                 }
+                .multilineTextAlignment(.leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                Image(systemName: "chevron.right").foregroundStyle(FamilyPalette.stories.muted)
             }
-            .frame(minHeight: 36)
+            .padding(14)
+            .background(FamilyPalette.stories.surface, in: RoundedRectangle(cornerRadius: 18))
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel(UpNextLine.spoken(player))
-        .accessibilityHint("Deschide lista Urmează")
+        .buttonStyle(PressableStyle())
+        .accessibilityLabel(Self.lead(next, left: left) + title)
+        .accessibilityHint("Deschide coada de redare")
     }
 
-    /// `left`: how many stories play after this one before the timer stops, nil without such a timer.
     static func lead(_ next: Story?, left: Int?) -> String {
         guard next != nil, left != 0 else { return "" }
         return "Urmează: "
@@ -172,44 +171,50 @@ struct UpNextSheet: View {
     @Environment(KidMode.self) private var kid
     @Environment(\.dismiss) private var dismiss
 
+    @State private var confirmingClear = false
+
     var body: some View {
         NavigationStack {
             List {
+                FamilySections(palette: .stories, items: [false, true], selection: player.shuffle,
+                               label: { $0 ? "Amestecat" : "La rând" }) { player.shuffle = $0 }
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets())
                 nowSection
                 chosenSection
                 folderSection
             }
+            .listStyle(.insetGrouped)
+            .listSectionSpacing(.compact)
             .scrollContentBackground(.hidden)
-            .background(Theme.Night.top)
+            .storyPaper()
             .navigationTitle("Urmează")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { shuffleToggle }
-                ToolbarItem(placement: .confirmationAction) { Button("Gata") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { Button("Gata") { dismiss() } }
+                if !kid.active && !player.queuedStories.isEmpty {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button(role: .destructive) { confirmingClear = true } label: {
+                            Label("Golește coada", systemImage: "trash")
+                        }
+                    }
+                }
             }
+            .confirmationDialog("Golești coada de redare?", isPresented: $confirmingClear, titleVisibility: .visible) {
+                Button("Golește coada", role: .destructive) { player.clearQueue() }
+            } message: { Text("Povestea de acum va continua.") }
         }
-        .presentationDetents([.medium, .large])
-        .presentationBackground(Theme.Night.top)
-        .environment(\.colorScheme, .dark)
+        .presentationDetents([.large])
         .onAppear {
             if store.phase == .loaded { player.forgetMissing(Set(store.allStories.map(\.id))) }
         }
     }
 
-    /// La rând / Amestecat for the folder's stories (it used to sit on the player's bottom row).
-    private var shuffleToggle: some View {
-        Button {
-            Haptics.select()
-            player.shuffle.toggle()
-        } label: {
-            Label(player.shuffle ? "Amestecat" : "La rând", systemImage: player.shuffle ? "shuffle" : "arrow.right")
-                .labelStyle(.titleAndIcon)
-                .foregroundStyle(player.shuffle ? Theme.Night.moon : Theme.text)
-        }
-        .accessibilityLabel(player.shuffle ? "Amestecat. Atinge pentru una după alta." : "Una după alta. Atinge ca să amesteci.")
+    private func heading(_ title: String) -> some View {
+        Text(title).font(.ktTitle3).foregroundStyle(FamilyPalette.stories.ink)
+            .textCase(nil).accessibilityAddTraits(.isHeader)
     }
 
-    /// The stories still to come, in order: the chosen ones, then the folder's.
     private var upcoming: [Story] { player.queuedStories.map(\.story) + player.folderAfter(limit: 5) }
 
     /// The story after which the player stops by itself (the sleep timer), nil when it is the one
@@ -229,10 +234,23 @@ struct UpNextSheet: View {
     @ViewBuilder private var nowSection: some View {
         if let current = player.current {
             Section {
-                QueueRow(story: current, note: "acum", moon: stopsNow, dim: false)
-                    .listRowBackground(Color.white.opacity(0.08))
+                VStack(spacing: 12) {
+                    HStack {
+                        QueueRow(story: current, note: player.duration > 0 ? "\(clockTime(player.remaining)) rămase" : nil,
+                                 moon: stopsNow, current: true)
+                        Image(systemName: player.isPlaying ? "waveform" : "pause.fill")
+                            .foregroundStyle(FamilyPalette.stories.accent)
+                            .accessibilityLabel(player.isPlaying ? "Se redă" : "În pauză")
+                    }
+                    if player.duration > 0 {
+                        StoryProgressLine(value: player.position / player.duration, height: 5)
+                    }
+                }
+                .listRowBackground(FamilyPalette.stories.surface)
+            } header: {
+                heading("Acum")
             } footer: {
-                if let stopNote { Text(stopNote) }
+                if let stopNote { Text(stopNote).foregroundStyle(FamilyPalette.stories.muted) }
             }
         }
     }
@@ -240,37 +258,43 @@ struct UpNextSheet: View {
     @ViewBuilder private var chosenSection: some View {
         let chosen = player.queuedStories
         let stop = stopsAfter
+        let canMove = !kid.active && chosen.count == player.upNext.count && chosen.count > 1
         Section {
-            if chosen.isEmpty {
+            if chosen.isEmpty && player.folderAfter(limit: 1).isEmpty {
                 Text("Ține apăsat pe o poveste și alege „Adaugă la coadă”.")
-                    .font(.ktFootnote)
-                    .foregroundStyle(Theme.Night.muted)
-                    .listRowBackground(Color.white.opacity(0.05))
+                    .font(.ktFootnote).foregroundStyle(FamilyPalette.stories.muted)
+                    .listRowBackground(Color.clear)
             }
             ForEach(chosen) { item in
-                Button { Task { await player.playFromQueue(item.story) } } label: {
-                    QueueRow(story: item.story, note: item.byKid ? "ales de copil" : nil, moon: stop == item.story.id, dim: false, handle: !kid.active)
+                Button { Task { await player.playFromQueue(item.story, store: store) } } label: {
+                    QueueRow(story: item.story, note: item.byKid ? "Ales de copil" : nil,
+                             moon: stop == item.story.id, handle: canMove)
                 }
                 .buttonStyle(.plain)
-                .listRowBackground(Color.white.opacity(0.05))
+                .listRowBackground(Color.clear)
                 .deleteDisabled(kid.active && !item.byKid)
-                .moveDisabled(kid.active)
-            }
-            .onDelete { offsets in
-                for i in offsets where i < chosen.count { player.removeFromQueue(chosen[i].story.id) }
-            }
-            .onMove { offsets, destination in player.moveInQueue(from: offsets, to: destination) }
-        } header: {
-            HStack {
-                Text(kid.active ? "Alese" : "Alese de tine")
-                Spacer()
-                if !chosen.isEmpty && !kid.active {
-                    Button("Golește") { player.clearQueue() }
-                        .font(.footnote.bold())
-                        .foregroundStyle(Theme.Night.moon)
-                        .textCase(nil)
+                .moveDisabled(!canMove)
+                .accessibilityActions {
+                    if canMove, let i = chosen.firstIndex(where: { $0.story.id == item.story.id }) {
+                        if i > 0 {
+                            Button("Mută mai sus") { player.moveInQueue(from: IndexSet(integer: i), to: i - 1) }
+                        }
+                        if i + 1 < chosen.count {
+                            Button("Mută mai jos") { player.moveInQueue(from: IndexSet(integer: i), to: i + 2) }
+                        }
+                    }
                 }
             }
+            .onDelete { offsets in
+                for i in offsets where chosen.indices.contains(i) && (!kid.active || chosen[i].byKid) {
+                    player.removeFromQueue(chosen[i].story.id)
+                }
+            }
+            .onMove { offsets, destination in
+                if canMove { player.moveInQueue(from: offsets, to: destination) }
+            }
+        } header: {
+            if !chosen.isEmpty || player.folderAfter(limit: 1).isEmpty { heading("În continuare") }
         } footer: {
             if kid.active { Text(Self.kidNote(player.upNext.kidCount)) }
         }
@@ -282,11 +306,11 @@ struct UpNextSheet: View {
         if !rest.isEmpty {
             Section {
                 ForEach(rest) { story in
-                    QueueRow(story: story, note: nil, moon: stop == story.id, dim: true)
-                        .listRowBackground(Color.white.opacity(0.03))
+                    QueueRow(story: story, note: nil, moon: stop == story.id)
+                        .listRowBackground(Color.clear)
                 }
             } header: {
-                Text(Self.folderTitle(player))
+                heading(player.queuedStories.isEmpty ? "În continuare" : Self.folderTitle(player))
             }
         }
     }
@@ -304,35 +328,42 @@ struct UpNextSheet: View {
     }
 }
 
-/// One story in "Urmează": cover, title, length or a note, the moon where the player stops.
 private struct QueueRow: View {
     let story: Story
     let note: String?
     let moon: Bool
-    let dim: Bool
+    var current = false
     var handle = false
+    @Environment(\.dynamicTypeSize) private var size
 
     var body: some View {
         HStack(spacing: 12) {
-            StoryCover(story: story, cornerRadius: 6).frame(width: 40, height: 40)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(story.title).font(.ktBodyEmphasis).foregroundStyle(Theme.text).lineLimit(1)
-                Text(Self.detail(story, note: note))
-                    .font(.ktFootnote).foregroundStyle(Theme.Night.muted).lineLimit(1)
+            if !size.isAccessibilitySize {
+                StoryCover(story: story, cornerRadius: 12)
+                    .frame(width: current ? 66 : 56, height: current ? 66 : 56)
+                    .accessibilityHidden(true)
             }
-            Spacer(minLength: 4)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(story.title).font(.ktBodyEmphasis).foregroundStyle(FamilyPalette.stories.ink)
+                let detail = current ? note ?? story.minutesLabel ?? "" : Self.detail(story, note: note)
+                if !detail.isEmpty {
+                    Text(detail).font(.ktFootnote).foregroundStyle(FamilyPalette.stories.muted)
+                }
+            }
+            .multilineTextAlignment(.leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
             if moon {
-                Image(systemName: "moon.fill")
-                    .foregroundStyle(Theme.Night.moon)
+                Image(systemName: "moon.fill").foregroundStyle(FamilyPalette.stories.accent)
                     .accessibilityLabel("Aici se oprește")
             }
             if handle {
-                Image(systemName: "line.3.horizontal").foregroundStyle(Theme.Night.muted)
+                Image(systemName: "line.3.horizontal").foregroundStyle(FamilyPalette.stories.muted)
                     .accessibilityHidden(true)
             }
         }
-        .opacity(dim ? 0.55 : 1)
+        .frame(minHeight: 44)
         .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
     }
 
     static func detail(_ story: Story, note: String?) -> String {
@@ -348,11 +379,12 @@ extension View {
 }
 
 private struct KidQueueChoice: ViewModifier {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(StoryPlayer.self) private var player
     @Environment(KitchenModel.self) private var kitchen
 
     func body(content: Content) -> some View {
-        content.overlay {
+        content.accessibilityHidden(player.pendingChoice != nil).overlay {
             if let choice = player.pendingChoice {
                 ZStack {
                     Color.black.opacity(0.55).ignoresSafeArea()
@@ -363,31 +395,44 @@ private struct KidQueueChoice: ViewModifier {
                             if let result { kitchen.say(StoryPlayer.message(result, playing: true)) }
                         }
                     }
-                    .padding(.horizontal, 28)
+                    .padding(.horizontal, 20)
+                    .accessibilityAction(.escape) { player.pendingChoice = nil }
                 }
                 .transition(.opacity)
             }
         }
-        .animation(.snappy, value: player.pendingChoice?.id)
+        .animation(reduceMotion ? nil : .snappy, value: player.pendingChoice?.id)
     }
 }
 
 private struct KidChoiceCard: View {
+    @Environment(\.dynamicTypeSize) private var size
     let story: Story
     let full: Bool
     let choose: (Bool) -> Void
 
     var body: some View {
+        ViewThatFits(in: .vertical) {
+            choices
+            ScrollView { choices }
+        }
+        .frame(maxWidth: 360)
+        .environment(\.colorScheme, .dark)
+    }
+
+    private var choices: some View {
         VStack(spacing: 14) {
-            StoryCover(story: story, cornerRadius: 18).frame(width: 140, height: 140)
+            if !size.isAccessibilitySize {
+                StoryCover(story: story, cornerRadius: 18).frame(width: 140, height: 140)
+            }
             Text(story.title)
                 .font(.custom(AppFont.kidsHeavy, size: 22, relativeTo: .title2))
                 .multilineTextAlignment(.center)
-                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
             Text("Când o asculți?")
                 .font(.custom(AppFont.kidsSemibold, size: 18, relativeTo: .headline))
                 .foregroundStyle(Theme.Night.muted)
-            HStack(spacing: 12) {
+            FamilyLayout.row(size) {
                 big("play.fill", "Acum", fill: .white) { choose(true) }
                 big("moon.fill", "După", fill: Theme.Night.moon) { choose(false) }
                     .disabled(full)
@@ -397,7 +442,7 @@ private struct KidChoiceCard: View {
         .foregroundStyle(Theme.text)
         .padding(20)
         .frame(maxWidth: 360)
-        .background(RoundedRectangle(cornerRadius: 28, style: .continuous).fill(Color(hex: 0x231F2A)))
+        .background(FamilyPalette.stories.surface, in: RoundedRectangle(cornerRadius: 28))
         .environment(\.colorScheme, .dark)
     }
 
@@ -457,7 +502,7 @@ struct QueueTonightCard: View {
             .padding(12)
             .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(FamilyPalette.stories.accent.opacity(0.14)))
             .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(FamilyPalette.stories.accent.opacity(0.3)))
-            .sheet(isPresented: $open) { UpNextSheet().environment(\.colorScheme, .dark) }
+            .sheet(isPresented: $open) { UpNextSheet() }
         }
     }
 

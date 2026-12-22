@@ -7,6 +7,8 @@ import { spaceOf } from '../../shared/spaces'
 import { VIDEO_RULES, noRecipeMessage, videoLinkInText, videoSource, videoText, type VideoText } from './video'
 import { runJob } from '../../shared/jobResult'
 import { countAi, isNoRecipe, refundAi } from '../../shared/aiUsage'
+import { apiKey, makePicture } from '../../shared/openai'
+import { DISH_SYSTEM, dishBrief, photoPrompt } from './photo'
 
 const bedrock = new BedrockRuntimeClient({})
 const s3 = new S3Client({})
@@ -532,8 +534,43 @@ async function planWeek(a: PlanArgs): Promise<Planned[]> {
 }
 
 // Amplify Gen2 sends fieldName at the top level of the event (no AppSync-style `info`).
-// AI photo for a recipe that has none: Claude writes an English food-photo prompt from the
-// Romanian recipe, Stable Image Core draws it, and the JPEG goes to recipe-photos/.
+// AI photo for a recipe: Claude describes the finished dish from the recipe, OpenAI makes the
+// picture (only that description goes there), and the JPEG goes to recipe-photos/.
+async function openaiPhoto(key: string, title: string, ingredients: string[], steps: string[]): Promise<string> {
+  const res = await bedrock.send(new ConverseCommand({
+    modelId: MODEL_ID,
+    system: [{ text: DISH_SYSTEM }],
+    messages: [{ role: 'user', content: [{ text: dishBrief(title, ingredients, steps) }] }],
+    inferenceConfig: { maxTokens: 250, temperature: 0.4 },
+  }))
+  const dish = res.output?.message?.content?.map((c) => c.text ?? '').join('').trim()
+  if (!dish) throw new Error('Nu am putut genera poza. Încearcă din nou.')
+  const image = await makePicture(key, process.env.OPENAI_IMAGE_MODEL!, { prompt: photoPrompt(dish), size: '1536x1024', timeoutMs: 90_000 })
+  const photoKey = newFilePath('recipe-photos', callerSpace, 'jpg')
+  await s3.send(new PutObjectCommand({ Bucket: BUCKET, Key: photoKey, Body: image, ContentType: 'image/jpeg' }))
+  return photoKey
+}
+
+type PhotoArgs = { title?: string | null; ingredients?: (string | null)[] | null; steps?: (string | null)[] | null }
+
+/** startRecipePhoto: OpenAI, or Stable Image while the OpenAI key is not set. */
+async function recipePhoto(a: PhotoArgs) {
+  const words = (list?: (string | null)[] | null) => (list ?? []).filter((x): x is string => !!x?.trim())
+  const title = a.title?.trim() ?? ''
+  if (!title) throw new Error('Rețeta nu are titlu.')
+  await countAi(s3, BUCKET, callerSpace, 'photo')
+  try {
+    const key = apiKey()
+    return { photoKey: key ? await openaiPhoto(key, title, words(a.ingredients), words(a.steps)) : await generatePhoto(title, words(a.ingredients)) }
+  } catch (err) {
+    // No picture came out, so it does not count against the month.
+    await refundAi(s3, BUCKET, callerSpace, 'photo').catch(() => undefined)
+    throw err
+  }
+}
+
+// The older photo, for app versions that still call generateRecipePhoto and wait for its answer
+// (OpenAI takes longer than AppSync's 30 s): Stable Image Core, which AWS retires on 2027-05-09.
 async function imagePrompt(title: string, ingredients: string[]): Promise<string> {
   const res = await bedrock.send(new ConverseCommand({
     modelId: MODEL_ID,
@@ -624,11 +661,15 @@ function suggestFrom({ ingredients, tools, diet }: SuggestEvent['arguments']) {
 type JobEvent = { fieldName?: string; arguments: Record<string, unknown> & { jobId?: string | null }; identity?: { groups?: string[] | null } | null }
 
 /**
- * The async mutations (startImportRecipe, startSuggestRecipes, startPlanWeek): the same work as the
- * queries, run in the background, with the outcome written for the app (amplify/shared/jobs.ts).
+ * The async mutations (startImportRecipe, startSuggestRecipes, startPlanWeek, startRecipePhoto): work
+ * like the queries', run in the background, with the outcome written for the app (amplify/shared/jobs.ts).
  */
 async function background(field: string, e: JobEvent) {
   const args = e.arguments
+  if (field === 'startRecipePhoto') {
+    await runJob(s3, BUCKET, e, () => recipePhoto(args as PhotoArgs))
+    return { success: true }
+  }
   await runJob(s3, BUCKET, e, async () => {
     await countAi(s3, BUCKET, callerSpace, 'recipe')
     if (field === 'startImportRecipe') {
@@ -648,7 +689,7 @@ async function background(field: string, e: JobEvent) {
   return { success: true }
 }
 
-const JOBS = new Set(['startImportRecipe', 'startSuggestRecipes', 'startPlanWeek'])
+const JOBS = new Set(['startImportRecipe', 'startSuggestRecipes', 'startPlanWeek', 'startRecipePhoto'])
 
 // One function serves importRecipe, suggestRecipes, analyzeRecipe, planWeek and generateRecipePhoto,
 // and their async versions (start…).

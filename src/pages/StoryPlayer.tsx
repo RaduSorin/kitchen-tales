@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
-import { deleteStory, downloadStory, getStory, removeOfflineAudio, renarrateStory, saveFoundCover, setStoryCover, setStoryDrawing, setStoryShared, uploadFile, setStoryFavorite } from '../lib/db'
+import { deleteStory, downloadStory, drawStoryCover, getStory, removeOfflineAudio, renarrateStory, saveFoundCover, setStoryCover, setStoryDrawing, setStoryShared, uploadFile, setStoryFavorite } from '../lib/db'
 import CoverDrawing from '../components/CoverDrawing'
 import PopMenu, { MENU_ICON, MenuRow } from '../components/PopMenu'
 import { saveCover } from '../lib/offline'
 import { resizeImage } from '../lib/resizeImage'
+import CoverAi from '../components/CoverAi'
 import CoverSearch from '../components/CoverSearch'
 import MoveSheet from '../components/MoveSheet'
 import Sheet from '../components/Sheet'
+import { errorText } from '../lib/errors'
 import { showToast } from '../lib/toast'
 import type { Story } from '../lib/types'
 import { useOfflineIds, useOnline } from '../lib/useOffline'
@@ -55,6 +57,7 @@ function StoryPlayer() {
   const [drawing, setDrawing] = useState<{ emoji: string; scene: number }>()
   useEffect(() => { if (!coverOpen) setDrawing(undefined) }, [coverOpen])
   const [coverBusy, setCoverBusy] = useState(false)
+  const [coverDrawing, setCoverDrawing] = useState(false)
   const [moveOpen, setMoveOpen] = useState(false)
   const [parentsOpen, setParentsOpen] = useState(false)
   const [textOpen, setTextOpen] = useState(false)
@@ -183,6 +186,17 @@ function StoryPlayer() {
     saveCover(key, small).catch(() => {})
     return key
   })
+  // Only for a story without a cover picture; the sheet can be closed while it is drawn.
+  const drawWithAi = async () => {
+    setCoverDrawing(true); setMsg('')
+    try {
+      const coverKey = await drawStoryCover(s)
+      setS((now) => (now?.id === s.id ? { ...now, coverKey } : now))
+      player.update({ ...s, coverKey })
+      setCoverOpen(false); showToast('Coperta e gata.')
+    } catch (err) { setMsg(errorText(err)) }
+    setCoverDrawing(false)
+  }
   const restart = () => { setDim(false); player.restart() }
 
   if (ended) {
@@ -362,6 +376,7 @@ function StoryPlayer() {
                     <input type="file" accept="image/*" onChange={(e) => { const f = e.target.files?.[0]; if (f) coverFromPhoto(f) }} />
                   </label>
                 </div>
+                {!s.coverKey && <CoverAi busy={coverDrawing} onDraw={drawWithAi} />}
                 <CoverSearch title={s.title} auto={!!s.coverKey} onPick={(c) => changeCover(() => saveFoundCover(c.url))} />
               </>
             )}

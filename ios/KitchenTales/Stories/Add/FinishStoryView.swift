@@ -14,6 +14,7 @@ struct FinishStoryView: View {
     @Environment(\.dynamicTypeSize) private var size
     @State private var photo: PhotosPickerItem?
     @State private var saving = false
+    @State private var drawingAI = false
     @State private var error: String?
 
     static let emojis = ["🐻", "🦊", "🐰", "🦁", "🐉", "🧚", "👑", "🚀", "🌙", "⭐", "🐢", "🦄"]
@@ -40,7 +41,7 @@ struct FinishStoryView: View {
                     }
                 }
                 .buttonStyle(StoryActionStyle())
-                .disabled(saving || draft.title.trimmingCharacters(in: .whitespaces).isEmpty)
+                .disabled(saving || drawingAI || draft.title.trimmingCharacters(in: .whitespaces).isEmpty)
             }
             .padding(.horizontal, FamilyLayout.gutter)
             .padding(.vertical, 16)
@@ -97,6 +98,8 @@ struct FinishStoryView: View {
             }
             .scrollIndicators(.hidden)
             if draft.cover == nil {
+                DrawCoverButton(busy: drawingAI) { Task { await drawWithAI() } }
+                    .disabled(saving || draft.title.trimmingCharacters(in: .whitespaces).isEmpty)
                 ScrollView(.horizontal) {
                     HStack(spacing: 6) {
                         ForEach(Self.emojis, id: \.self) { emoji in
@@ -120,6 +123,26 @@ struct FinishStoryView: View {
     private func loadPhoto() async {
         guard let photo, let data = try? await photo.loadTransferable(type: Data.self), let image = UIImage(data: data) else { return }
         draft.cover = image.resized(maxSide: 800)
+    }
+
+    private func drawWithAI() async {
+        guard let creator = store.creator(account: auth.account) else {
+            error = "Contul nu are încă un spațiu. Ieși din cont și intră din nou."
+            return
+        }
+        drawingAI = true
+        error = nil
+        defer { drawingAI = false }
+        do {
+            let title = draft.title.trimmingCharacters(in: .whitespaces)
+            let picture = try await creator.drawCoverPicture(title: title, text: draft.text)
+            // A photo picked while it was drawn stays.
+            if draft.cover == nil { draft.cover = picture.resized(maxSide: 800) }
+            Haptics.success()
+        } catch {
+            self.error = (error as? LocalizedError)?.errorDescription ?? "Nu am putut desena coperta. Încearcă din nou."
+            Haptics.warning()
+        }
     }
 
     // MARK: Shelf

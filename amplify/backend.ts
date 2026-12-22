@@ -5,6 +5,7 @@ import { FunctionUrlAuthType, InvokeMode } from 'aws-cdk-lib/aws-lambda'
 import { importRecipe } from './functions/import-recipe/resource'
 import { generateStory } from './functions/generate-story/resource'
 import { findCover } from './functions/find-cover/resource'
+import { storyCover } from './functions/story-cover/resource'
 import { family } from './functions/family/resource'
 import { timerAlarm } from './functions/timer-alarm/resource'
 import { files } from './functions/files/resource'
@@ -19,7 +20,7 @@ import { auth } from './auth/resource'
 import { data } from './data/resource'
 import { storage } from './storage/resource'
 
-const backend = defineBackend({ auth, data, storage, importRecipe, generateStory, findCover, family, timerAlarm, files, mindPush, mindCoach, mindCoachStream, clientLog })
+const backend = defineBackend({ auth, data, storage, importRecipe, generateStory, findCover, storyCover, family, timerAlarm, files, mindPush, mindCoach, mindCoachStream, clientLog })
 
 // Invite-only: nobody can create an account from the app.
 // Family members invite each other from Settings (see functions/family).
@@ -38,7 +39,7 @@ cfnUserPoolClient.explicitAuthFlows = [...new Set([
   'ALLOW_USER_SRP_AUTH', 'ALLOW_REFRESH_TOKEN_AUTH', 'ALLOW_USER_PASSWORD_AUTH',
 ])]
 
-// Both AI functions call Claude on Amazon Bedrock through the EU
+// These functions call Claude on Amazon Bedrock through the EU
 // cross-region inference profile, which routes to the model in EU regions.
 const modelName = MODEL_ID.replace(/^eu\./, '')
 const invokeClaude = new PolicyStatement({
@@ -55,6 +56,7 @@ backend.importRecipe.resources.lambda.addToRolePolicy(new PolicyStatement({
   resources: [`arn:aws:bedrock:${IMAGE_MODEL_REGION}::foundation-model/${IMAGE_MODEL_ID}`],
 }))
 backend.generateStory.resources.lambda.addToRolePolicy(invokeClaude)
+backend.storyCover.resources.lambda.addToRolePolicy(invokeClaude)
 backend.generateStory.resources.lambda.addToRolePolicy(
   new PolicyStatement({ actions: ['polly:SynthesizeSpeech'], resources: ['*'] }),
 )
@@ -153,8 +155,8 @@ backend.addOutput({ custom: { mindCoachStreamUrl: streamUrl.url } })
 
 // Long AI work runs in the background (async mutations, see amplify/shared/jobs.ts). A failed run
 // already tells the app why (it writes the error), so Lambda must not run it again: that would
-// write and narrate the same story twice and charge Bedrock and ElevenLabs twice.
-for (const fn of [backend.importRecipe, backend.generateStory]) fn.resources.lambda.configureAsyncInvoke({ retryAttempts: 0 })
+// write and narrate the same story twice and charge Bedrock, ElevenLabs and OpenAI twice.
+for (const fn of [backend.importRecipe, backend.generateStory, backend.storyCover]) fn.resources.lambda.configureAsyncInvoke({ retryAttempts: 0 })
 // The outcome files are read once and deleted by the app; whatever is left (the app was closed)
 // goes after a day (the rule is with the backup rules below).
 

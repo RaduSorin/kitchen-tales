@@ -240,6 +240,26 @@ final class StoryStore {
         persist()
     }
 
+    /// Puts a cover drawn by AI on our story, unless the story got a picture meanwhile (on another
+    /// phone, or here while it was drawn): that one stays and the drawn file goes.
+    func setDrawnByAI(_ id: String, coverKey: String) async throws {
+        guard let client, let story = story(id) else { throw BackendError.notConfigured }
+        do {
+            let body = try await client.run("query C($id: ID!) { getStory(id: $id) { coverKey } }", variables: ["id": id])
+            guard let row = body["getStory"] as? [String: Any] else { throw BackendError.server("Povestea nu mai există.") }
+            if let there = row["coverKey"] as? String, !there.isEmpty {
+                await removeFiles([coverKey], ref: story.fileRef)
+                if let i = allStories.firstIndex(where: { $0.id == id }) { allStories[i].coverKey = there }
+                persist()
+                return
+            }
+            try await setCover(id, coverKey: coverKey)
+        } catch {
+            await removeFiles([coverKey], ref: story.fileRef)
+            throw error
+        }
+    }
+
     /// The drawn cover (emoji and colours); with `dropPicture` the picture goes so the drawing shows.
     func setDrawing(_ id: String, emoji: String, scene: Int, dropPicture: Bool) async throws {
         guard let story = story(id) else { return }

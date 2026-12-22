@@ -2,6 +2,7 @@ import { a, defineData, type ClientSchema } from '@aws-amplify/backend'
 import { importRecipe } from '../functions/import-recipe/resource'
 import { generateStory } from '../functions/generate-story/resource'
 import { findCover } from '../functions/find-cover/resource'
+import { storyCover } from '../functions/story-cover/resource'
 
 import { family } from '../functions/family/resource'
 import { timerAlarm } from '../functions/timer-alarm/resource'
@@ -239,6 +240,13 @@ const schema = a.schema({
     .handler(a.handler.function(importRecipe).async()),
 
   // Draws a photo for a recipe that has none (AI) and returns its storage path.
+  // Draws a photo of the finished dish; the outcome file has its path (`photoKey`).
+  startRecipePhoto: a
+    .mutation()
+    .arguments({ jobId: a.string().required(), title: a.string().required(), ingredients: a.string().array(), steps: a.string().array() })
+    .authorization((allow) => [allow.authenticated()])
+    .handler(a.handler.function(importRecipe).async()),
+  // The same, answered directly: only for app versions from before startRecipePhoto.
   generateRecipePhoto: a
     .mutation()
     .arguments({ title: a.string().required(), ingredients: a.string().array() })
@@ -409,6 +417,14 @@ const schema = a.schema({
     .returns(a.string())
     .authorization((allow) => [allow.authenticated()])
     .handler(a.handler.function(findCover)),
+
+  // Draws a cover (AI) for a story that has none, from its title and text. The outcome holds the
+  // picture's storage path (`coverKey`); the app puts it on the story.
+  startStoryCover: a
+    .mutation()
+    .arguments({ jobId: a.string().required(), title: a.string().required(), text: a.string() })
+    .authorization((allow) => [allow.authenticated()])
+    .handler(a.handler.function(storyCover).async()),
 
   FamilyMember: a.customType({
     email: a.string().required(),

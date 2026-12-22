@@ -31,18 +31,24 @@ struct BadgeArt: View {
     var earned: Date?
     /// A stamp without its postmark (small rows).
     var plain = false
-    /// Missing stamps drawn for the passport's light paper.
+    /// Missing stamps drawn for the passport's light paper (always on the light page).
     var onPaper = false
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        if badge.kind == .sticker {
+        if badge.kind == .sticker, earned == nil, scheme == .light {
+            // The empty sticker is drawn in white, for the night: on paper it takes the ink's grey.
+            Image.badgeArt(badge.image(earned: false))
+                .resizable().renderingMode(.template).scaledToFit()
+                .foregroundStyle(Theme.muted)
+        } else if badge.kind == .sticker {
             Image.badgeArt(badge.image(earned: earned != nil))
                 .resizable().scaledToFit()
         } else if plain {
             Image.badgeArt(badge.image(earned: true))
                 .resizable().aspectRatio(120 / 124, contentMode: .fit)
         } else {
-            let picture = Image.badgeArt(badge.image(earned: earned != nil, onPaper: onPaper))
+            let picture = Image.badgeArt(badge.image(earned: earned != nil, onPaper: onPaper || scheme == .light))
             Canvas { ctx, size in
                 let s = size.width / 150
                 let stamp = ctx.resolve(picture)
@@ -119,7 +125,7 @@ struct BadgeBar: View {
     var body: some View {
         GeometryReader { geo in
             ZStack(alignment: .leading) {
-                Capsule().fill(.white.opacity(0.1))
+                Capsule().fill(Theme.ink.opacity(0.1))
                 Capsule().fill(tint).frame(width: geo.size.width * min(1, max(0, value)))
             }
         }
@@ -151,7 +157,7 @@ struct BadgeSheet: View {
                 .frame(width: kid ? 170 : 220)
                 .padding(.top, 26)
             Text(hidden ? "Surpriză" : badge.name)
-                .font(kid ? .system(.title2, design: .serif, weight: .semibold) : .system(.title2, design: .serif, weight: .semibold))
+                .font(.ktTitle)
                 .foregroundStyle(Theme.text)
             Text(hidden ? "O descoperi făcând ce faci de obicei în aplicație, doar puțin altfel." : badge.how)
                 .font(.ktCallout).foregroundStyle(Theme.muted)
@@ -165,11 +171,12 @@ struct BadgeSheet: View {
                     }
                     .foregroundStyle(Theme.text)
                     .padding(12)
-                    .background(RoundedRectangle(cornerRadius: 14).fill(.white.opacity(0.07)))
+                    .fieldBox()
                 } else {
                     Button { spoiler = true } label: { Label("Arată ce trebuie să faci", systemImage: "eye") }
                         .font(.system(.callout, weight: .semibold))
                         .foregroundStyle(Theme.accent)
+                        .frame(minHeight: 44)
                 }
             }
             if let earned {
@@ -194,7 +201,6 @@ struct BadgeSheet: View {
         .frame(maxWidth: .infinity)
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
-        .presentationBackground(Theme.Night.top)
-        .environment(\.colorScheme, .dark)
+        .presentationBackground(Theme.background)
     }
 }

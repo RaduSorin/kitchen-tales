@@ -75,7 +75,7 @@ final class ProfileQATests: QABase {
 
     func testP03_PrefsAndCookbook() {
         launch(area: "recipes", tab: "profile")
-        tap("Bucătărie și povești", .any, exact: false)
+        tap("Bucătăria", .any, exact: false)
         settle(1.5)
         shot("prefs")
         audit("prefs")

@@ -8,7 +8,6 @@ struct FamilyView: View {
     @Environment(RecipeStore.self) private var recipes
     @Environment(StoryStore.self) private var stories
     @Environment(KitchenModel.self) private var kitchen
-    @Environment(\.profileNight) private var night
     @State private var inviting = LaunchOptions.screen == "profile-invite"
     @State private var renaming = false
     @State private var spaceName = ""
@@ -33,7 +32,7 @@ struct FamilyView: View {
             } footer: {
                 Text("Ce partajezi apare la ceilalți ca „De la \(profile.settings.spaceName ?? auth.account?.displayName ?? "")”.")
             }
-            .profileRows(night)
+            .profileRows()
         }
         .sheet(isPresented: $inviting) { InviteSheet() }
         .alert("Numele spațiului", isPresented: $renaming) {
@@ -51,15 +50,14 @@ struct FamilyView: View {
     private func row(_ symbol: String, _ title: String, value: String?, chevron: Bool = false) -> some View {
         HStack(spacing: 14) {
             Image(systemName: symbol)
-                .font(.system(size: 15, weight: .semibold))
+                .font(.system(.body, weight: .medium))
                 .foregroundStyle(Theme.accent)
-                .frame(width: 34, height: 34)
-                .background(Circle().fill(Theme.accent.opacity(0.12)))
-                .overlay(Circle().strokeBorder(Theme.accent.opacity(0.3)))
+                .frame(width: 28)
+                .accessibilityHidden(true)
             Text(title).font(.ktBody).foregroundStyle(Theme.text)
             Spacer()
             if let value { Text(value).font(.ktBody).foregroundStyle(Theme.muted) }
-            if chevron { Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.muted.opacity(0.6)) }
+            if chevron { RowChevron() }
         }
         .contentShape(Rectangle())
     }
@@ -71,7 +69,6 @@ struct PeopleView: View {
     @Environment(AuthModel.self) private var auth
     @Environment(ProfileStore.self) private var profile
     @Environment(KitchenModel.self) private var kitchen
-    @Environment(\.profileNight) private var night
     @State private var inviting = false
 
     var body: some View {
@@ -97,10 +94,11 @@ struct PeopleView: View {
                 ForEach(people) { m in
                     HStack(spacing: 12) {
                         Text(String(m.email.prefix(1)).uppercased())
-                            .font(.system(.body, weight: .semibold))
-                            .foregroundStyle(.white)
-                            .frame(width: 34, height: 34)
-                            .background(Circle().fill(LinearGradient(colors: [Color(hex: 0xE7A26B), Color(hex: 0xC4664A)], startPoint: .topLeading, endPoint: .bottomTrailing)))
+                            .font(.system(.body, design: .serif, weight: .semibold))
+                            .foregroundStyle(Theme.text)
+                            .frame(width: 40, height: 40)
+                            .background(Circle().fill(Theme.surface2))
+                            .accessibilityHidden(true)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(m.email).font(.ktBody).foregroundStyle(Theme.text).lineLimit(1).truncationMode(.middle)
                             Text(note(m, me: me)).font(.ktFootnote).foregroundStyle(Theme.muted)
@@ -109,19 +107,18 @@ struct PeopleView: View {
                         if m.pending && m.email.lowercased() != me {
                             Button("Retrimite") { resend(m) }
                                 .font(.system(.footnote, weight: .semibold))
-                                .foregroundStyle(Theme.text)
-                                .padding(.horizontal, 12).frame(height: 32)
-                                .background(Capsule().fill(Theme.ink.opacity(0.1)))
+                                .foregroundStyle(Theme.accent)
+                                .frame(minHeight: 44)
                                 .buttonStyle(.plain)
                         }
                     }
                 }
             } header: {
-                Text(title.uppercased(with: Locale(identifier: "ro"))).font(.ktLabel).tracking(1.1).foregroundStyle(Theme.accent)
+                ProfileHeader(title)
             } footer: {
                 Text(hint)
             }
-            .profileRows(night)
+            .profileRows()
         }
     }
 
@@ -172,7 +169,7 @@ private struct InviteSheet: View {
                     choice("Doar ce partajez", "un prieten, bunica", on: separate) { separate = true }
                     choice("Tot, în spațiul nostru", "partenerul de viață", on: !separate) { separate = false }
                 } header: {
-                    Text("CE VEDE").font(.ktLabel).tracking(1.1).foregroundStyle(Theme.accent)
+                    ProfileHeader("Ce vede")
                 } footer: {
                     Text("Primește un e-mail cu parola de început, apoi poate intra din aplicație.")
                 }
@@ -234,7 +231,6 @@ struct SharingView: View {
     @Environment(ProfileStore.self) private var profile
     @Environment(RecipeStore.self) private var recipes
     @Environment(StoryStore.self) private var stories
-    @Environment(\.profileNight) private var night
 
     var body: some View {
         let myStories = stories.allStories.filter(\.mine)
@@ -244,32 +240,28 @@ struct SharingView: View {
             Section {
                 ForEach(myStories) { story in
                     Toggle(isOn: Binding(get: { story.shared }, set: { on in Task { _ = await stories.setShared(story.id, on, spaceName: name) } })) {
-                        Text("\(story.emoji)  \(story.title)").font(.ktBody).lineLimit(1)
+                        Text("\(story.emoji)  \(story.title)").font(.ktBody)
                     }
                 }
                 if myStories.isEmpty { Text("Nicio poveste încă.").foregroundStyle(Theme.muted) }
             } header: {
-                header("Povești · \(myStories.filter(\.shared).count) din \(myStories.count) partajate")
+                ProfileHeader("Povești · \(myStories.filter(\.shared).count) din \(myStories.count) partajate")
             }
-            .profileRows(night)
+            .profileRows()
             Section {
                 ForEach(myRecipes) { recipe in
                     Toggle(isOn: Binding(get: { recipe.shared }, set: { on in Task { _ = await recipes.setShared(recipe.id, on, spaceName: name) } })) {
-                        Text(recipe.title).font(.ktBody).lineLimit(1)
+                        Text(recipe.title).font(.ktBody)
                     }
                 }
                 if myRecipes.isEmpty { Text("Nicio rețetă încă.").foregroundStyle(Theme.muted) }
             } header: {
-                header("Rețete · \(myRecipes.filter(\.shared).count) din \(myRecipes.count) partajate")
+                ProfileHeader("Rețete · \(myRecipes.filter(\.shared).count) din \(myRecipes.count) partajate")
             } footer: {
                 Text("Ce partajezi văd toate conturile invitate. Cei din spațiul vostru văd oricum tot.")
             }
-            .profileRows(night)
+            .profileRows()
         }
         .tint(Theme.accent)
-    }
-
-    private func header(_ text: String) -> some View {
-        Text(text.uppercased(with: Locale(identifier: "ro"))).font(.ktLabel).tracking(1.1).foregroundStyle(Theme.accent)
     }
 }

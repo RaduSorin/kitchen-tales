@@ -3,34 +3,32 @@ import SwiftUI
 /// "Pe acest telefon": stories saved for listening without internet, the click on the shelf,
 /// and the app's version.
 struct PhoneView: View {
-    @Environment(\.profileNight) private var night
     @AppStorage(PhoneSettings.shelfClickKey) private var shelfClick = true
 
     var body: some View {
         ProfilePage(title: "Pe acest telefon") {
-            OfflineSection(rowBackground: night ? Theme.Night.surface : Theme.surface)
+            OfflineSection()
             Section {
                 Toggle("Clic pe raft", isOn: $shelfClick).tint(Theme.accent)
             } footer: {
                 Text("O vibrație ușoară când răsfoiești copertele în Cover Flow.")
             }
-            .profileRows(night)
+            .profileRows()
             Section {
                 LabeledContent("Versiune", value: AppInfo.version)
                 NavigationLink(value: ProfileRoute.catalog) {
                     Label("Componente de design", systemImage: "paintpalette")
                 }
             } header: {
-                Text("Despre aplicație")
+                ProfileHeader("Despre aplicație")
             }
-            .profileRows(night)
+            .profileRows()
         }
     }
 }
 
 /// Profil: how many stories are saved on the phone, and a way to free the space.
 struct OfflineSection: View {
-    let rowBackground: Color
     @Environment(StoryStore.self) private var store
     @State private var confirmClear = false
 
@@ -45,11 +43,11 @@ struct OfflineSection: View {
                     .foregroundStyle(Theme.danger)
             }
         } header: {
-            Text("Offline")
+            ProfileHeader("Fără internet")
         } footer: {
             Text("Ține apăsat pe o poveste sau pe un folder și alege „Descarcă” ca să le asculți fără internet.")
         }
-        .listRowBackground(rowBackground)
+        .profileRows()
         .confirmationDialog("Ștergi poveștile salvate?", isPresented: $confirmClear, titleVisibility: .visible) {
             Button("Șterge de pe telefon", role: .destructive) { offline.remove(Array(offline.saved)) }
         } message: {

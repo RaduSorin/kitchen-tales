@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// Login concept A "Foaia de jos": the app icon in a gold glow under a few stars, and a dark
-/// sheet rising from the bottom with the form. The same sheet walks through the first sign-in
-/// with an invitation's temporary password and through "Ai uitat parola?".
+/// The way in, laid out like a magazine's cover: the app's icon, its name in the big serif, one
+/// line under it, a rule, and the form straight on the paper. The same page walks through the
+/// first sign-in with an invitation's temporary password and through "Ai uitat parola?".
 struct LoginView: View {
     enum Mode: Equatable {
         case signIn
@@ -25,12 +25,21 @@ struct LoginView: View {
     @FocusState private var focus: Field?
 
     var body: some View {
-        ZStack(alignment: .bottom) {
-            LoginScene(compact: focus != nil || mode != .signIn, greeting: greeting)
-            sheet
+        ScrollView {
+            VStack(alignment: .leading, spacing: 24) {
+                LoginMasthead(compact: mode != .signIn, greeting: greeting)
+                form
+            }
+            .padding(.horizontal, 24)
+            .padding(.top, 40)
+            .padding(.bottom, 24)
+            .frame(maxWidth: 520)
+            .frame(maxWidth: .infinity)
         }
+        .scrollBounceBehavior(.basedOnSize)
+        .scrollDismissesKeyboard(.interactively)
+        .ktBackground()
         .animation(.spring(duration: 0.4, bounce: 0.15), value: mode)
-        .animation(.easeInOut(duration: 0.25), value: focus)
     }
 
     private var greeting: String? {
@@ -40,11 +49,10 @@ struct LoginView: View {
         }
     }
 
-    // MARK: Sheet
+    // MARK: Forms
 
-    private var sheet: some View {
+    private var form: some View {
         VStack(spacing: 12) {
-            Capsule().fill(Theme.ink.opacity(0.25)).frame(width: 38, height: 5).padding(.bottom, 6)
             switch mode {
             case .signIn: signInForm
             case .newPassword(let session, let username): newPasswordForm(session: session, username: username)
@@ -55,20 +63,6 @@ struct LoginView: View {
                 Text(error).font(.ktFootnote).foregroundStyle(Theme.danger).multilineTextAlignment(.center)
                     .frame(maxWidth: .infinity).transition(.opacity)
             }
-        }
-        .padding(.horizontal, 22)
-        .padding(.top, 14)
-        .padding(.bottom, 12)
-        .frame(maxWidth: 520)
-        .background {
-            UnevenRoundedRectangle(topLeadingRadius: 32, topTrailingRadius: 32, style: .continuous)
-                .fill(Theme.surface.opacity(0.94))
-                .background(.ultraThinMaterial, in: UnevenRoundedRectangle(topLeadingRadius: 32, topTrailingRadius: 32, style: .continuous))
-                .overlay(alignment: .top) {
-                    UnevenRoundedRectangle(topLeadingRadius: 32, topTrailingRadius: 32, style: .continuous)
-                        .strokeBorder(Theme.border)
-                }
-                .ignoresSafeArea(edges: .bottom)
         }
     }
 
@@ -88,7 +82,7 @@ struct LoginView: View {
                 .padding(.top, 4)
             Button("Ai uitat parola?") { switchTo(.forgot) }
                 .font(.ktBodyEmphasis).foregroundStyle(Theme.accent)
-                .padding(.top, 6)
+                .frame(minHeight: 44)
             if let notice {
                 Text(notice).font(.ktFootnote).foregroundStyle(Theme.muted).multilineTextAlignment(.center)
             }
@@ -239,63 +233,46 @@ struct LoginView: View {
     }
 }
 
-/// The night scene behind the sheet: gold glow, stars, the icon and the app's name.
-struct LoginScene: View {
+/// The top of the page: the icon, the app's name (or a greeting), a line about it and a rule.
+private struct LoginMasthead: View {
+    /// In the middle of a form only the small icon and the greeting stay.
     var compact: Bool
     var greeting: String?
 
-    private struct Star {
-        let x: CGFloat, y: CGFloat, size: CGFloat, opacity: Double
-        init(_ i: Int) {
-            let tier = Double(i % 3)
-            x = CGFloat((i * 37 + 11) % 100) / 100
-            y = CGFloat((i * 53 + 7) % 46 + 4) / 100
-            size = CGFloat(tier * 1.2 + 2.2)
-            opacity = 0.35 + tier * 0.2
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Image("LoginIcon")
+                .resizable()
+                .frame(width: side, height: side)
+                .clipShape(RoundedRectangle(cornerRadius: side * 0.23, style: .continuous))
+                .shadow(color: .black.opacity(0.18), radius: 10, y: 5)
+                .accessibilityHidden(true)
+            if let title {
+                Text(title)
+                    .font(.system(.largeTitle, design: .serif, weight: .bold))
+                    .foregroundStyle(Theme.text)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
+            }
+            if !compact {
+                Text("Rețete și povești pentru acasă")
+                    .font(.system(.title3, design: .serif).italic())
+                    .foregroundStyle(Theme.muted)
+            }
+            PageRule()
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private static let stars: [Star] = (0..<14).map(Star.init)
+    private var side: CGFloat { compact ? 56 : 84 }
 
-    var body: some View {
-        GeometryReader { geo in
-            ZStack(alignment: .top) {
-                LinearGradient(colors: [Color(hex: 0x2A2236), Theme.background], startPoint: .top, endPoint: UnitPoint(x: 0.5, y: 0.62))
-                RadialGradient(colors: [Theme.accent.opacity(0.22), .clear], center: UnitPoint(x: 0.5, y: compact ? 0.16 : 0.26),
-                               startRadius: 0, endRadius: geo.size.width * 0.7)
-                ForEach(Self.stars.indices, id: \.self) { i in
-                    let s = Self.stars[i]
-                    Circle().fill(.white).opacity(s.opacity)
-                        .frame(width: s.size, height: s.size)
-                        .position(x: s.x * geo.size.width, y: s.y * geo.size.height)
-                }
-                VStack(spacing: compact ? 10 : 18) {
-                    Image("LoginIcon")
-                        .resizable()
-                        .frame(width: compact ? 80 : 112, height: compact ? 80 : 112)
-                        .clipShape(RoundedRectangle(cornerRadius: compact ? 19 : 26, style: .continuous))
-                        .shadow(color: Theme.accent.opacity(0.35), radius: 30)
-                        .shadow(color: .black.opacity(0.5), radius: 14, y: 8)
-                        .accessibilityHidden(true)
-                    VStack(spacing: 8) {
-                        Text(greeting ?? "Bucătăria\ncu povești")
-                            .font(compact ? .ktTitle : .ktLargeTitle)
-                            .multilineTextAlignment(.center)
-                            .foregroundStyle(Theme.text)
-                        if !compact {
-                            Text("Rețete și povești pentru acasă").font(.ktCallout).foregroundStyle(Theme.muted)
-                        }
-                    }
-                }
-                .padding(.top, geo.size.height * (compact ? 0.12 : 0.14))
-            }
-            .ignoresSafeArea()
-        }
-        .ignoresSafeArea(.keyboard)
+    private var title: String? {
+        if let greeting { return greeting }
+        return compact ? nil : "Bucătăria\ncu povești"
     }
 }
 
-/// A rounded dark input with the right keyboard and iCloud Keychain autofill.
+/// A text box with the right keyboard and iCloud Keychain autofill.
 struct LoginField: View {
     enum Kind { case email, password, newPassword }
     let placeholder: String
@@ -335,11 +312,10 @@ struct LoginField: View {
         }
         .padding(.horizontal, 16)
         .frame(minHeight: 52)
-        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Theme.surface2))
-        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Theme.border))
+        .fieldBox()
     }
 
-    private var prompt: Text { Text(placeholder).foregroundStyle(Color(hex: 0x8A8179)) }
+    private var prompt: Text { Text(placeholder).foregroundStyle(Theme.muted) }
 }
 
 /// Six boxes for the e-mailed code; iOS offers the code from Mail above the keyboard.
@@ -376,7 +352,7 @@ struct CodeField: View {
             .font(.system(.title2, weight: .semibold))
             .foregroundStyle(Theme.text)
             .frame(maxWidth: .infinity, minHeight: 56)
-            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.surface2))
-            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(edge))
+            .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Theme.surface))
+            .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(edge))
     }
 }

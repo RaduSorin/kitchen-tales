@@ -213,6 +213,8 @@ struct MicButton: View {
                     }
                 }
                 .frame(width: 36, height: 36)
+                .frame(width: 44, height: 44)
+                .contentShape(Circle())
                 .animation(.easeOut(duration: 0.1), value: dictation.level)
             }
             .buttonStyle(.plain)
@@ -251,7 +253,6 @@ struct MicField: View {
     var asLines: (([String]) -> [String])?
     var onDictated: (() -> Void)?
     var focused: FocusState<Bool>.Binding?
-    var gold = true
     @State private var dictation = Dictation()
 
     var body: some View {
@@ -272,11 +273,9 @@ struct MicField: View {
                         }
                     }
                 MicButton(text: $text, hint: hint, asLines: asLines, onDictated: onDictated, shared: dictation)
-                    .padding(8)
+                    .padding(4)
             }
-            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Theme.surface2))
-            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .strokeBorder(gold ? Theme.accent : Theme.border, lineWidth: gold ? 1.5 : 1))
+            .fieldBox()
             if let line = dictation.error ?? (dictation.state == .on ? hint : nil) {
                 Text(line).font(.ktFootnote).foregroundStyle(dictation.error != nil ? Theme.danger : Theme.muted)
             }

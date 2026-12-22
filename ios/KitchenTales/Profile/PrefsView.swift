@@ -1,45 +1,43 @@
 import AVFoundation
 import SwiftUI
 
-/// "Bucătărie și povești": the kitchen's appliances, what the family doesn't eat, the voice that
-/// reads new stories and the cookbook PDF.
-struct PrefsView: View {
+/// "Bucătăria": the kitchen's appliances, what the family doesn't eat and the cookbook PDF.
+struct KitchenPrefsView: View {
     @Environment(ProfileStore.self) private var profile
-    @Environment(\.profileNight) private var night
     @State private var addingTool = false
     @State private var newTool = ""
     @State private var editingRule: DietRule?
     @State private var dislikes = ""
-    @State private var preview = VoicePreview()
     @State private var makingCookbook = false
 
     var body: some View {
         let s = profile.settings
-        ProfilePage(title: "Bucătărie și povești") {
+        ProfilePage(title: "Bucătăria") {
             Section {
                 FlowLayout(spacing: 8) {
                     ForEach(toolChoices, id: \.self) { tool in
-                        Chip(title: tool, on: s.kitchenTools.contains(tool)) { toggleTool(tool) }
+                        PageChip(title: tool, on: s.kitchenTools.contains(tool)) { toggleTool(tool) }
                     }
                     Button { newTool = ""; addingTool = true } label: {
                         Text("+ Alt aparat").font(.system(.subheadline, weight: .semibold)).foregroundStyle(Theme.accent)
-                            .padding(.horizontal, 13).frame(height: 34)
-                            .background(Capsule().fill(Theme.ink.opacity(0.08)))
+                            .padding(.horizontal, 12)
+                            .frame(minHeight: 44)
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                 }
                 .padding(.vertical, 6)
             } header: {
-                header("Bucătăria mea")
+                ProfileHeader("Aparatele mele")
             } footer: {
                 Text("Aragazul, cuptorul și oalele se înțeleg de la sine. Rețetele noi folosesc doar ce bifezi.")
             }
-            .profileRows(night)
+            .profileRows()
 
             Section {
                 FlowLayout(spacing: 8) {
                     ForEach(Diet.items, id: \.key) { item in
-                        Chip(title: item.label, on: s.diet.avoid.contains { $0.key == item.key }) { toggleDiet(item.key) }
+                        PageChip(title: item.label, on: s.diet.avoid.contains { $0.key == item.key }) { toggleDiet(item.key) }
                     }
                 }
                 .padding(.vertical, 6)
@@ -52,7 +50,7 @@ struct PrefsView: View {
                                     .font(.ktFootnote).foregroundStyle(Theme.muted)
                             }
                             Spacer()
-                            Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.muted.opacity(0.6))
+                            RowChevron()
                         }
                         .contentShape(Rectangle())
                     }
@@ -67,24 +65,11 @@ struct PrefsView: View {
                 }
                 .padding(.vertical, 2)
             } header: {
-                header("Ce mâncăm · fără")
+                ProfileHeader("Ce nu mâncăm")
             } footer: {
                 Text("O alergie nu apare deloc în rețetele noi; ce evitați se înlocuiește.")
             }
-            .profileRows(night)
-
-            Section {
-                voiceRow(nil, name: "Carmen", detail: "vocea Amazon, caldă, liniștită")
-                ForEach(profile.voices) { voice in voiceRow(voice, name: voice.name, detail: voice.description) }
-                if let error = profile.voicesError, profile.voices.isEmpty {
-                    Text("Nu am putut aduce vocile: \(error)").font(.ktFootnote).foregroundStyle(Theme.muted)
-                }
-            } header: {
-                header("Vocea poveștilor")
-            } footer: {
-                Text(preview.error ?? "Cu ▶ asculți o mostră. Vocea aleasă citește poveștile noi.")
-            }
-            .profileRows(night)
+            .profileRows()
 
             Section {
                 Button { makingCookbook = true } label: {
@@ -95,17 +80,15 @@ struct PrefsView: View {
                             Text("toate rețetele într-un PDF · A5 sau A4").font(.ktFootnote).foregroundStyle(Theme.muted)
                         }
                         Spacer()
-                        Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.muted.opacity(0.6))
+                        RowChevron()
                     }
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
             }
-            .profileRows(night)
+            .profileRows()
         }
         .onAppear { dislikes = profile.settings.diet.dislikes }
-        .task { await profile.loadVoices() }
-        .onDisappear { preview.stop() }
         .alert("Alt aparat", isPresented: $addingTool) {
             TextField("de exemplu Wok electric", text: $newTool)
             Button("Renunță", role: .cancel) {}
@@ -120,8 +103,46 @@ struct PrefsView: View {
         return KitchenTools.presets + s.kitchenTools.filter { !KitchenTools.presets.contains($0) }
     }
 
-    private func header(_ text: String) -> some View {
-        Text(text.uppercased(with: Locale(identifier: "ro"))).font(.ktLabel).tracking(1.1).foregroundStyle(Theme.accent)
+    private func toggleTool(_ tool: String) {
+        profile.update { s in
+            if s.kitchenTools.contains(tool) { s.kitchenTools.removeAll { $0 == tool } } else { s.kitchenTools.append(tool) }
+        }
+    }
+
+    private func addTool() {
+        let tool = newTool.trimmingCharacters(in: .whitespaces)
+        guard !tool.isEmpty else { return }
+        profile.update { s in if !s.kitchenTools.contains(tool) { s.kitchenTools.append(tool) } }
+    }
+
+    private func toggleDiet(_ key: String) {
+        profile.update { s in
+            if s.diet.avoid.contains(where: { $0.key == key }) { s.diet.avoid.removeAll { $0.key == key } }
+            else { s.diet.avoid.append(DietRule(key: key, strict: false)) }
+        }
+    }
+}
+
+/// "Vocea poveștilor": the voice that reads new stories, each with a sample to hear.
+struct VoicePrefsView: View {
+    @Environment(ProfileStore.self) private var profile
+    @State private var preview = VoicePreview()
+
+    var body: some View {
+        ProfilePage(title: "Vocea poveștilor") {
+            Section {
+                voiceRow(nil, name: "Carmen", detail: "vocea Amazon, caldă, liniștită")
+                ForEach(profile.voices) { voice in voiceRow(voice, name: voice.name, detail: voice.description) }
+                if let error = profile.voicesError, profile.voices.isEmpty {
+                    Text("Nu am putut aduce vocile: \(error)").font(.ktFootnote).foregroundStyle(Theme.muted)
+                }
+            } footer: {
+                Text(preview.error ?? "Cu ▶ asculți o mostră. Vocea aleasă citește poveștile noi.")
+            }
+            .profileRows()
+        }
+        .task { await profile.loadVoices() }
+        .onDisappear { preview.stop() }
     }
 
     private func voiceRow(_ voice: NarratorVoice?, name: String, detail: String?) -> some View {
@@ -138,12 +159,14 @@ struct PrefsView: View {
                                 .font(.system(size: 12)).foregroundStyle(Theme.accent)
                         }
                     }
-                    .frame(width: 32, height: 32)
+                    .frame(width: 34, height: 34)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Circle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Ascultă \(name)")
             } else {
-                Image(systemName: "waveform").font(.system(size: 15)).foregroundStyle(Theme.accent).frame(width: 32, height: 32)
+                Image(systemName: "waveform").font(.system(size: 15)).foregroundStyle(Theme.accent).frame(width: 44, height: 44)
             }
             Button {
                 profile.chooseVoice(voice)
@@ -152,7 +175,7 @@ struct PrefsView: View {
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(name).font(.ktBody).foregroundStyle(Theme.text)
-                        if let detail { Text(detail).font(.ktFootnote).foregroundStyle(Theme.muted).lineLimit(2) }
+                        if let detail { Text(detail).font(.ktFootnote).foregroundStyle(Theme.muted) }
                     }
                     Spacer()
                     if chosen { Image(systemName: "checkmark").font(.system(size: 15, weight: .bold)).foregroundStyle(Theme.accent) }
@@ -161,27 +184,6 @@ struct PrefsView: View {
             }
             .buttonStyle(.plain)
             .accessibilityAddTraits(chosen ? .isSelected : [])
-        }
-    }
-
-    private func toggleTool(_ tool: String) {
-        Haptics.select()
-        profile.update { s in
-            if s.kitchenTools.contains(tool) { s.kitchenTools.removeAll { $0 == tool } } else { s.kitchenTools.append(tool) }
-        }
-    }
-
-    private func addTool() {
-        let tool = newTool.trimmingCharacters(in: .whitespaces)
-        guard !tool.isEmpty else { return }
-        profile.update { s in if !s.kitchenTools.contains(tool) { s.kitchenTools.append(tool) } }
-    }
-
-    private func toggleDiet(_ key: String) {
-        Haptics.select()
-        profile.update { s in
-            if s.diet.avoid.contains(where: { $0.key == key }) { s.diet.avoid.removeAll { $0.key == key } }
-            else { s.diet.avoid.append(DietRule(key: key, strict: false)) }
         }
     }
 }
@@ -240,26 +242,6 @@ private struct DietRuleSheet: View {
         }
         .presentationDetents([.medium])
         .onAppear { strict = rule.strict; who = rule.who ?? "" }
-    }
-}
-
-/// A round choice that is gold when on.
-struct Chip: View {
-    let title: String
-    let on: Bool
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            Text(title)
-                .font(.system(.subheadline, weight: .semibold))
-                .foregroundStyle(on ? Theme.onAccent : Theme.text)
-                .padding(.horizontal, 13)
-                .frame(height: 34)
-                .background(Capsule().fill(on ? Theme.accent : Theme.ink.opacity(0.07)))
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(on ? .isSelected : [])
     }
 }
 

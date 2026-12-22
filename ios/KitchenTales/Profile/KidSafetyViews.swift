@@ -59,7 +59,6 @@ struct KidTips: View {
 /// "Volum maxim": how loud stories may get in kid mode, and whether only in headphones. The
 /// page says plainly what an app cannot do, and where the phone-wide limit lives.
 struct KidVolumeView: View {
-    @Environment(\.profileNight) private var night
     @Environment(ProfileStore.self) private var profile
     @AppStorage(KidSafety.volumeKey) private var volume = KidSafety.defaultVolume
     @AppStorage(KidSafety.volumeAlwaysKey) private var always = false
@@ -71,7 +70,7 @@ struct KidVolumeView: View {
             Section {
                 VolumeDial(value: $volume)
             }
-            .profileRows(night)
+            .profileRows()
 
             Section {
                 Picker("Când se aplică", selection: $always) {
@@ -80,11 +79,11 @@ struct KidVolumeView: View {
                 }
                 .pickerStyle(.segmented)
             } header: {
-                header("Când se aplică")
+                ProfileHeader("Când se aplică")
             } footer: {
                 Text(always ? "Și în difuzorul telefonului." : "Căști cu fir, AirPods sau alte căști Bluetooth.")
             }
-            .profileRows(night)
+            .profileRows()
 
             Section {
                 Button { preview.play(cap: volume, name: profile.settings.childName) } label: {
@@ -110,16 +109,12 @@ struct KidVolumeView: View {
                     .contentShape(Rectangle())
                 }
             } header: {
-                header("Bine de știut")
+                ProfileHeader("Bine de știut")
             }
-            .profileRows(night)
+            .profileRows()
         }
         .onDisappear { preview.stop() }
         .sheet(isPresented: $showsPhoneWide) { PhoneWideVolumeGuide() }
-    }
-
-    private func header(_ text: String) -> some View {
-        Text(text.uppercased(with: Locale(identifier: "ro"))).font(.ktLabel).tracking(1.1).foregroundStyle(Theme.accent)
     }
 }
 

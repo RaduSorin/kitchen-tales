@@ -129,7 +129,7 @@ struct CookPill: View {
             .foregroundStyle(gold ? Theme.onAccent : Theme.text)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 9)
-            .background(Capsule().fill(gold ? Theme.accent : Color.white.opacity(0.1)))
+            .background(Capsule().fill(gold ? Theme.accent : Theme.ink.opacity(0.1)))
     }
 }
 

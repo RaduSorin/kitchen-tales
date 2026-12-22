@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// The full-screen view of a medal book (design-polish/ios-medals/pagini-concept.jpg): nothing
-/// around the book but a glow in its colour, the close chevron, the name and the count on top,
+/// around the book but the page with a breath of its colour, the close chevron, the name and the
+/// count on top,
 /// and a row of page dots with "Pagina X din N · capitol" below. Drag the dots to leaf through,
 /// pull the top down (or tap the chevron) to close. No tab bar and no hint text.
 struct BadgeBookFrame<Book: View>: View {
@@ -28,7 +29,7 @@ struct BadgeBookFrame<Book: View>: View {
             BookDots(pages: pages, page: $page, tint: glow)
             Text(caption(page))
                 .font(.system(.footnote, weight: .semibold))
-                .foregroundStyle(.white.opacity(0.62))
+                .foregroundStyle(Theme.muted)
                 .contentTransition(.numericText())
                 .animation(.snappy, value: page)
                 .padding(.bottom, 10)
@@ -47,8 +48,8 @@ struct BadgeBookFrame<Book: View>: View {
 
     private var backdrop: some View {
         ZStack {
-            Color(hex: 0x08070B)
-            RadialGradient(colors: [glow.opacity(0.5), glow.opacity(0.12), .clear], center: UnitPoint(x: 0.5, y: 0.45), startRadius: 10, endRadius: 460)
+            Theme.background
+            RadialGradient(colors: [glow.opacity(0.22), glow.opacity(0.06), .clear], center: UnitPoint(x: 0.5, y: 0.45), startRadius: 10, endRadius: 460)
         }
         .ignoresSafeArea()
         .accessibilityHidden(true)
@@ -59,7 +60,7 @@ struct BadgeBookFrame<Book: View>: View {
             Button { dismiss() } label: {
                 Image(systemName: "chevron.down")
                     .font(.system(size: 17, weight: .bold))
-                    .foregroundStyle(.white.opacity(0.85))
+                    .foregroundStyle(Theme.text)
                     .frame(width: 44, height: 44)
                     .contentShape(Rectangle())
             }
@@ -69,10 +70,10 @@ struct BadgeBookFrame<Book: View>: View {
             VStack(spacing: 1) {
                 Text(title)
                     .font(.system(.title3, design: .serif, weight: .semibold))
-                    .foregroundStyle(Color(hex: 0xFFF6E4))
+                    .foregroundStyle(Theme.text)
                 Text(count)
                     .font(.system(.footnote))
-                    .foregroundStyle(.white.opacity(0.6))
+                    .foregroundStyle(Theme.muted)
                     .monospacedDigit()
             }
             .accessibilityElement(children: .combine)
@@ -93,7 +94,7 @@ struct BadgeBookFrame<Book: View>: View {
     }
 }
 
-/// A row of dots, one a page: the open one long and lit. Drag along it to leaf through fast.
+/// A row of dots, one a page: the open one long and in colour. Drag along it to leaf through fast.
 struct BookDots: View {
     let pages: Int
     @Binding var page: Int
@@ -105,7 +106,7 @@ struct BookDots: View {
             HStack(spacing: step - 6) {
                 ForEach(0..<pages, id: \.self) { i in
                     Capsule()
-                        .fill(i == page ? Color(hex: 0xF2C879) : .white.opacity(0.25))
+                        .fill(i == page ? Theme.accent : Theme.ink.opacity(0.2))
                         .frame(width: i == page ? 16 : 6, height: 6)
                 }
             }

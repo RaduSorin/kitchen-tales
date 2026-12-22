@@ -8,7 +8,6 @@ struct ChildView: View {
     @Environment(StoryStore.self) private var stories
     @Environment(KidMode.self) private var kid
     @Environment(AreaModel.self) private var area
-    @Environment(\.profileNight) private var night
     @State private var name = ""
     @State private var settingPin = false
 
@@ -35,11 +34,11 @@ struct ChildView: View {
                 }
                 Toggle("Știe să citească", isOn: Binding(get: { s.childCanRead }, set: { v in profile.update { $0.childCanRead = v } }))
             } header: {
-                header("Despre copil")
+                ProfileHeader("Despre copil")
             } footer: {
                 Text("Poveștile noi țin cont de vârstă și de nume.")
             }
-            .profileRows(night)
+            .profileRows()
 
             kidModeSection
 
@@ -47,13 +46,13 @@ struct ChildView: View {
                 NavigationLink(value: ProfileRoute.bedtime) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Ora de culcare").font(.ktBody)
-                        Text(bedtimeSummary).font(.ktFootnote).foregroundStyle(Theme.muted).lineLimit(1)
+                        Text(bedtimeSummary).font(.ktFootnote).foregroundStyle(Theme.muted)
                     }
                 }
             } header: {
-                header("Seara")
+                ProfileHeader("Seara")
             }
-            .profileRows(night)
+            .profileRows()
 
             Section {
                 DisclosureGroup("Cum funcționează") {
@@ -106,9 +105,9 @@ struct ChildView: View {
             }
             Toggle("Vibrație la răsfoit", isOn: shelfClick)
         } header: {
-            header("Modul copil")
+            ProfileHeader("Modul copil")
         }
-        .profileRows(night)
+        .profileRows()
     }
 
     @AppStorage(KidSafety.faceIDKey) private var faceID = true
@@ -163,10 +162,6 @@ struct ChildView: View {
         return age == 0 ? "sub 1 an" : age == 1 ? "1 an" : "\(age) ani"
     }
 
-    private func header(_ text: String) -> some View {
-        Text(text.uppercased(with: Locale(identifier: "ro"))).font(.ktLabel).tracking(1.1).foregroundStyle(Theme.accent)
-    }
-
     private func saveName() {
         let clean = name.trimmingCharacters(in: .whitespaces)
         profile.update { $0.childName = clean }
@@ -190,7 +185,6 @@ struct ChildView: View {
 private struct KidFoldersView: View {
     @Environment(ProfileStore.self) private var profile
     @Environment(StoryStore.self) private var stories
-    @Environment(\.profileNight) private var night
 
     var body: some View {
         let picked = Set(profile.settings.kidFolders)
@@ -208,7 +202,7 @@ private struct KidFoldersView: View {
             } footer: {
                 Text("În modul copil se văd doar poveștile din folderele bifate.")
             }
-            .profileRows(night)
+            .profileRows()
         }
     }
 

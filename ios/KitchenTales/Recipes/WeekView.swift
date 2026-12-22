@@ -64,7 +64,7 @@ struct WeekView: View {
                     .environment(kitchen)
             }
             .fullScreenCover(isPresented: $planning) {
-                PlanWeekView(startStep: LaunchOptions.screen == "plan-week-result" ? 2 : 0)
+                PlanWeekView(startStep: LaunchOptions.screen == "plan-week-result" ? 1 : 0)
             }
         }
         .onAppear {

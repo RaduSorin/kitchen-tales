@@ -54,8 +54,8 @@ struct BookShelfView: View {
                     Rectangle().fill(.ultraThinMaterial)
                     Theme.background.opacity(0.72)
                 }
-                .clipShape(UnevenRoundedRectangle(bottomLeadingRadius: 26, bottomTrailingRadius: 26))
-                .shadow(color: .black.opacity(0.18), radius: 12, y: 10)
+                .clipShape(UnevenRoundedRectangle(bottomLeadingRadius: 16, bottomTrailingRadius: 16))
+                .shadow(color: .black.opacity(0.08), radius: 10, y: 6)
                 .padding(.horizontal, -16)
                 .padding(.top, -120)
                 .opacity(pinned ? 1 : 0)
@@ -70,12 +70,12 @@ struct BookShelfView: View {
     private func window(_ s: Story) -> some View {
         let i = stories.firstIndex { $0.id == s.id } ?? 0
         return VStack(spacing: 8) {
-            HStack(spacing: 18) {
+            HStack(spacing: 10) {
                 arrow("chevron.left", enabled: i > 0) { choose(stories[i - 1].id) }
                 Button { open(s) } label: {
-                    StoryCover(story: s, cornerRadius: 24)
+                    StoryCover(story: s, cornerRadius: 8)
                         .frame(width: 180, height: 180)
-                        .shadow(color: .black.opacity(0.4), radius: 17, y: 16)
+                        .shadow(color: .black.opacity(0.22), radius: 14, y: 10)
                         .id(s.id)
                         .transition(.opacity.combined(with: .scale(scale: 0.96)))
                 }
@@ -88,7 +88,7 @@ struct BookShelfView: View {
                 .font(.ktStoryTitle)
                 .foregroundStyle(Theme.text)
                 .multilineTextAlignment(.center)
-                .lineLimit(2)
+                .lineLimit(3)
             Text(Self.meta(s))
                 .font(.system(.footnote))
                 .foregroundStyle(Theme.Night.muted)
@@ -101,7 +101,7 @@ struct BookShelfView: View {
             Image(systemName: symbol)
                 .font(.system(size: 18, weight: .semibold))
                 .foregroundStyle(Theme.text.opacity(enabled ? 0.8 : 0.2))
-                .frame(width: 36, height: 44)
+                .frame(width: 44, height: 60)
         }
         .disabled(!enabled)
         .accessibilityLabel(symbol == "chevron.left" ? "Povestea dinainte" : "Povestea următoare")
@@ -146,18 +146,12 @@ struct BookShelfView: View {
             .padding(.horizontal, 10)
             .padding(.top, 22)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(alignment: .bottom) {
-                EllipticalGradient(colors: [Theme.accent.opacity(0.14), Theme.accent.opacity(0.04), .clear],
-                                   center: .bottom, endRadiusFraction: 0.75)
-                    .frame(height: Self.full * 0.75)
-                    .allowsHitTesting(false)
-            }
-            // The plank the books stand on.
-            RoundedRectangle(cornerRadius: 3)
-                .fill(LinearGradient(colors: [Color(hex: 0x3A2C22), Color(hex: 0x1D1611)], startPoint: .top, endPoint: .bottom))
-                .overlay(alignment: .top) { Rectangle().fill(Theme.accent.opacity(0.55)).frame(height: 1) }
-                .frame(height: 13)
-                .shadow(color: .black.opacity(0.6), radius: 9, y: 10)
+            // The plank the books stand on: light oak, with a soft shadow on the page.
+            RoundedRectangle(cornerRadius: 2)
+                .fill(LinearGradient(colors: [Color(light: 0xD9BE98, dark: 0x5A4636), Color(light: 0xB98F61, dark: 0x382A20)],
+                                     startPoint: .top, endPoint: .bottom))
+                .frame(height: 10)
+                .shadow(color: .black.opacity(0.22), radius: 7, y: 6)
         }
         .animation(.spring(response: 0.35, dampingFraction: 0.7), value: sel?.id)
     }
@@ -216,9 +210,9 @@ struct BookShelfView: View {
     }
 }
 
-/// What is printed on a spine (collector's edition): two gold bands, the title in gold from top
-/// to bottom, a heart for a favourite, a small moon and the length at the foot; the cloth is the
-/// cover's colour, darkened. A gold ribbon hangs from the book you were listening to.
+/// What is printed on a spine: two bands, the title in cream from top to bottom, a heart for a
+/// favourite and the length at the foot; the cloth is the cover's colour, darkened. A paprika
+/// ribbon hangs from the book you were listening to.
 private struct Spine: View {
     let story: Story
     let on: Bool
@@ -251,14 +245,13 @@ private struct Spine: View {
                     Image(systemName: "heart.fill").font(.system(size: 9))
                 }
                 band
-                Image(systemName: "moon.fill").font(.system(size: 10))
                 if let d = story.durationSec, d > 0 {
                     Text("\(max(1, Int((d / 60).rounded())))′")
                         .font(.system(.caption2, weight: .bold))
                         .opacity(0.8)
                 }
             }
-            .foregroundStyle(Theme.accent)
+            .foregroundStyle(Theme.Art.text)
             .padding(.top, 10)
             .padding(.bottom, 8)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -274,7 +267,7 @@ private struct Spine: View {
                     .strokeBorder(Theme.accent, lineWidth: 1.5)
             }
         }
-        .shadow(color: .black.opacity(on ? 0.6 : 0.4), radius: on ? 12 : 0, x: on ? 0 : 1, y: on ? 14 : 0)
+        .shadow(color: .black.opacity(on ? 0.35 : 0.25), radius: on ? 10 : 0, x: on ? 0 : 1, y: on ? 10 : 0)
     }
 
     private var band: some View {

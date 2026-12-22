@@ -83,6 +83,82 @@ struct ProfileTests {
         #expect(KidPin.newSalt().count == 32)
     }
 
+    @Test func preferenceChoicesPreserveCustomToolsWithoutDuplicates() {
+        let options = KitchenTools.choices(including: ["Blender", "Wok", "Wok", "", "Grătar"])
+        #expect(options == KitchenTools.presets + ["Wok"])
+    }
+
+    @Test func dietDraftIsSeparateUntilSavedAndCannotRestoreARemovedRule() {
+        var diet = Diet(avoid: [DietRule(key: "nuci", strict: true, who: "Ana")], dislikes: "mărar")
+        var draft = diet.avoid[0]
+        draft.strict = false
+        draft.who = "  \n"
+        #expect(diet.avoid[0].summary == "Alergie · Ana")
+        diet.replace(draft)
+        #expect(diet.avoid[0].who == nil)
+        #expect(diet.avoid[0].summary == "Evităm · toată familia")
+        #expect(diet.dislikes == "mărar")
+        diet.avoid.removeAll()
+        diet.replace(draft)
+        #expect(diet.avoid.isEmpty)
+    }
+
+    @Test func narratorResponsesDistinguishEmptyFromIncomplete() {
+        let voice = ["id": "v1", "name": "Prima voce"]
+        #expect(NarratorVoice.list(from: [voice])?.first?.name == "Prima voce")
+        #expect(NarratorVoice.list(from: [[String: String]]()) == [])
+        #expect(NarratorVoice.list(from: [voice, ["name": "Fără ID"]]) == nil)
+        #expect(NarratorVoice.list(from: [voice, voice]) == nil)
+        #expect(NarratorVoice.list(from: nil) == nil)
+    }
+
+    @Test func cancelledPreviewCannotPublishAnErrorOverTheNextVoice() async {
+        let preview = VoicePreview()
+        let first = preview.play("v1") {
+            // Return the older error only after the new request has finished.
+            let second = preview.play("v2") { throw BackendError.server("A doua mostră") }
+            await second?.value
+            throw BackendError.server("Prima mostră")
+        }
+        await first?.value
+        #expect(preview.state == .failed("v2", "A doua mostră"))
+        preview.stop()
+        #expect(preview.state == .idle)
+    }
+
+    @Test func secondTapCancelsLoadingWithoutStartingAnotherSample() async {
+        let preview = VoicePreview()
+        let first = preview.play("v1") { throw BackendError.offline }
+        #expect(preview.state == .loading("v1"))
+        let second = preview.play("v1") { throw BackendError.offline }
+        #expect(second == nil)
+        await first?.value
+        #expect(preview.state == .idle)
+    }
+
+    @Test func cookbookUsesAnImmutableSelectionAndMergesFavoriteLogs() {
+        let recipes = [
+            Recipe(id: "b", title: "Brioșe", category: "Desert", demoPhoto: "briose"),
+            Recipe(id: "a", title: "Ardei", category: "Gustări")
+        ]
+        let logs = [RecipeLog(id: "1", recipeId: "b"), RecipeLog(id: "2", recipeId: "b", favorite: true)]
+        var options = CookbookRequest.Options()
+        let all = CookbookRequest(options: options, authors: "Familia", recipes: recipes, logs: logs)
+        #expect(all.recipes.map(\.id) == ["a", "b"])
+        #expect(all.photoSources.map(\.id) == ["b"])
+        options.favoritesOnly = true
+        options.photos = false
+        options.a4 = true
+        let favorites = CookbookRequest(options: options, authors: "Familia", recipes: recipes, logs: logs)
+        #expect(favorites.recipes.map(\.id) == ["b"])
+        #expect(favorites.photoSources.isEmpty)
+        #expect(!all.options.a4 && all.options.photos)
+        #expect(CookbookRequest(options: options, authors: "", recipes: recipes, logs: []).recipes.isEmpty)
+        var changed = recipes
+        changed[0].title = "Prăjituri"
+        #expect(favorites != CookbookRequest(options: options, authors: "Familia", recipes: changed, logs: logs))
+    }
+
     @Test func readsAndWritesTheDietJSON() throws {
         let diet = try #require(Diet.parse(#"{"avoid":[{"key":"nuci","strict":true,"who":"Ana"},{"key":"lactoza","strict":false,"who":""}],"dislikes":"ciuperci"}"#))
         #expect(diet.avoid.count == 2)

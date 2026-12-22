@@ -44,6 +44,14 @@ struct Diet: Codable, Hashable, Sendable {
         return String(data: data, encoding: .utf8) ?? "{}"
     }
 
+    mutating func replace(_ rule: DietRule) {
+        guard let index = avoid.firstIndex(where: { $0.key == rule.key }) else { return }
+        var clean = rule
+        let name = rule.who?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        clean.who = name.isEmpty ? nil : name
+        avoid[index] = clean
+    }
+
     /// "de toate", "fără nuci", "fără nuci, lactoză" (Profil's summary line).
     var summary: String {
         avoid.isEmpty ? "de toate" : "fără " + avoid.map { Self.label($0.key).lowercased() }.joined(separator: ", ")
@@ -188,6 +196,14 @@ struct NarratorVoice: Codable, Hashable, Identifiable, Sendable {
 
     init(id: String, name: String, description: String?) { self.id = id; self.name = name; self.description = description }
 
+    static func list(from value: Any?) -> [Self]? {
+        guard let rows = value as? [[String: Any]] else { return nil }
+        let result = rows.compactMap(Self.init(row:))
+        guard result.count == rows.count, result.allSatisfy({ !$0.id.isEmpty && !$0.name.isEmpty }),
+              Set(result.map(\.id)).count == result.count else { return nil }
+        return result
+    }
+
     static let fields = "id name description"
 }
 
@@ -199,6 +215,11 @@ enum PhoneSettings {
 
 /// The appliances offered in Bucătăria mea (src/lib/kitchenTools.ts); the family can add their own.
 enum KitchenTools {
+    static func choices(including tools: [String]) -> [String] {
+        var seen = Set<String>()
+        return (presets + tools).filter { !$0.isEmpty && seen.insert($0).inserted }
+    }
+
     static let presets = ["Thermomix", "Oală sub presiune", "Multicooker", "Air fryer", "Robot de bucătărie", "Blender",
                           "Mixer", "Slow cooker", "Mașină de pâine", "Cuptor cu microunde", "Grătar", "Sous-vide"]
 }

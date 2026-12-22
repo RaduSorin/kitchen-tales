@@ -51,6 +51,8 @@ The [Milestone 8 checklist](../docs/qa/ios-c3-milestone-8.md) covers the mini-pl
 typing, with local XCUITest runs for shopping and search in the demo account.
 The [Milestone 9 checklist](../docs/qa/ios-c3-milestone-9.md) covers family members,
 invitation access, searching shared titles and retrying an individual change.
+The [Milestone 10 checklist](../docs/qa/ios-c3-milestone-10.md) covers preferences,
+voice samples, offline copies and the cookbook PDF export.
 
 Fonts are Google Fonts static instances (SIL Open Font License), subset to Latin and Latin
 Extended so they include ă â î ș ț.

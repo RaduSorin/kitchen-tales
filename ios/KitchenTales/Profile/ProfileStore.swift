@@ -11,7 +11,8 @@ final class ProfileStore {
     private var memberPhase = LibraryPhase.idle
     var memberState: LibraryPhase.Display { memberPhase.display(hasContent: !members.isEmpty) }
     private(set) var voices: [NarratorVoice] = []
-    private(set) var voicesError: String?
+    private var voicePhase = LibraryPhase.idle
+    var voiceState: LibraryPhase.Display { voicePhase.display(hasContent: !voices.isEmpty) }
     /// The last save did not reach the server (it is tried again with the next change or refresh).
     private(set) var unsent = false
 
@@ -38,6 +39,7 @@ final class ProfileStore {
             members = DemoProfile.members
             memberPhase = .loaded
             voices = DemoProfile.voices
+            voicePhase = .loaded
         } else if let saved = cache.read(Saved.self, key: Self.cacheKey) {
             settings = saved.settings; synced = saved.synced; unsent = saved.unsent; members = saved.members
         }
@@ -201,13 +203,21 @@ final class ProfileStore {
     // MARK: Voices
 
     func loadVoices() async {
-        guard !demo, let client else { return }
+        guard !demo, voicePhase != .loading else { return }
+        guard let client else {
+            voicePhase = .failed("Vocile nu sunt disponibile.")
+            return
+        }
+        voicePhase = .loading
         do {
             let body = try await client.run("query V { narratorVoices { \(NarratorVoice.fields) } }")
-            voices = (body["narratorVoices"] as? [Any] ?? []).compactMap { ($0 as? [String: Any]).flatMap(NarratorVoice.init(row:)) }
-            voicesError = nil
+            guard let list = NarratorVoice.list(from: body["narratorVoices"]) else {
+                throw BackendError.server("Lista de voci este incompletă.")
+            }
+            voices = list
+            voicePhase = .loaded
         } catch {
-            voicesError = error.localizedDescription
+            voicePhase = .failed(error.localizedDescription)
         }
     }
 

@@ -1,168 +1,139 @@
-import AVFoundation
 import SwiftUI
 
-/// "Bucătărie și povești": the kitchen's appliances, what the family doesn't eat, the voice that
-/// reads new stories and the cookbook PDF.
 struct PrefsView: View {
     @Environment(ProfileStore.self) private var profile
     @Environment(\.profileNight) private var night
+    @Environment(\.dynamicTypeSize) private var size
     @State private var addingTool = false
     @State private var newTool = ""
     @State private var editingRule: DietRule?
-    @State private var dislikes = ""
     @State private var preview = VoicePreview()
     @State private var makingCookbook = false
 
+    private var palette: FamilyPalette { night ? .stories : .kitchen }
+    private var choices: AnyLayout {
+        size.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+                                 : AnyLayout(FlowLayout(spacing: 8))
+    }
+
     var body: some View {
-        let s = profile.settings
         ProfilePage(title: "Preferințe") {
+            tools
+            diet
+            VoicePreferences(preview: preview)
             Section {
-                FlowLayout(spacing: 8) {
-                    ForEach(toolChoices, id: \.self) { tool in
-                        FamilyFilter(title: tool, selected: s.kitchenTools.contains(tool)) { toggleTool(tool) }
-                    }
-                    Button { newTool = ""; addingTool = true } label: {
-                        Text("+ Alt aparat").font(.system(.subheadline, weight: .semibold)).foregroundStyle(Theme.accent)
-                            .padding(.horizontal, 13).frame(minHeight: 44)
-                            .background(Capsule().fill(Theme.ink.opacity(0.08)))
-                    }
-                    .buttonStyle(.plain)
-                }
-                .padding(.vertical, 6)
-            } header: {
-                header("Bucătăria mea")
-            } footer: {
-                Text("Aragazul, cuptorul și oalele se înțeleg de la sine. Rețetele noi folosesc doar ce bifezi.")
-            }
-            .profileRows(night)
-
-            Section {
-                FlowLayout(spacing: 8) {
-                    ForEach(Diet.items, id: \.key) { item in
-                        FamilyFilter(title: item.label, selected: s.diet.avoid.contains { $0.key == item.key }) { toggleDiet(item.key) }
-                    }
-                }
-                .padding(.vertical, 6)
-                ForEach(s.diet.avoid, id: \.key) { rule in
-                    Button { editingRule = rule } label: {
-                        HStack {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(Diet.label(rule.key)).font(.ktBody).foregroundStyle(Theme.text)
-                                Text([rule.strict ? "alergie" : "evităm", rule.who?.isEmpty == false ? rule.who! : "toată familia"].joined(separator: " · "))
-                                    .font(.ktFootnote).foregroundStyle(Theme.muted)
-                            }
-                            Spacer()
-                            Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.muted.opacity(0.6))
-                        }
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                }
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Ce nu ne place").font(.ktBody).foregroundStyle(Theme.text)
-                    TextField("de exemplu ciuperci, ficat", text: $dislikes)
-                        .font(.ktCallout)
-                        .foregroundStyle(Theme.muted)
-                        .onChange(of: dislikes) { profile.update { $0.diet.dislikes = dislikes } }
-                }
-                .padding(.vertical, 2)
-            } header: {
-                header("Ce mâncăm · fără")
-            } footer: {
-                Text("O alergie nu apare deloc în rețetele noi; ce evitați se înlocuiește.")
-            }
-            .profileRows(night)
-
-            Section {
-                voiceRow(nil, name: "Carmen", detail: "vocea Amazon, caldă, liniștită")
-                ForEach(profile.voices) { voice in voiceRow(voice, name: voice.name, detail: voice.description) }
-                if let error = profile.voicesError, profile.voices.isEmpty {
-                    Text("Nu am putut aduce vocile: \(error)").font(.ktFootnote).foregroundStyle(Theme.muted)
-                }
-            } header: {
-                header("Vocea poveștilor")
-            } footer: {
-                Text(preview.error ?? "Cu ▶ asculți o mostră. Vocea aleasă citește poveștile noi.")
-            }
-            .profileRows(night)
-
-            Section {
-                Button { makingCookbook = true } label: {
-                    HStack(spacing: 14) {
-                        Image(systemName: "book.closed").font(.system(size: 19)).foregroundStyle(Theme.accent).frame(width: 26)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("Caietul de rețete").font(.ktBody).foregroundStyle(Theme.text)
-                            Text("toate rețetele într-un PDF · A5 sau A4").font(.ktFootnote).foregroundStyle(Theme.muted)
-                        }
-                        Spacer()
-                        Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.muted.opacity(0.6))
-                    }
-                    .contentShape(Rectangle())
+                Button { preview.stop(); makingCookbook = true } label: {
+                    FamilyShortcut(palette: palette, icon: "book.closed", title: "Caietul de rețete",
+                                   subtitle: "Toate rețetele sau doar favoritele, într-un PDF A5 sau A4.")
                 }
                 .buttonStyle(.plain)
+                .accessibilityIdentifier("Caietul de rețete")
             }
             .profileRows(night)
         }
-        .onAppear { dislikes = profile.settings.diet.dislikes }
+        .scrollDismissesKeyboard(.interactively)
         .task { await profile.loadVoices() }
         .onDisappear { preview.stop() }
         .alert("Alt aparat", isPresented: $addingTool) {
-            TextField("de exemplu Wok electric", text: $newTool)
+            TextField("De exemplu, wok electric", text: $newTool)
             Button("Renunță", role: .cancel) {}
             Button("Adaugă") { addTool() }
+                .disabled(newTool.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
         }
         .sheet(item: $editingRule) { rule in DietRuleSheet(rule: rule) }
         .sheet(isPresented: $makingCookbook) { CookbookSheet() }
     }
 
-    private var toolChoices: [String] {
-        let s = profile.settings
-        return KitchenTools.presets + s.kitchenTools.filter { !KitchenTools.presets.contains($0) }
-    }
-
-    private func header(_ text: String) -> some View {
-        Text(text).textCase(nil).font(.headline).foregroundStyle(Theme.text)
-    }
-
-    private func voiceRow(_ voice: NarratorVoice?, name: String, detail: String?) -> some View {
-        let chosen = (voice?.id ?? "") == profile.settings.narrator
-        return HStack(spacing: 12) {
-            if let voice {
-                Button { preview.play(voice.id, store: profile) } label: {
-                    ZStack {
-                        Circle().strokeBorder(Theme.accent, lineWidth: 1.6)
-                        if preview.loading == voice.id {
-                            ProgressView().controlSize(.small).tint(Theme.accent)
-                        } else {
-                            Image(systemName: preview.playing == voice.id ? "stop.fill" : "play.fill")
-                                .font(.system(size: 12)).foregroundStyle(Theme.accent)
-                        }
+    private var tools: some View {
+        let selected = profile.settings.kitchenTools
+        return Section {
+            choices {
+                ForEach(KitchenTools.choices(including: selected), id: \.self) { tool in
+                    FamilyFilter(palette: palette, title: tool, selected: selected.contains(tool)) {
+                        toggleTool(tool)
                     }
-                    .frame(width: 44, height: 44)
+                    .accessibilityLabel(tool)
+                }
+                Button { newTool = ""; addingTool = true } label: {
+                    Label("Alt aparat", systemImage: "plus")
+                        .font(.subheadline.weight(.semibold))
+                        .frame(minHeight: FamilyLayout.target)
+                        .padding(.horizontal, 12)
+                        .foregroundStyle(palette.accent)
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("Ascultă \(name)")
-            } else {
-                Image(systemName: "waveform").font(.system(size: 15)).foregroundStyle(Theme.accent).frame(width: 44, height: 44)
+                .accessibilityIdentifier("prefs.addTool")
             }
-            Button {
-                profile.chooseVoice(voice)
-                Haptics.select()
-            } label: {
-                HStack {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(name).font(.ktBody).foregroundStyle(Theme.text)
-                        if let detail { Text(detail).font(.ktFootnote).foregroundStyle(Theme.muted) }
-                    }
-                    Spacer()
-                    if chosen { Image(systemName: "checkmark").font(.system(size: 15, weight: .bold)).foregroundStyle(Theme.accent) }
-                }
-                .frame(minHeight: 44)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityAddTraits(chosen ? .isSelected : [])
+            .padding(.vertical, 6)
+        } header: {
+            heading("Bucătăria mea", icon: "frying.pan")
+        } footer: {
+            Text("Alege aparatele pe care le ai. Aragazul, cuptorul și oalele sunt deja incluse.")
+                .foregroundStyle(palette.muted)
         }
+        .profileRows(night)
+    }
+
+    private var diet: some View {
+        let rules = profile.settings.diet.avoid
+        return Section {
+            choices {
+                ForEach(Diet.items, id: \.key) { item in
+                    let existing = rules.first { $0.key == item.key }
+                    FamilyFilter(palette: palette, title: item.label, selected: existing != nil) {
+                        if let existing { edit(existing) }
+                        else {
+                            Haptics.select()
+                            profile.update { settings in
+                                guard !settings.diet.avoid.contains(where: { $0.key == item.key }) else { return }
+                                settings.diet.avoid.append(DietRule(key: item.key, strict: false))
+                            }
+                        }
+                    }
+                    .accessibilityLabel(item.label)
+                    .accessibilityHint(existing == nil ? "Adaugă la alimentele de evitat" : "Editează sau scoate de pe listă")
+                }
+            }
+            .padding(.vertical, 6)
+            ForEach(rules) { rule in
+                Button { edit(rule) } label: {
+                    FamilyShortcut(palette: palette, icon: rule.strict ? "exclamationmark.triangle" : "minus.circle",
+                                   title: Diet.label(rule.key), subtitle: rule.summary)
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("prefs.rule." + rule.key)
+            }
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Ce nu ne place").font(.ktBodyEmphasis).foregroundStyle(palette.ink)
+                    .accessibilityHidden(true)
+                TextField("De exemplu, ciuperci sau ficat", text: Binding(
+                    get: { profile.settings.diet.dislikes },
+                    set: { value in profile.update { $0.diet.dislikes = value } }
+                ))
+                .font(.ktCallout)
+                .foregroundStyle(palette.ink)
+                .submitLabel(.done)
+                .frame(minHeight: FamilyLayout.target)
+                .accessibilityLabel("Ce nu ne place")
+                .accessibilityIdentifier("prefs.dislikes")
+            }
+        } header: {
+            heading("Alimente de evitat", icon: "leaf")
+        } footer: {
+            Text("Atinge un aliment selectat pentru a preciza dacă este o alergie și pentru cine se aplică.")
+                .foregroundStyle(palette.muted)
+        }
+        .profileRows(night)
+    }
+
+    private func heading(_ title: String, icon: String) -> some View {
+        Label(title, systemImage: icon).textCase(nil).font(.headline).foregroundStyle(palette.ink)
+            .accessibilityAddTraits(.isHeader)
+    }
+
+    private func edit(_ rule: DietRule) {
+        preview.stop()
+        editingRule = rule
     }
 
     private func toggleTool(_ tool: String) {
@@ -173,116 +144,81 @@ struct PrefsView: View {
     }
 
     private func addTool() {
-        let tool = newTool.trimmingCharacters(in: .whitespaces)
+        let tool = newTool.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !tool.isEmpty else { return }
         profile.update { s in if !s.kitchenTools.contains(tool) { s.kitchenTools.append(tool) } }
     }
+}
 
-    private func toggleDiet(_ key: String) {
-        Haptics.select()
-        profile.update { s in
-            if s.diet.avoid.contains(where: { $0.key == key }) { s.diet.avoid.removeAll { $0.key == key } }
-            else { s.diet.avoid.append(DietRule(key: key, strict: false)) }
-        }
+extension DietRule: Identifiable {
+    var id: String { key }
+    var summary: String {
+        let name = who?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return [strict ? "Alergie" : "Evităm", name.isEmpty ? "toată familia" : name].joined(separator: " · ")
     }
 }
 
-extension DietRule: Identifiable { var id: String { key } }
-
-/// How strict a rule is, and for whom.
 private struct DietRuleSheet: View {
-    let rule: DietRule
     @Environment(ProfileStore.self) private var profile
     @Environment(\.dismiss) private var dismiss
-    @State private var strict = false
-    @State private var who = ""
+    @Environment(\.profileNight) private var night
+    @State private var draft: DietRule
+    @State private var confirmRemove = false
+
+    init(rule: DietRule) { _draft = State(initialValue: rule) }
+    private var palette: FamilyPalette { night ? .stories : .kitchen }
 
     var body: some View {
         NavigationStack {
             List {
                 Section {
-                    Picker("Cât de strict", selection: $strict) {
-                        Text("Alergie").tag(true)
-                        Text("Evităm").tag(false)
+                    FamilySections(palette: palette, items: [false, true], selection: draft.strict,
+                                   label: { $0 ? "Alergie" : "Evităm" }) { draft.strict = $0 }
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Pentru cine").font(.ktBodyEmphasis).accessibilityHidden(true)
+                        TextField("Toată familia", text: Binding(
+                            get: { draft.who ?? "" }, set: { draft.who = $0 }
+                        ))
+                        .frame(minHeight: FamilyLayout.target)
+                        .submitLabel(.done)
+                        .accessibilityLabel("Pentru cine")
+                        .accessibilityIdentifier("diet.who")
                     }
-                    LabeledContent("Pentru cine") {
-                        TextField("Toată familia", text: $who).multilineTextAlignment(.trailing)
-                    }
+                    .foregroundStyle(palette.ink)
                 } footer: {
-                    Text(strict ? "Nu apare deloc în rețetele noi." : "Se înlocuiește cu altceva când se poate.")
+                    Text("Lasă numele necompletat dacă regula se aplică întregii familii.")
+                        .foregroundStyle(palette.muted)
                 }
-                .listRowBackground(Theme.surface)
+                .profileRows(night)
+
                 Section {
-                    Button("Scoate de pe listă", role: .destructive) {
-                        profile.update { $0.diet.avoid.removeAll { $0.key == rule.key } }
-                        dismiss()
-                    }
-                    .foregroundStyle(Theme.danger)
+                    Button("Scoate de pe listă", role: .destructive) { confirmRemove = true }
+                        .frame(minHeight: FamilyLayout.target)
                 }
-                .listRowBackground(Theme.surface)
+                .profileRows(night)
             }
-            .ktProfileList(night: false)
-            .navigationTitle(Diet.label(rule.key))
+            .ktProfileList(night: night)
+            .navigationTitle(Diet.label(draft.key))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Gata") {
-                        let clean = who.trimmingCharacters(in: .whitespaces)
-                        profile.update { s in
-                            if let i = s.diet.avoid.firstIndex(where: { $0.key == rule.key }) {
-                                s.diet.avoid[i].strict = strict
-                                s.diet.avoid[i].who = clean.isEmpty ? nil : clean
-                            }
-                        }
-                        dismiss()
-                    }
+                ToolbarItem(placement: .cancellationAction) { Button("Renunță") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) { Button("Gata") { save() } }
+            }
+            .confirmationDialog("Scoți „\(Diet.label(draft.key))” de pe listă?", isPresented: $confirmRemove,
+                                titleVisibility: .visible) {
+                Button("Scoate alimentul", role: .destructive) {
+                    profile.update { $0.diet.avoid.removeAll { $0.key == draft.key } }
+                    dismiss()
                 }
+                Button("Renunță", role: .cancel) {}
             }
         }
-        .presentationDetents([.medium, .large])
-        .onAppear { strict = rule.strict; who = rule.who ?? "" }
-    }
-}
-
-/// Plays a voice sample (the story player is paused meanwhile).
-@MainActor @Observable
-final class VoicePreview {
-    private(set) var loading: String?
-    private(set) var playing: String?
-    private(set) var error: String?
-    @ObservationIgnored private var player: AVAudioPlayer?
-    @ObservationIgnored private var samples: [String: Data] = [:]
-
-    func play(_ id: String, store: ProfileStore) {
-        if playing == id { stop(); return }
-        stop()
-        loading = id
-        error = nil
-        Task {
-            do {
-                let data: Data
-                if let saved = samples[id] { data = saved } else { data = try await store.preview(id); samples[id] = data }
-                guard loading == id else { return }
-                StoryPlayer.shared.pause()
-                let player = try AVAudioPlayer(data: data)
-                player.play()
-                self.player = player
-                playing = id
-                loading = nil
-                let length = player.duration
-                try? await Task.sleep(for: .seconds(length + 0.2))
-                if playing == id, self.player === player { playing = nil }
-            } catch {
-                self.error = error.localizedDescription
-                loading = nil
-            }
-        }
+        .tint(palette.accent)
+        .presentationDragIndicator(.visible)
     }
 
-    func stop() {
-        player?.stop()
-        player = nil
-        playing = nil
-        loading = nil
+    private func save() {
+        profile.update { $0.diet.replace(draft) }
+        dismiss()
     }
 }

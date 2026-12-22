@@ -8,17 +8,18 @@ import UIKit
 /// with an adaptive accent and matching foreground.
 struct PrimaryButtonStyle: PrimitiveButtonStyle {
     var fullWidth = false
+    var palette: FamilyPalette = .kitchen
     func makeBody(configuration: Configuration) -> some View {
         Button(role: configuration.role, action: configuration.trigger) {
             configuration.label
                 .font(.ktButton)
-                .foregroundStyle(Theme.onAccent)
+                .foregroundStyle(palette.onAccent)
                 .frame(maxWidth: fullWidth ? .infinity : nil)
         }
         .buttonStyle(.borderedProminent)
         .buttonBorderShape(.capsule)
         .controlSize(.large)
-        .tint(Theme.accent)
+        .tint(palette.accent)
     }
 }
 

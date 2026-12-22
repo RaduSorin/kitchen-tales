@@ -232,11 +232,17 @@ struct RenarrateSheet: View {
         NavigationStack {
             List {
                 Section {
+                    if profile.voiceState != .ready {
+                        FamilyLoadNotice(state: profile.voiceState, subject: "vocile", palette: .stories) {
+                            await profile.loadVoices()
+                        }
+                    }
                     row(nil, name: "Carmen", detail: "vocea Amazon, caldă, liniștită")
                     ForEach(profile.voices) { v in row(v, name: v.name, detail: v.description) }
                 } footer: {
                     Text("Titlul, coperta și folderul rămân la fel. Se schimbă doar vocea.")
                 }
+                .disabled(working)
                 if let message {
                     Section { Text(message).foregroundStyle(Theme.danger) }
                 }
@@ -261,9 +267,9 @@ struct RenarrateSheet: View {
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Renunță") { dismiss() }.disabled(working) } }
         }
         .interactiveDismissDisabled(working)
-        .task {
-            await profile.loadVoices()
-            if !picked { voice = profile.voices.first { $0.id == profile.settings.narrator } }
+        .task { await profile.loadVoices() }
+        .onChange(of: profile.voices, initial: true) {
+            if !picked && !working { voice = profile.voices.first { $0.id == profile.settings.narrator } }
         }
     }
 

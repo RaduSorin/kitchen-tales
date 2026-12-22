@@ -30,6 +30,7 @@ struct ProfileView: View {
         case "profile-people": [.family, .people]
         case "profile-sharing": [.family, .sharing]
         case "profile-prefs": [.prefs]
+        case "profile-phone": [.phone]
         case "passport", "album", "insigne": [.insigne]
         default: []
         }

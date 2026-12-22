@@ -115,7 +115,7 @@ final class ProfileQATests: QABase {
         audit("prefs")
         dumpTree("prefs")
         log("texts: " + screenTexts())
-        if tap("+ Alt aparat", .any, exact: false, optional: true) {
+        if tap("prefs.addTool", .button) {
             shot("prefs-add-tool")
             let f = app.alerts.textFields.firstMatch
             if f.waitForExistence(timeout: 2) { f.typeText("Wok electric"); tap("Adaugă", .button, pick: .lowest) }
@@ -138,9 +138,62 @@ final class ProfileQATests: QABase {
     func testP03b_CookbookFromProfile() {
         launch(area: "stories", tab: "profile")
         tap("Caietul de rețete", .button, exact: false)
+        tap("Favorite", .button)
+        tap("Seară", .button)
+        tap("A4", .button)
+        shot("cookbook-favorites")
+        tap("Creează PDF-ul", .button)
+        expect("Partajează caietul", .button, exact: false, timeout: 12)
+        shot("cookbook-ready")
+        tap("Clasic", .button)
+        expectGone("Partajează caietul", .button, exact: false)
         expect("Creează PDF-ul", .button)
         tap("Închide", .button)
         expect("Colecțiile noastre", .staticText)
+    }
+
+    func testP03c_DietDraft() {
+        launch(area: "stories", tab: "profile", screen: "profile-prefs", extra: ["-kt-qa-appearance", "dark"])
+        guard tap("prefs.rule.nuci", .button) else { return }
+        expect("diet.who", .textField)
+        check(app.buttons["Alergie"].isSelected, "the demo rule is marked as an allergy")
+        tap("Evităm", .button)
+        app.textFields["diet.who"].clearAndType("Test")
+        shot("diet-draft")
+        tap("Renunță", .button, pick: .highest)
+        guard tap("prefs.rule.nuci", .button) else { return }
+        check(app.buttons["Alergie"].isSelected, "cancelling preserved the strict rule")
+        check(app.textFields["diet.who"].value as? String == "Ana", "cancelling preserved the person")
+        shot("diet-restored")
+        check(audit("diet-restored"), "diet audit ran")
+        tap("Renunță", .button, pick: .highest)
+    }
+
+    func testP03d_VoiceSampleRecovery() {
+        launch(area: "recipes", tab: "profile", screen: "profile-prefs")
+        guard tap("Ascultă Bunica Ileana", .button) else { return }
+        expect("Reîncearcă mostra", .button)
+        check(app.buttons["Carmen"].isSelected, "sample failure did not change the default voice")
+        shot("voice-sample-failed")
+        tap("Reîncearcă mostra", .button)
+        expect("Mostrele nu merg în modul demo.", .staticText)
+        tap("Bunica Ileana", .button)
+        check(app.buttons["Bunica Ileana"].isSelected, "explicit choice changes the selected voice")
+    }
+
+    func testP04b_OfflineCopies() {
+        launch(area: "stories", tab: "profile", screen: "profile-phone",
+               extra: ["-kt-qa-appearance", "dark", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXL"])
+        guard tap("phone.savedStories", .any) else { return }
+        expect("Aladdin", .any, exact: false)
+        shot("offline-stories")
+        check(audit("offline-stories"), "saved stories audit ran")
+        guard tap("phone.clearCopies", .button) else { return }
+        expect("Șterge de pe telefon", .button)
+        shot("offline-confirm")
+        if !tap("Renunță", .button, optional: true, scroll: false) { dismissMenu() }
+        expectGone("Șterge de pe telefon", .button)
+        expect("phone.clearCopies", .button)
     }
 
     func testP04_PhoneAndCatalog() {

@@ -470,7 +470,8 @@ final class StoriesQATests: QABase {
         log("texts: " + screenTexts())
         // The row's centre is its text, which does not flip the switch.
         let routine = el("Rutina de seară", .switch, exact: false)
-        if routine.waitForExistence(timeout: 4) {
+        // The setting survives relaunches, so an earlier run may have left it on.
+        if routine.waitForExistence(timeout: 4), routine.value as? String != "1" {
             routine.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
         }
         allowSystemAlert()

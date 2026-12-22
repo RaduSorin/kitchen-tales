@@ -36,15 +36,30 @@ struct NewRecipeWaysView: View {
     @State private var showsPrefs = false
     @FocusState private var focused: Bool
 
+    /// Back sits in the system bar: with the keyboard up the page scrolls, and a button on the page
+    /// would slide under the clock.
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                EditorBackButton(label: draft.mode == .choose ? "Renunță" : "Alte variante") {
-                    if draft.mode == .choose { onClose(nil) } else {
-                        withAnimation(.snappy) { draft.mode = .choose; draft.pages = []; draft.error = "" }
+        NavigationStack {
+            page
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .topBarLeading) {
+                        Button(action: back) { Image(systemName: "chevron.left") }
+                            .accessibilityLabel(draft.mode == .choose ? "Renunță" : "Alte variante")
                     }
                 }
-                .padding(.bottom, 26)
+        }
+    }
+
+    private func back() {
+        if draft.mode == .choose { onClose(nil) } else {
+            withAnimation(.snappy) { draft.mode = .choose; draft.pages = []; draft.error = "" }
+        }
+    }
+
+    private var page: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
                 EditorEyebrow(text: "Rețetă nouă")
                 Text(title)
                     .font(.system(.largeTitle, design: .serif, weight: .semibold))

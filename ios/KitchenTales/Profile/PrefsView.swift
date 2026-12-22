@@ -256,7 +256,7 @@ struct Chip: View {
                 .foregroundStyle(on ? Theme.onAccent : Theme.text)
                 .padding(.horizontal, 13)
                 .frame(height: 34)
-                .background(Capsule().fill(on ? Theme.accent : Color.white.opacity(0.08)))
+                .background(Capsule().fill(on ? Theme.accent : Theme.ink.opacity(0.07)))
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(on ? .isSelected : [])

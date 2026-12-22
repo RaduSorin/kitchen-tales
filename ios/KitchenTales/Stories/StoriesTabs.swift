@@ -16,13 +16,14 @@ struct KidStoryTabs: View {
         default: return .home
         }
     }()
+    @State private var homePath = NavigationPath()
     @State private var libraryPath = NavigationPath()
     @Environment(StoryStore.self) private var store
 
     var body: some View {
         TabView(selection: $tab) {
             Tab("Povești", systemImage: "headphones", value: StoryTab.home) {
-                StoriesHomeView(childLibrary: { tab = .library }, surprise: surprise)
+                StoriesHomeView(childLibrary: { tab = .library }, surprise: surprise, path: $homePath)
                     .miniPlayerInset()
             }
             Tab("Favorite", systemImage: "heart", value: StoryTab.favorites) {

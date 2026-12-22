@@ -2,146 +2,163 @@ import SwiftUI
 import UIKit
 import WidgetKit
 
-/// Fonts and pieces of the widgets, in the app's "Seară de lux" style: near-black, gold, Young
-/// Serif titles and Figtree text, no boxes around symbols.
-enum WFont {
-    static func serif(_ size: CGFloat) -> Font { .custom(AppFont.storyDisplay, size: size) }
-    static func text(_ size: CGFloat) -> Font { .custom(AppFont.body, size: size) }
-    static func semibold(_ size: CGFloat) -> Font { .custom(AppFont.bodySemibold, size: size) }
-    static func bold(_ size: CGFloat) -> Font { .custom(AppFont.bodyBold, size: size) }
-}
-
-/// The small gold capitals over a title ("DISEARĂ · 20:30").
-struct WKicker: View {
-    let text: String
-    var color: Color = Theme.accent
+/// Only full-colour widgets get the paper. Keep the system's foreground
+/// and background together in tinted, clear and StandBy presentations.
+struct WPaper: View {
+    let palette: FamilyPalette
+    @Environment(\.widgetRenderingMode) private var mode
 
     var body: some View {
-        Text(text.uppercased())
-            .font(WFont.bold(10.5))
-            .tracking(1.2)
-            .foregroundStyle(color)
-            .lineLimit(1)
+        if mode == .fullColor { FamilyPaper(palette: palette) }
+        else { Color.clear }
     }
 }
 
-/// A copy the app saved in the shared folder, filling the space it is given.
-struct WPhoto: View {
-    let name: String?
+/// In a monochrome rendering, filling both title and capsule with the
+/// system tint would erase the label. An outline leaves the glyphs legible.
+struct WPrimaryAction: ViewModifier {
+    let palette: FamilyPalette
+    @Environment(\.widgetRenderingMode) private var mode
+
+    func body(content: Content) -> some View {
+        if mode == .fullColor {
+            content.foregroundStyle(palette.onAccent)
+                .background(palette.accent, in: Capsule())
+        } else {
+            content.foregroundStyle(.primary)
+                .overlay(Capsule().strokeBorder(lineWidth: 1.5))
+        }
+    }
+}
+
+struct WKicker: View {
+    let text: String
+    var palette: FamilyPalette = .kitchen
 
     var body: some View {
-        Color.clear.overlay {
-            if let name, let image = UIImage(contentsOfFile: WidgetFiles.imageURL(name).path) {
+        Text(text)
+            .font(.ktLabel)
+            .foregroundStyle(palette.accent)
+            .lineLimit(1)
+            .widgetAccentable()
+    }
+}
+
+/// No title or action depends on the brightness or availability of a photo.
+struct WPhoto: View {
+    let name: String?
+    var palette: FamilyPalette = .kitchen
+    @Environment(\.widgetRenderingMode) private var mode
+
+    var body: some View {
+        palette.secondarySurface.opacity(mode == .fullColor ? 1 : 0.14).overlay {
+            if mode == .fullColor, let name, let image = UIImage(contentsOfFile: WidgetFiles.imageURL(name).path) {
                 Image(uiImage: image).resizable().scaledToFill()
             } else {
-                WGlow()
+                Image(systemName: palette == .stories ? "moon.stars.fill" : "fork.knife")
+                    .font(.title3)
+                    .minimumScaleFactor(0.7)
+                    .foregroundStyle(palette.accent)
+                    .widgetAccentable()
             }
         }
         .clipped()
-    }
-
-    static func exists(_ name: String?) -> Bool {
-        guard let name else { return false }
-        return FileManager.default.fileExists(atPath: WidgetFiles.imageURL(name).path)
+        .accessibilityHidden(true)
     }
 }
 
-/// The widget background: near-black with a soft warm light, like the app.
-struct WGlow: View {
-    var body: some View {
-        ZStack {
-            Theme.background
-            RadialGradient(colors: [Theme.accent.opacity(0.16), .clear], center: UnitPoint(x: 0.2, y: 0.3),
-                           startRadius: 0, endRadius: 180)
-        }
-    }
-}
-
-/// Dark at the bottom of a photo, so the title on it reads.
-struct WScrim: View {
-    var body: some View {
-        LinearGradient(stops: [.init(color: .clear, location: 0.3), .init(color: Color(hex: 0x0A0807, opacity: 0.88), location: 1)],
-                       startPoint: .top, endPoint: .bottom)
-    }
-}
-
-/// A recipe without a photo: the "Etichetă" label (thin gold frame, category, serif title, rule).
-struct WRecipeTag: View {
+/// The title always has its own strip of paper. At larger sizes give the
+/// space of the illustration to the title and keep the playback control.
+struct WSmallCard<Action: View>: View {
+    let palette: FamilyPalette
+    let image: String?
+    let kicker: String
     let title: String
-    let category: String
-    var size: CGFloat = 17
+    var progress: Double? = nil
+    let action: () -> Action
+    @Environment(\.dynamicTypeSize) private var size
 
     var body: some View {
-        ZStack {
-            WGlow()
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .strokeBorder(Theme.accent.opacity(0.55), lineWidth: 1)
-                .padding(12)
-            VStack(spacing: 6) {
-                if !category.isEmpty { WKicker(text: category).font(WFont.bold(9.5)) }
-                Text(title)
-                    .font(WFont.serif(size))
-                    .foregroundStyle(Theme.text)
-                    .multilineTextAlignment(.center)
-                    .lineLimit(3)
-                    .minimumScaleFactor(0.8)
-                Rectangle().fill(Theme.accent.opacity(0.7)).frame(width: 22, height: 1)
+        VStack(alignment: .leading, spacing: 5) {
+            HStack(spacing: 6) {
+                if size >= .xxLarge {
+                    WKicker(text: kicker, palette: palette)
+                    Spacer(minLength: 0)
+                } else {
+                    WPhoto(name: image, palette: palette)
+                        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                }
+                action()
             }
-            .padding(.horizontal, 22)
+            if size < .xxLarge { WKicker(text: kicker, palette: palette) }
+            WTitle(title: title, palette: palette)
+            if let progress { WProgress(value: progress) }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        .padding(12)
     }
 }
 
-/// The gold pill ("Ascultă").
-struct WGoldPill: View {
+struct WTitle: View {
     let title: String
-    var play = false
+    let palette: FamilyPalette
 
     var body: some View {
-        HStack(spacing: 6) {
-            if play { Image(systemName: "play.fill").font(.system(size: 11, weight: .bold)) }
-            Text(title).font(WFont.semibold(14))
-        }
-        .foregroundStyle(Theme.onAccent)
-        .padding(.horizontal, 15)
-        .padding(.vertical, 8)
-        .background(Capsule().fill(Theme.accent))
+        Text(title)
+            .font(palette == .stories ? .system(.headline, design: .serif, weight: .bold) : .headline)
+            .foregroundStyle(palette.ink)
+            .lineLimit(2)
+            .minimumScaleFactor(0.85)
+            .layoutPriority(1)
     }
 }
 
-/// A thin gold progress line.
-struct WBar: View {
+struct WMediumCard<Content: View>: View {
+    let palette: FamilyPalette
+    let image: String?
+    @ViewBuilder let content: () -> Content
+    @Environment(\.dynamicTypeSize) private var size
+
+    var body: some View {
+        GeometryReader { proxy in
+            HStack(spacing: 12) {
+                if size < .xxLarge {
+                    WPhoto(name: image, palette: palette)
+                        .frame(width: proxy.size.width * 0.32)
+                        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                }
+                VStack(alignment: .leading, spacing: 4) { content() }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+            }
+        }
+        .padding(12)
+    }
+}
+
+struct WProgress: View {
     let value: Double
 
     var body: some View {
-        GeometryReader { g in
-            ZStack(alignment: .leading) {
-                Capsule().fill(Color.white.opacity(0.14))
-                Capsule().fill(Theme.accent).frame(width: g.size.width * min(1, max(0, value)))
-            }
-        }
-        .frame(height: 3)
+        let fraction = min(1, max(0, value))
+        ProgressView(value: fraction)
+            .progressViewStyle(.linear)
+            .tint(FamilyPalette.stories.accent)
+            .accessibilityLabel("Ascultat")
+            .accessibilityValue(Text(fraction, format: .percent.precision(.fractionLength(0))))
     }
 }
 
-/// Signed out, or nothing saved yet.
 struct WOpenApp: View {
+    let palette: FamilyPalette
     let text: String
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("Bucătăria").font(WFont.serif(17)).foregroundStyle(Theme.text)
-            Text(text).font(WFont.text(13)).foregroundStyle(Theme.muted)
+            WKicker(text: palette == .stories ? "Povești" : "Ce gătim azi", palette: palette)
+            Text(text).font(.ktCallout).foregroundStyle(palette.ink)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .padding(16)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        .padding(14)
+        .accessibilityElement(children: .combine)
     }
-}
-
-enum WLinks {
-    static func story(_ id: String) -> URL? { id.isEmpty ? URL(string: "kitchentales://bedtime") : URL(string: "kitchentales://story/\(id)") }
-    static func recipe(_ id: String) -> URL? { id.isEmpty ? URL(string: "kitchentales://week") : URL(string: "kitchentales://recipe/\(id)") }
-    static let week = URL(string: "kitchentales://week")
-    static let list = URL(string: "kitchentales://list")
-    static func cook(_ step: Int) -> URL? { URL(string: "kitchentales://cook/\(step)") }
 }

@@ -175,13 +175,17 @@ e gata" when they finish while the app is in the background.
 
 ## Widgets and Live Activity
 
-`Widgets/` is the widget extension (target `KitchenTalesWidgets`, concept
-`design-polish/ios-widgets`):
+The `KitchenTalesWidgets` extension shares the app’s C3 palette and paper in
+`Design/Paper.swift`. Its target bundles the pattern PNG directly and uses system fonts.
+See the [Milestone 7 checklist](../docs/qa/ios-c3-milestone-7.md) for Xcode previews,
+local tests and signed-device checks.
 
 - **Povestea de diseară** (small, medium, Lock Screen): tonight's story as `Bedtime.tonight` picks
-  it; "Ascultă" starts it without opening the app.
+  it. “Ascultă” starts it without opening the app. An empty widget opens the stories home
+  with `kitchentales://stories` and leaves playback alone.
 - **Ce gătim azi** (small, medium, Lock Screen): today's plan and tomorrow's dish, or an idea from
-  `TodayIdeas` with "Pune azi în plan" and "Altă idee".
+  `TodayIdeas` with "Pune azi în plan" and "Altă idee". With no plan, the Lock Screen
+  opens the week and the Home Screen opens the displayed suggestion, if any.
 - **Lista de cumpărături** (round, Lock Screen): how many lines are left.
 - **Cooking timers** (Live Activity, Lock Screen and Dynamic Island): started by `CookTimers` in
   Modul de gătit, with Pauză / Continuă, +1 min and "Pasul N" once a timer has rung. The content

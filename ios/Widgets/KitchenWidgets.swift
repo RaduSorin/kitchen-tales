@@ -1,7 +1,7 @@
 import SwiftUI
 import WidgetKit
 
-/// The widget extension (concept design-polish/ios-widgets): "Povestea de diseară",
+/// The C3 widget extension: "Povestea de diseară",
 /// "Ce gătim azi", the shopping list count on the Lock Screen and the cooking timers' Live Activity.
 @main
 struct KitchenWidgets: WidgetBundle {

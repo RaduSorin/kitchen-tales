@@ -21,7 +21,7 @@ struct StoriesHomeView: View {
     @Environment(ProfileStore.self) private var profile
     @Environment(StoryPlayer.self) private var player
     @Environment(\.dynamicTypeSize) private var size
-    @State private var path = NavigationPath()
+    @Binding var path: NavigationPath
     @State private var handledLaunch = false
     private let palette = FamilyPalette.stories
 

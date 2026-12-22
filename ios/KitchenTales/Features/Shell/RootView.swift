@@ -124,6 +124,10 @@ private struct SignedInRoot: View {
         guard let command = commands.pending else { return }
         commands.pending = nil
         switch command {
+        case .openStories:
+            guard !kid.active else { return }
+            area.selection = .stories
+            area.storyPath = NavigationPath()
         case .playStory(let id):
             area.current = .stories
             if stories.allStories.isEmpty { await stories.refresh() }
@@ -169,6 +173,7 @@ final class AreaModel {
             if current != newValue { selection = newValue == .stories ? .stories : .home }
         }
     }
+    var storyPath = NavigationPath()
     var profileOpen = LaunchOptions.tab == "profile"
     var addingStory = LaunchOptions.area == .stories && LaunchOptions.tab == "add"
 }
@@ -189,7 +194,7 @@ private struct FamilyTabs: View {
                 RecipesTabRoot().miniPlayerInset()
             }
             Tab("Povești", systemImage: "headphones", value: FamilyTab.stories) {
-                StoriesHomeView().miniPlayerInset()
+                StoriesHomeView(path: $area.storyPath).miniPlayerInset()
             }
         }
         .appShell()

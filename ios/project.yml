@@ -176,13 +176,8 @@ targets:
       - path: KitchenTales/Features/Widgets/Shared
       - path: KitchenTales/Design/Theme.swift
       - path: KitchenTales/Design/AppFont.swift
-      - path: KitchenTales/Resources/Fonts/Figtree-400.ttf
-        buildPhase: resources
-      - path: KitchenTales/Resources/Fonts/Figtree-600.ttf
-        buildPhase: resources
-      - path: KitchenTales/Resources/Fonts/Figtree-700.ttf
-        buildPhase: resources
-      - path: KitchenTales/Resources/Fonts/YoungSerif-400.ttf
+      - path: KitchenTales/Design/Paper.swift
+      - path: KitchenTales/Resources/Assets.xcassets/FamilyPatterns.imageset/FamilyPatterns.png
         buildPhase: resources
     entitlements:
       path: Widgets/Widgets.entitlements
@@ -206,11 +201,6 @@ targets:
         CFBundleDevelopmentRegion: ro
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
-        UIAppFonts:
-          - Figtree-400.ttf
-          - Figtree-600.ttf
-          - Figtree-700.ttf
-          - YoungSerif-400.ttf
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
   KitchenTalesTests:

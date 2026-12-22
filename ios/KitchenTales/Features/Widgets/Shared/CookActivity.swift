@@ -1,9 +1,8 @@
 import ActivityKit
 import Foundation
 
-/// The cooking timers on the Lock Screen and in the Dynamic Island (concept
-/// design-polish/ios-widgets, part 1): one Live Activity per cooking session, with a row for each
-/// step whose timer is set, the one that ends first on top.
+/// One Live Activity per cooking session on the Lock Screen and in the Dynamic Island.
+/// Each timed step has its own clock, with the earliest end time first.
 struct CookTimerAttributes: ActivityAttributes, Sendable {
     struct Clock: Codable, Hashable, Sendable {
         /// The step, from 0.
@@ -21,6 +20,21 @@ struct CookTimerAttributes: ActivityAttributes, Sendable {
 
         var isRunning: Bool { endsAt != nil }
         var isDone: Bool { endsAt == nil && left == 0 }
+
+        /// One interpretation for the countdown, controls and minimal Island.
+        /// Only the first end date makes the activity stale. Other clocks may
+        /// still be running, and a paused clock must never look finished.
+        enum Phase: Equatable {
+            case running(ClosedRange<Date>)
+            case paused(Int)
+            case done
+        }
+
+        func phase(isStale: Bool, now: Date = Date()) -> Phase {
+            guard let end = endsAt else { return left > 0 ? .paused(left) : .done }
+            if isStale && end <= now { return .done }
+            return .running(end.addingTimeInterval(-Double(max(1, total)))...end)
+        }
     }
 
     struct ContentState: Codable, Hashable, Sendable {

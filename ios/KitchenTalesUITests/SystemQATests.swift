@@ -59,6 +59,20 @@ final class SystemQATests: QABase {
         crashCheck(after: "unknown link")
     }
 
+    /// With no story to play, a widget is a shortcut to the stories landing page.
+    func testX01b_EmptyStoryWidget() {
+        launch(area: "stories", tab: "library")
+        expect("Bibliotecă", .staticText)
+        tab("Acasă")
+        expect("Cumpărături", .button, exact: false)
+        openLink("kitchentales://stories")
+        expect("Caută o poveste", .button)
+        expect("Bibliotecă", .button)
+        check(!el("Minimizează playerul", .button).exists, "empty widget did not start a player")
+        shot("empty-widget-stories")
+        audit("empty-widget-stories")
+    }
+
     /// Links while kid mode is on must not open the recipes side.
     func testX02_DeepLinksInKidMode() {
         launch(area: "recipes", tab: "profile")
@@ -71,6 +85,8 @@ final class SystemQATests: QABase {
         openLink("kitchentales://list")
         shot("kid-link-list")
         check(!el("Cumpărături", .staticText).exists, "a list link does not leave kid mode")
+        openLink("kitchentales://stories")
+        expect("Surpriză", .button, exact: false, "an empty widget keeps the child in kid mode")
         openLink("kitchentales://story/d1")
         shot("kid-link-story")
         log("kid mode + story link (Aladdin is outside the kid folders): " + screenTexts(limit: 10))

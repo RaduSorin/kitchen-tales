@@ -290,7 +290,8 @@ final class ProfileQATests: QABase {
             expect("Gata", .button)
             shot(name + "-replay")
             tap("Gata", .button)
-            tap("Închide", .button)
+            // The gallery behind the sheet has its own "Închide": tap the one that can be tapped.
+            tap("Închide", .button, pick: .highest)
             tap("De obținut", .button)
             expectGone(id, .button)
             shot(name + "-missing")
@@ -313,7 +314,7 @@ final class ProfileQATests: QABase {
         tap("pin.k-owl", .button)
         expect("14 din 25", .staticText)
         shot("badge-progress")
-        tap("Închide", .button)
+        tap("Închide", .button, pick: .highest)
         field.clearAndType("stafia")
         expect("Nicio insignă aici deocamdată.", .staticText)
         expectGone("pin.k-ghost", .button)

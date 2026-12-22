@@ -143,14 +143,19 @@ final class StoriesQATests: QABase {
             audit("cover-sheet")
             swipeDownToClose()
             tap("Mai multe", .button, pick: .highest)
-            tap("Recitește cu altă voce", .button, exact: false, optional: true)
-            settle(1)
-            shot("renarrate")
-            swipeDownToClose()
+            // Without that action no sheet opens, and the swipe would close the player itself.
+            if tap("Recitește cu altă voce", .button, exact: false, optional: true) {
+                settle(1)
+                shot("renarrate")
+                swipeDownToClose()
+            } else {
+                dismissMenu()
+            }
             tap("Mai multe", .button, pick: .highest)
             tap("Șterge povestea", .button, exact: false)
             shot("delete-story-confirm")
-            _ = tap("Nu", .button, optional: true) || tap("Renunță", .button, optional: true)
+            // From iOS 26 the question is a popover without "Nu": a tap outside closes it.
+            if !(tap("Nu", .button, optional: true, scroll: false) || tap("Renunță", .button, optional: true, scroll: false)) { dismissMenu() }
         }
 
         // Close to the mini-player.
@@ -227,13 +232,15 @@ final class StoriesQATests: QABase {
             shot("folder-search")
             expect("Regele Leu", .any, exact: false, "folder search finds Regele Leu")
             check(!el("Aladdin", .any, exact: false).isHittable, "folder search hides Aladdin")
+            // The open search field replaces the bar's buttons.
+            tap("Închidere", .button, optional: true, scroll: false)
         }
         tap("Mai multe", .button, pick: .highest)
         shot("folder-more")
         dumpTree("folder-more")
         if tap("Partajează folderul", .button, exact: false, optional: true) {
             shot("folder-share-dialog")
-            tap("Renunță", .button)
+            if !tap("Renunță", .button, optional: true, scroll: false) { dismissMenu() }
         }
         tap("Mai multe", .button, pick: .highest)
         tap("Redenumește", .button, exact: false, optional: true)
@@ -461,7 +468,11 @@ final class StoriesQATests: QABase {
         audit("bedtime-settings")
         dumpTree("bedtime-settings")
         log("texts: " + screenTexts())
-        tap("Rutina de seară", .switch, exact: false, optional: true)
+        // The row's centre is its text, which does not flip the switch.
+        let routine = el("Rutina de seară", .switch, exact: false)
+        if routine.waitForExistence(timeout: 4) {
+            routine.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
+        }
         allowSystemAlert()
         settle(1)
         shot("bedtime-on")

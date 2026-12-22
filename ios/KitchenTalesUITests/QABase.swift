@@ -350,7 +350,8 @@ class QABase: XCTestCase {
         if alert.waitForExistence(timeout: 2) {
             log("system alert: \(alert.label)")
             for label in ["Allow", "OK", "Allow While Using App", "Permite", "Permiteți"] {
-                let b = alert.buttons[label]
+                // iOS 27 lists each button of the alert twice.
+                let b = alert.buttons[label].firstMatch
                 if b.exists { b.tap(); settle(); return }
             }
             alert.buttons.element(boundBy: alert.buttons.count - 1).tap()

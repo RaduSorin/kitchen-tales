@@ -2,8 +2,8 @@ import SwiftUI
 import UIKit
 
 /// Design tokens for the "Revista" style: a magazine page (warm white paper, ink, paprika) on both
-/// sides of the app. Every color also has a night value (plum, cream, gold) for the bedtime
-/// screen, kid mode and the player's sheets, which stay dark, so one token serves both.
+/// sides of the app. Every color also has a night value (plum, cream, gold) for the player, the
+/// bedtime screen and kid mode, which stay dark, so one token serves both.
 enum Theme {
     static let background = Color(light: 0xFBF9F5, dark: 0x2A2236)
     static let surface = Color(light: 0xFFFFFF, dark: 0x352C44)

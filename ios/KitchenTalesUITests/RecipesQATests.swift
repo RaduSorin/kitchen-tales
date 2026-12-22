@@ -20,15 +20,29 @@ final class RecipesQATests: QABase {
         audit("home-azi")
         dumpTree("home-azi")
         unlabeledButtons("home-azi")
-        expect("Rețete", .button, "the Rețete / Povești title menu shows")
+        expect("Caietul de rețete", .button, "the Rețete / Povești title menu shows")
         log("texts: " + screenTexts())
 
-        expect("Zilele următoare", .staticText)
-        expect("Rețetă nouă", .button, "+ is on the first page")
+        // Hero: swipe between today's dishes.
+        let top = app.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.3))
+        top.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.3)))
+        settle(1)
+        shot("home-hero-swiped")
+
+        tap("Săptămâna", .button, pick: .highest)
+        shot("home-saptamana")
+        tap("Rețete", .button, pick: .lowest)
+        shot("home-caiet")
+        expect("Recente", .staticText, exact: false)
         app.swipeUp()
         settle()
-        shot("home-scrolled")
-        expect("Adăugate recent", .staticText)
+        shot("home-caiet-scrolled")
+        expect("Caietul meu", .staticText, exact: false)
+        if tap("Ciorbe și supe", .any, exact: false, optional: true) {
+            shot("category-page")
+            expect("Supă cremă de cartofi", .any, exact: false, "category page lists its recipes")
+            goBack()
+        }
 
         // Search from the glass button.
         app.swipeDown(); app.swipeDown()
@@ -93,9 +107,9 @@ final class RecipesQATests: QABase {
 
         // Tick one ingredient that is not on the list yet: it must not go to the list.
         tap("3 linguri orez", .any, exact: false)
-        expect("Atinge ce ai deja acasă", .staticText, exact: false, "hint above the ingredients")
+        expect("Ce ai bifat nu ajunge", .staticText, exact: false, "hint after ticking an ingredient")
         shot("recipe-ticked")
-        tap("Pune 3 în listă", .button, pick: .lowest)
+        tap("Pune în listă", .button, pick: .lowest)
         let added3 = toast(containing: "Am pus 3")
         let added4 = el("Am pus 4", .staticText, exact: false).exists
         shot("recipe-put-on-list")
@@ -286,10 +300,10 @@ final class RecipesQATests: QABase {
         }
 
         launch(area: "recipes", tab: "week")
-        for _ in 0..<6 { app.swipeUp() }
-        settle()
-        let put = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Pune ' AND label ENDSWITH ' în listă'")).firstMatch
-        if check(put.waitForExistence(timeout: 3), "one button puts the days on screen on the list") { put.tap() }
+        tap("Lista de cumpărături", .button)
+        shot("week-list-menu")
+        dumpTree("week-list-menu")
+        tap("Pune în listă ce gătești în 7 zile", .button, exact: false)
         check(toast(containing: "în listă"), "toast after putting the week on the list")
         shot("week-put-week-on-list")
 
@@ -342,11 +356,11 @@ final class RecipesQATests: QABase {
         tap("Detergent de vase", .button, exact: false)
         settle(1)
         shot("list-ticked")
-        expect("În coș · 3", .any, exact: false, "basket shows 3 after ticking one")
+        expect("ÎN COȘ · 3", .any, exact: false, "basket shows 3 after ticking one")
 
         tap("Pe rețete", .button)
         shot("list-by-recipe")
-        expect("Ciorbă de perișoare", .any, exact: false, "grouped by recipe")
+        expect("CIORBĂ DE PERIȘOARE", .any, exact: false, "grouped by recipe")
         tap("Pe raioane", .button)
         shot("list-by-aisle")
 
@@ -374,12 +388,12 @@ final class RecipesQATests: QABase {
         }
 
         // Basket
-        tap("În coș", .button, exact: false)
+        tap("ÎN COȘ", .button, exact: false)
         shot("list-basket-open")
         tap("Golește coșul", .button, pick: .lowest)
         shot("list-empty-basket-confirm")
         tap("Da, golește", .button)
-        expectGone("În coș", .any, exact: false, "basket emptied")
+        expectGone("ÎN COȘ", .any, exact: false, "basket emptied")
 
         // Send
         tap("Opțiuni listă", .button)
@@ -403,7 +417,7 @@ final class RecipesQATests: QABase {
         settle(1)
         expect("Lista e goală.", .staticText, "empty list message")
         shot("list-empty")
-        tap("Pune ce gătești în 7 zile", .button, exact: false)
+        tap("Pune în listă ce gătești în 7 zile", .button, exact: false)
         settle(1)
         check(toast(containing: "în listă"), "toast after refilling from the week")
         shot("list-refilled")
@@ -437,7 +451,7 @@ final class RecipesQATests: QABase {
         if tap("Vizualizare", .button, exact: false) {
             shot("recipes-view-switch")
             dumpTree("recipes-view-switch")
-            for mode in ["Rânduri", "Revistă", "Categorii", "Grilă"] {
+            for mode in ["Listă", "Revistă", "Categorii", "Grilă"] {
                 // Scrolling would close the menu: look without scrolling.
                 if tap("Vizualizare: \(mode)", .button, optional: true, scroll: false) || tap(mode, .button, scroll: false, pick: .highest) {
                     settle(1)

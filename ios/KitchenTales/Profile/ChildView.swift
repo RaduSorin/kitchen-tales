@@ -296,7 +296,7 @@ struct PinPad: View {
                                 .font(.system(size: 30, weight: .regular, design: .rounded))
                                 .foregroundStyle(Theme.text)
                                 .frame(width: 76, height: 76)
-                                .background(Circle().fill(key == "⌫" ? Color.clear : Theme.ink.opacity(0.07)))
+                                .background(Circle().fill(key == "⌫" ? Color.clear : Color.white.opacity(0.09)))
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel(key == "⌫" ? "Șterge" : key)

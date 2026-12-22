@@ -51,72 +51,123 @@ struct QueuePlaceBadge: View {
 
 // MARK: In the player
 
+/// The line under the player's buttons: what plays next. Tap it for the whole list.
+struct UpNextLine: View {
+    @Environment(StoryPlayer.self) private var player
+    @State private var open = false
+
+    var body: some View {
+        Button { open = true } label: {
+            HStack(spacing: 10) {
+                if let next = player.following {
+                    StoryCover(story: next, cornerRadius: 6).frame(width: 34, height: 34)
+                } else {
+                    Image(systemName: "moon.fill")
+                        .foregroundStyle(Theme.Night.moon)
+                        .frame(width: 34, height: 34)
+                }
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(Self.caption(player))
+                        .font(.system(.caption2, weight: .bold))
+                        .tracking(0.6)
+                        .foregroundStyle(Theme.text.opacity(0.6))
+                    Text(player.following?.title ?? "Nimic după povestea asta")
+                        .font(.system(.subheadline, weight: .semibold))
+                        .lineLimit(1)
+                }
+                Spacer(minLength: 4)
+                if !player.upNext.isEmpty {
+                    Label("\(player.upNext.count)", systemImage: "list.bullet")
+                        .font(.system(.caption, weight: .heavy))
+                        .foregroundStyle(Theme.Night.moon)
+                        .padding(.horizontal, 8).padding(.vertical, 4)
+                        .background(Capsule().fill(Theme.Night.moon.opacity(0.16)))
+                }
+                Image(systemName: "chevron.up").font(.footnote.bold()).opacity(0.5)
+            }
+            .padding(.horizontal, 10).padding(.vertical, 7)
+            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Theme.ink.opacity(0.09)))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Self.spoken(player))
+        .accessibilityHint("Deschide lista Urmează")
+        .sheet(isPresented: $open) { UpNextSheet(night: true) }
+    }
+
+    static func caption(_ player: StoryPlayer) -> String {
+        guard let next = player.following else { return "URMEAZĂ" }
+        if player.queuedNext?.id == next.id {
+            let byKid = player.upNext.items.first { $0.id == next.id }?.byKid ?? false
+            return byKid ? "URMEAZĂ · ALES DE COPIL" : "URMEAZĂ · ALES DE TINE"
+        }
+        return "URMEAZĂ · DIN FOLDER"
+    }
+
+    static func spoken(_ player: StoryPlayer) -> String {
+        guard let next = player.following else { return "Nu urmează nicio poveste" }
+        return "Urmează: \(next.title)"
+    }
+}
+
+/// "Urmează": the story playing, the ones the family chose (drag to move, swipe to take out) and
+/// then what the folder plays by itself. A moon marks the story after which the player stops.
 /// The player's last line: a small cover and "Urmează: Regele Leu · apoi se oprește", or the moon
-/// with "Se oprește după povestea asta" when the sleep timer is on. Tap it for the whole list.
+/// with "Se oprește după povestea asta". Tap it for the whole list.
 struct PlayerNextLine: View {
     let open: () -> Void
     @Environment(StoryPlayer.self) private var player
 
     var body: some View {
         let next = player.following
-        let left = player.storiesUntilStop
+        let left = UpNext.untilStop(stopAfter: player.stopAfter, played: player.playedInRun)
         Button { open() } label: {
             HStack(spacing: 10) {
-                if let next, left != 0 {
+                if let next, left > 0 {
                     StoryCover(story: next, cornerRadius: 6).frame(width: 28, height: 28)
                 } else {
-                    Image(systemName: left == 0 ? "moon.fill" : "list.bullet")
-                        .font(.system(size: 15)).foregroundStyle(Theme.Art.accent)
+                    Image(systemName: "moon.fill").font(.system(size: 15)).foregroundStyle(Theme.Night.moon)
                         .frame(width: 28, height: 28)
                 }
-                (Text(Self.lead(next, left: left)).foregroundStyle(Theme.Art.text.opacity(0.8))
-                    + Text(Self.title(next, left: left)).foregroundStyle(Theme.Art.text).bold()
-                    + Text(Self.tail(next, left: left)).foregroundStyle(Theme.Art.text.opacity(0.8)))
+                (Text(Self.lead(next, left: left)).foregroundStyle(Theme.Night.muted)
+                    + Text(Self.title(next, left: left)).foregroundStyle(Theme.text).bold()
+                    + Text(Self.tail(next, left: left)).foregroundStyle(Theme.Night.muted))
                     .font(.system(.footnote, weight: .semibold))
                     .lineLimit(1)
                 Spacer(minLength: 0)
                 if !player.upNext.isEmpty {
                     Text("\(player.upNext.count)")
                         .font(.system(.caption, weight: .heavy))
-                        .foregroundStyle(Theme.Art.accent)
+                        .foregroundStyle(Theme.Night.moon)
                 }
             }
-            .frame(minHeight: 44)
+            .frame(minHeight: 36)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(Self.spoken(next, left: left))
+        .accessibilityLabel(UpNextLine.spoken(player))
         .accessibilityHint("Deschide lista Urmează")
     }
 
-    static func spoken(_ next: Story?, left: Int?) -> String {
-        lead(next, left: left) + title(next, left: left) + tail(next, left: left)
-    }
-
-    /// `left`: how many stories play after this one before the timer stops, nil without such a timer.
-    static func lead(_ next: Story?, left: Int?) -> String {
-        guard next != nil, left != 0 else { return "" }
+    static func lead(_ next: Story?, left: Int) -> String {
+        guard next != nil, left > 0 else { return "" }
         return "Urmează: "
     }
 
-    static func title(_ next: Story?, left: Int?) -> String {
-        if left == 0 { return "Se oprește după povestea asta" }
-        return next?.title ?? "Nimic după povestea asta"
+    static func title(_ next: Story?, left: Int) -> String {
+        guard let next, left > 0 else { return "Se oprește după povestea asta" }
+        return next.title
     }
 
-    static func tail(_ next: Story?, left: Int?) -> String {
+    static func tail(_ next: Story?, left: Int) -> String {
         guard next != nil, left == 1 else { return "" }
         return " · apoi se oprește"
     }
 }
 
-/// "Urmează": the story playing, the ones the family chose (drag to move, swipe to take out) and
-/// then what the folder plays by itself. A moon marks the story after which the player stops.
 struct UpNextSheet: View {
     /// Opened from the player, which is always dark.
     var night = false
-    /// The player's colour, taken from the story's picture.
-    var panel: Color?
     @Environment(StoryStore.self) private var store
     @Environment(StoryPlayer.self) private var player
     @Environment(KidMode.self) private var kid
@@ -130,7 +181,7 @@ struct UpNextSheet: View {
                 folderSection
             }
             .scrollContentBackground(.hidden)
-            .background(page)
+            .background(night ? Theme.Night.top : Theme.background)
             .navigationTitle("Urmează")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -139,14 +190,12 @@ struct UpNextSheet: View {
             }
         }
         .presentationDetents([.medium, .large])
-        .presentationBackground(page)
+        .presentationBackground(night ? Theme.Night.top : Theme.background)
         .environment(\.colorScheme, night || kid.active ? .dark : .light)
         .onAppear {
             if store.phase == .loaded { player.forgetMissing(Set(store.allStories.map(\.id))) }
         }
     }
-
-    private var page: Color { panel ?? (night ? Theme.Night.top : Theme.background) }
 
     /// La rând / Amestecat for the folder's stories (it used to sit on the player's bottom row).
     private var shuffleToggle: some View {
@@ -164,18 +213,17 @@ struct UpNextSheet: View {
     /// The stories still to come, in order: the chosen ones, then the folder's.
     private var upcoming: [Story] { player.queuedStories.map(\.story) + player.folderAfter(limit: 5) }
 
-    /// The story after which the player stops by itself (the sleep timer), nil when it is the one
+    /// The story after which the player stops by itself ("După N povești"), nil when it is the one
     /// playing now or not in the list.
     private var stopsAfter: String? {
+        let n = UpNext.untilStop(stopAfter: player.stopAfter, played: player.playedInRun)
         let list = upcoming
-        guard let n = player.storiesUntilStop, n > 0, n <= list.count else { return nil }
+        guard n > 0, n <= list.count else { return nil }
         return list[n - 1].id
     }
 
-    private var stopsNow: Bool { player.storiesUntilStop == 0 }
-
-    private var stopNote: String? {
-        SleepTimer.note(player.sleepTimer, storiesLeft: player.storiesUntilStop, left: player.sleepLeft)
+    private var stopsNow: Bool {
+        UpNext.untilStop(stopAfter: player.stopAfter, played: player.playedInRun) == 0
     }
 
     @ViewBuilder private var nowSection: some View {
@@ -184,7 +232,7 @@ struct UpNextSheet: View {
                 QueueRow(story: current, note: "acum", moon: stopsNow, dim: false)
                     .listRowBackground(Theme.ink.opacity(0.08))
             } footer: {
-                if let stopNote { Text(stopNote) }
+                if stopsNow { Text(Self.stopNote(player.stopAfter)) }
             }
         }
     }
@@ -247,6 +295,10 @@ struct UpNextSheet: View {
         let name = player.queue.first.map(StoryLibrary.folderOf) ?? ""
         let base = name.isEmpty ? "Apoi, de la sine" : "Apoi din \(name)"
         return player.shuffle ? base + " · amestecat" : base
+    }
+
+    static func stopNote(_ n: Int) -> String {
+        n == 1 ? "Se oprește după povestea asta (După 1 poveste)." : "Se oprește după povestea asta (După \(n) povești)."
     }
 
     static func kidNote(_ chosen: Int) -> String {

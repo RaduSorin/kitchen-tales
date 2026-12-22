@@ -11,7 +11,6 @@ enum StoryTab: String, CaseIterable, Hashable {
 }
 
 struct StoriesTabs: View {
-    @State private var libraryFilter: LibraryView.Filter = LaunchOptions.tab == "favorites" ? .favorites : .collections
     @State private var tab: StoryTab = LaunchOptions.tab.flatMap(StoryTab.init(rawValue:)) ?? .home
     @Environment(StoryStore.self) private var store
     @Environment(KidMode.self) private var kid
@@ -21,12 +20,12 @@ struct StoriesTabs: View {
         @Bindable var area = area
         TabView(selection: $tab) {
             Tab("Ascultă", systemImage: "headphones", value: StoryTab.home) {
-                StoriesHomeView(openLibrary: { libraryFilter = $0; tab = .library }).miniPlayerInset()
+                StoriesHomeView(openLibrary: { tab = .library }).miniPlayerInset()
             }
             if kid.active {
                 Tab("Favorite", systemImage: "heart", value: StoryTab.favorites) { FavoritesView().miniPlayerInset() }
             }
-            Tab("Bibliotecă", systemImage: "books.vertical", value: StoryTab.library) { LibraryView(filter: $libraryFilter).miniPlayerInset() }
+            Tab("Bibliotecă", systemImage: "books.vertical", value: StoryTab.library) { LibraryView().miniPlayerInset() }
             // In kid mode the child sees only listening: Surpriză is a button that starts a story.
             if kid.active {
                 Tab("Surpriză", systemImage: "sparkles", value: StoryTab.surprise) { Color.clear }
@@ -177,7 +176,7 @@ private struct PlayerSheet: ViewModifier {
 
     func body(content: Content) -> some View {
         @Bindable var player = player
-        // A system sheet with its handle, dragged down to close like Music's player.
+        // Style B: a system sheet with its handle, dragged down to close like Music's player.
         content.sheet(isPresented: $player.showsPlayer) {
             PlayerView()
                 .volumeCapNotice()
@@ -240,14 +239,14 @@ struct MiniPlayer: View {
             Button { player.togglePlay() } label: {
                 Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
                     .font(.title3)
-                    .frame(width: 44, height: 44)
+                    .frame(width: 40, height: 40)
             }
             .accessibilityLabel(player.isPlaying ? "Pauză" : "Redă")
             if !compact {
                 Button { player.skip(-15) } label: {
                     Image(systemName: "gobackward.15")
                         .font(.title3)
-                        .frame(width: 44, height: 44)
+                        .frame(width: 40, height: 40)
                 }
                 .accessibilityLabel("Înapoi 15 secunde")
                 // Stops the story and takes the mini player away (the place in the story is kept).
@@ -255,8 +254,7 @@ struct MiniPlayer: View {
                     Image(systemName: "xmark")
                         .font(.system(size: 15, weight: .bold))
                         .foregroundStyle(Theme.text.opacity(0.75))
-                        .frame(width: 44, height: 44)
-                        .contentShape(Rectangle())
+                        .frame(width: 34, height: 40)
                 }
                 .accessibilityLabel("Închide playerul")
             }

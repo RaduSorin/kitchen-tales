@@ -53,17 +53,3 @@ struct ArtButtonStyle: ButtonStyle {
             .animation(.snappy(duration: 0.15), value: configuration.isPressed)
     }
 }
-
-/// A round cream button face over a picture (close, ⋯), 44 points to touch.
-struct ArtCircleIcon: View {
-    let symbol: String
-
-    var body: some View {
-        Image(systemName: symbol)
-            .font(.system(size: 16, weight: .semibold))
-            .foregroundStyle(Theme.Art.ink)
-            .frame(width: 44, height: 44)
-            .background(Circle().fill(Theme.Art.text.opacity(0.92)))
-            .contentShape(Circle())
-    }
-}

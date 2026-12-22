@@ -96,26 +96,11 @@ struct StoryTests {
         #expect(StoryPlayer.fadeVolume(secondsLeft: -3) == 0)
     }
 
-    @Test func sleepTimerWords() {
-        #expect(SleepTimer.never.title == "Niciodată")
-        #expect(SleepTimer.stories(1).title == "La sfârșitul poveștii")
-        #expect(SleepTimer.stories(3).title == "După 3 povești")
-        #expect(SleepTimer.minutes(30).title == "După 30 min")
-        #expect(SleepTimer.caption(.never, left: 0) == "Oprire")
-        #expect(SleepTimer.caption(.stories(2), left: 0) == "2 povești")
-        #expect(SleepTimer.caption(.minutes(15), left: 61) == "2 min")
-        #expect(SleepTimer.caption(.minutes(15), left: 0) == "1 min")
-        #expect(SleepTimer.note(.never, storiesLeft: nil, left: 0) == nil)
-        #expect(SleepTimer.note(.stories(3), storiesLeft: 2, left: 0) == nil)
-        #expect(SleepTimer.note(.stories(3), storiesLeft: 0, left: 0) == "Se oprește după povestea asta.")
-        #expect(SleepTimer.note(.minutes(15), storiesLeft: nil, left: 720) == "Se oprește peste 12 min.")
-    }
-
-    @Test func sleepTimerCountsAndRepeats() {
-        #expect(SleepTimer.minutes(45).seconds == 2700)
-        #expect(SleepTimer.stories(2).seconds == 0)
-        #expect(SleepTimer.stories(5).again == .stories(1))
-        #expect(SleepTimer.minutes(15).again == .minutes(15))
+    @Test func stopAfterCyclesLikeTheWeb() {
+        #expect(StoryPlayer.cycled(1) == 2)
+        #expect(StoryPlayer.cycled(3) == 5)
+        #expect(StoryPlayer.cycled(5) == 1)
+        #expect(StoryPlayer.cycled(4) == 2)
     }
 
     @Test func clockTimes() {

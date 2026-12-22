@@ -274,7 +274,7 @@ struct MicField: View {
                 MicButton(text: $text, hint: hint, asLines: asLines, onDictated: onDictated, shared: dictation)
                     .padding(8)
             }
-            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Theme.surface2))
+            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.black.opacity(0.25)))
             .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
                 .strokeBorder(gold ? Theme.accent : Theme.border, lineWidth: gold ? 1.5 : 1))
             if let line = dictation.error ?? (dictation.state == .on ? hint : nil) {

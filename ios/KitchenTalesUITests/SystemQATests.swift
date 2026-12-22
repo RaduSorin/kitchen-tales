@@ -225,7 +225,7 @@ final class SystemQATests: QABase {
     func testX06_LaunchTime() {
         let start = Date()
         launch(area: "recipes", tab: "home")
-        let ready = el("Zilele următoare", .staticText).waitForExistence(timeout: 20)
+        let ready = el("Caietul de rețete", .button).waitForExistence(timeout: 20)
         let seconds = Date().timeIntervalSince(start)
         log(String(format: "launch to Acasă ready: %.1f s (demo data, simulator)", seconds))
         check(ready, "Acasă is ready after launch")

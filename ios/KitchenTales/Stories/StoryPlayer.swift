@@ -5,12 +5,13 @@ import UIKit
 
 /// Plays stories with AVPlayer: keeps going with the screen off, shows on the Lock Screen and in
 /// the Dynamic Island with real controls, plays what the family put in "Urmează" and then goes on
-/// through the folder it was started from, skips 15 seconds and, with a sleep timer, lowers the
-/// volume before it stops.
+/// through the folder it was started from, skips 15 seconds and, at bedtime, lowers the volume
+/// before it stops.
 @MainActor @Observable
 final class StoryPlayer {
-    /// The speeds in the Viteză menu.
-    nonisolated static let rates: [Float] = [0.75, 1, 1.25, 1.5, 2]
+    /// "După N povești" (the web's cycle): the player stops by itself after this many stories.
+    nonisolated static let stopChoices = [1, 2, 3, 5]
+    private static let stopKey = "kt-stop-after"
     private static let shuffleKey = "kt-shuffle"
 
     private(set) var current: Story?
@@ -34,27 +35,16 @@ final class StoryPlayer {
     private(set) var duration: Double = 0
     private(set) var failure: String?
     var rate: Float = 1 { didSet { if isPlaying { player.rate = rate }; updateNowPlaying() } }
-    /// "Oprire automată": off until someone sets it, and off again after it stopped the player.
-    var sleepTimer: SleepTimer = .never {
-        didSet { played = 0; sleepLeft = sleepTimer.seconds; lastTick = nil; setFade(1) }
+    /// Stop after this many stories in a row (1, 2, 3 or 5), remembered like on the web.
+    var stopAfter: Int = StoryPlayer.savedStopAfter() {
+        didSet { played = 0; UserDefaults.standard.set(stopAfter, forKey: Self.stopKey) }
     }
-    /// Seconds of listening left on a minutes timer.
-    private(set) var sleepLeft: Double = 0
     /// "Amestecat": the next story is a random one from the folder not heard yet in this run.
     var shuffle: Bool = UserDefaults.standard.bool(forKey: StoryPlayer.shuffleKey) {
         didSet { UserDefaults.standard.set(shuffle, forKey: Self.shuffleKey); pickShuffle() }
     }
-    /// Why the player stopped by itself, nil while a story is on.
-    enum Stop: Equatable {
-        /// Nothing more to play.
-        case finished
-        /// The sleep timer, at the end of a story.
-        case sleep
-        /// The sleep timer, in the middle of a story.
-        case sleepMidway
-    }
-    private(set) var stopped: Stop?
-    var ended: Bool { stopped != nil }
+    /// The player stopped by itself (the chosen number of stories ended): "Noapte bună".
+    private(set) var ended = false
     /// The full-screen player.
     var showsPlayer = false
 
@@ -62,9 +52,6 @@ final class StoryPlayer {
     @ObservationIgnored private var timeObserver: Any?
     @ObservationIgnored private var endObserver: NSObjectProtocol?
     @ObservationIgnored private var played = 0
-    @ObservationIgnored private var lastTick: Date?
-    /// The timer that stopped the player, for listening again.
-    @ObservationIgnored private var timerAgain: SleepTimer?
     /// Paused by a call or an alarm (not by a tap), so it may go on by itself afterwards.
     @ObservationIgnored private var wasInterrupted = false
     @ObservationIgnored private var heard: Set<String> = []
@@ -93,11 +80,8 @@ final class StoryPlayer {
         guard let current else { return false }
         return position > 5 || !history.isEmpty || (queue.firstIndex { $0.id == current.id } ?? 0) > 0
     }
-    /// With a timer in stories: how many more play after this one (0: it stops after it). Else nil.
-    var storiesUntilStop: Int? {
-        guard case .stories(let n) = sleepTimer else { return nil }
-        return UpNext.untilStop(stopAfter: n, played: played)
-    }
+    /// Stories finished in a row in this run (for the moon line in "Urmează").
+    var playedInRun: Int { played }
     /// What plays after this story: the first one in "Urmează", else the folder's next (or the shuffle pick).
     var following: Story? { nextStep?.story }
 
@@ -136,9 +120,19 @@ final class StoryPlayer {
         store?.stories.first { $0.id == id }
     }
 
+    nonisolated static func cycled(_ n: Int) -> Int {
+        let i = stopChoices.firstIndex(of: n) ?? 0
+        return stopChoices[(i + 1) % stopChoices.count]
+    }
+
     /// Playing on a speaker or in the car (AirPlay, CarPlay, car Bluetooth), for the frog sticker.
     private static var onSpeaker: Bool {
         AVAudioSession.sharedInstance().currentRoute.outputs.contains { [.airPlay, .carAudio].contains($0.portType) }
+    }
+
+    private static func savedStopAfter() -> Int {
+        let n = UserDefaults.standard.integer(forKey: stopKey)
+        return stopChoices.contains(n) ? n : 1
     }
 
     private func pickShuffle() {
@@ -147,13 +141,19 @@ final class StoryPlayer {
         shufflePick = pool.randomElement()
     }
 
+    /// The speed button: 1× → 1,25× → 1,5× → 0,75× → 1×.
+    func cycleRate() {
+        let all: [Float] = [1, 1.25, 1.5, 0.75]
+        rate = all[((all.firstIndex(of: rate) ?? 0) + 1) % all.count]
+    }
+
     // MARK: Playing
 
     /// Where a story that starts came from.
     private enum Origin { case chosen, upNext, folder, back }
 
     /// Starts `story` (from where it was paused), with `queue` to continue through after "Urmează".
-    /// `continued` is true when the previous story just ended, so a timer in stories keeps counting.
+    /// `continued` is true when the previous story just ended, so "După N povești" keeps counting.
     /// In kid mode, while another story plays, the child is asked "Acum sau După?" first.
     func play(_ story: Story, queue: [Story]? = nil, store: StoryStore, continued: Bool = false) async {
         if asksBeforeSwitching, !continued, let current, current.id != story.id, isPlaying || isLoading {
@@ -177,12 +177,11 @@ final class StoryPlayer {
         case .back: if self.queue.contains(where: { $0.id == story.id }) { anchor = story.id }
         case .upNext: break
         }
+        ended = false
         if current?.id == story.id {
             resume()
             return
         }
-        stopped = nil
-        timerAgain = nil
         if origin != .back, let current {
             history.append(current.id)
             if history.count > 50 { history.removeFirst() }
@@ -205,7 +204,7 @@ final class StoryPlayer {
             // Screenshots: no server, so show the story a third of the way in, paused.
             position = duration * 0.34
             isLoading = false
-            stopped = LaunchOptions.screen == "player-goodnight" ? .sleep : nil
+            ended = LaunchOptions.screen == "player-goodnight"
             return
         }
         // The picture is made while the audio link is fetched. The title goes out only together with
@@ -294,13 +293,7 @@ final class StoryPlayer {
 
     func resume() {
         guard current != nil, !lockedByKidMode else { return }
-        if let why = stopped {
-            // Stopped in the middle by the timer: go on from before the volume went down.
-            seek(to: why == .sleepMidway ? position - StoryPlayer.fadeSeconds : 0)
-            stopped = nil
-            if let timerAgain { sleepTimer = timerAgain }
-            timerAgain = nil
-        }
+        if ended { ended = false; seek(to: 0) }
         activateSession()
         player.playImmediately(atRate: rate)
         isPlaying = true
@@ -329,6 +322,9 @@ final class StoryPlayer {
         guard let step = nextStep, let store else { return }
         await start(step.story, queue: nil, store: store, origin: step.origin, continued: false)
     }
+
+    /// "Ascultă din nou" on the goodnight screen.
+    func restart() { resume() }
 
     /// ⏮: the start of this story, or (in its first 5 seconds) the story heard before it.
     func previous() async {
@@ -437,9 +433,7 @@ final class StoryPlayer {
         player.replaceCurrentItem(with: nil)
         current = nil
         isPlaying = false
-        stopped = nil
-        timerAgain = nil
-        sleepTimer = .never
+        ended = false
         showsPlayer = false
         MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
     }
@@ -450,41 +444,14 @@ final class StoryPlayer {
         guard current != nil, seconds.isFinite else { return }
         position = seconds
         if Int(seconds) % 5 == 0 { savePosition() }
-        countSleep()
         applySleepFade()
     }
 
-    /// Takes the time listened since the last tick off a minutes timer and stops at zero.
-    private func countSleep() {
-        guard case .minutes = sleepTimer, isPlaying else { lastTick = nil; return }
-        let now = Date()
-        if let lastTick { sleepLeft = max(0, sleepLeft - min(2, max(0, now.timeIntervalSince(lastTick)))) }
-        lastTick = now
-        guard sleepLeft <= 0 else { return }
-        pause()
-        stopForSleep(.sleepMidway)
-        updateNowPlaying()
-    }
-
-    /// The timer did its job: it is off again, and remembered in case the story is started again.
-    private func stopForSleep(_ why: Stop) {
-        timerAgain = sleepTimer.again
-        sleepTimer = .never
-        stopped = why
-    }
-
-    /// Lowers the volume over the last seconds before the sleep timer stops the player.
+    /// Lowers the volume over the last seconds of the story the player will stop after.
     private func applySleepFade() {
-        guard isPlaying else { return }
-        switch sleepTimer {
-        case .never:
-            setFade(1)
-        case .stories:
-            let last = storiesUntilStop == 0 || following == nil
-            setFade(last && duration > 0 ? StoryPlayer.fadeVolume(secondsLeft: remaining) : 1)
-        case .minutes:
-            setFade(StoryPlayer.fadeVolume(secondsLeft: sleepLeft))
-        }
+        guard isPlaying, duration > 0 else { return }
+        let last = played + 1 >= stopAfter || following == nil
+        setFade(last ? StoryPlayer.fadeVolume(secondsLeft: remaining) : 1)
     }
 
     /// 1 until the last `fadeSeconds`, then down to 0, eased so the drop is gentle.
@@ -501,7 +468,7 @@ final class StoryPlayer {
         }
     }
 
-    /// When a story ends: the next one plays until nothing is left or the sleep timer says stop.
+    /// When a story ends: the next one plays until the chosen number of stories is reached.
     private func didFinish() {
         guard let finished = current else { return }
         PlaybackMemory.setPosition(finished.id, nil)
@@ -511,17 +478,15 @@ final class StoryPlayer {
         trackBadge(.storyFinished(storyId: finished.id, folder: StoryLibrary.folderOf(finished), folders: Array(NSOrderedSet(array: folders)) as? [String] ?? [],
                                   secs: finished.durationSec, source: BadgeEvent.Source(rawValue: finished.source.rawValue),
                                   offline: fromDevice, kid: !(store?.kidFolders.isEmpty ?? true), speaker: Self.onSpeaker))
-        var enough = false
-        if case .stories(let n) = sleepTimer { enough = played >= n }
-        if let step = nextStep, !enough, let store {
+        if let step = nextStep, played < stopAfter, let store {
             Task { await start(step.story, queue: nil, store: store, origin: step.origin, continued: true) }
         } else {
             isPlaying = false
             setFade(1)
             // Several stories in a row, then the player stopped by itself: the little cloud.
-            if enough && played > 1 { trackBadge(.sleepStop) }
+            if stopAfter > 1 && played >= stopAfter { trackBadge(.sleepStop) }
             played = 0
-            if sleepTimer == .never { stopped = .finished } else { stopForSleep(.sleep) }
+            ended = true
             updateNowPlaying()
         }
     }

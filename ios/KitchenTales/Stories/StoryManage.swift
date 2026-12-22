@@ -10,8 +10,6 @@ import SwiftUI
 /// The player's ⋯, in the web's order: sharing, offline, cover, folder, text, voice, delete.
 struct StoryMoreMenu: View {
     let story: Story
-    /// Over a picture (the player): in a cream circle.
-    var onArt = false
     @Environment(StoryStore.self) private var store
     @Environment(StoryPlayer.self) private var player
     @Environment(ProfileStore.self) private var profile
@@ -58,7 +56,7 @@ struct StoryMoreMenu: View {
                 }
             }
         } label: {
-            if onArt { ArtCircleIcon(symbol: "ellipsis") } else { Image(systemName: "ellipsis") }
+            Image(systemName: "ellipsis")
         }
         .accessibilityLabel("Mai multe")
         .disabled(busy)

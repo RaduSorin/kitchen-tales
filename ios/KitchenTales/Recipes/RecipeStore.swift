@@ -94,10 +94,19 @@ final class RecipeStore {
         return Date().timeIntervalSince(date) < 7 * 86400
     }
 
-    /// The recipe left half-way in cook mode, with its step.
-    var cooking: (recipe: Recipe, step: Int)? {
-        guard let last = CookProgress.last, let step = CookProgress.step(last), let r = recipe(last) else { return nil }
-        return (r, step)
+    /// The hero on Acasă: the recipe being cooked, today's plan, then the newest.
+    var heroSlides: [HeroSlide] {
+        var slides: [HeroSlide] = []
+        func add(_ r: Recipe?, _ kind: HeroSlide.Kind) {
+            guard let r, !slides.contains(where: { $0.recipe.id == r.id }), slides.count < 3 else { return }
+            slides.append(HeroSlide(recipe: r, kind: kind))
+        }
+        if let last = CookProgress.last, let step = CookProgress.step(last), let r = recipe(last) {
+            add(r, .cooking(step: step))
+        }
+        add(today.first, .planned)
+        for r in recipes { add(r, slides.isEmpty || recipes.first?.id == r.id ? .newest : .fromBook) }
+        return slides
     }
 
     func search(_ text: String, category: String?) -> [Recipe] {
@@ -425,28 +434,16 @@ final class RecipeStore {
     /// What the next 7 days need, on the list: each planned cooking counts (twice planned, twice
     /// the amounts), scaled to its servings; a recipe's open lines are replaced by the new totals.
     /// Returns the lines added, or nil when the server refused.
-    func addPlanToShopping(from start: Date = Date()) async -> Int? {
-        await addPlanToShopping(on: Self.sevenDays(from: start))
-    }
-
     /// Whether the seven days from `start` have a dish to shop for (leftovers need nothing).
     func hasPlanToShop(from start: Date = Date()) -> Bool {
-        hasPlanToShop(on: Self.sevenDays(from: start))
-    }
-
-    static func sevenDays(from start: Date) -> [Date] {
         let first = Calendar.current.startOfDay(for: start)
-        return (0..<7).compactMap { Calendar.current.date(byAdding: .day, value: $0, to: first) }
-    }
-
-    func hasPlanToShop(on dates: [Date]) -> Bool {
-        let days = Set(dates.map { RecipeText.dayKey($0) })
+        let days = Set((0..<7).compactMap { Calendar.current.date(byAdding: .day, value: $0, to: first) }.map { RecipeText.dayKey($0) })
         return plan.contains { days.contains($0.day) && !$0.leftovers && recipe($0.recipeId) != nil }
     }
 
-    /// The same for the days given (the week on screen).
-    func addPlanToShopping(on dates: [Date]) async -> Int? {
-        let days = Set(dates.map { RecipeText.dayKey($0) })
+    func addPlanToShopping(from start: Date = Date()) async -> Int? {
+        let first = Calendar.current.startOfDay(for: start)
+        let days = Set((0..<7).compactMap { Calendar.current.date(byAdding: .day, value: $0, to: first) }.map { RecipeText.dayKey($0) })
         var factors: [String: Double] = [:]
         for e in plan where days.contains(e.day) && !e.leftovers {
             guard let r = recipe(e.recipeId) else { continue }
@@ -593,6 +590,29 @@ final class RecipeStore {
     private func save() {
         guard !demo else { return }
         cache.write(Saved(recipes: recipes, plan: plan, shopping: shopping, logs: logs), key: Self.cacheKey)
+    }
+}
+
+/// One page of the hero on Acasă.
+struct HeroSlide: Identifiable, Hashable {
+    enum Kind: Hashable { case cooking(step: Int), planned, newest, fromBook }
+    let recipe: Recipe
+    let kind: Kind
+    var id: String { recipe.id }
+
+    var eyebrow: String {
+        let time = recipe.minutes.map { " · " + RecipeText.formatMinutes($0) } ?? ""
+        switch kind {
+        case .cooking(let step): return "Continuă · pasul \(step + 1)"
+        case .planned: return "Azi în plan" + time
+        case .newest: return "Adăugată recent" + time
+        case .fromBook: return "Din caietul tău" + time
+        }
+    }
+
+    var primary: String {
+        if case .cooking = kind { return "Continuă" }
+        return "Gătește pas cu pas"
     }
 }
 

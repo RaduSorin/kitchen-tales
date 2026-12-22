@@ -21,9 +21,6 @@ struct StoryRedesignTests {
         #expect(PlayerNextLine.tail(next, left: 1) == " · apoi se oprește")
         #expect(PlayerNextLine.title(next, left: 0) == "Se oprește după povestea asta")
         #expect(PlayerNextLine.lead(nil, left: 3) == "")
-        // No timer in stories: it just goes on.
-        #expect(PlayerNextLine.spoken(next, left: nil) == "Urmează: Regele Leu")
-        #expect(PlayerNextLine.spoken(nil, left: nil) == "Nimic după povestea asta")
     }
 
     @Test func heroIsTheStoryToContinueElseTheStoryOfTheDay() throws {
@@ -74,16 +71,8 @@ struct StoryRedesignTests {
         #expect(LibraryView.stories(.favorites, all, saved: []).map(\.id) == ["a"])
     }
 
-    @Test func playerPictureLeavesRoomForTheControls() {
-        #expect(PlayerView.artHeight(CGSize(width: 390, height: 760), controls: 372) == 388)
-        #expect(PlayerView.artHeight(CGSize(width: 320, height: 500), controls: 372) == 170)
-        #expect(PlayerView.artHeight(CGSize(width: 300, height: 1000), controls: 372) == 336)
-    }
-
-    @Test func playerSaysWhereTheStoryIsFrom() {
-        let ours = Story(id: "a", title: "A", emoji: "⭐", collection: "Basme", source: .recording)
-        #expect(PlayerView.kicker(ours) == "Din Basme · vocea noastră")
-        #expect(PlayerView.rateLabel(1) == "1×")
-        #expect(PlayerView.rateLabel(1.25) == "1,25×")
+    @Test func librarySearchPrompt() {
+        #expect(LibraryView.prompt(1) == "Caută într-o poveste")
+        #expect(LibraryView.prompt(10) == "Caută în 10 povești")
     }
 }

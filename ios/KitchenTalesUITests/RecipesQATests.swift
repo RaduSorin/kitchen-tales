@@ -318,7 +318,9 @@ final class RecipesQATests: QABase {
         expect("Săptămâna mea", .staticText)
 
         // The demo already has three meals today. Add two more without losing the date.
-        tap("Săptămâna următoare", .button)
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.6))
+            .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.6)))
+        settle(1)
         tap("Înapoi la azi", .button)
         tap("Opțiuni pentru Suc de portocale", .button)
         if tap("Adaugă o rețetă", .button) {
@@ -357,8 +359,10 @@ final class RecipesQATests: QABase {
 
         launch(area: "recipes", tab: "week")
         tap("Cumpărături", .button)
+        tap("Vezi lista de cumpărături", .button)
         expect("Cumpărături", .staticText)
         goBack()
+        tap("Cumpărături", .button)
         tap("Pune în listă ·", .button, exact: false)
         check(toast(containing: "în listă"), "toast after putting the week on the list")
         shot("week-put-week-on-list")

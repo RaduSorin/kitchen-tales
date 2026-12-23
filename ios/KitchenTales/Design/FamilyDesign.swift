@@ -115,21 +115,37 @@ struct FamilyLead<Art: View, Tools: View, Detail: View>: View {
         .foregroundStyle(.white)
         .padding(.horizontal, FamilyLayout.gutter)
         .padding(.bottom, FamilyLayout.overlap + 20)
-        .frame(maxWidth: .infinity, minHeight: palette == .stories ? 330 : 300)
+        .frame(maxWidth: .infinity, minHeight: palette == .stories ? 330 : 350)
         .background {
             palette.photoInk.overlay { art() }
                 .overlay {
                     if opaque || contrast == .increased || size.isAccessibilitySize {
                         palette.photoInk
                     } else {
-                        LinearGradient(colors: [.black.opacity(0.76), .black.opacity(0.58), .black.opacity(0.55),
-                                                .black.opacity(0.62), .black.opacity(0.9)],
-                                       startPoint: .top, endPoint: .bottom)
-                        LinearGradient(colors: [.black.opacity(0.46), .clear], startPoint: .leading, endPoint: .trailing)
+                        if palette == .stories { storyShade } else { photoShade }
                     }
                 }
                 .clipped().leadBackdrop().accessibilityHidden(true)
         }
+    }
+}
+
+private extension FamilyLead {
+    @ViewBuilder var storyShade: some View {
+        LinearGradient(colors: [.black.opacity(0.76), .black.opacity(0.58), .black.opacity(0.55),
+                                .black.opacity(0.62), .black.opacity(0.9)],
+                       startPoint: .top, endPoint: .bottom)
+        LinearGradient(colors: [.black.opacity(0.46), .clear], startPoint: .leading, endPoint: .trailing)
+    }
+
+    /// Dark only behind the greeting and the dish name, so the food stays visible in between.
+    var photoShade: some View {
+        LinearGradient(stops: [.init(color: .black.opacity(0.66), location: 0),
+                               .init(color: .black.opacity(0.52), location: 0.28),
+                               .init(color: .black.opacity(0.12), location: 0.44),
+                               .init(color: .black.opacity(0.58), location: 0.66),
+                               .init(color: .black.opacity(0.86), location: 1)],
+                       startPoint: .top, endPoint: .bottom)
     }
 }
 

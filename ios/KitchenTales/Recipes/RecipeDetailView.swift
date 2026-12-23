@@ -715,7 +715,7 @@ extension Recipe {
 
 /// iOS 26 lays a paper-coloured haze over the top of a scroll view. Over the photo it lightens the
 /// dark gradient, so the clock turned black on a dark picture; without it iOS picks white.
-private struct ClearTopEdge: ViewModifier {
+struct ClearTopEdge: ViewModifier {
     let clear: Bool
 
     func body(content: Content) -> some View {

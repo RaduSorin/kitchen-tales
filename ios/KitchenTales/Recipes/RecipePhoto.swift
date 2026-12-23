@@ -24,7 +24,7 @@ struct RecipePhoto: View {
                     Image(uiImage: image).resizable().scaledToFill()
                         .transition(.opacity)
                 } else {
-                    RecipeLabel(title: recipe.title, category: recipe.category)
+                    RecipeLabel(category: recipe.category)
                 }
             }
             .clipped()
@@ -64,12 +64,9 @@ struct RecipePhoto: View {
     }
 }
 
-/// A recipe without a photo, as drawn in the "Etichetă" concept: a dark card tinted by the recipe's
-/// category, with a thin gold frame, the category in small gold capitals, the title in the serif
-/// and a short gold rule. Below 90 pt wide only the category's gold line drawing is shown
-/// (a bowl, a pan, a loaf or a glass), so thumbnails stay readable.
+/// A recipe without a photo: a warm card with the line drawing of its category (a bowl, a pan, a
+/// loaf or a glass). The name is always written next to it, so the card does not repeat it.
 struct RecipeLabel: View {
-    let title: String
     let category: String
 
     enum Kind: Equatable { case bowl, pan, bread, glass }
@@ -83,51 +80,18 @@ struct RecipeLabel: View {
         return .pan
     }
 
-    /// Warm, muted tints (light centre, dark edge) per drawing.
-    nonisolated static func tint(_ kind: Kind) -> (UInt32, UInt32) {
-        switch kind {
-        case .bowl: (0x3A321A, 0x2A2413)
-        case .pan: (0x3D261A, 0x2B1B13)
-        case .bread: (0x3A2E1F, 0x2A2117)
-        case .glass: (0x1C323B, 0x14232A)
-        }
-    }
+    /// Warm tints (light centre, darker edge) for the light and the dark look.
+    private static let centre = Color(light: 0xF8E7D3, dark: 0x3D261A)
+    private static let edge = Color(light: 0xEBD2B6, dark: 0x2B1B13)
 
     var body: some View {
-        let kind = Self.kind(category)
-        let (light, dark) = Self.tint(kind)
         GeometryReader { geo in
             let w = geo.size.width, h = geo.size.height
-            let s = min(w, h)
+            let s = min(w, h) * (w < 90 ? 0.62 : 0.5)
             ZStack {
-                RadialGradient(colors: [Color(hex: light), Color(hex: dark)], center: UnitPoint(x: 0.5, y: 0.35),
+                RadialGradient(colors: [Self.centre, Self.edge], center: UnitPoint(x: 0.5, y: 0.4),
                                startRadius: 0, endRadius: max(w, h) * 0.8)
-                if w < 90 {
-                    RecipeLabelDrawing(kind: kind).frame(width: s * 0.62, height: s * 0.62)
-                } else {
-                    let inset: CGFloat = w < 160 ? 7 : 10
-                    RoundedRectangle(cornerRadius: 6, style: .continuous)
-                        .strokeBorder(Theme.accent.opacity(0.32), lineWidth: 1)
-                        .padding(inset)
-                    VStack(spacing: s * 0.05) {
-                        if !category.isEmpty {
-                            Text(category.uppercased())
-                                .font(.system(size: max(8, min(13, w * 0.062)), weight: .bold))
-                                .tracking(1.6)
-                                .foregroundStyle(Theme.accent)
-                                .lineLimit(1)
-                        }
-                        Text(title.isEmpty ? "Rețetă nouă" : title)
-                            .font(.system(size: max(14, min(40, w * 0.115)), weight: .semibold, design: .serif))
-                            .foregroundStyle(Theme.text)
-                            .multilineTextAlignment(.center)
-                            .lineLimit(3)
-                            .minimumScaleFactor(0.7)
-                        Rectangle().fill(Theme.accent.opacity(0.7)).frame(width: max(14, w * 0.1), height: 1)
-                            .padding(.top, 2)
-                    }
-                    .padding(.horizontal, inset + 12)
-                }
+                RecipeLabelDrawing(kind: Self.kind(category)).frame(width: s, height: s)
             }
             .frame(width: w, height: h)
         }

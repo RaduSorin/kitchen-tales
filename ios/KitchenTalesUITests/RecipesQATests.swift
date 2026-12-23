@@ -16,12 +16,12 @@ final class RecipesQATests: QABase {
 
     func testR01c_UnplannedDay() {
         launch(area: "recipes", tab: "home", screen: "home-unplanned", extra: ["-kt-cook-last", "none"])
-        expect("Ce gătim azi?", .staticText)
-        expect("Deschide săptămâna", .button)
+        expect("Idei pentru azi", .staticText)
+        expect("în meniul de azi", .button, exact: false)
         expect("Cumpărături", .button, exact: false)
         shot("home-unplanned")
         audit("home-unplanned")
-        tap("Deschide săptămâna", .button)
+        tap("Săptămâna mea", .button, exact: false)
         expect("Săptămâna mea", .staticText)
     }
 

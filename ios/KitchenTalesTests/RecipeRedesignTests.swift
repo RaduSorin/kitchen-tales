@@ -27,11 +27,18 @@ struct RecipeRedesignTests {
     }
 
     @Test func tileLineUnderThePhoto() {
-        #expect(RecipeTile.meta(Recipe(id: "one", title: "x", category: "", servings: 1)) == "1 porție")
-        #expect(RecipeTile.meta(Recipe(id: "many", title: "x", category: "", servings: 20)) == "20 de porții")
-        #expect(RecipeTile.meta(Recipe(id: "a", title: "x", category: "", servings: 4, minutes: 90)) == "1 h 30 · 4 porții")
-        #expect(RecipeTile.meta(Recipe(id: "b", title: "x", category: "", servings: 8, minutes: 45, mine: false, spaceName: "Ana")) == "45 min · de la Ana")
-        #expect(RecipeTile.meta(Recipe(id: "c", title: "x", category: "")) == "")
+        #expect(RecipeTile.time(Recipe(id: "a", title: "x", category: "", servings: 4, minutes: 90)) == "1 h 30")
+        #expect(RecipeTile.time(Recipe(id: "b", title: "x", category: "", servings: 8, minutes: 45, mine: false, spaceName: "Ana")) == "45 min")
+        #expect(RecipeTile.time(Recipe(id: "c", title: "x", category: "", servings: 4)) == nil)
+    }
+
+    @Test func firstIdeaWithAPhotoLeads() {
+        func idea(_ id: String, photo: String? = nil) -> TodayIdea {
+            TodayIdea(recipe: Recipe(id: id, title: id, category: "", demoPhoto: photo), kind: .noua, why: "", meta: "")
+        }
+        #expect(TodayIdeas.photoFirst([idea("a"), idea("b", photo: "ciorba"), idea("c")]).map(\.id) == ["b", "a", "c"])
+        #expect(TodayIdeas.photoFirst([idea("a"), idea("b")]).map(\.id) == ["a", "b"])
+        #expect(TodayIdeas.photoFirst([]).isEmpty)
     }
 
     @Test func longStepsGetSmaller() {

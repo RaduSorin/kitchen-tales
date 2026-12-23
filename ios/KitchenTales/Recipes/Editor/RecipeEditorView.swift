@@ -137,7 +137,7 @@ struct RecipeEditorView: View {
                 } else if let demo = draft.recipe.demoPhoto, let image = DemoPhotos.image(demo) {
                     Color.clear.overlay { Image(uiImage: image).resizable().scaledToFill() }.clipped()
                 } else {
-                    RecipeLabel(title: draft.recipe.title, category: draft.recipe.category)
+                    RecipeLabel(category: draft.recipe.category)
                 }
             }
             .frame(height: hasPhoto ? 156 : 108)

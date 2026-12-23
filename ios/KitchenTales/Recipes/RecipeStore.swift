@@ -640,6 +640,12 @@ struct HeroSlide: Identifiable, Hashable {
         if case .cooking = kind { return "Continuă" }
         return "Gătește pas cu pas"
     }
+
+    /// The button on the photo.
+    var shortAction: String {
+        if case .cooking = kind { return "Continuă" }
+        return "Gătește"
+    }
 }
 
 /// Where cooking mode stopped, per recipe, so Acasă can offer "Continuă" (like the web's

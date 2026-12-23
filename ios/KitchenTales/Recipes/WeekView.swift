@@ -122,7 +122,7 @@ struct WeekView: View {
     private var columns: some View {
         GeometryReader { geo in
             let count = CGFloat(Self.perScreen(size))
-            let width = max(1, ((geo.size.width - 2 * Self.edge) / count).rounded(.down))
+            let width = max(1, (geo.size.width - 2 * Self.edge) / count)
             ScrollView(.horizontal) {
                 LazyHStack(spacing: 0) {
                     ForEach(days, id: \.self) { day in

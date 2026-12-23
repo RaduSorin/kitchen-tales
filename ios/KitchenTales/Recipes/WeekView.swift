@@ -115,10 +115,14 @@ struct WeekView: View {
         return size >= .xLarge ? 2 : 3
     }
 
+    /// The strip's margin and each column's own padding. They are equal, so the neighbouring days end
+    /// exactly at the screen's edge instead of showing a sliver of cut letters.
+    static let edge: CGFloat = 8
+
     private var columns: some View {
         GeometryReader { geo in
             let count = CGFloat(Self.perScreen(size))
-            let width = max(1, ((geo.size.width - 22) / count).rounded(.down))
+            let width = max(1, ((geo.size.width - 2 * Self.edge) / count).rounded(.down))
             ScrollView(.horizontal) {
                 LazyHStack(spacing: 0) {
                     ForEach(days, id: \.self) { day in
@@ -129,7 +133,7 @@ struct WeekView: View {
                 }
                 .scrollTargetLayout()
             }
-            .contentMargins(.horizontal, 11, for: .scrollContent)
+            .contentMargins(.horizontal, Self.edge, for: .scrollContent)
             .scrollPosition(id: $visible, anchor: .leading)
             .scrollTargetBehavior(.viewAligned)
             .scrollIndicators(.hidden)
@@ -278,7 +282,7 @@ private struct DayColumn: View {
             .scrollIndicators(.hidden)
             .refreshable { await store.refresh() }
         }
-        .padding(.horizontal, 5)
+        .padding(.horizontal, WeekView.edge)
     }
 
     private var head: some View {

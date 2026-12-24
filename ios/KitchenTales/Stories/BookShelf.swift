@@ -251,7 +251,7 @@ private struct Spine: View {
                 // The title runs top to bottom; its slot is as tall as the spine allows.
                 GeometryReader { g in
                     Text(story.title)
-                        .font(.system(.caption, design: .serif, weight: .semibold))
+                        .font(.system(.footnote, design: .serif, weight: .semibold))
                         .foregroundStyle(FamilyPalette.coverIvory)
                         .tracking(0.3)
                         .lineLimit(1)

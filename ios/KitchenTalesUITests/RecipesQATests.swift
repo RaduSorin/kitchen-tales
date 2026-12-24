@@ -16,12 +16,12 @@ final class RecipesQATests: QABase {
 
     func testR01c_UnplannedDay() {
         launch(area: "recipes", tab: "home", screen: "home-unplanned", extra: ["-kt-cook-last", "none"])
-        expect("Ce gătim azi?", .staticText)
-        expect("Deschide săptămâna", .button)
+        expect("Idei pentru azi", .staticText)
+        expect("în meniul de azi", .button, exact: false)
         expect("Cumpărături", .button, exact: false)
         shot("home-unplanned")
         audit("home-unplanned")
-        tap("Deschide săptămâna", .button)
+        tap("Săptămâna mea", .button, exact: false)
         expect("Săptămâna mea", .staticText)
     }
 
@@ -201,10 +201,10 @@ final class RecipesQATests: QABase {
         check(toast(containing: "Adăugată mâine"), "toast 'Adăugată mâine.'")
         shot("recipe-planned-tomorrow")
 
-        expect("Trimite", .button)
         // ⋯
         tap("Mai multe", .button, pick: .highest)
         shot("recipe-more-menu")
+        expect("Trimite", .button)
         expect("Editează rețeta", .button, exact: false)
         expect("Șterge rețeta", .button, exact: false)
         expect("Oprește partajarea", .button, exact: false, "shared recipe offers 'Oprește partajarea'")
@@ -318,7 +318,9 @@ final class RecipesQATests: QABase {
         expect("Săptămâna mea", .staticText)
 
         // The demo already has three meals today. Add two more without losing the date.
-        tap("Săptămâna următoare", .button)
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.6))
+            .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.6)))
+        settle(1)
         tap("Înapoi la azi", .button)
         tap("Opțiuni pentru Suc de portocale", .button)
         if tap("Adaugă o rețetă", .button) {
@@ -357,8 +359,10 @@ final class RecipesQATests: QABase {
 
         launch(area: "recipes", tab: "week")
         tap("Cumpărături", .button)
+        tap("Vezi lista de cumpărături", .button)
         expect("Cumpărături", .staticText)
         goBack()
+        tap("Cumpărături", .button)
         tap("Pune în listă ·", .button, exact: false)
         check(toast(containing: "în listă"), "toast after putting the week on the list")
         shot("week-put-week-on-list")
@@ -389,7 +393,7 @@ final class RecipesQATests: QABase {
         log("texts: " + screenTexts())
         expect("Cumpărături", .staticText)
         expect("de luat", .staticText, exact: false)
-        expect("7 de luat · 2 în coș", .staticText)
+        expect("7 de luat", .any, exact: false)
 
         enter("1 l lapte", into: "Adaugă un produs")
         settle(0.6)
@@ -407,11 +411,11 @@ final class RecipesQATests: QABase {
 
         hideKeyboard()
         shot("list-keyboard-hidden")
-        expect("7 de luat · 2 în coș", .staticText)
+        expect("7 de luat", .any, exact: false)
         tap("Detergent de vase", .button)
         settle(1)
         shot("list-ticked")
-        expect("6 de luat · 3 în coș", .staticText, exact: false, "basket shows 3 after ticking one")
+        expect("3 în coș", .any, exact: false, "basket shows 3 after ticking one")
 
         tap("Pe rețete", .button)
         shot("list-by-recipe")

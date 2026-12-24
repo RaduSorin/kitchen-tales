@@ -34,7 +34,7 @@ struct InsigneView: View {
         let recent = badges.latest(BadgeCatalog.all, 3)
         let closest = PinStatus.closest(badges.state)
         ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
+            VStack(alignment: .leading, spacing: 24) {
                 HStack {
                     VStack(alignment: .leading, spacing: 4) {
                         Text("Insigne").font(.ktLargeTitle).accessibilityAddTraits(.isHeader)
@@ -50,44 +50,28 @@ struct InsigneView: View {
                     }
                     .frame(width: 56, height: 56).accessibilityHidden(true)
                 }
-                VStack(spacing: 12) {
+                VStack(spacing: 16) {
                     cover(.passport)
                     cover(.album)
                 }
                 if !recent.isEmpty {
-                    FamilyHeading(title: PinPage.recent.title, palette: palette) { all(.recent) }
-                    PinGrid(items: recent) { open = $0 }
+                    VStack(alignment: .leading, spacing: 8) {
+                        FamilyHeading(title: PinPage.recent.title, palette: palette) { all(.recent) }
+                        PinGrid(items: recent) { open = $0 }
+                    }
                 } else {
                     Text("Scrie prima rețetă sau ascultă o poveste până la capăt pentru a primi o insignă.")
                         .font(.ktBody).foregroundStyle(palette.muted)
                 }
                 if !closest.isEmpty {
-                    FamilyHeading(title: PinPage.close.title, palette: palette) { all(.close) }
-                    ForEach(closest.prefix(3)) { badge in
-                        let status = PinStatus(badge, badges.state)
-                        Button { open = badge } label: {
-                            HStack(spacing: 12) {
-                                EnamelPin(key: badge.id).frame(width: 58, height: 58)
-                                VStack(alignment: .leading, spacing: 8) {
-                                    FamilyLayout.row(size) {
-                                        Text(badge.name).font(.headline).frame(maxWidth: .infinity, alignment: .leading)
-                                        Text(status.progress).font(.footnote.monospacedDigit()).foregroundStyle(palette.muted)
-                                    }
-                                    ProgressView(value: status.fraction).tint(palette.accent).accessibilityHidden(true)
-                                }
-                                RowChevron(palette: palette)
-                            }
-                            .multilineTextAlignment(.leading).contentShape(Rectangle())
-                        }
-                        .buttonStyle(PressableStyle())
-                    }
+                    nearest(Array(closest.prefix(3)))
                 }
             }
             .foregroundStyle(palette.ink)
             .padding(.horizontal, FamilyLayout.gutter).padding(.bottom, 32)
             .frame(maxWidth: 650)
         }
-        .background { FamilyPaper(palette: palette).ignoresSafeArea() }
+        .plainGround(palette)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             if standalone {
@@ -114,11 +98,39 @@ struct InsigneView: View {
         }
     }
 
+    private func nearest(_ items: [Badge]) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            FamilyHeading(title: PinPage.close.title, palette: palette) { all(.close) }
+            VStack(spacing: 16) {
+                ForEach(items) { badge in
+                    Button { open = badge } label: { nearestRow(badge) }
+                        .buttonStyle(PressableStyle())
+                }
+            }
+        }
+    }
+
+    private func nearestRow(_ badge: Badge) -> some View {
+        let status = PinStatus(badge, badges.state)
+        return HStack(spacing: 16) {
+            EnamelPin(key: badge.id).frame(width: 58, height: 58)
+            VStack(alignment: .leading, spacing: 8) {
+                FamilyLayout.row(size) {
+                    Text(badge.name).font(.headline).frame(maxWidth: .infinity, alignment: .leading)
+                    Text(status.progress).font(.footnote.monospacedDigit()).foregroundStyle(palette.muted)
+                }
+                ProgressView(value: status.fraction).tint(palette.accent).accessibilityHidden(true)
+            }
+            RowChevron(palette: palette)
+        }
+        .multilineTextAlignment(.leading).contentShape(Rectangle())
+    }
+
     private func all(_ route: PinPage) -> some View {
         Button { page = route } label: {
             HStack(spacing: 4) {
                 Text("Toate")
-                Image(systemName: "chevron.right").font(.caption.bold())
+                Image(systemName: "chevron.right").font(.footnote.bold())
             }
             .frame(minHeight: 44)
         }
@@ -140,9 +152,9 @@ struct InsigneView: View {
                 Image(systemName: "chevron.right").familyCircle(book.palette, size: 32).accessibilityHidden(true)
             }
             .multilineTextAlignment(.leading).foregroundStyle(.white)
-            .padding(18).frame(minHeight: 144)
+            .padding(16).frame(minHeight: 144)
             .background { PinCover(book: book) }
-            .clipShape(RoundedRectangle(cornerRadius: 22))
+            .clipShape(RoundedRectangle(cornerRadius: 24))
         }
         .buttonStyle(PressableStyle())
         .accessibilityIdentifier("insigne." + book.rawValue)
@@ -196,24 +208,24 @@ struct PinGallery: View {
                                         .labelStyle(.iconOnly).frame(width: 44, height: 44)
                                 }
                             }
-                            .padding(.horizontal, 12).frame(minHeight: 48)
-                            .background(palette.secondarySurface, in: RoundedRectangle(cornerRadius: 14))
+                            .padding(.horizontal, 16).frame(minHeight: 48)
+                            .background(palette.secondarySurface, in: RoundedRectangle(cornerRadius: 16))
                         } else if book != nil {
                             FamilySections(palette: palette, items: [0, 1, 2], selection: filter,
                                            label: { ["Toate", "Obținute", "De obținut"][$0] }) { filter = $0 }
                         }
                         groups
                     }
-                    .padding(20).padding(.bottom, 30)
+                    .padding(16).padding(.bottom, 32)
                     .frame(maxWidth: 650, alignment: .leading)
-                    .background { FamilyPaper(palette: palette).clipShape(RoundedRectangle(cornerRadius: 25)) }
+                    .background(palette.paper, in: RoundedRectangle(cornerRadius: Theme.Radius.sheet))
                     .padding(.top, -24)
                 }
                 .foregroundStyle(palette.ink)
             }
             .scrollDismissesKeyboard(.immediately)
             .leadReachesTop()
-            .background { FamilyPaper(palette: palette).ignoresSafeArea() }
+            .plainGround(palette)
             .tint(palette.accent)
             .onScrollGeometryChange(for: Bool.self) { geometry in
                 geometry.contentOffset.y + geometry.contentInsets.top > 52
@@ -222,10 +234,10 @@ struct PinGallery: View {
                 if scrolled {
                     Button { dismiss() } label: {
                         Image(systemName: "chevron.left").familyCircle(palette)
-                            .shadow(color: palette.photoInk.opacity(0.16), radius: 5, y: 2)
+                            .softShadow()
                     }
                     .accessibilityLabel("Închide")
-                    .padding(.leading, 14)
+                    .padding(.leading, 16)
                 }
             }
             .accessibilityAction(.escape) { dismiss() }
@@ -290,7 +302,7 @@ struct PinGallery: View {
             }
         }
         .foregroundStyle(.white)
-        .padding(.horizontal, 20).padding(.bottom, 44)
+        .padding(.horizontal, 16).padding(.bottom, 44)
         .frame(maxWidth: .infinity, minHeight: 200, alignment: .bottomLeading)
         .background {
             if let book { PinCover(book: book).leadBackdrop() }
@@ -329,14 +341,14 @@ struct InsigneRow: View {
         let palette: FamilyPalette = night ? .stories : .kitchen
         let latest = badges.latest(BadgeCatalog.all, 3)
         let waiting = BadgeCatalog.stickers.contains(where: badges.waiting)
-        HStack(spacing: 14) {
+        HStack(spacing: 16) {
             Image(systemName: "star")
                 .foregroundStyle(palette.accent)
                 .frame(width: 44, height: 44)
                 .background(palette.accent.opacity(0.12), in: Circle())
                 .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: 6) {
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(spacing: 8) {
                     Text("Insigne").font(.headline).foregroundStyle(palette.ink)
                     if waiting {
                         Circle().fill(Theme.danger).frame(width: 7, height: 7)
@@ -348,7 +360,7 @@ struct InsigneRow: View {
             Spacer(minLength: 4)
             // With the largest text the words need the whole row: the stamps step aside.
             if !typeSize.isAccessibilitySize {
-                HStack(spacing: -10) {
+                HStack(spacing: -8) {
                     ForEach(latest) { b in
                         EnamelPin(key: b.id)
                             .frame(width: 34, height: 34)

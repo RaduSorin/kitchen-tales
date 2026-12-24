@@ -48,7 +48,7 @@ struct NewRecipeWaysView: View {
                     .font(.ktTitle)
                     .foregroundStyle(Theme.text)
                     .accessibilityAddTraits(.isHeader)
-                    .padding(.bottom, 20)
+                    .padding(.bottom, 24)
                 if !draft.importing.isEmpty {
                     importProgress
                 } else {
@@ -59,14 +59,14 @@ struct NewRecipeWaysView: View {
                     default: ways
                     }
                 }
-                if !importingSource { failure.padding(.top, 14) }
+                if !importingSource { failure.padding(.top, 16) }
             }
-            .padding(.horizontal, 20)
+            .padding(.horizontal, 16)
             .padding(.top, 8)
             .padding(.bottom, 40)
         }
         .scrollDismissesKeyboard(.interactively)
-        .background { FamilyPaper(palette: .kitchen).ignoresSafeArea() }
+        .plainGround()
         .keyboardDoneButton()
         .onChange(of: draft.error) { _, message in
             if !message.isEmpty {
@@ -98,13 +98,13 @@ struct NewRecipeWaysView: View {
             Text("Rețetă nouă").font(.headline).frame(maxWidth: .infinity)
             Color.clear.frame(width: 44, height: 1)
         }
-        .padding(.bottom, 20)
+        .padding(.bottom, 24)
     }
 
     @ViewBuilder private var importProgress: some View {
         if draft.mode == .paste, let link = EditorText.asLink(draft.paste),
            let host = URL(string: link)?.host {
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: 8) {
                 Text("Sursa rețetei").font(.footnote).foregroundStyle(Theme.muted)
                 Label(host, systemImage: "link").font(.headline)
             }
@@ -136,14 +136,14 @@ struct NewRecipeWaysView: View {
                 .font(.ktCallout)
                 .foregroundStyle(Theme.danger)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(14)
+                .padding(16)
                 .background(Theme.surface, in: RoundedRectangle(cornerRadius: 16))
                 .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Theme.danger.opacity(0.35)))
         }
     }
 
     private func importAction(_ title: String, disabled: Bool, action: @escaping () -> Void) -> some View {
-        VStack(spacing: 12) {
+        VStack(spacing: 16) {
             failure
             Button {
                 focused = false
@@ -170,7 +170,7 @@ struct NewRecipeWaysView: View {
 
     private var ways: some View {
         VStack(spacing: 4) {
-            pasteLink.ktCard(padding: 14).padding(.bottom, 8)
+            pasteLink.ktCard().padding(.bottom, 8)
             way("link", "Din link sau text", "Site, videoclip sau text copiat") { draft.mode = .paste }
             divider
             way("camera", "Din poză", "O pagină sau mai multe") { pickingPages = true }
@@ -192,9 +192,9 @@ struct NewRecipeWaysView: View {
     /// paste button reads the clipboard without the "permite lipirea" question.
     private var pasteLink: some View {
         FamilyLayout.row(size) {
-            VStack(alignment: .leading, spacing: 3) {
+            VStack(alignment: .leading, spacing: 4) {
                 Text("Ai copiat un link?").font(.headline).foregroundStyle(Theme.text)
-                Text("Lipește-l pentru import.").font(.system(.footnote)).foregroundStyle(Theme.muted)
+                Text("Lipește-l pentru import.").font(.ktFootnote).foregroundStyle(Theme.muted)
             }
             Spacer(minLength: 4)
             PasteButton(payloadType: String.self) { found in
@@ -202,7 +202,7 @@ struct NewRecipeWaysView: View {
             }
             .labelStyle(.titleOnly)
             .controlSize(.large)
-            .buttonBorderShape(.capsule)
+            .buttonBorderShape(.roundedRectangle(radius: Theme.Radius.card))
             .tint(Theme.accent)
         }
     }
@@ -246,18 +246,18 @@ struct NewRecipeWaysView: View {
             Text("Pozele rețetei, în ordine").font(.ktBodyEmphasis).foregroundStyle(Theme.text)
             if !draft.pages.isEmpty {
                 ScrollView(.horizontal) {
-                    HStack(spacing: 10) {
+                    HStack(spacing: 8) {
                         ForEach(Array(draft.pages.enumerated()), id: \.offset) { i, page in
                             Image(uiImage: page).resizable().scaledToFill()
                                 .frame(width: 84, height: 112)
                                 .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                                 .overlay(alignment: .bottomLeading) {
-                                    Text("\(i + 1)").font(.system(.caption, weight: .bold)).foregroundStyle(Theme.onAccent)
-                                        .frame(width: 22, height: 22).background(Circle().fill(Theme.accent)).padding(6)
+                                    Text("\(i + 1)").font(.system(.footnote, weight: .bold)).foregroundStyle(Theme.onAccent)
+                                        .frame(width: 22, height: 22).background(Circle().fill(Theme.accent)).padding(8)
                                 }
                                 .overlay(alignment: .topTrailing) {
                                     Button { draft.pages.remove(at: i) } label: {
-                                        Image(systemName: "xmark").font(.system(size: 11, weight: .heavy)).foregroundStyle(.white)
+                                        Image(systemName: "xmark").font(.system(size: 11, weight: .bold)).foregroundStyle(.white)
                                             .frame(width: 24, height: 24).background(Circle().fill(.black.opacity(0.6)))
                                             .frame(width: 44, height: 44)
                                             .contentShape(Rectangle())
@@ -274,7 +274,7 @@ struct NewRecipeWaysView: View {
                     Label(draft.pages.isEmpty ? "Alege o poză" : "Încă o pagină", systemImage: "plus")
                         .font(.ktButton).foregroundStyle(Theme.text)
                         .frame(maxWidth: .infinity, minHeight: 48)
-                        .background(Capsule().fill(Theme.surface2))
+                        .background(Theme.surface2, in: RoundedRectangle(cornerRadius: Theme.Radius.card))
                 }
                 .buttonStyle(.plain)
             }
@@ -329,7 +329,7 @@ struct NewRecipeWaysView: View {
                     Spacer(minLength: 4)
                     Text("Schimbă").font(.system(.footnote, weight: .semibold)).foregroundStyle(Theme.accent)
                 }
-                .padding(.horizontal, 12).padding(.vertical, 10)
+                .padding(.horizontal, 16).padding(.vertical, 8)
                 .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.accent.opacity(0.08)))
             }
             .buttonStyle(.plain)
@@ -343,7 +343,7 @@ struct NewRecipeWaysView: View {
             Spacer()
             EditorStepper(value: draft.genServings, min: 1, max: 20) { draft.genServings = $0 }
         }
-        Text("Aparate folosite").font(.ktBodyEmphasis).foregroundStyle(Theme.text).padding(.top, 2)
+        Text("Aparate folosite").font(.ktBodyEmphasis).foregroundStyle(Theme.text).padding(.top, 4)
         if !kitchenTools.isEmpty {
             FlowLayout(spacing: 8) {
                 ForEach(kitchenTools, id: \.self) { t in
@@ -386,14 +386,14 @@ struct NewRecipeWaysView: View {
     }
 
     private func idea(_ x: RecipeIdea) -> some View {
-        VStack(alignment: .leading, spacing: 5) {
-            Text(x.title).font(.system(.title3, design: .serif, weight: .semibold)).foregroundStyle(Theme.text)
+        VStack(alignment: .leading, spacing: 4) {
+            Text(x.title).font(.ktTitle3).foregroundStyle(Theme.text)
             if let d = x.description { Text(d).font(.ktCallout).foregroundStyle(Theme.text.opacity(0.85)) }
             let meta = ([x.minutes.map(RecipeText.formatMinutes)].compactMap { $0 } + x.tools).joined(separator: " · ")
             if !meta.isEmpty { Text(meta).font(.ktFootnote).foregroundStyle(Theme.muted) }
             if !x.missing.isEmpty { Text("Îți mai trebuie: \(x.missing.joined(separator: ", "))").font(.ktFootnote).foregroundStyle(Theme.accent) }
             if diet != nil || x.kcal != nil {
-                HStack(spacing: 6) {
+                HStack(spacing: 8) {
                     if diet != nil { tag("potrivit pentru familie") }
                     if let k = x.kcal { tag("\(k) kcal / porție") }
                 }
@@ -402,22 +402,22 @@ struct NewRecipeWaysView: View {
         }
         .multilineTextAlignment(.leading)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(14)
-        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Theme.surface2))
+        .padding(16)
+        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Theme.surface2))
     }
 
     private func tag(_ text: String) -> some View {
-        Text(text).font(.system(.caption, weight: .semibold)).foregroundStyle(Theme.accent)
-            .padding(.horizontal, 8).padding(.vertical, 3)
+        Text(text).font(.system(.footnote, weight: .semibold)).foregroundStyle(Theme.accent)
+            .padding(.horizontal, 8).padding(.vertical, 4)
             .background(Capsule().fill(Theme.accent.opacity(0.14)))
     }
 
     // MARK: Parts
 
     private func panel<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: 12) { content() }
+        VStack(alignment: .leading, spacing: 16) { content() }
             .padding(16)
-            .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Theme.surface))
+            .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Theme.surface))
     }
 
     private func hint(_ text: String) -> some View {

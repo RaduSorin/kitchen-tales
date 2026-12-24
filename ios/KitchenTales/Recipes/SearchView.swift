@@ -31,7 +31,7 @@ struct SearchView: View {
                 FamilySections(palette: palette, items: Scope.allCases, selection: scope, label: { $0.rawValue }) {
                     scope = $0
                 }
-                .padding(.top, 12)
+                .padding(.top, 16)
                 if scope != .stories {
                     FamilyLoadNotice(state: store.recipeState, subject: "rețetele") { await store.refresh() }
                 }
@@ -59,8 +59,8 @@ struct SearchView: View {
                 if scope != .stories {
                     Button { focused = false; fridge = true } label: {
                         FamilyShortcut(icon: "sparkles", title: "Ce pot găti?", subtitle: "Idei cu ce ai în frigider")
-                            .padding(.horizontal, 12).padding(.vertical, 6)
-                            .background(Theme.surface, in: RoundedRectangle(cornerRadius: 20))
+                            .padding(.horizontal, 16).padding(.vertical, 8)
+                            .background(Theme.surface, in: RoundedRectangle(cornerRadius: 16))
                     }
                     .buttonStyle(PressableStyle())
                     .padding(.top, FamilyLayout.section)
@@ -70,7 +70,7 @@ struct SearchView: View {
             .padding(.bottom, 24)
         }
         .scrollDismissesKeyboard(.immediately)
-        .background { FamilyPaper(palette: palette).ignoresSafeArea() }
+        .plainGround(palette)
         .tint(palette.accent)
         .navigationTitle("Caută")
         .navigationBarTitleDisplayMode(.inline)
@@ -129,6 +129,6 @@ struct SearchView: View {
     private func heading(_ title: String) -> some View {
         Text(title).font(.ktTitle2).foregroundStyle(palette.ink)
             .accessibilityAddTraits(.isHeader)
-            .padding(.top, FamilyLayout.section).padding(.bottom, 10)
+            .padding(.top, FamilyLayout.section).padding(.bottom, 8)
     }
 }

@@ -80,12 +80,12 @@ struct PinMoment: View {
                     Button { finish(true) } label: {
                         Text(badge.book.action).font(.headline)
                             .foregroundStyle(FamilyPalette.stories.photoInk)
-                            .frame(maxWidth: .infinity, minHeight: 54)
-                            .background(FamilyPalette.coverGold, in: Capsule())
+                            .frame(maxWidth: .infinity, minHeight: 52)
+                            .background(FamilyPalette.coverGold, in: RoundedRectangle(cornerRadius: Theme.Radius.card))
                     }
                     Button("Gata") { finish(false) }.font(.headline).frame(minWidth: 60, minHeight: 44)
                 }
-                .padding(22)
+                .padding(16)
                 .frame(maxWidth: 510, minHeight: bounds.size.height)
                 .frame(maxWidth: .infinity)
                 .multilineTextAlignment(.center)

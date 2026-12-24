@@ -24,24 +24,7 @@ struct EditorBackButton: View {
 /// The primary button of the editor pages ("Completează rețeta", "Salvează rețeta"); dimmed
 /// while it can't be used, like the web's disabled `btn primary big`.
 struct EditorBigButtonStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View { BigLabel(configuration: configuration) }
-
-    private struct BigLabel: View {
-        let configuration: Configuration
-        @Environment(\.isEnabled) private var enabled
-
-        var body: some View {
-            configuration.label
-                .font(.system(.body, weight: .bold))
-                .multilineTextAlignment(.center)
-                .foregroundStyle(enabled ? Theme.onAccent : Theme.muted)
-                .padding(10)
-                .frame(maxWidth: .infinity, minHeight: 54)
-                .background(enabled ? (configuration.isPressed ? Theme.accentHi : Theme.accent) : Theme.surface2,
-                            in: RoundedRectangle(cornerRadius: Theme.Radius.card))
-                .contentShape(Rectangle())
-        }
-    }
+    func makeBody(configuration: Configuration) -> some View { ActionButtonLabel(configuration: configuration) }
 }
 
 /// The "−  4  +" stepper of the AI options and of Detalii.
@@ -80,7 +63,7 @@ struct EditorEyebrow: View {
     let text: String
     var body: some View {
         Text(text.uppercased(with: Locale(identifier: "ro")))
-            .font(.system(.caption, weight: .bold)).tracking(1.4)
+            .font(.system(.footnote, weight: .bold)).tracking(1.4)
             .foregroundStyle(Theme.accent)
     }
 }
@@ -173,9 +156,10 @@ struct StoredPhoto: View {
             .clipped()
             .task(id: key) {
                 if let hit = CoverImages.shared.image(key) { image = hit; return }
+                if let saved = await CoverImages.shared.saved(key) { image = saved; return }
                 guard let links = store.links, let url = await links.url(for: key, ref: nil),
                       let (data, _) = try? await URLSession.shared.data(from: url), let picture = UIImage(data: data) else { return }
-                CoverImages.shared.keep(picture, key)
+                CoverImages.shared.keep(picture, key, data: data)
                 image = picture
             }
     }

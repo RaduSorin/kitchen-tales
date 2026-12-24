@@ -14,10 +14,10 @@ struct ManageTests {
 
     @Test func checksFolderNames() {
         let taken = ["Povești de seară", "Cântece"]
-        #expect(StoryLibrary.folderNameProblem("   ", taken: taken) == "Scrie un nume pentru folder.")
+        #expect(StoryLibrary.folderNameProblem("   ", taken: taken) == "Scrie un nume pentru dosar.")
         #expect(StoryLibrary.folderNameProblem(String(repeating: "a", count: 41), taken: taken) == "Numele e prea lung (cel mult 40 de litere).")
-        #expect(StoryLibrary.folderNameProblem("cantece", taken: taken) == "Există deja un folder cu acest nume.")
-        #expect(StoryLibrary.folderNameProblem("Vocea noastră", taken: taken) == "Există deja un folder cu acest nume.")
+        #expect(StoryLibrary.folderNameProblem("cantece", taken: taken) == "Există deja un dosar cu acest nume.")
+        #expect(StoryLibrary.folderNameProblem("Vocea noastră", taken: taken) == "Există deja un dosar cu acest nume.")
         #expect(StoryLibrary.folderNameProblem("Cântece", taken: taken, current: "Cântece") == nil)
         #expect(StoryLibrary.folderNameProblem("Animale", taken: taken) == nil)
     }

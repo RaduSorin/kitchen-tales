@@ -42,7 +42,7 @@ private struct KeyboardDoneBar: ViewModifier {
                         }
                         .font(.ktBodyEmphasis)
                         .foregroundStyle(Theme.accent)
-                        .padding(.horizontal, 18)
+                        .padding(.horizontal, 16)
                         .frame(minHeight: 44)
                     }
                     .background(.ultraThinMaterial)

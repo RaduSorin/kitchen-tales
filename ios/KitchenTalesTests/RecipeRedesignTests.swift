@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+import UIKit
 @testable import KitchenTales
 
 /// The redesigned recipe screens (design-polish/ios-recipes-redesign/, option A "Etichetă").
@@ -26,12 +27,50 @@ struct RecipeRedesignTests {
         #expect(Recipe(id: "b", title: "x", category: "", demoPhoto: "ciorba").hasPhoto)
     }
 
+    @Test func drawingOnlyWithoutAPhoto() {
+        #expect(RecipePhoto.waits(key: "photos/a.jpg", demo: nil, failed: false))
+        #expect(RecipePhoto.waits(key: nil, demo: "ciorba", failed: false))
+        #expect(!RecipePhoto.waits(key: "photos/a.jpg", demo: nil, failed: true))
+        #expect(!RecipePhoto.waits(key: nil, demo: nil, failed: false))
+        #expect(!RecipePhoto.waits(key: "", demo: nil, failed: false))
+    }
+
+    @Test func photosStayOnThePhone() async throws {
+        let picture = UIGraphicsImageRenderer(size: CGSize(width: 4, height: 4)).image { $0.fill(CGRect(x: 0, y: 0, width: 4, height: 4)) }
+        let data = try #require(picture.pngData())
+        let key = "photos/test-\(UUID().uuidString).png"
+        CoverImages.shared.keep(picture, key, data: data)
+        var saved: UIImage?
+        for _ in 0..<50 where saved == nil {
+            saved = await CoverImages.shared.saved(key)
+            if saved == nil { try await Task.sleep(for: .milliseconds(20)) }
+        }
+        #expect(saved != nil)
+    }
+
     @Test func tileLineUnderThePhoto() {
-        #expect(RecipeTile.meta(Recipe(id: "one", title: "x", category: "", servings: 1)) == "1 porție")
-        #expect(RecipeTile.meta(Recipe(id: "many", title: "x", category: "", servings: 20)) == "20 de porții")
-        #expect(RecipeTile.meta(Recipe(id: "a", title: "x", category: "", servings: 4, minutes: 90)) == "1 h 30 · 4 porții")
-        #expect(RecipeTile.meta(Recipe(id: "b", title: "x", category: "", servings: 8, minutes: 45, mine: false, spaceName: "Ana")) == "45 min · de la Ana")
-        #expect(RecipeTile.meta(Recipe(id: "c", title: "x", category: "")) == "")
+        #expect(RecipeTile.time(Recipe(id: "a", title: "x", category: "", servings: 4, minutes: 90)) == "1 h 30")
+        #expect(RecipeTile.time(Recipe(id: "b", title: "x", category: "", servings: 8, minutes: 45, mine: false, spaceName: "Ana")) == "45 min")
+        #expect(RecipeTile.time(Recipe(id: "c", title: "x", category: "", servings: 4)) == nil)
+    }
+
+    @Test func firstIdeaWithAPhotoLeads() {
+        func idea(_ id: String, photo: String? = nil) -> TodayIdea {
+            TodayIdea(recipe: Recipe(id: id, title: id, category: "", demoPhoto: photo), kind: .noua, why: "", meta: "")
+        }
+        #expect(TodayIdeas.photoFirst([idea("a"), idea("b", photo: "ciorba"), idea("c")]).map(\.id) == ["b", "a", "c"])
+        #expect(TodayIdeas.photoFirst([idea("a"), idea("b")]).map(\.id) == ["a", "b"])
+        #expect(TodayIdeas.photoFirst([]).isEmpty)
+    }
+
+    @Test func cookedLineAndAllergenNames() throws {
+        let now = try #require(Calendar.current.date(from: DateComponents(year: 2026, month: 12, day: 24, hour: 12)))
+        #expect(RecipeDetailView.cookedLine([], now: now) == nil)
+        #expect(RecipeDetailView.cookedLine(["2026-12-23"], now: now) == "Gătită o dată · ieri")
+        #expect(RecipeDetailView.cookedLine(["2026-12-24", "2026-11-01", "2026-12-01"], now: now) == "Gătită de 3 ori · azi")
+        let hits = [AllergenHit(key: "gluten", from: ["făină"]), AllergenHit(key: "carne", from: ["pui"]), AllergenHit(key: "oua", from: ["ou"])]
+        #expect(RecipeFactsText.allergenNames(hits) == ["gluten", "ouă"])
+        #expect(RecipeFactsText.allergenNames(nil).isEmpty)
     }
 
     @Test func longStepsGetSmaller() {
@@ -86,6 +125,13 @@ struct RecipeRedesignTests {
         let bounds = WeekView.bounds(from: tuesday)
         #expect(RecipeText.dayKey(bounds.lowerBound) == "2026-10-27")
         #expect(RecipeText.dayKey(bounds.upperBound) == "2027-06-21")
+        let strip = WeekView.strip(from: tuesday)
+        #expect(strip.first == bounds.lowerBound && strip.last == bounds.upperBound)
+        #expect(strip.count == 238)
+        #expect(WeekView.perScreen(.large) == 3)
+        #expect(WeekView.perScreen(.xLarge) == 2)
+        #expect(WeekView.perScreen(.accessibility1) == 1)
+        #expect(WeekText.month(tuesday) == "Decembrie 2026")
         #expect(WeekText.addLabel(tuesday, today: true) == "Adaugă o rețetă azi")
         #expect(WeekText.addLabel(tuesday, today: false) == "Adaugă o rețetă marți")
         #expect(WeekText.cardTitle("Ciorbă", leftovers: true) == "Resturi: Ciorbă")

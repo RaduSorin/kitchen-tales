@@ -35,6 +35,13 @@ struct CookModeTests {
         #expect(CookModeView.stepDelta(dx: 50, dy: 0) == 0)
     }
 
+    @Test func timerBarFollowsTheTimer() {
+        #expect(TimerBox.progress(left: 1200, total: 1200) == 0)
+        #expect(TimerBox.progress(left: 300, total: 1200) == 0.75)
+        #expect(TimerBox.progress(left: 0, total: 1200) == 1)
+        #expect(TimerBox.progress(left: 60, total: 0) == 0)
+    }
+
     @Test func timersSaidAloud() {
         #expect(CookCommand.spokenDuration(600) == "10 minute")
         #expect(CookCommand.spokenDuration(90) == "1 minut și 30 de secunde")

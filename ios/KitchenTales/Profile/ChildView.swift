@@ -47,7 +47,7 @@ struct ChildView: View {
 
             Section {
                 NavigationLink(value: ProfileRoute.bedtime) {
-                    VStack(alignment: .leading, spacing: 2) {
+                    VStack(alignment: .leading, spacing: 4) {
                         Text("Ora de culcare").font(.ktBody)
                         Text(bedtimeSummary).font(.ktFootnote).foregroundStyle(Theme.muted)
                     }
@@ -166,7 +166,7 @@ struct ChildView: View {
     }
 
     private func header(_ text: String) -> some View {
-        Text(text).textCase(nil).font(.headline).foregroundStyle(Theme.text)
+        Text(text).textCase(nil).font(.ktTitle3).foregroundStyle(Theme.text)
     }
 
     private func saveName() {
@@ -289,7 +289,7 @@ struct NewPinSheet: View {
                 }
             }
             .defaultScrollAnchor(.center, for: .alignment)
-            .background { FamilyPaper(palette: .kitchen).ignoresSafeArea() }
+            .plainGround()
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Renunță") { dismiss() } } }
         }
         .presentationDetents([.large])
@@ -307,9 +307,9 @@ struct PinPad: View {
     @State private var digits = ""
 
     var body: some View {
-        VStack(spacing: 22) {
+        VStack(spacing: 24) {
             Text(title).font(.ktTitle2).foregroundStyle(Theme.text).multilineTextAlignment(.center)
-            HStack(spacing: 18) {
+            HStack(spacing: 16) {
                 ForEach(0..<4, id: \.self) { i in
                     Circle()
                         .strokeBorder(Theme.accent, lineWidth: 2)
@@ -321,7 +321,7 @@ struct PinPad: View {
             .accessibilityLabel("PIN")
             .accessibilityValue("\(digits.count) din 4 cifre introduse")
             Text(message ?? " ").font(.ktFootnote).foregroundStyle(Theme.muted).multilineTextAlignment(.center).frame(minHeight: 34)
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(minimum: 44), spacing: 12), count: 3), spacing: 16) {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(minimum: 44), spacing: 16), count: 3), spacing: 16) {
                 ForEach(["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "⌫"], id: \.self) { key in
                     if key.isEmpty, let faceAction {
                         Button { faceAction() } label: {

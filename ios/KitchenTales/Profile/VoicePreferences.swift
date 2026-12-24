@@ -18,8 +18,8 @@ struct VoicePreferences: View {
                 .listRowBackground(Color.clear)
             }
             ForEach(profile.voices) { voice in
-                VStack(alignment: .leading, spacing: 6) {
-                    HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(spacing: 16) {
                         sample(voice)
                         choice(voice, name: voice.name, detail: voice.description)
                     }
@@ -34,7 +34,7 @@ struct VoicePreferences: View {
             }
         } header: {
             Label("Vocea poveștilor", systemImage: "waveform")
-                .textCase(nil).font(.headline).foregroundStyle(palette.ink)
+                .textCase(nil).font(.ktTitle3).foregroundStyle(palette.ink)
         } footer: {
             Text("Vocea pentru poveștile noi este \(profile.settings.voiceName). Ascultarea unei mostre nu schimbă alegerea.")
                 .foregroundStyle(palette.muted)
@@ -49,7 +49,7 @@ struct VoicePreferences: View {
             Haptics.select()
         } label: {
             HStack(spacing: 8) {
-                VStack(alignment: .leading, spacing: 3) {
+                VStack(alignment: .leading, spacing: 4) {
                     Text(name).font(.ktBodyEmphasis).foregroundStyle(palette.ink)
                     if let detail { Text(detail).font(.ktFootnote).foregroundStyle(palette.muted) }
                 }

@@ -112,7 +112,7 @@ struct AddFlow: View {
     /// The web's "Încarcă un fișier": the question, then a dashed box to pick the file.
     private var uploadStart: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 22) {
+            VStack(alignment: .leading, spacing: 24) {
                 StoryQuestion(kicker: "Încarcă un fișier", title: "Adaugă o poveste de pe telefon", text: nil)
                 Button { picking = true } label: {
                     VStack(spacing: 8) {
@@ -126,7 +126,7 @@ struct AddFlow: View {
                             .font(.ktFootnote).foregroundStyle(FamilyPalette.stories.muted).multilineTextAlignment(.center)
                     }
                     .frame(maxWidth: .infinity)
-                    .padding(.vertical, 34).padding(.horizontal, 16)
+                    .padding(.vertical, 32).padding(.horizontal, 16)
                     .background(RoundedRectangle(cornerRadius: 24).fill(FamilyPalette.stories.surface))
                     .overlay(RoundedRectangle(cornerRadius: 24).strokeBorder(FamilyPalette.stories.accent.opacity(0.45), style: StrokeStyle(lineWidth: 2, dash: [7, 5])))
                 }
@@ -136,7 +136,7 @@ struct AddFlow: View {
                 }
             }
             .foregroundStyle(FamilyPalette.stories.ink)
-            .padding(.horizontal, 20)
+            .padding(.horizontal, 16)
             .padding(.top, 8)
         }
         .storyPaper()

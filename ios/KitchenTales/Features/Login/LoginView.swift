@@ -46,11 +46,11 @@ struct LoginView: View {
     }
 
     private var brand: some View {
-        VStack(spacing: 10) {
+        VStack(spacing: 8) {
             Image("LoginIcon")
                 .resizable()
                 .frame(width: 84, height: 84)
-                .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
                 .accessibilityHidden(true)
             Text("Bucătăria cu povești")
                 .font(.ktLargeTitle).foregroundStyle(Theme.text)
@@ -68,17 +68,17 @@ struct LoginView: View {
             case .confirmCode: codeForm
             }
             if let error {
-                Text(error).font(.ktFootnote).foregroundStyle(Theme.danger).multilineTextAlignment(.center)
-                    .frame(maxWidth: .infinity).transition(.opacity)
+                Text(error).font(.ktFootnote).foregroundStyle(Theme.danger)
+                    .frame(maxWidth: .infinity, alignment: .leading).transition(.opacity)
                     .id("login-error")
             }
         }
         .padding(FamilyLayout.gutter)
-        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
+        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
     }
 
     private var signInForm: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: 16) {
             LoginField(placeholder: "E-mail", text: $email, kind: .email)
                 .focused($focus, equals: .email)
                 .submitLabel(.next)
@@ -96,17 +96,18 @@ struct LoginView: View {
                 .font(.ktBodyEmphasis).foregroundStyle(Theme.accent)
                 .frame(minHeight: FamilyLayout.target)
             if let notice {
-                Text(notice).font(.ktFootnote).foregroundStyle(Theme.muted).multilineTextAlignment(.center)
+                Text(notice).font(.ktFootnote).foregroundStyle(Theme.muted)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
             Text("Acces pe bază de invitație. Cere o invitație de la administratorul familiei.")
-                .multilineTextAlignment(.center)
                 .font(.ktFootnote).foregroundStyle(Theme.muted)
-                .padding(.top, 2)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.top, 4)
         }
     }
 
     private func newPasswordForm(session: String, username: String) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 16) {
             Text("Alege o parolă").font(.ktTitle)
             Text("Ai intrat cu parola din invitație. Alege una a ta, pe care o vei folosi de acum.")
                 .font(.ktCallout).foregroundStyle(Theme.muted)
@@ -118,13 +119,13 @@ struct LoginView: View {
                 .buttonStyle(.ktPrimaryWide)
                 .disabled(busy || newPassword.count < 8)
             Text("Cel puțin 8 caractere, cu literă mare, literă mică, cifră și simbol.")
-                .font(.ktFootnote).foregroundStyle(Theme.muted).frame(maxWidth: .infinity)
+                .font(.ktFootnote).foregroundStyle(Theme.muted)
         }
         .foregroundStyle(Theme.text)
     }
 
     private var forgotForm: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 16) {
             Text("Ai uitat parola?").font(.ktTitle)
             Text("Îți trimitem un cod pe e-mail ca să alegi o parolă nouă.")
                 .font(.ktCallout).foregroundStyle(Theme.muted)
@@ -144,7 +145,7 @@ struct LoginView: View {
     }
 
     private var codeForm: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 16) {
             Text("Verifică e-mailul").font(.ktTitle)
             Text("Am trimis un cod la \(email.isEmpty ? "adresa ta" : email). Scrie-l aici.")
                 .font(.ktCallout).foregroundStyle(Theme.muted)
@@ -264,7 +265,7 @@ struct LoginField: View {
     @State private var reveal = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 8) {
             Text(placeholder).font(.subheadline.bold()).foregroundStyle(Theme.text)
                 .accessibilityHidden(true)
             input
@@ -272,7 +273,7 @@ struct LoginField: View {
     }
 
     private var input: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: 8) {
             Group {
                 switch kind {
                 case .email:
@@ -302,8 +303,8 @@ struct LoginField: View {
         }
         .padding(.horizontal, 16)
         .frame(minHeight: 52)
-        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Theme.surface2))
-        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Theme.border))
+        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Theme.surface2))
+        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Theme.border))
     }
 }
 
@@ -311,7 +312,7 @@ struct CodeField: View {
     @Binding var code: String
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 8) {
             Text("Cod din e-mail").font(.subheadline.bold()).accessibilityHidden(true)
             TextField("Cod din e-mail", text: $code)
                 .keyboardType(.numberPad)
@@ -320,8 +321,8 @@ struct CodeField: View {
                 .foregroundStyle(Theme.text)
                 .padding(.horizontal, 16)
                 .frame(minHeight: 52)
-                .background(Theme.surface2, in: RoundedRectangle(cornerRadius: 14))
-                .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Theme.border))
+                .background(Theme.surface2, in: RoundedRectangle(cornerRadius: 16))
+                .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Theme.border))
                 .onChange(of: code) { _, next in
                     let digits = String(next.filter(\.isNumber).prefix(6))
                     if digits != next { code = digits }

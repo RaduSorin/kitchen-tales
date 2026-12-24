@@ -28,13 +28,13 @@ struct StoryCoverSheet: View {
         }()
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
+                VStack(alignment: .leading, spacing: 16) {
                     if busy {
-                        HStack(spacing: 10) { ProgressView().tint(FamilyPalette.stories.accent); Text("Salvez coperta…") }
+                        HStack(spacing: 8) { ProgressView().tint(FamilyPalette.stories.accent); Text("Salvez coperta…") }
                             .font(.ktCallout).foregroundStyle(FamilyPalette.stories.muted)
                             .frame(maxWidth: .infinity).padding(.vertical, 40)
                     } else {
-                        StoryCover(story: preview, cornerRadius: 18)
+                        StoryCover(story: preview, cornerRadius: 16)
                             .frame(width: 150, height: 150)
                             .frame(maxWidth: .infinity)
 
@@ -55,8 +55,8 @@ struct StoryCoverSheet: View {
                                 .font(.system(.subheadline, weight: .bold))
                                 .foregroundStyle(FamilyPalette.stories.ink)
                                 .padding(.horizontal, 16)
-                                .frame(minHeight: 44)
-                                .background(Capsule().fill(FamilyPalette.stories.secondarySurface))
+                                .frame(minHeight: 48)
+                                .background(FamilyPalette.stories.secondarySurface, in: RoundedRectangle(cornerRadius: Theme.Radius.card))
                         }
                         if s.coverKey == nil { DrawCoverButton(busy: drawingAI) { drawWithAI(s) } }
                         search(s)
@@ -65,7 +65,7 @@ struct StoryCoverSheet: View {
                         Text(message).font(.ktFootnote).foregroundStyle(Theme.danger)
                     }
                 }
-                .padding(20)
+                .padding(16)
             }
             .storyPaper()
             .navigationTitle("Coperta")
@@ -83,7 +83,7 @@ struct StoryCoverSheet: View {
         let saved: Int = s.coverKey == nil ? s.scene ?? CoverScene.index(s.title) : -1
         let current: Int = scene ?? saved
         return ScrollView(.horizontal) {
-            HStack(spacing: 10) {
+            HStack(spacing: 8) {
                 ForEach(Array(CoverScene.all.enumerated()), id: \.offset) { i, sc in
                     SceneTile(scene: sc, emoji: emoji ?? s.emoji,
                               selected: current == i) {
@@ -93,15 +93,15 @@ struct StoryCoverSheet: View {
                     }
                 }
             }
-            .padding(.horizontal, 20)
+            .padding(.horizontal, 16)
         }
         .scrollIndicators(.hidden)
-        .padding(.horizontal, -20)
+        .padding(.horizontal, -16)
     }
 
     private func emojis(_ s: Story, drawing: Bool) -> some View {
         ScrollView(.horizontal) {
-            HStack(spacing: 6) {
+            HStack(spacing: 8) {
                 ForEach(FinishStoryView.emojis, id: \.self) { e in
                     let on = drawing && (emoji ?? s.emoji) == e
                     Button {
@@ -116,10 +116,10 @@ struct StoryCoverSheet: View {
                     .accessibilityAddTraits(on ? .isSelected : [])
                 }
             }
-            .padding(.horizontal, 20)
+            .padding(.horizontal, 16)
         }
         .scrollIndicators(.hidden)
-        .padding(.horizontal, -20)
+        .padding(.horizontal, -16)
     }
 
     private func label(_ text: String) -> some View {
@@ -134,7 +134,7 @@ struct StoryCoverSheet: View {
                 Text("Nu am găsit coperți pentru „\(s.title)”.").font(.ktFootnote).foregroundStyle(FamilyPalette.stories.muted)
             } else {
                 Text("Găsite după titlu").font(.ktFootnote).foregroundStyle(FamilyPalette.stories.muted)
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 96), spacing: 10)], spacing: 10) {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 96), spacing: 8)], spacing: 8) {
                     ForEach(found) { c in
                         Button { useFound(c, s) } label: {
                             AsyncImage(url: URL(string: c.url)) { image in
@@ -296,7 +296,7 @@ struct RenarrateSheet: View {
                     row(nil, name: "Carmen", detail: "vocea Amazon, caldă, liniștită")
                     ForEach(profile.voices) { v in row(v, name: v.name, detail: v.description) }
                 } footer: {
-                    Text("Titlul, coperta și folderul rămân la fel. Se schimbă doar vocea.")
+                    Text("Titlul, coperta și dosarul rămân la fel. Se schimbă doar vocea.")
                 }
                 .disabled(working)
                 if let message {
@@ -333,7 +333,7 @@ struct RenarrateSheet: View {
         let on = (v?.id ?? "") == (voice?.id ?? "")
         return Button { voice = v; picked = true; Haptics.select() } label: {
             HStack {
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: 4) {
                     Text(name.components(separatedBy: " - ").first ?? name).font(.ktBodyEmphasis).foregroundStyle(FamilyPalette.stories.ink)
                     if let detail, !detail.isEmpty { Text(detail).font(.ktFootnote).foregroundStyle(FamilyPalette.stories.muted) }
                 }

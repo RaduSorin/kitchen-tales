@@ -39,19 +39,21 @@ enum AppFont {
 }
 
 extension Font {
-    // C3 titles and body copy follow Dynamic Type.
-    static let ktLargeTitle = Font.system(.largeTitle, weight: .bold)
+    // Four sizes, all following Dynamic Type (at the default setting: 28 page title, 20 section,
+    // 17 text, 15 details), plus 13 for tiny labels. Bold for titles, semibold for buttons and
+    // values, regular for reading.
+    static let ktLargeTitle = Font.system(.title, weight: .bold)
     static let ktTitle = Font.system(.title, weight: .bold)
-    static let ktTitle2 = Font.system(.title2, weight: .bold)
+    static let ktTitle2 = Font.system(.title3, weight: .bold)
     static let ktTitle3 = Font.system(.title3, weight: .bold)
     static let ktBody = Font.body
     static let ktBodyEmphasis = Font.body.weight(.semibold)
-    static let ktCallout = Font.callout
+    static let ktCallout = Font.subheadline
     static let ktButton = Font.body.weight(.semibold)
-    static let ktFootnote = Font.footnote
-    static let ktCaption = Font.caption
+    static let ktFootnote = Font.subheadline
+    static let ktCaption = Font.footnote
     /// Uppercase section labels ("RESTUL SĂPTĂMÂNII"), like grouped list headers.
-    static let ktLabel = Font.system(.caption, weight: .semibold)
+    static let ktLabel = Font.system(.footnote, weight: .semibold)
     /// Handwritten family notes ("de la bunica"), used sparingly.
     static let ktHand = Font.custom(AppFont.hand, size: 19, relativeTo: .callout)
     /// The italic serif of the stories side ("Cartea de seară", story quotes).
@@ -61,5 +63,5 @@ extension Font {
     static let ktKidsTitle = Font.custom(AppFont.kidsHeavy, size: 30, relativeTo: .largeTitle)
     static let ktKidsHeadline = Font.custom(AppFont.kidsSemibold, size: 20, relativeTo: .title3)
     static let ktKidsBody = Font.custom(AppFont.kids, size: 17, relativeTo: .body)
-    static let ktStoryTitle = Font.system(.title2, design: .serif, weight: .semibold)
+    static let ktStoryTitle = Font.system(.title3, design: .serif, weight: .semibold)
 }

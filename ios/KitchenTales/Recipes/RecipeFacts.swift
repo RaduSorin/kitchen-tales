@@ -50,9 +50,13 @@ enum RecipeFactsText {
     nonisolated static let euAllergens = ["gluten", "crustacee", "oua", "peste", "arahide", "soia", "lactoza", "nuci",
                                           "telina", "mustar", "susan", "sulfiti", "lupin", "moluste"]
 
+    nonisolated static func allergenNames(_ hits: [AllergenHit]?) -> [String] {
+        (hits ?? []).filter { euAllergens.contains($0.key) }.map { label($0.key) }
+    }
+
     static func allergenSummary(_ hits: [AllergenHit]?) -> String {
         guard let hits else { return "Datele despre alergeni nu sunt disponibile." }
-        let names = hits.filter { euAllergens.contains($0.key) }.map { label($0.key) }
+        let names = allergenNames(hits)
         return names.isEmpty ? "Analiza nu a identificat alergeni. Verifică etichetele produselor."
                              : "Alergeni identificați · " + names.joined(separator: ", ")
     }
@@ -98,18 +102,20 @@ struct RecipeDietNotice: View {
                     let who = rule.who.map { " (\($0))" } ?? ""
                     let source = conflict.from.isEmpty ? "" : " · " + conflict.from.joined(separator: ", ")
                     Text("\(rule.strict ? "Alergie" : "De evitat")\(who) · \(RecipeFactsText.label(rule.key))\(source)")
-                        .font(.callout).foregroundStyle(Theme.text)
+                        .font(.subheadline).foregroundStyle(Theme.text)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .ktCard(padding: 12)
+            .ktCard()
         } else if !diet.avoid.isEmpty && facts.allergens == nil {
             Label("Datele despre alergeni nu sunt disponibile.", systemImage: "info.circle")
-                .font(.callout).foregroundStyle(Theme.muted)
+                .font(.subheadline).foregroundStyle(Theme.muted)
         }
     }
 }
 
+/// The values per portion in one row and the allergens as short labels, above the ingredients, as
+/// on the web. A tap opens the full sheet.
 struct RecipeFactsView: View {
     let recipe: Recipe
     let servings: Int?
@@ -122,36 +128,27 @@ struct RecipeFactsView: View {
     var body: some View {
         let facts = store.facts(recipe)
         let count = servings ?? recipe.servings ?? 1
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 16) {
             if let n = facts.nutrition {
                 Button { open = true } label: {
-                    VStack(alignment: .leading, spacing: 12) {
-                        HStack {
-                            Text("Estimări pe porție").font(.headline).foregroundStyle(Theme.text)
-                            Spacer()
-                            RowChevron()
-                        }
-                        LazyVGrid(columns: columns, alignment: .leading, spacing: 12) {
-                            cell("\(Int(n.kcal.rounded()))", "kcal")
-                            cell(RecipeFactsText.grams(n.protein), "proteine")
-                            cell(RecipeFactsText.grams(n.carbs), "carbohidrați")
-                            cell(RecipeFactsText.grams(n.fat), "grăsimi")
-                        }
+                    VStack(spacing: 8) {
+                        values(n)
+                        Text("pe porție · atinge pentru detalii")
+                            .font(.footnote).foregroundStyle(Theme.muted)
                     }
-                    .multilineTextAlignment(.leading)
-                    .ktCard()
+                    .frame(maxWidth: .infinity)
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(PressableStyle())
                 .accessibilityLabel("Valori nutriționale pe porție, deschide fișa")
                 .accessibilityValue("\(Int(n.kcal.rounded())) kilocalorii, \(RecipeFactsText.grams(n.protein)) proteine, \(RecipeFactsText.grams(n.carbs)) carbohidrați, \(RecipeFactsText.grams(n.fat)) grăsimi")
-                Text(RecipeFactsText.allergenSummary(facts.allergens))
-                    .font(.footnote).foregroundStyle(Theme.muted)
+                allergens(facts.allergens)
                     .sheet(isPresented: $open) {
                         NutritionSheet(nutrition: n, servings: max(1, count), allergens: facts.allergens,
                                        clashKeys: Set(RecipeFactsText.conflicts(facts.allergens, profile.settings.diet).map { $0.rule.key }))
                     }
             } else if store.analyzing.contains(recipe.id) {
-                ProgressView("Calculez valorile nutriționale…").font(.callout)
+                ProgressView("Calculez valorile nutriționale…").font(.subheadline)
             } else if attempted {
                 Text("Estimările nutriționale nu sunt disponibile.").font(.footnote).foregroundStyle(Theme.muted)
                 if LaunchOptions.demoAccount == nil {
@@ -168,15 +165,56 @@ struct RecipeFactsView: View {
         .onAppear { if LaunchOptions.screen == "recipe-facts" { open = true } }
     }
 
-    private var columns: [GridItem] {
-        if size.isAccessibilitySize { return [GridItem(.flexible(), alignment: .leading)] }
-        return [GridItem(.adaptive(minimum: 125), spacing: 12, alignment: .leading)]
+    /// Four in a row; two by two when the text is large.
+    private func values(_ n: Nutrition) -> some View {
+        let items: [(value: String, label: String)] = [
+            ("\(Int(n.kcal.rounded()))", "kcal"),
+            (RecipeFactsText.grams(n.protein), "proteine"),
+            (RecipeFactsText.grams(n.carbs), "carbohidrați"),
+            (RecipeFactsText.grams(n.fat), "grăsimi")
+        ]
+        let count = size >= .xxLarge ? 2 : 4
+        let columns = Array(repeating: GridItem(.flexible(), spacing: 0), count: count)
+        return LazyVGrid(columns: columns, spacing: 16) {
+            ForEach(0..<items.count, id: \.self) { i in
+                cell(items[i].value, items[i].label)
+                    .overlay(alignment: .leading) {
+                        if i % count > 0 { Rectangle().fill(Theme.border).frame(width: 1) }
+                    }
+            }
+        }
+        .padding(.vertical, 16)
+        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Theme.border))
     }
 
     private func cell(_ value: String, _ label: String) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(value).font(.headline).monospacedDigit().foregroundStyle(Theme.text)
+        VStack(spacing: 4) {
+            Text(value).font(.ktTitle3).monospacedDigit().foregroundStyle(Theme.text)
             Text(label).font(.footnote).foregroundStyle(Theme.muted)
+        }
+        .lineLimit(1).minimumScaleFactor(0.75)
+        .padding(.horizontal, 4)
+        .frame(maxWidth: .infinity)
+    }
+
+    /// Short labels; a whole sentence only when there is nothing to list.
+    @ViewBuilder private func allergens(_ hits: [AllergenHit]?) -> some View {
+        let names = RecipeFactsText.allergenNames(hits)
+        if names.isEmpty {
+            Text(RecipeFactsText.allergenSummary(hits)).font(.footnote).foregroundStyle(Theme.muted)
+        } else {
+            WrapLayout(spacing: 8) {
+                Text("Alergeni").font(.subheadline).foregroundStyle(Theme.muted)
+                    .padding(.vertical, 4)
+                ForEach(names, id: \.self) { name in
+                    Text(name).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.text)
+                        .padding(.horizontal, 16).padding(.vertical, 4)
+                        .background(Theme.surface2, in: Capsule())
+                }
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(RecipeFactsText.allergenSummary(hits))
         }
     }
 }
@@ -209,7 +247,7 @@ private struct NutritionSheet: View {
                     }
                     FamilyLayout.row(size) {
                         if size.isAccessibilitySize {
-                            Text("\(Int((n.kcal * k).rounded())) kcal").font(.title2.bold())
+                            Text("\(Int((n.kcal * k).rounded())) kcal").font(.ktTitle2)
                         } else {
                             ZStack {
                                 Circle().stroke(Theme.surface2, lineWidth: 15)
@@ -221,12 +259,12 @@ private struct NutritionSheet: View {
                                 }
                                 VStack(spacing: 0) {
                                     Text("\(Int((n.kcal * k).rounded()))").font(.ktTitle2)
-                                    Text("kcal").font(.system(.caption, weight: .bold)).foregroundStyle(Theme.muted)
+                                    Text("kcal").font(.system(.footnote, weight: .bold)).foregroundStyle(Theme.muted)
                                 }
                             }
                             .frame(width: 120, height: 120)
                         }
-                        VStack(alignment: .leading, spacing: 10) {
+                        VStack(alignment: .leading, spacing: 8) {
                             macro("Proteine", n.protein * k, parts[0].1)
                             macro("Carbohidrați", n.carbs * k, parts[1].1)
                             macro("Grăsimi", n.fat * k, parts[2].1)
@@ -255,7 +293,7 @@ private struct NutritionSheet: View {
                 }
                 .padding(16)
             }
-            .background { FamilyPaper(palette: .kitchen).ignoresSafeArea() }
+            .plainGround()
             .navigationTitle("Valori nutriționale")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Gata") { dismiss() } } }
@@ -273,25 +311,25 @@ private struct NutritionSheet: View {
     }
 
     private func more(_ name: String, _ value: Double?) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(name).font(.system(.caption, weight: .semibold)).foregroundStyle(Theme.muted)
+        VStack(alignment: .leading, spacing: 4) {
+            Text(name).font(.system(.footnote, weight: .semibold)).foregroundStyle(Theme.muted)
             Text(RecipeFactsText.grams(value)).font(.ktBodyEmphasis).foregroundStyle(Theme.text)
         }
-        .padding(.horizontal, 12).padding(.vertical, 10)
+        .padding(.horizontal, 16).padding(.vertical, 8)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Theme.ink.opacity(0.05)))
+        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Theme.ink.opacity(0.05)))
     }
 
     private func row(_ title: String, _ detail: String, clash: Bool) -> some View {
         HStack(alignment: .firstTextBaseline) {
-            VStack(alignment: .leading, spacing: 1) {
-                Text(title).font(.ktCallout).foregroundStyle(clash ? Theme.danger : Theme.text)
-                if !detail.isEmpty { Text(detail).font(.ktCaption).foregroundStyle(Theme.muted) }
+            VStack(alignment: .leading, spacing: 4) {
+                Text(title).font(.ktBody).foregroundStyle(clash ? Theme.danger : Theme.text)
+                if !detail.isEmpty { Text(detail).font(.ktFootnote).foregroundStyle(Theme.muted) }
             }
             Spacer()
             if clash { Image(systemName: "exclamationmark.triangle").foregroundStyle(Theme.danger).accessibilityLabel("De evitat") }
         }
-        .padding(.horizontal, 14).padding(.vertical, 11)
+        .padding(.horizontal, 16).padding(.vertical, 8)
         .overlay(alignment: .bottom) { Rectangle().fill(Theme.border).frame(height: 0.5) }
     }
 }

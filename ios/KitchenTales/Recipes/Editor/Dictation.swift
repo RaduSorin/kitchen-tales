@@ -200,7 +200,7 @@ struct MicButton: View {
                 Text(Self.clock(dictation.seconds))
                     .font(.system(.footnote, weight: .semibold)).monospacedDigit()
                     .foregroundStyle(Theme.danger)
-                    .padding(.horizontal, 8).padding(.vertical, 2)
+                    .padding(.horizontal, 8).padding(.vertical, 4)
                     .background(Capsule().fill(Theme.surface))
             }
             Button(action: toggle) {
@@ -259,14 +259,14 @@ struct MicField: View {
     @State private var dictation = Dictation()
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 8) {
             ZStack(alignment: .bottomTrailing) {
                 ZStack(alignment: .topLeading) {
                     if text.isEmpty {
                         Text(placeholder)
                             .font(.ktCallout).foregroundStyle(Theme.muted)
                             .fixedSize(horizontal: false, vertical: true)
-                            .padding(.horizontal, 15).padding(.vertical, 16)
+                            .padding(.horizontal, 16).padding(.vertical, 16)
                             .allowsHitTesting(false)
                             .accessibilityHidden(true)
                     }
@@ -276,7 +276,7 @@ struct MicField: View {
                         .font(.ktCallout)
                         .foregroundStyle(Theme.text)
                         .scrollContentBackground(.hidden)
-                        .padding(.horizontal, 10)
+                        .padding(.horizontal, 8)
                         .padding(.vertical, 8)
                         .frame(minHeight: minHeight)
                 }
@@ -285,8 +285,8 @@ struct MicField: View {
                 MicButton(text: $text, hint: hint, asLines: asLines, onDictated: onDictated, shared: dictation)
                     .padding(8)
             }
-            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Theme.surface))
-            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
+            .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Theme.surface))
+            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous)
                 .strokeBorder(gold ? Theme.accent : Theme.border, lineWidth: gold ? 1.5 : 1))
             if let line = dictation.error ?? (dictation.state == .on ? hint : nil) {
                 Text(line).font(.ktFootnote).foregroundStyle(dictation.error != nil ? Theme.danger : Theme.muted)

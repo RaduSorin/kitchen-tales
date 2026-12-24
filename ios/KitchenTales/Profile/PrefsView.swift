@@ -58,13 +58,13 @@ struct PrefsView: View {
                     Label("Alt aparat", systemImage: "plus")
                         .font(.subheadline.weight(.semibold))
                         .frame(minHeight: FamilyLayout.target)
-                        .padding(.horizontal, 12)
+                        .padding(.horizontal, 16)
                         .foregroundStyle(palette.accent)
                 }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("prefs.addTool")
             }
-            .padding(.vertical, 6)
+            .padding(.vertical, 8)
         } header: {
             heading("Bucătăria mea", icon: "frying.pan")
         } footer: {
@@ -94,7 +94,7 @@ struct PrefsView: View {
                     .accessibilityHint(existing == nil ? "Adaugă la alimentele de evitat" : "Editează sau scoate de pe listă")
                 }
             }
-            .padding(.vertical, 6)
+            .padding(.vertical, 8)
             ForEach(rules) { rule in
                 Button { edit(rule) } label: {
                     FamilyShortcut(palette: palette, icon: rule.strict ? "exclamationmark.triangle" : "minus.circle",
@@ -127,7 +127,7 @@ struct PrefsView: View {
     }
 
     private func heading(_ title: String, icon: String) -> some View {
-        Label(title, systemImage: icon).textCase(nil).font(.headline).foregroundStyle(palette.ink)
+        Label(title, systemImage: icon).textCase(nil).font(.ktTitle3).foregroundStyle(palette.ink)
             .accessibilityAddTraits(.isHeader)
     }
 

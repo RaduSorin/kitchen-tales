@@ -127,10 +127,10 @@ final class StoriesQATests: QABase {
         if tap("Mai multe", .button, pick: .highest) {
             shot("player-more")
             dumpTree("player-more")
-            expect("Mută în folder", .button, exact: false)
+            expect("Mută în dosar", .button, exact: false)
             expect("Coperta", .button, exact: false)
             expect("Șterge povestea", .button, exact: false)
-            tap("Mută în folder", .button, exact: false)
+            tap("Mută în dosar", .button, exact: false)
             settle(1)
             shot("move-to-folder")
             audit("move-to-folder")
@@ -200,13 +200,13 @@ final class StoriesQATests: QABase {
         tap("În curs", .button)
         shot("library-started")
         tap("Toate", .button)
-        tap("Folder nou", .button)
+        tap("Dosar nou", .button)
         settle(1)
         shot("folder-new")
         audit("folder-new")
         enter("Folder QA", into: "Muzică pentru copii")
         tap("🐻", .button, optional: true)
-        tap("Creează folderul", .button)
+        tap("Creează dosarul", .button)
         settle(1.5)
         shot("folder-created")
         expect("Folder QA", .any, exact: false, "new folder shows in the library")
@@ -238,7 +238,7 @@ final class StoriesQATests: QABase {
         tap("Mai multe", .button, pick: .highest)
         shot("folder-more")
         dumpTree("folder-more")
-        if tap("Partajează folderul", .button, exact: false, optional: true) {
+        if tap("Partajează dosarul", .button, exact: false, optional: true) {
             shot("folder-share-dialog")
             if !tap("Renunță", .button, optional: true, scroll: false) { dismissMenu() }
         }
@@ -257,7 +257,7 @@ final class StoriesQATests: QABase {
             dismissMenu()
         }
         // Add a story into this folder.
-        if tap("Adaugă o poveste în folder", .button, optional: true) {
+        if tap("Adaugă o poveste în dosar", .button, optional: true) {
             shot("folder-add-menu")
             dismissMenu()
         }
@@ -407,7 +407,7 @@ final class StoriesQATests: QABase {
         shot("kid-library")
         log("kid library: " + screenTexts())
         tap("Dosare", .button)
-        check(!el("Folder nou", .button).exists, "a child cannot create folders")
+        check(!el("Dosar nou", .button).exists, "a child cannot create folders")
         check(!el("Povești Disney", .any, exact: false).exists, "kid library hides folders not chosen for the child (Povești Disney)")
 
         tab("Caută")

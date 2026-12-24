@@ -89,14 +89,14 @@ private struct KitchenToast: ViewModifier {
                     .multilineTextAlignment(.center)
                     .lineLimit(3)
                     .padding(.horizontal, 16)
-                    .padding(.vertical, 10)
+                    .padding(.vertical, 8)
                     .frame(minHeight: 44)
-                    .background(palette.surface, in: RoundedRectangle(cornerRadius: 18))
-                    .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(palette.ink.opacity(0.18)))
-                    .shadow(color: .black.opacity(0.12), radius: 8, y: 3)
+                    .background(palette.surface, in: RoundedRectangle(cornerRadius: 16))
+                    .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(palette.ink.opacity(0.18)))
+                    .softShadow()
                     .frame(maxWidth: 480)
                     .padding(.horizontal, FamilyLayout.gutter)
-                    .padding(.top, 6)
+                    .padding(.top, 8)
                     .allowsHitTesting(false)
                     .accessibilityLabel(text)
                     .transition(.opacity)
@@ -163,7 +163,7 @@ private struct RecipeContextMenu: ViewModifier {
         content.contextMenu {
             Button { kitchen.cook(recipe) } label: { Label("Gătește pas cu pas", systemImage: "play.fill") }
             PlanDayMenu(recipe: recipe) { Label("Pune în săptămână", systemImage: "calendar.badge.plus") }
-            Button { addToList() } label: { Label("Pune în listă", systemImage: "cart.badge.plus") }
+            Button { addToList() } label: { Label("Pune în listă", systemImage: "basket") }
             let favorite = store.isFavorite(recipe.id)
             Button { Task { await store.toggleFavorite(recipe.id) } } label: {
                 Label(favorite ? "Scoate din favorite" : "Pune la favorite", systemImage: favorite ? "heart.slash" : "heart")
@@ -216,6 +216,6 @@ struct ShelfHeader: View {
                     .foregroundStyle(Theme.accent)
             }
         }
-        .padding(.horizontal, 20)
+        .padding(.horizontal, 16)
     }
 }

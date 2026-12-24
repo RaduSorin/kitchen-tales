@@ -180,7 +180,7 @@ struct StepWordMenu: View {
                 }
                 if !linked.isEmpty { clear(linked) }
             }
-            .padding(.horizontal, 18)
+            .padding(.horizontal, 16)
         }
         .frame(width: 290, height: min(CGFloat(rows) * 48, 360))
         .background(Theme.surface)
@@ -198,12 +198,12 @@ struct StepWordMenu: View {
                 dismiss()
             }
         } label: {
-            HStack(spacing: 12) {
+            HStack(spacing: 16) {
                 Text(Self.title(line)).font(.ktBody).foregroundStyle(Theme.text).multilineTextAlignment(.leading)
                 Spacer(minLength: 0)
                 if on { Image(systemName: "checkmark").font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.accent) }
             }
-            .padding(.vertical, 6)
+            .padding(.vertical, 8)
             .frame(minHeight: 48)
             .contentShape(Rectangle())
             .overlay(alignment: .bottom) { Rectangle().fill(Theme.border).frame(height: 0.5) }

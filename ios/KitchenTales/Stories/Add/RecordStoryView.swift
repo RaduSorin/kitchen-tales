@@ -164,19 +164,19 @@ struct RecordStoryView: View {
 
     /// Before the first word, like the web: the question, three tips, a quiet 0:00 and the gold mic.
     private var idle: some View {
-        VStack(alignment: .leading, spacing: 22) {
+        VStack(alignment: .leading, spacing: 24) {
             StoryQuestion(kicker: "Citește tu", title: "Ia cartea și citește cu glas tare", text: nil)
-            VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 16) {
                 tip("mic", "Ține telefonul la o palmă de gură")
                 tip("pause", "Poți face pauză oricând și continui")
                 tip("text.alignleft", "Titlul și coperta le alegi la final")
             }
-            .padding(18)
+            .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 20).fill(FamilyPalette.stories.surface))
-            .overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(FamilyPalette.stories.ink.opacity(0.15)))
-            Spacer(minLength: 12)
-            VStack(spacing: 14) {
+            .background(RoundedRectangle(cornerRadius: 16).fill(FamilyPalette.stories.surface))
+            .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(FamilyPalette.stories.ink.opacity(0.15)))
+            Spacer(minLength: 16)
+            VStack(spacing: 16) {
                 Text(clockTime(0))
                     .font(.system(.largeTitle, design: .serif, weight: .semibold).monospacedDigit())
                     .foregroundStyle(FamilyPalette.stories.muted)
@@ -185,9 +185,9 @@ struct RecordStoryView: View {
                 } label: {
                     ZStack {
                         Circle().strokeBorder(FamilyPalette.stories.accent.opacity(0.35), lineWidth: 2)
-                        Circle().fill(FamilyPalette.stories.accent.opacity(0.12)).padding(12)
+                        Circle().fill(FamilyPalette.stories.accent.opacity(0.12)).padding(16)
                         Circle().fill(FamilyPalette.stories.accent).frame(width: 64, height: 64)
-                            .shadow(color: FamilyPalette.stories.accent.opacity(0.5), radius: 18)
+                            .softShadow()
                         Image(systemName: "mic.fill")
                             .font(.system(size: 26, weight: .semibold))
                             .foregroundStyle(FamilyPalette.stories.onAccent)
@@ -197,7 +197,7 @@ struct RecordStoryView: View {
                 .buttonStyle(PressableStyle())
                 .accessibilityLabel("Începe înregistrarea")
                 Text("Începe")
-                    .font(.system(.callout, weight: .bold))
+                    .font(.system(.subheadline, weight: .bold))
                     .foregroundStyle(FamilyPalette.stories.accent)
                     .accessibilityHidden(true)
                 if recorder.state == .denied || recorder.state == .failed {
@@ -208,12 +208,12 @@ struct RecordStoryView: View {
             Spacer(minLength: 24)
         }
         .foregroundStyle(FamilyPalette.stories.ink)
-        .padding(.horizontal, 20)
+        .padding(.horizontal, 16)
         .padding(.top, 8)
     }
 
     private func tip(_ symbol: String, _ text: String) -> some View {
-        HStack(spacing: 12) {
+        HStack(spacing: 16) {
             Image(systemName: symbol)
                 .font(.system(size: 15, weight: .semibold))
                 .foregroundStyle(FamilyPalette.stories.accent)
@@ -226,7 +226,7 @@ struct RecordStoryView: View {
         VStack(spacing: FamilyLayout.section) {
             Text(status).font(.headline).foregroundStyle(FamilyPalette.stories.muted)
             Text(clockTime(recorder.elapsed))
-                .font(.system(size: 60, weight: .medium, design: .rounded).monospacedDigit())
+                .font(.system(size: 60, weight: .semibold, design: .rounded).monospacedDigit())
                 .lineLimit(1).minimumScaleFactor(0.55)
                 .accessibilityLabel("Durata înregistrării")
                 .accessibilityValue(clockTime(recorder.elapsed))
@@ -255,7 +255,7 @@ struct RecordStoryView: View {
 
     private var controls: some View {
         let started = recorder.state == .recording || recorder.state == .paused
-        let layout = size.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 14)) : AnyLayout(HStackLayout(spacing: 20))
+        let layout = size.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 16)) : AnyLayout(HStackLayout(spacing: 24))
         return layout {
             RoundControl(symbol: recorder.state == .paused ? "play.fill" : "pause.fill", caption: recorder.state == .paused ? "Reia" : "Pauză") {
                 recorder.togglePause()

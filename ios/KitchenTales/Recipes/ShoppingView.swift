@@ -29,31 +29,24 @@ struct ShoppingView: View {
             if store.shoppingState != .ready {
                 FamilyLoadNotice(state: store.shoppingState, subject: "lista de cumpărături") { await store.refresh() }
                     .disabled(busy)
-                    .listRowBackground(Color.clear)
-                    .listRowSeparator(.hidden)
+                    .bareRow(top: 8, bottom: 8)
             }
             if store.shopping.isEmpty {
                 if store.shoppingState == .ready { empty }
             } else {
                 summary(openRows.count, doneRows.count)
                 ForEach(groups(openRows), id: \.title) { group in
-                    Section {
-                        ForEach(group.rows) { row($0, showsSources: !byRecipe) }
-                    } header: {
-                        if !group.title.isEmpty {
-                            Text(group.title).font(.ktTitle3).foregroundStyle(Theme.text)
-                                .textCase(nil).accessibilityAddTraits(.isHeader)
-                        }
-                    }
+                    if !group.title.isEmpty { groupTitle(group.title) }
+                    cardRows(group.rows, showsSources: !byRecipe)
                 }
                 if !doneRows.isEmpty { basketSection(doneRows) }
             }
         }
-        .listStyle(.insetGrouped)
-        .listSectionSpacing(.compact)
+        // Plain, with the cards drawn here: the system's grouped list has its own margins and corners.
+        .listStyle(.plain)
         .scrollContentBackground(.hidden)
         .scrollDismissesKeyboard(.interactively)
-        .background { FamilyPaper(palette: .kitchen).ignoresSafeArea() }
+        .plainGround()
         .refreshable { if !busy { await store.refresh() } }
         .navigationTitle("Cumpărături")
         .navigationBarTitleDisplayMode(.inline)
@@ -82,21 +75,53 @@ struct ShoppingView: View {
         }
     }
 
+    /// "6 de luat · 3 în coș" as a title, with a line that fills as the basket does.
     private func summary(_ toBuy: Int, _ inBasket: Int) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("\(toBuy) de luat · \(inBasket) în coș")
-                .font(.ktFootnote).foregroundStyle(Theme.muted)
+        VStack(alignment: .leading, spacing: 24) {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(alignment: .firstTextBaseline, spacing: 16) {
+                    Text(Self.summaryTitle(toBuy)).font(.ktLargeTitle).foregroundStyle(Theme.text)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    Text("\(inBasket) în coș").font(.ktFootnote).foregroundStyle(Theme.muted)
+                }
+                .monospacedDigit()
+                Capsule().fill(Theme.surface2).frame(height: 4)
+                    .overlay {
+                        Theme.accent.scaleEffect(x: Self.progress(toBuy: toBuy, inBasket: inBasket), anchor: .leading)
+                    }
+                    .clipShape(Capsule())
+                    .accessibilityHidden(true)
+            }
+            .accessibilityElement(children: .combine)
             if toBuy > 0 {
                 FamilySections(items: [false, true], selection: byRecipe, label: { $0 ? "Pe rețete" : "Pe raioane" }) {
                     byRecipe = $0
                 }
-            } else {
-                Text("Ai luat tot!").font(.ktTitle2).foregroundStyle(Theme.text)
             }
         }
-        .listRowBackground(Color.clear)
-        .listRowSeparator(.hidden)
-        .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 4, trailing: 0))
+        .bareRow(top: 8, bottom: 0)
+    }
+
+    static func summaryTitle(_ toBuy: Int) -> String { toBuy == 0 ? "Ai luat tot!" : "\(toBuy) de luat" }
+
+    /// How much of the list is in the basket, 0 to 1.
+    nonisolated static func progress(toBuy: Int, inBasket: Int) -> Double {
+        let all = toBuy + inBasket
+        return all > 0 ? Double(inBasket) / Double(all) : 0
+    }
+
+    private func groupTitle(_ title: String) -> some View {
+        Text(title).font(.ktTitle2).foregroundStyle(Theme.text)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityAddTraits(.isHeader)
+            .bareRow(top: 24, bottom: 8)
+    }
+
+    private func cardRows(_ rows: [ShoppingRow], showsSources: Bool) -> some View {
+        ForEach(rows) { item in
+            row(item, showsSources: showsSources)
+                .listRowBackground(ShoppingCardRow(first: item.id == rows.first?.id, last: item.id == rows.last?.id))
+        }
     }
 
     private var addBar: some View {
@@ -153,27 +178,24 @@ struct ShoppingView: View {
         .background(Theme.background)
     }
 
-    private func basketSection(_ rows: [ShoppingRow]) -> some View {
-        Section {
-            if basketOpen {
-                ForEach(rows) { row($0, showsSources: false) }
-                Button("Golește coșul") { confirm = .basket }
-                    .font(.ktBody).foregroundStyle(Theme.accent)
-                    .frame(minHeight: 44).disabled(busy)
-                    .listRowBackground(Color.clear)
+    @ViewBuilder private func basketSection(_ rows: [ShoppingRow]) -> some View {
+        Button { basketOpen.toggle() } label: {
+            HStack {
+                Text("În coș · \(rows.count)").font(.ktTitle2)
+                Spacer()
+                Image(systemName: basketOpen ? "chevron.up" : "chevron.down")
             }
-        } header: {
-            Button { basketOpen.toggle() } label: {
-                HStack {
-                    Text("În coș · \(rows.count)").font(.ktTitle3)
-                    Spacer()
-                    Image(systemName: basketOpen ? "chevron.up" : "chevron.down")
-                }
-                .foregroundStyle(Theme.text)
-                .frame(minHeight: 44).contentShape(Rectangle())
-            }
-            .buttonStyle(PressableStyle()).textCase(nil)
-            .accessibilityValue(basketOpen ? "deschis" : "închis")
+            .foregroundStyle(Theme.text)
+            .frame(minHeight: 44).contentShape(Rectangle())
+        }
+        .buttonStyle(PressableStyle())
+        .accessibilityValue(basketOpen ? "deschis" : "închis")
+        .bareRow(top: 16, bottom: 0)
+        if basketOpen {
+            cardRows(rows, showsSources: false)
+            Button("Golește coșul") { confirm = .basket }
+                .buttonStyle(.ktSecondaryWide).disabled(busy)
+                .bareRow(top: 8, bottom: 8)
         }
     }
 
@@ -194,10 +216,9 @@ struct ShoppingView: View {
                     .accessibilityHint(row.text)
             }
         }
-        .listRowBackground(Color.clear)
-        .listRowSeparatorTint(Theme.border)
-        .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 4))
-        .alignmentGuide(.listRowSeparatorLeading) { _ in 48 }
+        // The 24 pt circle sits in a 44 pt target, 10 pt from its edge: 22 puts it 16 pt into the card.
+        .listRowInsets(EdgeInsets(top: 8, leading: 22, bottom: 8, trailing: 32))
+        .listRowSeparator(.hidden)
         .swipeActions(edge: .trailing) {
             Button(role: .destructive) { delete(row) } label: { Label("Șterge", systemImage: "trash") }
                 .disabled(busy)
@@ -215,10 +236,10 @@ struct ShoppingView: View {
     private func product(_ row: ShoppingRow, showsSources: Bool) -> some View {
         let sources = row.sources.joined(separator: " · ")
         return Button { edit(row) } label: {
-            VStack(alignment: .leading, spacing: 3) {
+            VStack(alignment: .leading, spacing: 4) {
                 IngredientLabel(text: row.text, ticked: row.checked)
                 if row.sources.count > (showsSources ? 0 : 1) {
-                    Text(sources).font(.ktCaption).foregroundStyle(Theme.muted)
+                    Text(sources).font(.ktFootnote).foregroundStyle(Theme.muted)
                         .multilineTextAlignment(.leading)
                 }
             }
@@ -233,23 +254,21 @@ struct ShoppingView: View {
     }
 
     private var empty: some View {
-        VStack(spacing: 12) {
-            Text("Lista e goală.").font(.ktTitle3).foregroundStyle(Theme.text)
+        VStack(spacing: 16) {
+            Text("Lista e goală.").font(.ktTitle2).foregroundStyle(Theme.text)
             Text("Adaugă un produs mai jos sau alege „Pune în listă” dintr-o rețetă.")
                 .font(.ktCallout).foregroundStyle(Theme.muted).multilineTextAlignment(.center)
             if store.planState.canDisplay { PlanShoppingButton(adding: $writing).disabled(busy) }
         }
         .frame(maxWidth: .infinity)
-        .padding(.vertical, 36)
-        .listRowBackground(Color.clear)
-        .listRowSeparator(.hidden)
+        .bareRow(top: 40, bottom: 40)
     }
 
     private var moreMenu: some View {
         Menu {
             PlanShoppingButton(adding: $writing, inMenu: true)
             if !basket.isEmpty {
-                Button { confirm = .basket } label: { Label("Golește coșul", systemImage: "cart") }
+                Button { confirm = .basket } label: { Label("Golește coșul", systemImage: "basket") }
             }
             Button(role: .destructive) { confirm = .all } label: { Label("Golește toată lista", systemImage: "trash") }
         } label: {
@@ -353,6 +372,33 @@ struct ShoppingView: View {
     }
 }
 
+private extension View {
+    /// A list row without a card, on the page margin.
+    func bareRow(top: CGFloat, bottom: CGFloat) -> some View {
+        self.listRowBackground(Color.clear)
+            .listRowSeparator(.hidden)
+            .listRowInsets(EdgeInsets(top: top, leading: FamilyLayout.gutter, bottom: bottom, trailing: FamilyLayout.gutter))
+    }
+}
+
+/// The part of a card behind one row: rounded at the ends of the group, with a hairline between rows.
+private struct ShoppingCardRow: View {
+    let first: Bool
+    let last: Bool
+
+    var body: some View {
+        let top: CGFloat = first ? Theme.Radius.card : 0
+        let bottom: CGFloat = last ? Theme.Radius.card : 0
+        UnevenRoundedRectangle(topLeadingRadius: top, bottomLeadingRadius: bottom,
+                               bottomTrailingRadius: bottom, topTrailingRadius: top, style: .continuous)
+            .fill(Theme.surface)
+            .overlay(alignment: .bottom) {
+                if !last { Rectangle().fill(Theme.border).frame(height: 0.5).padding(.horizontal, 16) }
+            }
+            .padding(.horizontal, FamilyLayout.gutter)
+    }
+}
+
 /// A draft stays separate from the optimistic list until the user explicitly saves.
 private struct ShoppingEditor: View {
     let row: ShoppingRow
@@ -388,7 +434,7 @@ private struct ShoppingEditor: View {
                         .font(.ktBody).foregroundStyle(Theme.text).focused($focused)
                         .disabled(saving)
                         .accessibilityIdentifier("shopping.edit.product")
-                        .ktCard(padding: 14)
+                        .ktCard()
                     if failed {
                         Text("Modificarea nu s-a salvat. Încearcă din nou.").foregroundStyle(Theme.danger)
                     }
@@ -398,7 +444,7 @@ private struct ShoppingEditor: View {
                 .padding(FamilyLayout.gutter)
             }
             .scrollDismissesKeyboard(.interactively)
-            .background { FamilyPaper(palette: .kitchen).ignoresSafeArea() }
+            .plainGround()
             .navigationTitle("Editează produsul")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

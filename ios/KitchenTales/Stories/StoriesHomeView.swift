@@ -97,7 +97,7 @@ struct StoriesHomeView: View {
                 tonight(onTop: Set(slides.prefix(1).map(\.story.id)))
             }
             if !kid.active {
-                HStack(spacing: 12) {
+                HStack(spacing: 16) {
                     AlbumButton()
                     Text("Insigne").font(.headline)
                     Spacer()
@@ -136,7 +136,7 @@ struct StoriesHomeView: View {
     private func sectionLink(_ section: StorySection, title: String, icon: String) -> some View {
         NavigationLink(value: section) {
             Label(title, systemImage: icon)
-                .font(.body.weight(.medium))
+                .font(.body)
                 .foregroundStyle(palette.accent)
                 .frame(maxWidth: .infinity, minHeight: 52)
                 .background(palette.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.card))
@@ -173,7 +173,7 @@ struct StoriesHomeView: View {
         if !folders.isEmpty {
             NotebookGroup(title: "Dosare", palette: .stories) {
                 ForEach(Array(folders.enumerated()), id: \.element.id) { i, folder in
-                    if i > 0 { NotebookDivider(inset: 68, palette: .stories) }
+                    if i > 0 { NotebookDivider(inset: 72, palette: .stories) }
                     NavigationLink(value: folder) { FolderRow(folder: folder) }
                         .buttonStyle(.plain)
                 }
@@ -188,28 +188,42 @@ struct StoriesHomeView: View {
     }
 }
 
+/// The picture the family chose for a folder, or the plain folder symbol when there is none.
+struct FolderGlyph: View {
+    let icon: String?
+    var size: CGFloat = 20
+
+    var body: some View {
+        if let icon {
+            Text(icon).font(.system(size: size))
+        } else {
+            Image(systemName: "folder").font(.system(size: size)).foregroundStyle(FamilyPalette.stories.accent)
+        }
+    }
+}
+
 /// A folder as a grouped-list row: its first cover, the name and "23 de povești · 2 noi".
 struct FolderRow: View {
     let folder: StoryFolder
 
     var body: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: 16) {
             Group {
                 if let first = folder.items.first(where: { $0.coverKey != nil }) ?? folder.items.first {
-                    StoryCover(story: first, cornerRadius: 6, showsEmoji: false)
+                    StoryCover(story: first, cornerRadius: 8, showsEmoji: false)
                 } else {
-                    Text(folder.icon ?? "📁").font(.title3)
+                    FolderGlyph(icon: folder.icon, size: 20)
                 }
             }
             .frame(width: 40, height: 40)
-            VStack(alignment: .leading, spacing: 1) {
+            VStack(alignment: .leading, spacing: 4) {
                 Text(CollectionCard.title(folder)).font(.ktBodyEmphasis).foregroundStyle(FamilyPalette.stories.ink)
                 Text(folder.subtitle + CollectionCard.tags(folder)).font(.ktFootnote).foregroundStyle(FamilyPalette.stories.muted)
             }
             Spacer(minLength: 4)
             RowChevron(palette: .stories)
         }
-        .padding(.horizontal, 12)
+        .padding(.horizontal, 16)
         .padding(.vertical, 8)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
@@ -230,7 +244,7 @@ private struct StoryLeadActions: View {
         let playing = isCurrent && player.isPlaying
         FamilyLayout.row(size) {
             StoryOpenLink(story: story, queue: queue) {
-                VStack(alignment: .leading, spacing: 6) {
+                VStack(alignment: .leading, spacing: 8) {
                     Text(slide.kicker).font(.footnote.bold()).textCase(.uppercase)
                     Text(story.title).font(.ktTitle)
                     if isCurrent, player.duration > 0 {
@@ -370,7 +384,7 @@ struct StoryCoverRow: View {
 
     var body: some View {
         if !stories.isEmpty {
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: 8) {
                 FamilyHeading(title: title, palette: palette) {
                     if let openAll {
                         Button(action: openAll) {
@@ -404,7 +418,7 @@ struct StoryCoverRow: View {
         VStack(alignment: .leading, spacing: 8) {
             Color.clear.aspectRatio(1.2, contentMode: .fit)
                 .overlay { StoryCover(story: story, cornerRadius: Theme.Radius.card) }
-                .padding(.bottom, 5)
+                .padding(.bottom, 4)
                 .overlay(alignment: .bottom) {
                     if let progress = StoryProgress.of(story) { StoryProgressLine(value: progress) }
                 }
@@ -442,7 +456,7 @@ struct CollectionCard: View {
 
     var body: some View {
         let art = folder.items.filter { $0.coverKey != nil } + folder.items.filter { $0.coverKey == nil }
-        HStack(spacing: 12) {
+        HStack(spacing: 16) {
             VStack(alignment: .leading, spacing: 4) {
                 Text(Self.title(folder))
                     .font(.system(.headline, design: .serif, weight: .semibold))
@@ -456,12 +470,12 @@ struct CollectionCard: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             if art.isEmpty {
-                Text(folder.icon ?? "📁").font(.system(size: 40))
+                FolderGlyph(icon: folder.icon, size: 40)
                     .frame(width: 76, height: 76)
             } else {
                 HStack(spacing: -50) {
                     ForEach(Array(art.prefix(3).reversed().enumerated()), id: \.offset) { _, s in
-                        StoryCover(story: s, cornerRadius: 9)
+                        StoryCover(story: s, cornerRadius: 8)
                             .frame(width: 76, height: 76)
                             .shadow(color: .black.opacity(0.5), radius: 8, x: -6, y: 6)
                     }
@@ -469,11 +483,11 @@ struct CollectionCard: View {
             }
         }
         .padding(.leading, 16)
-        .padding(.trailing, 14)
+        .padding(.trailing, 16)
         .frame(minHeight: height)
-        .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(.white.opacity(0.055)))
-        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(.white.opacity(0.07)))
-        .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(.white.opacity(0.055)))
+        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(.white.opacity(0.07)))
+        .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(folder.name), \(folder.subtitle)")
     }
@@ -557,7 +571,7 @@ private struct StoryContextMenu: ViewModifier {
                     }
                 } else {
                     Button { Task { await store.offline.download(story, links: store.links) } } label: {
-                        Label("Descarcă pentru offline", systemImage: "arrow.down.circle")
+                        Label("Descarcă", systemImage: "arrow.down.circle")
                     }
                 }
             }

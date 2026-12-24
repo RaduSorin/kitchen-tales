@@ -104,20 +104,20 @@ struct KidSearchView: View {
                         .accessibilityLabel("Șterge căutarea")
                     }
                 }
-                .padding(.horizontal, 14).frame(minHeight: 52)
-                .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(FamilyPalette.stories.surface))
+                .padding(.horizontal, 16).frame(minHeight: 52)
+                .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(FamilyPalette.stories.surface))
                 FamilyLoadNotice(state: store.storyState, subject: "poveștile", palette: .stories) { await store.refresh() }
                 if found.isEmpty && store.storyState.canDisplay {
                     Text(query.trimmingCharacters(in: .whitespaces).isEmpty ? "Nu sunt povești disponibile acum." : "Nicio poveste găsită pentru „\(query)”.").font(.ktCallout).foregroundStyle(FamilyPalette.stories.muted)
-                        .frame(maxWidth: .infinity).padding(.top, 30)
+                        .frame(maxWidth: .infinity).padding(.top, 32)
                 }
-                LazyVGrid(columns: FamilyLayout.columns(size), spacing: 18) {
+                LazyVGrid(columns: FamilyLayout.columns(size), spacing: 24) {
                     ForEach(found) { s in
                         Button { Task { await player.play(s, queue: found, store: store); player.showsPlayer = true } } label: {
-                            VStack(alignment: .leading, spacing: 6) {
-                                StoryCover(story: s, cornerRadius: 18).aspectRatio(1, contentMode: .fit)
-                                    .shadow(color: .black.opacity(0.35), radius: 8, y: 4)
-                                Text(s.title).font(.custom(AppFont.kidsSemibold, size: 16, relativeTo: .callout))
+                            VStack(alignment: .leading, spacing: 8) {
+                                StoryCover(story: s, cornerRadius: 16).aspectRatio(1, contentMode: .fit)
+                                    .softShadow()
+                                Text(s.title).font(.custom(AppFont.kidsSemibold, size: 16, relativeTo: .subheadline))
                                     .foregroundStyle(FamilyPalette.stories.ink).fixedSize(horizontal: false, vertical: true).multilineTextAlignment(.leading)
                             }
                         }
@@ -168,8 +168,8 @@ private struct MiniPlayerInset: ViewModifier {
         content.safeAreaInset(edge: .bottom, spacing: 0) {
             if MiniPlayerHost.current(size: size) == .inset, player.current != nil {
                 MiniPlayer()
-                    .padding(.horizontal, 14)
-                    .padding(.bottom, 6)
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 8)
                     .transition(reduceMotion ? .identity : .move(edge: .bottom).combined(with: .opacity))
             }
         }
@@ -247,7 +247,7 @@ struct MiniPlayer: View {
         if let story = player.current {
             if inAccessory {
                 row(story)
-                    .padding(.horizontal, 6)
+                    .padding(.horizontal, 8)
             } else {
                 card(story)
             }
@@ -256,7 +256,7 @@ struct MiniPlayer: View {
 
     private func row(_ story: Story) -> some View {
         let flow = layout == .stacked
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
             : AnyLayout(HStackLayout(spacing: 8))
         return flow {
             open(story)
@@ -271,10 +271,10 @@ struct MiniPlayer: View {
         return Button { player.showsPlayer = true } label: {
             HStack(spacing: compact ? 6 : 8) {
                 if !compact || size < .xxLarge {
-                    StoryCover(story: story, cornerRadius: compact ? 6 : 9)
+                    StoryCover(story: story, cornerRadius: 8)
                         .frame(width: compact ? 30 : 40, height: compact ? 30 : 40)
                 }
-                VStack(alignment: .leading, spacing: 1) {
+                VStack(alignment: .leading, spacing: 0) {
                     Text(story.title)
                         .font(.subheadline.weight(.semibold))
                         .lineLimit(layout == .stacked ? 2 : 1)
@@ -345,17 +345,17 @@ struct MiniPlayer: View {
 
     private func card(_ story: Story) -> some View {
         row(story)
-            .padding(.horizontal, 12)
+            .padding(.horizontal, 16)
             .padding(.vertical, layout == .compact ? 2 : 6)
             .background(FamilyPalette.stories.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.sheet))
             .overlay(alignment: .bottom) {
                 if player.duration > 0 {
                     ProgressView(value: min(1, max(0, player.position / player.duration)))
                         .tint(FamilyPalette.stories.accent)
-                        .padding(.horizontal, 24)
+                        .padding(.horizontal, 16)
                         .accessibilityHidden(true)
                 }
             }
-            .shadow(color: .black.opacity(0.14), radius: 8, y: 3)
+            .softShadow()
     }
 }

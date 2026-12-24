@@ -2,10 +2,10 @@ import SwiftUI
 import UIKit
 
 enum FamilyLayout {
-    static let gutter: CGFloat = 20
-    static let gap: CGFloat = 12
+    static let gutter: CGFloat = 16
+    static let gap: CGFloat = 16
     static let section: CGFloat = 24
-    static let overlap: CGFloat = 28
+    static let overlap: CGFloat = 24
     static let target: CGFloat = 44
 
     private static func minimumTileWidth(_ size: DynamicTypeSize) -> CGFloat {
@@ -108,28 +108,39 @@ struct FamilyLead<Art: View, Tools: View, Detail: View>: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 HStack(spacing: 8) { tools() }.buttonStyle(PressableStyle())
             }
-            .padding(.vertical, 12)
+            .padding(.vertical, 16)
             Spacer(minLength: palette == .stories ? 96 : 56)
             detail()
         }
         .foregroundStyle(.white)
         .padding(.horizontal, FamilyLayout.gutter)
-        .padding(.bottom, FamilyLayout.overlap + 20)
-        .frame(maxWidth: .infinity, minHeight: palette == .stories ? 330 : 300)
+        .padding(.bottom, FamilyLayout.overlap + 24)
+        .frame(maxWidth: .infinity, minHeight: palette == .stories ? 330 : 350)
         .background {
             palette.photoInk.overlay { art() }
                 .overlay {
                     if opaque || contrast == .increased || size.isAccessibilitySize {
                         palette.photoInk
                     } else {
-                        LinearGradient(colors: [.black.opacity(0.76), .black.opacity(0.58), .black.opacity(0.55),
-                                                .black.opacity(0.62), .black.opacity(0.9)],
-                                       startPoint: .top, endPoint: .bottom)
-                        LinearGradient(colors: [.black.opacity(0.46), .clear], startPoint: .leading, endPoint: .trailing)
+                        photoShade
                     }
                 }
                 .clipped().leadBackdrop().accessibilityHidden(true)
         }
+    }
+}
+
+private extension FamilyLead {
+    /// Dark only behind the greeting and the name, so the picture stays visible in between. The
+    /// story lead has more lines under its title, so its lower shade starts higher.
+    var photoShade: some View {
+        let story = palette == .stories
+        return LinearGradient(stops: [.init(color: .black.opacity(0.66), location: 0),
+                                      .init(color: .black.opacity(0.52), location: story ? 0.22 : 0.28),
+                                      .init(color: .black.opacity(story ? 0.3 : 0.12), location: story ? 0.32 : 0.44),
+                                      .init(color: .black.opacity(story ? 0.62 : 0.58), location: story ? 0.42 : 0.66),
+                                      .init(color: .black.opacity(0.88), location: 1)],
+                              startPoint: .top, endPoint: .bottom)
     }
 }
 
@@ -142,7 +153,7 @@ struct FamilyHeading<Action: View>: View {
 
     var body: some View {
         let layout = size >= .xxLarge
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
             : AnyLayout(HStackLayout(spacing: FamilyLayout.gap))
         layout {
             Text(title).font(.ktTitle2).foregroundStyle(palette.ink)
@@ -207,7 +218,7 @@ struct FamilyFilter: View {
             }
             .font(.subheadline.weight(.semibold))
             .foregroundStyle(selected ? palette.onAccent : palette.ink)
-            .padding(.horizontal, palette == .stories ? 10 : 14)
+            .padding(.horizontal, palette == .stories ? 8 : 16)
             .frame(minHeight: FamilyLayout.target)
             .background(selected ? palette.accent : palette.secondarySurface, in: Capsule())
         }
@@ -257,7 +268,7 @@ struct FamilyLoadNotice: View {
                 .padding(.vertical, FamilyLayout.section)
         case .cached, .unavailable:
             FamilyLayout.row(size) {
-                VStack(alignment: .leading, spacing: 5) {
+                VStack(alignment: .leading, spacing: 4) {
                     Label("Nu am putut actualiza \(subject).", systemImage: "icloud.slash")
                         .font(.headline).foregroundStyle(palette.ink)
                     Text(state == .cached ? "Vezi ce este salvat pe telefon." : "Verifică legătura la internet și încearcă din nou.")
@@ -274,9 +285,9 @@ struct FamilyLoadNotice: View {
                 .accessibilityHint("Actualizează \(subject)")
                 .buttonStyle(PressableStyle())
             }
-            .padding(14)
-            .background(palette.surface, in: RoundedRectangle(cornerRadius: 18))
-            .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(palette.accent.opacity(0.2)))
+            .padding(16)
+            .background(palette.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.card))
+            .overlay(RoundedRectangle(cornerRadius: Theme.Radius.card).strokeBorder(palette.accent.opacity(0.2)))
         }
     }
 }
@@ -291,7 +302,7 @@ struct FamilySections<Item: Hashable>: View {
     @Environment(\.dynamicTypeSize) private var size
 
     var body: some View {
-        let layout = size >= .xxLarge ? AnyLayout(VStackLayout(spacing: 2)) : AnyLayout(HStackLayout(spacing: 2))
+        let layout = size >= .xxLarge ? AnyLayout(VStackLayout(spacing: 4)) : AnyLayout(HStackLayout(spacing: 4))
         layout {
             ForEach(items, id: \.self) { item in
                 let selected = selection == item
@@ -299,44 +310,39 @@ struct FamilySections<Item: Hashable>: View {
                     if !selected { Haptics.select(); select(item) }
                 } label: {
                     Text(label(item))
-                        .font((items.count > 3 ? Font.footnote : Font.subheadline).weight(selected ? .bold : .medium))
+                        .font((items.count > 3 ? Font.footnote : Font.subheadline).weight(selected ? .bold : .regular))
                         .multilineTextAlignment(.center)
                         .foregroundStyle(palette.ink)
                         .padding(.horizontal, 4)
                         .frame(maxWidth: .infinity, minHeight: 44)
-                        .background(selected ? palette.surface : .clear, in: RoundedRectangle(cornerRadius: 10))
+                        .background(selected ? palette.surface : .clear, in: RoundedRectangle(cornerRadius: Theme.Radius.small))
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(PressableStyle())
                 .accessibilityAddTraits(selected ? .isSelected : [])
             }
         }
-        .padding(3)
-        .background(palette.secondarySurface, in: RoundedRectangle(cornerRadius: 13))
+        .padding(4)
+        .background(palette.secondarySurface, in: RoundedRectangle(cornerRadius: Theme.Radius.card))
     }
 }
 
 extension View {
+    /// The plain ground of a screen where you read or work. The drawn paper (`FamilyPaper`) is only
+    /// for the home pages, Profil and sign-in, where no small text sits on it.
+    func plainGround(_ palette: FamilyPalette = .kitchen) -> some View {
+        self.background { palette.paper.ignoresSafeArea() }
+    }
+
     func storyPaper() -> some View {
-        self.background { FamilyPaper(palette: .stories).ignoresSafeArea() }
+        self.plainGround(.stories)
             .tint(FamilyPalette.stories.accent)
     }
 }
 
 struct StoryActionStyle: ButtonStyle {
     var primary = true
-    @Environment(\.isEnabled) private var isEnabled
-    private var colors: FamilyPalette { .stories }
-
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.headline)
-            .multilineTextAlignment(.center)
-            .foregroundStyle(primary ? colors.onAccent : colors.accent)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 10)
-            .frame(maxWidth: .infinity, minHeight: 52)
-            .background(primary ? colors.accent : colors.secondarySurface, in: RoundedRectangle(cornerRadius: 18))
-            .opacity(isEnabled ? (configuration.isPressed ? 0.8 : 1) : 0.5)
+        ActionButtonLabel(configuration: configuration, primary: primary, palette: .stories)
     }
 }

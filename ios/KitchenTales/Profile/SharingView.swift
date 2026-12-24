@@ -125,7 +125,7 @@ struct SharingView: View {
     }
 
     private var emptyMessage: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 8) {
             if searching {
                 Text("Niciun titlu găsit pentru „\(query)”.")
                 Button("Șterge căutarea") { query = "" }
@@ -150,7 +150,7 @@ struct SharingView: View {
                 ForEach(visible) { item in row(item) }
             } header: {
                 Text("\(title) · \(items.filter(\.shared).count) din \(items.count) partajate")
-                    .textCase(nil).font(.headline).foregroundStyle(palette.ink)
+                    .textCase(nil).font(.ktTitle3).foregroundStyle(palette.ink)
             }
             .profileRows(night)
         }
@@ -158,7 +158,7 @@ struct SharingView: View {
 
     private func row(_ item: SharingItem) -> some View {
         let saving = updates.saving(item.id)
-        return VStack(alignment: .leading, spacing: 6) {
+        return VStack(alignment: .leading, spacing: 8) {
             Toggle(isOn: Binding(get: { item.shared }, set: { change(item, to: $0) })) {
                 Text(item.title).font(.ktBody).foregroundStyle(palette.ink)
                     .fixedSize(horizontal: false, vertical: true)

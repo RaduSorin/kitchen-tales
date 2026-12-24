@@ -97,6 +97,14 @@ enum TodayIdeas {
         }
         return picked
     }
+
+    /// The same ideas with the first one that has a photo in front, for the lead of Acasă.
+    nonisolated static func photoFirst(_ ideas: [TodayIdea]) -> [TodayIdea] {
+        guard let i = ideas.firstIndex(where: { $0.recipe.hasPhoto }) else { return ideas }
+        var list = ideas
+        list.insert(list.remove(at: i), at: 0)
+        return list
+    }
 }
 
 extension DateFormatter {

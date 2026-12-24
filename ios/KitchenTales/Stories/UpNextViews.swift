@@ -39,10 +39,10 @@ struct QueuePlaceBadge: View {
     var body: some View {
         if let place = player.upNext.place(of: id) {
             Text(place, format: .number)
-                .font(.system(.caption2, weight: .heavy))
+                .font(.system(.footnote, weight: .bold))
                 .foregroundStyle(FamilyPalette.stories.onAccent)
                 .frame(minWidth: 18, minHeight: 18)
-                .padding(.horizontal, 2)
+                .padding(.horizontal, 4)
                 .background(Capsule().fill(FamilyPalette.stories.accent))
                 .accessibilityLabel("În coadă, a \(place)-a")
         }
@@ -58,17 +58,17 @@ struct UpNextLine: View {
 
     var body: some View {
         Button { open = true } label: {
-            HStack(spacing: 10) {
+            HStack(spacing: 8) {
                 if let next = player.following {
-                    StoryCover(story: next, cornerRadius: 6).frame(width: 34, height: 34)
+                    StoryCover(story: next, cornerRadius: 8).frame(width: 34, height: 34)
                 } else {
                     Image(systemName: "moon.fill")
                         .foregroundStyle(FamilyPalette.stories.accent)
                         .frame(width: 34, height: 34)
                 }
-                VStack(alignment: .leading, spacing: 1) {
+                VStack(alignment: .leading, spacing: 4) {
                     Text(Self.caption(player))
-                        .font(.system(.caption2, weight: .bold))
+                        .font(.system(.footnote, weight: .bold))
                         .tracking(0.6)
                         .foregroundStyle(FamilyPalette.stories.muted)
                     Text(player.following?.title ?? "Nimic după povestea asta")
@@ -78,15 +78,15 @@ struct UpNextLine: View {
                 Spacer(minLength: 4)
                 if !player.upNext.isEmpty {
                     Label("\(player.upNext.count)", systemImage: "list.bullet")
-                        .font(.system(.caption, weight: .heavy))
+                        .font(.system(.footnote, weight: .bold))
                         .foregroundStyle(FamilyPalette.stories.accent)
                         .padding(.horizontal, 8).padding(.vertical, 4)
                         .background(Capsule().fill(FamilyPalette.stories.accent.opacity(0.16)))
                 }
                 Image(systemName: "chevron.up").font(.footnote.bold()).opacity(0.5)
             }
-            .padding(.horizontal, 10).padding(.vertical, 7)
-            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(FamilyPalette.stories.secondarySurface))
+            .padding(.horizontal, 8).padding(.vertical, 8)
+            .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(FamilyPalette.stories.secondarySurface))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -101,7 +101,7 @@ struct UpNextLine: View {
             let byKid = player.upNext.items.first { $0.id == next.id }?.byKid ?? false
             return byKid ? "URMEAZĂ · ALES DE COPIL" : "URMEAZĂ · ALES DE TINE"
         }
-        return "URMEAZĂ · DIN FOLDER"
+        return "URMEAZĂ · DIN DOSAR"
     }
 
     static func spoken(_ player: StoryPlayer) -> String {
@@ -121,10 +121,10 @@ struct PlayerNextLine: View {
         let left = player.storiesUntilStop
         let title = Self.title(next, left: left) + Self.tail(next, left: left)
         Button(action: open) {
-            HStack(spacing: 12) {
+            HStack(spacing: 16) {
                 if !size.isAccessibilitySize {
                     if let next, left != 0 {
-                        StoryCover(story: next, cornerRadius: 10).frame(width: 48, height: 48)
+                        StoryCover(story: next, cornerRadius: 12).frame(width: 48, height: 48)
                     } else {
                         Image(systemName: left == 0 ? "moon.fill" : "music.note.list")
                             .foregroundStyle(FamilyPalette.stories.accent).frame(width: 44, height: 44)
@@ -140,8 +140,8 @@ struct PlayerNextLine: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 Image(systemName: "chevron.right").foregroundStyle(FamilyPalette.stories.muted)
             }
-            .padding(14)
-            .background(FamilyPalette.stories.surface, in: RoundedRectangle(cornerRadius: 18))
+            .padding(16)
+            .background(FamilyPalette.stories.surface, in: RoundedRectangle(cornerRadius: 16))
             .contentShape(Rectangle())
         }
         .buttonStyle(PressableStyle())
@@ -234,7 +234,7 @@ struct UpNextSheet: View {
     @ViewBuilder private var nowSection: some View {
         if let current = player.current {
             Section {
-                VStack(spacing: 12) {
+                VStack(spacing: 16) {
                     HStack {
                         QueueRow(story: current, note: player.duration > 0 ? "\(clockTime(player.remaining)) rămase" : nil,
                                  moon: stopsNow, current: true)
@@ -337,7 +337,7 @@ private struct QueueRow: View {
     @Environment(\.dynamicTypeSize) private var size
 
     var body: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: 16) {
             if !size.isAccessibilitySize {
                 StoryCover(story: story, cornerRadius: 12)
                     .frame(width: current ? 66 : 56, height: current ? 66 : 56)
@@ -395,7 +395,7 @@ private struct KidQueueChoice: ViewModifier {
                             if let result { kitchen.say(StoryPlayer.message(result, playing: true)) }
                         }
                     }
-                    .padding(.horizontal, 20)
+                    .padding(.horizontal, 16)
                     .accessibilityAction(.escape) { player.pendingChoice = nil }
                 }
                 .transition(.opacity)
@@ -420,9 +420,9 @@ private struct KidChoiceCard: View {
     }
 
     private var choices: some View {
-        VStack(spacing: 14) {
+        VStack(spacing: 16) {
             if !size.isAccessibilitySize {
-                StoryCover(story: story, cornerRadius: 18).frame(width: 140, height: 140)
+                StoryCover(story: story, cornerRadius: 16).frame(width: 140, height: 140)
             }
             Text(story.title)
                 .font(.custom(AppFont.kidsHeavy, size: 22, relativeTo: .title2))
@@ -439,20 +439,20 @@ private struct KidChoiceCard: View {
             }
         }
         .foregroundStyle(FamilyPalette.stories.ink)
-        .padding(20)
+        .padding(16)
         .frame(maxWidth: 360)
-        .background(FamilyPalette.stories.surface, in: RoundedRectangle(cornerRadius: 28))
+        .background(FamilyPalette.stories.surface, in: RoundedRectangle(cornerRadius: 24))
     }
 
     private func big(_ symbol: String, _ title: String, primary: Bool, action: @escaping () -> Void) -> some View {
         Button { action() } label: {
-            VStack(spacing: 6) {
+            VStack(spacing: 8) {
                 Image(systemName: symbol).font(.system(size: 30, weight: .bold))
                 Text(title).font(.custom(AppFont.kidsHeavy, size: 20, relativeTo: .title3))
             }
             .foregroundStyle(primary ? FamilyPalette.stories.onAccent : FamilyPalette.stories.accent)
             .frame(maxWidth: .infinity, minHeight: 96)
-            .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(primary ? FamilyPalette.stories.accent : FamilyPalette.stories.secondarySurface))
+            .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(primary ? FamilyPalette.stories.accent : FamilyPalette.stories.secondarySurface))
         }
         .buttonStyle(PressableStyle())
     }
@@ -472,11 +472,11 @@ struct QueueTonightCard: View {
         if player.current == nil, let first = list.first {
             FamilyLayout.row(size) {
                 Button { open = true } label: {
-                    HStack(spacing: 12) {
-                        StoryCover(story: first, cornerRadius: 8).frame(width: 52, height: 52)
-                        VStack(alignment: .leading, spacing: 2) {
+                    HStack(spacing: 16) {
+                        StoryCover(story: first, cornerRadius: 12).frame(width: 52, height: 52)
+                        VStack(alignment: .leading, spacing: 4) {
                             Text(Self.heading(list))
-                                .font(.system(.caption2, weight: .bold))
+                                .font(.system(.footnote, weight: .bold))
                                 .tracking(0.8)
                                 .foregroundStyle(FamilyPalette.stories.accent)
                             Text(Self.titles(list))
@@ -493,14 +493,14 @@ struct QueueTonightCard: View {
                     Image(systemName: "play.fill")
                         .font(.system(size: 18, weight: .bold))
                         .foregroundStyle(FamilyPalette.stories.onAccent)
-                        .frame(width: 46, height: 46)
+                        .frame(width: 48, height: 48)
                         .background(Circle().fill(FamilyPalette.stories.accent))
                 }
                 .accessibilityLabel("Pornește coada")
             }
-            .padding(12)
-            .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(FamilyPalette.stories.accent.opacity(0.14)))
-            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(FamilyPalette.stories.accent.opacity(0.3)))
+            .padding(16)
+            .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(FamilyPalette.stories.accent.opacity(0.14)))
+            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(FamilyPalette.stories.accent.opacity(0.3)))
             .sheet(isPresented: $open) { UpNextSheet() }
         }
     }

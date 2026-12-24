@@ -94,7 +94,7 @@ struct RecipeListView: View {
                     Button { chosen = nil } label: {
                         Label("Toate categoriile", systemImage: "chevron.left").font(.ktBodyEmphasis).foregroundStyle(Theme.accent)
                     }
-                    .padding(.vertical, 10)
+                    .padding(.vertical, 8)
                 }
                 Group {
                     if list.isEmpty { if store.recipeState.canDisplay { empty } }
@@ -106,7 +106,7 @@ struct RecipeListView: View {
                                 ForEach(list) { r in link(r) { RecipeRow(recipe: r) } }
                             }
                         case .magazine:
-                            LazyVStack(spacing: 26) {
+                            LazyVStack(spacing: 24) {
                                 ForEach(list) { r in RecipeMagazineCard(recipe: r) { opened = r.id } }
                             }
                         default:
@@ -114,13 +114,13 @@ struct RecipeListView: View {
                         }
                     }
                 }
-                .padding(.top, 10)
+                .padding(.top, 8)
             }
             .padding(.horizontal, FamilyLayout.gutter)
             .padding(.bottom, 24)
         }
         .scrollDismissesKeyboard(.immediately)
-        .background { FamilyPaper(palette: .kitchen).ignoresSafeArea() }
+        .plainGround()
         .refreshable { await store.refresh() }
         .navigationTitle(category == Self.favorites ? "Favorite" : (category ?? "Rețete"))
         .navigationBarTitleDisplayMode(.large)
@@ -232,13 +232,13 @@ struct RecipeListView: View {
     }
 
     private func row(_ title: String, _ xs: [Recipe], more: String?) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 8) {
             FamilyHeading(title: title) {
                 if let more {
                     Button { chosen = more } label: {
                         HStack(spacing: 4) {
                             Text("\(xs.count)").monospacedDigit()
-                            Image(systemName: "chevron.right").font(.caption.bold())
+                            Image(systemName: "chevron.right").font(.footnote.bold())
                         }
                         .frame(minWidth: FamilyLayout.target, minHeight: FamilyLayout.target)
                     }
@@ -282,7 +282,7 @@ struct RecipeGrid: View {
     @Environment(\.dynamicTypeSize) private var size
 
     var body: some View {
-        LazyVGrid(columns: FamilyLayout.columns(size), alignment: .leading, spacing: 20) {
+        LazyVGrid(columns: FamilyLayout.columns(size), alignment: .leading, spacing: 24) {
             ForEach(recipes) { recipe in
                 RecipeGridCard(recipe: recipe)
             }
@@ -311,11 +311,7 @@ struct RecipeGridCard: View {
                 }
             } label: {
                 Image(systemName: favorite ? "heart.fill" : "heart")
-                    .font(.system(size: 17, weight: .semibold))
-                    .foregroundStyle(Color(hex: favorite ? 0x984425 : 0x402619))
-                    .frame(width: 36, height: 36)
-                    .background(FamilyPalette.coverIvory, in: Circle())
-                    .frame(width: 44, height: 44).contentShape(Rectangle())
+                    .recipeCornerCircle(favorite ? 0x984425 : 0x402619)
             }
             .padding(4)
             .buttonStyle(PressableStyle())
@@ -326,6 +322,18 @@ struct RecipeGridCard: View {
     }
 }
 
+extension View {
+    /// The small ivory circle in the corner of a recipe photo (heart, plus), with a 44 pt target.
+    func recipeCornerCircle(_ ink: UInt32 = 0x402619) -> some View {
+        self.font(.system(size: 17, weight: .semibold))
+            .foregroundStyle(Color(hex: ink))
+            .frame(width: 36, height: 36)
+            .background(FamilyPalette.coverIvory, in: Circle())
+            .frame(width: 44, height: 44).contentShape(Rectangle())
+    }
+}
+
+/// A recipe photo with its name (at most two lines) and, when known, the cooking time.
 struct RecipeTile: View {
     let recipe: Recipe
     @Environment(\.dynamicTypeSize) private var size
@@ -335,29 +343,26 @@ struct RecipeTile: View {
             Color.clear.aspectRatio(1.15, contentMode: .fit)
                 .overlay { RecipePhoto(recipe: recipe, cornerRadius: Theme.Radius.card) }
             Text(recipe.title)
-                .font(.headline)
+                .font(.system(.headline, weight: .bold))
                 .foregroundStyle(Theme.text)
-                .lineLimit(size >= .xxLarge ? nil : 2)
+                .lineLimit(size.isAccessibilitySize ? nil : 2)
                 .multilineTextAlignment(.leading)
-            let meta = Self.meta(recipe)
-            if !meta.isEmpty {
+            if let time = Self.time(recipe) {
                 HStack(spacing: 4) {
-                    if recipe.minutes != nil { Image(systemName: "clock").accessibilityHidden(true) }
-                    Text(meta)
+                    Image(systemName: "clock").accessibilityHidden(true)
+                    Text(time)
                 }
-                .font(.footnote).foregroundStyle(Theme.muted)
+                .font(.subheadline).foregroundStyle(Theme.text)
             }
         }
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
     }
 
-    /// "45 min · 4 porții", or "45 min · de la Ana" for a recipe someone shared.
-    static func meta(_ r: Recipe) -> String {
-        var parts = [r.minutes.map(RecipeText.formatMinutes)].compactMap { $0 }
-        if !r.mine, let name = r.spaceName { parts.append("de la \(name)") }
-        else if let n = r.servings { parts.append(n.ro("porție", "porții")) }
-        return parts.joined(separator: " · ")
+    /// "1 h 30", or nil for a recipe without a time.
+    static func time(_ r: Recipe) -> String? {
+        guard let minutes = r.minutes, minutes > 0 else { return nil }
+        return RecipeText.formatMinutes(minutes)
     }
 }
 
@@ -375,7 +380,7 @@ struct RecipeMagazineCard: View {
                 VStack(alignment: .leading, spacing: 8) {
                     Color.clear.aspectRatio(1.6, contentMode: .fit)
                         .overlay { RecipePhoto(recipe: recipe, cornerRadius: Theme.Radius.card) }
-                        .shadow(color: FamilyPalette.kitchen.photoInk.opacity(0.13), radius: 8, y: 4)
+                        .softShadow()
                         .padding(.bottom, 4)
                     if !recipe.category.isEmpty {
                         Text(recipe.category).font(.subheadline.weight(.semibold))
@@ -415,7 +420,7 @@ struct RecipeMagazineCard: View {
                         let n = await store.addToShopping(recipe, servings: recipe.servings)
                         kitchen.say(n.map { $0 > 0 ? "Am pus \($0) \($0 == 1 ? "ingredient" : "ingrediente") în listă" : "Sunt deja în listă" } ?? "Nu am putut pune în listă.")
                     }
-                } label: { round("cart") }
+                } label: { round("basket") }
                 .accessibilityLabel("Pune ingredientele pentru \(recipe.title) în listă")
             }
         }
@@ -437,19 +442,19 @@ struct RecipeRow: View {
     @Environment(RecipeStore.self) private var store
 
     var body: some View {
-        HStack(spacing: 14) {
+        HStack(spacing: 16) {
             if !size.isAccessibilitySize {
                 RecipePhoto(recipe: recipe, cornerRadius: 12)
                     .frame(width: 64, height: 64)
             }
-            VStack(alignment: .leading, spacing: 3) {
-                HStack(spacing: 6) {
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(spacing: 8) {
                     Text(recipe.title)
                         .font(.system(.body, weight: .semibold))
                         .foregroundStyle(Theme.text)
                         .lineLimit(size.isAccessibilitySize ? nil : 2)
                     if store.isFavorite(recipe.id) {
-                        Image(systemName: "heart.fill").font(.caption2).foregroundStyle(Theme.accent)
+                        Image(systemName: "heart.fill").font(.footnote).foregroundStyle(Theme.accent)
                             .accessibilityLabel("Favorită")
                     }
                 }
@@ -463,9 +468,9 @@ struct RecipeRow: View {
                 .font(.footnote.weight(.semibold))
                 .foregroundStyle(Theme.muted.opacity(0.6))
         }
-        .padding(.vertical, 10)
+        .padding(.vertical, 8)
         .overlay(alignment: .bottom) {
-            Rectangle().fill(Theme.border).frame(height: 0.5).padding(.leading, size.isAccessibilitySize ? 0 : 78)
+            Rectangle().fill(Theme.border).frame(height: 0.5).padding(.leading, size.isAccessibilitySize ? 0 : 80)
         }
         .contentShape(Rectangle())
     }

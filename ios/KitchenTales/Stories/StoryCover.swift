@@ -148,7 +148,7 @@ struct CoverTile: View {
                 .overlay(alignment: .topLeading) {
                     if PlaybackMemory.isNew(story) {
                         Text("Nou")
-                            .font(.system(.caption2, weight: .heavy))
+                            .font(.system(.caption2, weight: .bold))
                             .foregroundStyle(Theme.Night.ink)
                             .padding(.horizontal, 8)
                             .padding(.vertical, 2)

@@ -1,19 +1,28 @@
 import SwiftUI
 import UIKit
 
-/// A recipe's photo (or one of its step photos), loaded through the files Lambda like the web;
-/// without one, the "Etichetă" label in the colour of its category (`RecipeLabel`).
+/// A recipe's photo (or one of its step photos), loaded through the files Lambda like the web and
+/// then kept on the phone, so the next start shows it at once. While a photo is on its way the card
+/// is a calm, empty one; the drawing (`RecipeLabel`) is only for a recipe without a photo, or when
+/// the photo cannot be loaded.
 struct RecipePhoto: View {
     let recipe: Recipe
     var key: String?
     var cornerRadius: CGFloat = 14
     @Environment(RecipeStore.self) private var store
     @State private var image: UIImage?
+    /// The key `image` belongs to.
+    @State private var shownKey: String?
+    @State private var failed = false
 
     init(recipe: Recipe, key: String? = nil, cornerRadius: CGFloat = 14) {
+        let wanted = key ?? recipe.photoKey
         self.recipe = recipe
-        self.key = key ?? recipe.photoKey
+        self.key = wanted
         self.cornerRadius = cornerRadius
+        let kept = wanted.flatMap { CoverImages.shared.image($0) }
+        _image = State(initialValue: kept)
+        _shownKey = State(initialValue: kept == nil ? nil : wanted)
     }
 
     var body: some View {
@@ -23,8 +32,10 @@ struct RecipePhoto: View {
                 if let image {
                     Image(uiImage: image).resizable().scaledToFill()
                         .transition(.opacity)
+                } else if Self.waits(key: key, demo: recipe.demoPhoto, failed: failed) {
+                    PhotoPlaceholder().transition(.opacity)
                 } else {
-                    RecipeLabel(title: recipe.title, category: recipe.category)
+                    RecipeLabel(category: recipe.category)
                 }
             }
             .clipped()
@@ -36,14 +47,59 @@ struct RecipePhoto: View {
     private func load() async {
         if key == recipe.photoKey, let demo = recipe.demoPhoto {
             image = DemoPhotos.image(demo)
+            failed = image == nil
             return
         }
-        guard let key else { image = nil; return }
-        if let hit = CoverImages.shared.image(key) { image = hit; return }
-        guard let links = store.links, let url = await links.url(for: key, ref: recipe.fileRef),
-              let loaded = try? await URLSession.shared.data(from: url), let picture = UIImage(data: loaded.0) else { return }
-        CoverImages.shared.keep(picture, key)
-        withAnimation(.easeOut(duration: 0.2)) { image = picture }
+        guard let key, !key.isEmpty else { image = nil; shownKey = nil; return }
+        if image != nil, shownKey == key { return }
+        if let hit = CoverImages.shared.image(key) { show(hit, key); return }
+        image = nil
+        failed = false
+        if let saved = await CoverImages.shared.saved(key) {
+            if !Task.isCancelled { show(saved, key) }
+            return
+        }
+        // One more try a moment later, as for story covers: with a page of photos asking at once, a
+        // link can fail.
+        for attempt in 0..<2 {
+            if attempt > 0 { try? await Task.sleep(for: .seconds(1.5)) }
+            guard !Task.isCancelled else { return }
+            if let links = store.links, let url = await links.url(for: key, ref: recipe.fileRef),
+               let loaded = try? await URLSession.shared.data(from: url), let picture = UIImage(data: loaded.0) {
+                CoverImages.shared.keep(picture, key, data: loaded.0)
+                guard !Task.isCancelled else { return }
+                withAnimation(.easeOut(duration: 0.25)) { show(picture, key) }
+                return
+            }
+        }
+        if !Task.isCancelled { failed = true }
+    }
+
+    private func show(_ picture: UIImage, _ key: String) {
+        image = picture
+        shownKey = key
+        failed = false
+    }
+
+    /// Whether a photo is still expected, so the empty card shows instead of the drawing.
+    nonisolated static func waits(key: String?, demo: String?, failed: Bool) -> Bool {
+        !failed && (demo != nil || !(key ?? "").isEmpty)
+    }
+}
+
+/// The empty card shown while a photo loads: paper tones that breathe slowly (still with Reduce Motion).
+struct PhotoPlaceholder: View {
+    @Environment(\.accessibilityReduceMotion) private var still
+
+    var body: some View {
+        if still {
+            Theme.surface2
+        } else {
+            Theme.surface2.phaseAnimator([1.0, 0.55]) { card, strength in
+                card.opacity(strength)
+            } animation: { _ in .easeInOut(duration: 0.9) }
+            .background(Theme.surface)
+        }
     }
 }
 
@@ -64,12 +120,9 @@ struct RecipePhoto: View {
     }
 }
 
-/// A recipe without a photo, as drawn in the "Etichetă" concept: a dark card tinted by the recipe's
-/// category, with a thin gold frame, the category in small gold capitals, the title in the serif
-/// and a short gold rule. Below 90 pt wide only the category's gold line drawing is shown
-/// (a bowl, a pan, a loaf or a glass), so thumbnails stay readable.
+/// A recipe without a photo: a warm card with the line drawing of its category (a bowl, a pan, a
+/// loaf or a glass). The name is always written next to it, so the card does not repeat it.
 struct RecipeLabel: View {
-    let title: String
     let category: String
 
     enum Kind: Equatable { case bowl, pan, bread, glass }
@@ -83,51 +136,18 @@ struct RecipeLabel: View {
         return .pan
     }
 
-    /// Warm, muted tints (light centre, dark edge) per drawing.
-    nonisolated static func tint(_ kind: Kind) -> (UInt32, UInt32) {
-        switch kind {
-        case .bowl: (0x3A321A, 0x2A2413)
-        case .pan: (0x3D261A, 0x2B1B13)
-        case .bread: (0x3A2E1F, 0x2A2117)
-        case .glass: (0x1C323B, 0x14232A)
-        }
-    }
+    /// Warm tints (light centre, darker edge) for the light and the dark look.
+    private static let centre = Color(light: 0xF8E7D3, dark: 0x3D261A)
+    private static let edge = Color(light: 0xEBD2B6, dark: 0x2B1B13)
 
     var body: some View {
-        let kind = Self.kind(category)
-        let (light, dark) = Self.tint(kind)
         GeometryReader { geo in
             let w = geo.size.width, h = geo.size.height
-            let s = min(w, h)
+            let s = min(w, h) * (w < 90 ? 0.62 : 0.5)
             ZStack {
-                RadialGradient(colors: [Color(hex: light), Color(hex: dark)], center: UnitPoint(x: 0.5, y: 0.35),
+                RadialGradient(colors: [Self.centre, Self.edge], center: UnitPoint(x: 0.5, y: 0.4),
                                startRadius: 0, endRadius: max(w, h) * 0.8)
-                if w < 90 {
-                    RecipeLabelDrawing(kind: kind).frame(width: s * 0.62, height: s * 0.62)
-                } else {
-                    let inset: CGFloat = w < 160 ? 7 : 10
-                    RoundedRectangle(cornerRadius: 6, style: .continuous)
-                        .strokeBorder(Theme.accent.opacity(0.32), lineWidth: 1)
-                        .padding(inset)
-                    VStack(spacing: s * 0.05) {
-                        if !category.isEmpty {
-                            Text(category.uppercased())
-                                .font(.system(size: max(8, min(13, w * 0.062)), weight: .bold))
-                                .tracking(1.6)
-                                .foregroundStyle(Theme.accent)
-                                .lineLimit(1)
-                        }
-                        Text(title.isEmpty ? "Rețetă nouă" : title)
-                            .font(.system(size: max(14, min(40, w * 0.115)), weight: .semibold, design: .serif))
-                            .foregroundStyle(Theme.text)
-                            .multilineTextAlignment(.center)
-                            .lineLimit(3)
-                            .minimumScaleFactor(0.7)
-                        Rectangle().fill(Theme.accent.opacity(0.7)).frame(width: max(14, w * 0.1), height: 1)
-                            .padding(.top, 2)
-                    }
-                    .padding(.horizontal, inset + 12)
-                }
+                RecipeLabelDrawing(kind: Self.kind(category)).frame(width: s, height: s)
             }
             .frame(width: w, height: h)
         }

@@ -10,7 +10,7 @@ struct NotebookGroup<Content: View>: View {
     @ViewBuilder var content: Content
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 7) {
+        VStack(alignment: .leading, spacing: 8) {
             if let title {
                 FamilyHeading(title: title, palette: palette) {
                     if let trailing { Text(trailing).monospacedDigit() }
@@ -61,7 +61,7 @@ struct Polaroid<Photo: View>: View {
                     .padding(.horizontal, 4)
             }
         }
-        .padding(10)
+        .padding(8)
         .padding(.bottom, caption == nil ? 14 : 4)
         .background(Color(hex: 0xFFFEFA))
         .shadow(color: .black.opacity(0.14), radius: 10, y: 6)
@@ -74,14 +74,18 @@ struct StickyNote: View {
     let text: String
     var tilt: Double = 3
     var width: CGFloat = 130
+    var font: Font = .ktHand
+    /// nil shows the whole note.
+    var lines: Int? = 4
 
     var body: some View {
         Text(text)
-            .font(.ktHand)
+            .font(font)
             .foregroundStyle(Theme.stickyInk)
-            .lineLimit(4)
+            .lineLimit(lines)
+            .fixedSize(horizontal: false, vertical: lines == nil)
             .multilineTextAlignment(.leading)
-            .padding(12)
+            .padding(16)
             .frame(width: width, alignment: .topLeading)
             .background(Theme.sticky)
             .shadow(color: .black.opacity(0.12), radius: 5, y: 3)

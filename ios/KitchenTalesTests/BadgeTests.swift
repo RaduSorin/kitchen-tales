@@ -62,6 +62,17 @@ struct BadgeTests {
         #expect(PinStatus.search(BadgeCatalog.stickers, query: "dulce", state: state).isEmpty)
     }
 
+    @Test func onlyEarnedPinsHaveFullColour() throws {
+        var state = BadgeState()
+        let sweet = try #require(BadgeCatalog.byId["dulce"])
+        let stamp = try #require(BadgeCatalog.byId["cos"])
+        #expect(PinStatus(sweet, state).saturation == PinStatus(stamp, state).saturation)
+        #expect(PinStatus(sweet, state).opacity < 1)
+        state.earned[sweet.id] = BadgeEngine.isoString(Date())
+        #expect(PinStatus(sweet, state).saturation == 1)
+        #expect(PinStatus(sweet, state).opacity == 1)
+    }
+
     @Test func closestPinsUseCountersAndSkipDeferredListeningAwards() {
         var state = BadgeState()
         state.counts = ["listened": 23, "recipes": 21]

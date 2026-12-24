@@ -5,6 +5,7 @@ import SwiftUI
 struct BedtimeSettingsView: View {
     @Environment(ProfileStore.self) private var profile
     @Environment(StoryStore.self) private var stories
+    @Environment(AreaModel.self) private var area
     @Environment(\.profileNight) private var night
     @Bindable private var bedtime = Bedtime.shared
     @State private var denied = false
@@ -71,7 +72,7 @@ struct BedtimeSettingsView: View {
                 .profileRows(night)
 
                 Section {
-                    Button { bedtime.open() } label: { Label("Încearcă acum ecranul de noapte", systemImage: "moon.stars.fill") }
+                    Button { Task { await area.openNight() } } label: { Label("Încearcă acum ecranul de noapte", systemImage: "moon.stars.fill") }
                         .buttonStyle(.ktPrimaryWide)
                 }
                 .listRowBackground(Color.clear)

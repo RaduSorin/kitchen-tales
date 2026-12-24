@@ -13,18 +13,19 @@ extension View {
     @State private var leaving = false
 
     func body(content: Content) -> some View {
-        content
-            .kidQueueChoice()
-            .safeAreaInset(edge: .top, spacing: 0) {
-                if kid.active {
-                    Button { Task { await leave() } } label: { KidBadge() }
-                        .buttonStyle(.plain)
-                        .accessibilityIdentifier("Ieși din modul copil")
-                        .padding(.horizontal, FamilyLayout.gutter)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(FamilyPalette.stories.paper)
-                }
+        // Above the tabs, not a safe area inset over them: iOS 27 does not pass that inset on to
+        // the screens inside a TabView, and the bar covered their titles.
+        VStack(spacing: 0) {
+            if kid.active {
+                Button { Task { await leave() } } label: { KidBadge() }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("Ieși din modul copil")
+                    .padding(.horizontal, FamilyLayout.gutter)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(FamilyPalette.stories.paper)
             }
+            content.kidQueueChoice()
+        }
             .sheet(isPresented: $leaving) {
                 ScrollView {
                     KidPinGate(title: "PIN-ul de părinte", unlocked: { kid.exit(); leaving = false }, retryFace: retryFace)

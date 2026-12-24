@@ -212,6 +212,7 @@ struct PinGallery: View {
                 .foregroundStyle(palette.ink)
             }
             .scrollDismissesKeyboard(.immediately)
+            .leadReachesTop()
             .background { FamilyPaper(palette: palette).ignoresSafeArea() }
             .tint(palette.accent)
             .onScrollGeometryChange(for: Bool.self) { geometry in
@@ -292,8 +293,8 @@ struct PinGallery: View {
         .padding(.horizontal, 20).padding(.bottom, 44)
         .frame(maxWidth: .infinity, minHeight: 200, alignment: .bottomLeading)
         .background {
-            if let book { PinCover(book: book).ignoresSafeArea(edges: .top) }
-            else { palette.photoInk.ignoresSafeArea(edges: .top) }
+            if let book { PinCover(book: book).leadBackdrop() }
+            else { palette.photoInk.leadBackdrop() }
         }
     }
 

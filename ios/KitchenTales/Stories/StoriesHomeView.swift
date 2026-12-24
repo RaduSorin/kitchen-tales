@@ -35,6 +35,7 @@ struct StoriesHomeView: View {
                     panel(slides)
                 }
             }
+            .leadReachesTop()
             .background(palette.paper.ignoresSafeArea())
             .refreshable { await store.refresh() }
             .navigationTitle("Povești")

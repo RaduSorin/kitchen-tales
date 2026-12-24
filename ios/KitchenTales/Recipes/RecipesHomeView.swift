@@ -46,6 +46,7 @@ struct RecipesHomeView: View {
                     .familyPanel(.kitchen)
                 }
             }
+            .leadReachesTop()
             .background { FamilyPaper(palette: .kitchen).ignoresSafeArea() }
             .refreshable { await store.refresh() }
             .navigationTitle("Acasă")

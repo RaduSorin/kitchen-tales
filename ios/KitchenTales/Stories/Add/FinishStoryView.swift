@@ -252,7 +252,7 @@ struct FinishStoryView: View {
                         .tint(FamilyPalette.stories.accent)
                     }
                     .padding(.horizontal, 14)
-                    .frame(minHeight: 50)
+                    .frame(maxWidth: .infinity, minHeight: 50, alignment: .leading)
                     Divider().overlay(Theme.border)
                 }
                 Toggle(isOn: $draft.shared) {

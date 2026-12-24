@@ -160,7 +160,7 @@ private struct SignedInRoot: View {
             kitchen.recipePath = NavigationPath([RecipeRoute.recipe(id)])
         case .bedtime:
             area.current = .stories
-            Bedtime.shared.open()
+            await area.openNight()
         case .openList, .openWeek:
             guard !kid.active else { return }
             area.selection = .home
@@ -193,6 +193,15 @@ final class AreaModel {
     var storyPath = NavigationPath()
     var profileOpen = LaunchOptions.tab == "profile"
     var addingStory = LaunchOptions.area == .stories && LaunchOptions.tab == "add"
+
+    /// The night screen opens from the root, which cannot present over the open Profil sheet.
+    func openNight() async {
+        if profileOpen {
+            profileOpen = false
+            try? await Task.sleep(for: .milliseconds(600))
+        }
+        Bedtime.shared.open()
+    }
 }
 
 private struct FamilyTabs: View {

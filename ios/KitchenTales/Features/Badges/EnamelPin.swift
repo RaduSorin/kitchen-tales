@@ -54,6 +54,9 @@ struct PinStatus {
     var fraction: Double { Double(have) / Double(max(1, need)) }
     var counting: Bool { !hidden && !earned && have > 0 && need > 1 }
     var progress: String { "\(have) din \(need)" }
+    /// Full colour means earned: everything still to get is grey, a wrapped surprise included.
+    var saturation: Double { earned ? 1 : counting ? 0.62 : 0.12 }
+    var opacity: Double { earned || counting ? 1 : 0.42 }
     var label: String {
         if hidden { return "Insignă secretă" }
         if earned { return "Obținută" }
@@ -155,8 +158,7 @@ struct PinGrid: View {
                 Button { select(badge) } label: {
                     VStack(spacing: 7) {
                         EnamelPin(key: status.picture,
-                                  saturation: status.earned || status.hidden ? 1 : status.counting ? 0.62 : 0.12,
-                                  opacity: !status.earned && !status.hidden && !status.counting ? 0.42 : 1)
+                                  saturation: status.saturation, opacity: status.opacity)
                             .frame(maxWidth: 84)
                         Text(status.name).font(.subheadline.bold()).foregroundStyle(palette.ink)
                         if status.counting {

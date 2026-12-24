@@ -121,15 +121,18 @@ struct PinDate: View {
 struct PinDisplay: View {
     let key: String
     var award = false
+    /// A surprise not found yet: grey, with no glow.
+    var locked = false
 
     var body: some View {
         ZStack {
             RadialGradient(colors: [FamilyPalette.coverGold.opacity(0.43), .clear],
                            center: .center, startRadius: 10, endRadius: 165)
-            EnamelPin(key: key, medallion: award)
+                .opacity(locked ? 0 : 1)
+            EnamelPin(key: key, medallion: award, saturation: locked ? 0.12 : 1, opacity: locked ? 0.5 : 1)
                 .rotationEffect(.degrees(-5))
                 .padding(award ? 40 : 54)
-            ForEach(0..<10, id: \.self) { i in
+            ForEach(0..<(locked ? 0 : 10), id: \.self) { i in
                 Image(systemName: "sparkle")
                     .font(.system(size: CGFloat([20, 10, 15, 9][i % 4])))
                     .foregroundStyle(award ? FamilyPalette.coverGold : Color(hex: 0xC08A31))
@@ -149,6 +152,7 @@ struct BadgeSheet: View {
     @Environment(BadgeStore.self) private var badges
     @Environment(\.dismiss) private var dismiss
     @State private var replay = false
+    @State private var showsHow = false
     private var palette: FamilyPalette { badge.book.palette }
 
     var body: some View {
@@ -174,10 +178,11 @@ struct BadgeSheet: View {
                               systemImage: status.earned ? "checkmark.circle" : status.hidden ? "lock" : "target")
                             .textCase(.uppercase).tracking(1.3).font(.footnote.bold()).foregroundStyle(palette.accent)
                             .padding(.top, 14)
-                        PinDisplay(key: status.picture)
+                        PinDisplay(key: status.picture, locked: status.hidden)
                         Text(status.name).font(.ktLargeTitle).accessibilityAddTraits(.isHeader)
                         Text(status.hidden ? "Darul rămâne împachetat până îl descoperi." : badge.how)
                             .font(.ktBody).fixedSize(horizontal: false, vertical: true)
+                        if status.hidden { secretHow }
                         if let day = badges.earnedDate(badge) {
                             PinDate(date: day).foregroundStyle(palette.muted)
                         } else if !status.hidden && status.need > 1 {
@@ -212,6 +217,27 @@ struct BadgeSheet: View {
         }
         .onAppear {
             if badges.waiting(badge) { badges.markSeen(badge.id) }
+        }
+    }
+
+    /// How to get a surprise, only when asked for.
+    @ViewBuilder private var secretHow: some View {
+        if showsHow {
+            VStack(spacing: 4) {
+                Text("Cum o primești").font(.footnote.bold()).foregroundStyle(palette.accent)
+                Text(badge.how).font(.ktBody).fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(16).frame(maxWidth: .infinity)
+            .background(palette.secondarySurface, in: RoundedRectangle(cornerRadius: Theme.Radius.card))
+            .accessibilityElement(children: .combine)
+        } else {
+            Button { showsHow = true } label: {
+                Label("Arată ce trebuie să faci", systemImage: "eye")
+                    .font(.headline).foregroundStyle(palette.accent)
+                    .padding(.horizontal, 18).padding(.vertical, 8).frame(minHeight: 48)
+                    .background(palette.secondarySurface, in: Capsule())
+            }
+            .buttonStyle(PressableStyle())
         }
     }
 

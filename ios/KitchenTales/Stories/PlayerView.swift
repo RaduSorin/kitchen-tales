@@ -20,15 +20,15 @@ struct PlayerView: View {
     var body: some View {
         if let story = player.current {
             ground(story)
-            .kidQueueChoice()
-            // Light text on the cover's colours, whatever the phone's appearance.
-            .environment(\.colorScheme, .dark)
-            .preferredColorScheme(.dark)
-            .onChange(of: story.id) { scrubbing = nil }
-            .alert("Nu se poate reda", isPresented: .constant(player.failure != nil)) {
-                Button("Reîncearcă") { Task { await player.retry() } }
-                Button("Închide", role: .cancel) { player.close() }
-            } message: { Text(player.failure ?? "") }
+                .kidQueueChoice()
+                // Light text on the cover's colours, whatever the phone's appearance.
+                .environment(\.colorScheme, .dark)
+                .preferredColorScheme(.dark)
+                .onChange(of: story.id) { scrubbing = nil }
+                .alert("Nu se poate reda", isPresented: .constant(player.failure != nil)) {
+                    Button("Reîncearcă") { Task { await player.retry() } }
+                    Button("Închide", role: .cancel) { player.close() }
+                } message: { Text(player.failure ?? "") }
         }
     }
 

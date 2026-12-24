@@ -1,19 +1,28 @@
 import SwiftUI
 import UIKit
 
-/// A recipe's photo (or one of its step photos), loaded through the files Lambda like the web;
-/// without one, the "Etichetă" label in the colour of its category (`RecipeLabel`).
+/// A recipe's photo (or one of its step photos), loaded through the files Lambda like the web and
+/// then kept on the phone, so the next start shows it at once. While a photo is on its way the card
+/// is a calm, empty one; the drawing (`RecipeLabel`) is only for a recipe without a photo, or when
+/// the photo cannot be loaded.
 struct RecipePhoto: View {
     let recipe: Recipe
     var key: String?
     var cornerRadius: CGFloat = 14
     @Environment(RecipeStore.self) private var store
     @State private var image: UIImage?
+    /// The key `image` belongs to.
+    @State private var shownKey: String?
+    @State private var failed = false
 
     init(recipe: Recipe, key: String? = nil, cornerRadius: CGFloat = 14) {
+        let wanted = key ?? recipe.photoKey
         self.recipe = recipe
-        self.key = key ?? recipe.photoKey
+        self.key = wanted
         self.cornerRadius = cornerRadius
+        let kept = wanted.flatMap { CoverImages.shared.image($0) }
+        _image = State(initialValue: kept)
+        _shownKey = State(initialValue: kept == nil ? nil : wanted)
     }
 
     var body: some View {
@@ -23,6 +32,8 @@ struct RecipePhoto: View {
                 if let image {
                     Image(uiImage: image).resizable().scaledToFill()
                         .transition(.opacity)
+                } else if Self.waits(key: key, demo: recipe.demoPhoto, failed: failed) {
+                    PhotoPlaceholder().transition(.opacity)
                 } else {
                     RecipeLabel(category: recipe.category)
                 }
@@ -36,14 +47,59 @@ struct RecipePhoto: View {
     private func load() async {
         if key == recipe.photoKey, let demo = recipe.demoPhoto {
             image = DemoPhotos.image(demo)
+            failed = image == nil
             return
         }
-        guard let key else { image = nil; return }
-        if let hit = CoverImages.shared.image(key) { image = hit; return }
-        guard let links = store.links, let url = await links.url(for: key, ref: recipe.fileRef),
-              let loaded = try? await URLSession.shared.data(from: url), let picture = UIImage(data: loaded.0) else { return }
-        CoverImages.shared.keep(picture, key)
-        withAnimation(.easeOut(duration: 0.2)) { image = picture }
+        guard let key, !key.isEmpty else { image = nil; shownKey = nil; return }
+        if image != nil, shownKey == key { return }
+        if let hit = CoverImages.shared.image(key) { show(hit, key); return }
+        image = nil
+        failed = false
+        if let saved = await CoverImages.shared.saved(key) {
+            if !Task.isCancelled { show(saved, key) }
+            return
+        }
+        // One more try a moment later, as for story covers: with a page of photos asking at once, a
+        // link can fail.
+        for attempt in 0..<2 {
+            if attempt > 0 { try? await Task.sleep(for: .seconds(1.5)) }
+            guard !Task.isCancelled else { return }
+            if let links = store.links, let url = await links.url(for: key, ref: recipe.fileRef),
+               let loaded = try? await URLSession.shared.data(from: url), let picture = UIImage(data: loaded.0) {
+                CoverImages.shared.keep(picture, key, data: loaded.0)
+                guard !Task.isCancelled else { return }
+                withAnimation(.easeOut(duration: 0.25)) { show(picture, key) }
+                return
+            }
+        }
+        if !Task.isCancelled { failed = true }
+    }
+
+    private func show(_ picture: UIImage, _ key: String) {
+        image = picture
+        shownKey = key
+        failed = false
+    }
+
+    /// Whether a photo is still expected, so the empty card shows instead of the drawing.
+    nonisolated static func waits(key: String?, demo: String?, failed: Bool) -> Bool {
+        !failed && (demo != nil || !(key ?? "").isEmpty)
+    }
+}
+
+/// The empty card shown while a photo loads: paper tones that breathe slowly (still with Reduce Motion).
+struct PhotoPlaceholder: View {
+    @Environment(\.accessibilityReduceMotion) private var still
+
+    var body: some View {
+        if still {
+            Theme.surface2
+        } else {
+            Theme.surface2.phaseAnimator([1.0, 0.55]) { card, strength in
+                card.opacity(strength)
+            } animation: { _ in .easeInOut(duration: 0.9) }
+            .background(Theme.surface)
+        }
     }
 }
 

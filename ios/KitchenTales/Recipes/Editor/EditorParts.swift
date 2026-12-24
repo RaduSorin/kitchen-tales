@@ -173,9 +173,10 @@ struct StoredPhoto: View {
             .clipped()
             .task(id: key) {
                 if let hit = CoverImages.shared.image(key) { image = hit; return }
+                if let saved = await CoverImages.shared.saved(key) { image = saved; return }
                 guard let links = store.links, let url = await links.url(for: key, ref: nil),
                       let (data, _) = try? await URLSession.shared.data(from: url), let picture = UIImage(data: data) else { return }
-                CoverImages.shared.keep(picture, key)
+                CoverImages.shared.keep(picture, key, data: data)
                 image = picture
             }
     }

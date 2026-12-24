@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+import UIKit
 @testable import KitchenTales
 
 /// The redesigned recipe screens (design-polish/ios-recipes-redesign/, option A "Etichetă").
@@ -24,6 +25,27 @@ struct RecipeRedesignTests {
         r.photoKey = "photos/a.jpg"
         #expect(r.hasPhoto)
         #expect(Recipe(id: "b", title: "x", category: "", demoPhoto: "ciorba").hasPhoto)
+    }
+
+    @Test func drawingOnlyWithoutAPhoto() {
+        #expect(RecipePhoto.waits(key: "photos/a.jpg", demo: nil, failed: false))
+        #expect(RecipePhoto.waits(key: nil, demo: "ciorba", failed: false))
+        #expect(!RecipePhoto.waits(key: "photos/a.jpg", demo: nil, failed: true))
+        #expect(!RecipePhoto.waits(key: nil, demo: nil, failed: false))
+        #expect(!RecipePhoto.waits(key: "", demo: nil, failed: false))
+    }
+
+    @Test func photosStayOnThePhone() async throws {
+        let picture = UIGraphicsImageRenderer(size: CGSize(width: 4, height: 4)).image { $0.fill(CGRect(x: 0, y: 0, width: 4, height: 4)) }
+        let data = try #require(picture.pngData())
+        let key = "photos/test-\(UUID().uuidString).png"
+        CoverImages.shared.keep(picture, key, data: data)
+        var saved: UIImage?
+        for _ in 0..<50 where saved == nil {
+            saved = await CoverImages.shared.saved(key)
+            if saved == nil { try await Task.sleep(for: .milliseconds(20)) }
+        }
+        #expect(saved != nil)
     }
 
     @Test func tileLineUnderThePhoto() {

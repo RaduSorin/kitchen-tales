@@ -50,9 +50,13 @@ enum RecipeFactsText {
     nonisolated static let euAllergens = ["gluten", "crustacee", "oua", "peste", "arahide", "soia", "lactoza", "nuci",
                                           "telina", "mustar", "susan", "sulfiti", "lupin", "moluste"]
 
+    nonisolated static func allergenNames(_ hits: [AllergenHit]?) -> [String] {
+        (hits ?? []).filter { euAllergens.contains($0.key) }.map { label($0.key) }
+    }
+
     static func allergenSummary(_ hits: [AllergenHit]?) -> String {
         guard let hits else { return "Datele despre alergeni nu sunt disponibile." }
-        let names = hits.filter { euAllergens.contains($0.key) }.map { label($0.key) }
+        let names = allergenNames(hits)
         return names.isEmpty ? "Analiza nu a identificat alergeni. Verifică etichetele produselor."
                              : "Alergeni identificați · " + names.joined(separator: ", ")
     }
@@ -110,6 +114,8 @@ struct RecipeDietNotice: View {
     }
 }
 
+/// The values per portion in one row and the allergens as short labels, above the ingredients, as
+/// on the web. A tap opens the full sheet.
 struct RecipeFactsView: View {
     let recipe: Recipe
     let servings: Int?
@@ -125,27 +131,18 @@ struct RecipeFactsView: View {
         VStack(alignment: .leading, spacing: 12) {
             if let n = facts.nutrition {
                 Button { open = true } label: {
-                    VStack(alignment: .leading, spacing: 12) {
-                        HStack {
-                            Text("Estimări pe porție").font(.headline).foregroundStyle(Theme.text)
-                            Spacer()
-                            RowChevron()
-                        }
-                        LazyVGrid(columns: columns, alignment: .leading, spacing: 12) {
-                            cell("\(Int(n.kcal.rounded()))", "kcal")
-                            cell(RecipeFactsText.grams(n.protein), "proteine")
-                            cell(RecipeFactsText.grams(n.carbs), "carbohidrați")
-                            cell(RecipeFactsText.grams(n.fat), "grăsimi")
-                        }
+                    VStack(spacing: 6) {
+                        values(n)
+                        Text("pe porție · atinge pentru detalii")
+                            .font(.footnote).foregroundStyle(Theme.muted)
                     }
-                    .multilineTextAlignment(.leading)
-                    .ktCard()
+                    .frame(maxWidth: .infinity)
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(PressableStyle())
                 .accessibilityLabel("Valori nutriționale pe porție, deschide fișa")
                 .accessibilityValue("\(Int(n.kcal.rounded())) kilocalorii, \(RecipeFactsText.grams(n.protein)) proteine, \(RecipeFactsText.grams(n.carbs)) carbohidrați, \(RecipeFactsText.grams(n.fat)) grăsimi")
-                Text(RecipeFactsText.allergenSummary(facts.allergens))
-                    .font(.footnote).foregroundStyle(Theme.muted)
+                allergens(facts.allergens)
                     .sheet(isPresented: $open) {
                         NutritionSheet(nutrition: n, servings: max(1, count), allergens: facts.allergens,
                                        clashKeys: Set(RecipeFactsText.conflicts(facts.allergens, profile.settings.diet).map { $0.rule.key }))
@@ -168,15 +165,56 @@ struct RecipeFactsView: View {
         .onAppear { if LaunchOptions.screen == "recipe-facts" { open = true } }
     }
 
-    private var columns: [GridItem] {
-        if size.isAccessibilitySize { return [GridItem(.flexible(), alignment: .leading)] }
-        return [GridItem(.adaptive(minimum: 125), spacing: 12, alignment: .leading)]
+    /// Four in a row; two by two when the text is large.
+    private func values(_ n: Nutrition) -> some View {
+        let items: [(value: String, label: String)] = [
+            ("\(Int(n.kcal.rounded()))", "kcal"),
+            (RecipeFactsText.grams(n.protein), "proteine"),
+            (RecipeFactsText.grams(n.carbs), "carbohidrați"),
+            (RecipeFactsText.grams(n.fat), "grăsimi")
+        ]
+        let count = size >= .xxLarge ? 2 : 4
+        let columns = Array(repeating: GridItem(.flexible(), spacing: 0), count: count)
+        return LazyVGrid(columns: columns, spacing: 12) {
+            ForEach(0..<items.count, id: \.self) { i in
+                cell(items[i].value, items[i].label)
+                    .overlay(alignment: .leading) {
+                        if i % count > 0 { Rectangle().fill(Theme.border).frame(width: 1) }
+                    }
+            }
+        }
+        .padding(.vertical, 12)
+        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Theme.border))
     }
 
     private func cell(_ value: String, _ label: String) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(value).font(.headline).monospacedDigit().foregroundStyle(Theme.text)
+        VStack(spacing: 2) {
+            Text(value).font(.ktTitle3).monospacedDigit().foregroundStyle(Theme.text)
             Text(label).font(.footnote).foregroundStyle(Theme.muted)
+        }
+        .lineLimit(1).minimumScaleFactor(0.75)
+        .padding(.horizontal, 4)
+        .frame(maxWidth: .infinity)
+    }
+
+    /// Short labels; a whole sentence only when there is nothing to list.
+    @ViewBuilder private func allergens(_ hits: [AllergenHit]?) -> some View {
+        let names = RecipeFactsText.allergenNames(hits)
+        if names.isEmpty {
+            Text(RecipeFactsText.allergenSummary(hits)).font(.footnote).foregroundStyle(Theme.muted)
+        } else {
+            WrapLayout(spacing: 8) {
+                Text("Alergeni").font(.subheadline).foregroundStyle(Theme.muted)
+                    .padding(.vertical, 5)
+                ForEach(names, id: \.self) { name in
+                    Text(name).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.text)
+                        .padding(.horizontal, 12).padding(.vertical, 5)
+                        .background(Theme.surface2, in: Capsule())
+                }
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(RecipeFactsText.allergenSummary(hits))
         }
     }
 }

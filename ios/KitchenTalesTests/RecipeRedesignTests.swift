@@ -63,6 +63,16 @@ struct RecipeRedesignTests {
         #expect(TodayIdeas.photoFirst([]).isEmpty)
     }
 
+    @Test func cookedLineAndAllergenNames() throws {
+        let now = try #require(Calendar.current.date(from: DateComponents(year: 2026, month: 12, day: 24, hour: 12)))
+        #expect(RecipeDetailView.cookedLine([], now: now) == nil)
+        #expect(RecipeDetailView.cookedLine(["2026-12-23"], now: now) == "Gătită o dată · ieri")
+        #expect(RecipeDetailView.cookedLine(["2026-12-24", "2026-11-01", "2026-12-01"], now: now) == "Gătită de 3 ori · azi")
+        let hits = [AllergenHit(key: "gluten", from: ["făină"]), AllergenHit(key: "carne", from: ["pui"]), AllergenHit(key: "oua", from: ["ou"])]
+        #expect(RecipeFactsText.allergenNames(hits) == ["gluten", "ouă"])
+        #expect(RecipeFactsText.allergenNames(nil).isEmpty)
+    }
+
     @Test func longStepsGetSmaller() {
         #expect(CookModeView.stepStyle("Toacă ceapa și morcovul mărunt.") == .largeTitle)
         #expect(CookModeView.stepStyle(String(repeating: "a", count: 400)) == .title3)

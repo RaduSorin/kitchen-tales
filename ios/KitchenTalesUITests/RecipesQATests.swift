@@ -201,10 +201,10 @@ final class RecipesQATests: QABase {
         check(toast(containing: "Adăugată mâine"), "toast 'Adăugată mâine.'")
         shot("recipe-planned-tomorrow")
 
-        expect("Trimite", .button)
         // ⋯
         tap("Mai multe", .button, pick: .highest)
         shot("recipe-more-menu")
+        expect("Trimite", .button)
         expect("Editează rețeta", .button, exact: false)
         expect("Șterge rețeta", .button, exact: false)
         expect("Oprește partajarea", .button, exact: false, "shared recipe offers 'Oprește partajarea'")

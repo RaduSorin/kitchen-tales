@@ -98,13 +98,13 @@ struct RecipeDetailView: View {
 
     private func scroll(_ r: Recipe, photo: Bool) -> some View {
         let edges: Edge.Set = photo ? .top : []
-        let limit: CGFloat = photo ? 190 : 50
+        let limit: CGFloat = photo ? 220 : 50
         return ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 if photo {
                     RecipePhoto(recipe: r, cornerRadius: 0)
                         .frame(maxWidth: .infinity)
-                        .frame(height: 228)
+                        .frame(height: 262)
                         .overlay {
                             LinearGradient(colors: [.black.opacity(0.72), .clear], startPoint: .top, endPoint: .bottom)
                         }
@@ -148,8 +148,6 @@ struct RecipeDetailView: View {
         }
         .disabled(savingLog)
         .accessibilityLabel(favorite ? "Scoate din favorite" : "Pune la favorite")
-        ShareLink(item: RecipeShare.text(r)) { Image(systemName: "square.and.arrow.up") }
-            .accessibilityLabel("Trimite")
         moreMenu(r)
     }
 
@@ -180,16 +178,12 @@ struct RecipeDetailView: View {
                 .foregroundStyle(Theme.text)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
-            FamilyLayout.row(size) {
-                if let m = r.minutes { Label(RecipeText.formatMinutes(m), systemImage: "clock") }
-                if !r.category.isEmpty { Text(r.category) }
-                if let from = Self.from(r) { Text(from) }
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 20) { timeAndServings(r) }
+                VStack(alignment: .leading, spacing: 8) { timeAndServings(r) }
             }
-            .font(.ktFootnote)
-            .foregroundStyle(Theme.muted)
-            if let cooked = store.log(r.id)?.cooked, let last = cooked.max() {
-                Text("Gătită \(cooked.count == 1 ? "o dată" : cooked.count < 20 ? "de \(cooked.count) ori" : "de \(cooked.count) de ori") · \(RecipeText.since(last))")
-                    .font(.ktFootnote).foregroundStyle(Theme.muted)
+            if !r.mine, let from = Self.from(r) {
+                Text(from).font(.ktFootnote).foregroundStyle(Theme.muted)
             }
             if !r.hasPhoto && r.mine {
                 Button { editing = r } label: {
@@ -201,6 +195,33 @@ struct RecipeDetailView: View {
                 .buttonStyle(.plain)
             }
         }
+    }
+
+    @ViewBuilder private func timeAndServings(_ r: Recipe) -> some View {
+        if let time = RecipeTile.time(r) {
+            HStack(spacing: 6) {
+                Image(systemName: "clock").accessibilityHidden(true)
+                Text(time)
+            }
+            .font(.callout.weight(.medium))
+            .foregroundStyle(Theme.text)
+            .fixedSize()
+        }
+        if let base = r.servings, base > 0 {
+            ServingsStepper(servings: servings ?? base) { value in
+                servings = value
+                listFailed = false
+                if value >= 2 * base { trackBadge(.servings) }
+            }
+            .disabled(adding)
+        }
+    }
+
+    /// "Gătită de 3 ori · acum 2 săptămâni", or nil when it was never cooked.
+    static func cookedLine(_ cooked: [String], now: Date = Date()) -> String? {
+        guard let last = cooked.max() else { return nil }
+        let times = cooked.count == 1 ? "o dată" : "de " + cooked.count.ro("dată", "ori")
+        return "Gătită \(times) · \(RecipeText.since(last, now: now))"
     }
 
     static func listLabel(left: Int) -> String {
@@ -232,6 +253,7 @@ struct RecipeDetailView: View {
                 Section("De la \(r.spaceName ?? "alt cont"). O poți găti, planifica și pune pe listă, dar nu o poți modifica.") {}
             }
             Section {
+                ShareLink(item: RecipeShare.text(r)) { Label("Trimite", systemImage: "square.and.arrow.up") }
                 Button { planning = true } label: { Label("Pune în săptămână", systemImage: "calendar.badge.plus") }
                 if let source = r.sourceUrl, let url = URL(string: source) {
                     Link(destination: url) { Label("Deschide sursa", systemImage: "safari") }
@@ -299,19 +321,12 @@ struct RecipeDetailView: View {
         let factor = RecipeText.servingFactor(base: r.servings, selected: servings)
         let left = RecipeText.shoppingIngredients(r.ingredients, excluding: ticked).count
         return VStack(alignment: .leading, spacing: 12) {
-            if let base = r.servings, base > 0 {
-                ServingsStepper(servings: servings ?? base) { value in
-                    servings = value
-                    listFailed = false
-                    if value >= 2 * base { trackBadge(.servings) }
-                }
-                .disabled(adding)
-            }
+            RecipeFactsView(recipe: r, servings: servings)
             RecipeDietNotice(recipe: r)
             if RecipeText.shoppingIngredients(r.ingredients).isEmpty {
                 Text("Rețeta nu are ingrediente.").font(.ktCallout).foregroundStyle(Theme.muted)
             } else {
-                Text("Bifează ce ai deja acasă. Adaugi doar ce lipsește.")
+                Text("Bifează ce ai deja acasă")
                     .font(.ktFootnote).foregroundStyle(Theme.muted)
                 ingredientRows(r, factor: factor).disabled(adding)
                 if listFailed {
@@ -331,7 +346,6 @@ struct RecipeDetailView: View {
                 .disabled(left == 0 || adding)
                 .accessibilityIdentifier("recipe.shopping")
             }
-            RecipeFactsView(recipe: r, servings: servings)
         }
     }
 
@@ -402,6 +416,9 @@ struct RecipeDetailView: View {
             if store.phase == .loaded {
                 FamilyLoadNotice(state: store.logState, subject: "istoricul și notele familiei") { await store.refresh() }
                     .disabled(savingLog)
+            }
+            if let line = Self.cookedLine(store.log(r.id)?.cooked ?? []) {
+                Label(line, systemImage: "frying.pan").font(.ktCallout).foregroundStyle(Theme.muted)
             }
             if let text = r.notes, !text.isEmpty {
                 Text(text).font(.ktBody).foregroundStyle(Theme.text)
@@ -609,17 +626,17 @@ struct Pill: View {
     }
 }
 
+/// "4 porții − +", next to the cooking time.
 struct ServingsStepper: View {
     let servings: Int
     let change: (Int) -> Void
-    @Environment(\.dynamicTypeSize) private var size
 
     var body: some View {
-        FamilyLayout.row(size) {
+        HStack(spacing: 10) {
             Text(RecipeDetailView.portions(servings))
-                .font(.headline).foregroundStyle(Theme.text)
+                .font(.callout.weight(.medium)).foregroundStyle(Theme.text)
                 .monospacedDigit()
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .fixedSize()
             HStack(spacing: 0) {
                 button("minus", label: "Mai puține porții", enabled: servings > 1) { change(servings - 1) }
                 Rectangle().fill(Theme.border).frame(width: 1, height: 24).accessibilityHidden(true)

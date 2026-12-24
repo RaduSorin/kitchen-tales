@@ -86,6 +86,7 @@ struct BookShelfView: View {
                     StoryCover(story: s, cornerRadius: 24)
                         .frame(width: size.isAccessibilitySize ? 124 : 172, height: size.isAccessibilitySize ? 124 : 172)
                         .shadow(color: FamilyPalette.stories.photoInk.opacity(0.22), radius: 10, y: 6)
+                        .overlay(alignment: .bottomTrailing) { PlayDisc().softShadow().offset(x: 8, y: 8) }
                         .id(s.id)
                         .transition(.opacity.combined(with: .scale(scale: 0.96)))
                 }
@@ -100,9 +101,11 @@ struct BookShelfView: View {
                 .multilineTextAlignment(.center)
                 .lineLimit(size.isAccessibilitySize ? nil : 2)
             Text(Self.meta(s))
-                .font(.system(.footnote))
+                .font(.ktFootnote)
                 .foregroundStyle(FamilyPalette.stories.muted)
         }
+        .frame(maxWidth: .infinity)
+        .background(alignment: .top) { CoverGlow(story: s).frame(width: 260, height: 220) }
         .animation(reduceMotion ? nil : .snappy, value: s.id)
     }
 
@@ -166,7 +169,7 @@ struct BookShelfView: View {
             }
             // The plank the books stand on.
             RoundedRectangle(cornerRadius: 3)
-                .fill(LinearGradient(colors: [Color(hex: 0x3A2C22), Color(hex: 0x1D1611)], startPoint: .top, endPoint: .bottom))
+                .fill(LinearGradient(colors: [Color(hex: 0x6B4A33), Color(hex: 0x38261A)], startPoint: .top, endPoint: .bottom))
                 .overlay(alignment: .top) { Rectangle().fill(FamilyPalette.coverGold.opacity(0.55)).frame(height: 1) }
                 .frame(height: 13)
                 .shadow(color: FamilyPalette.stories.photoInk.opacity(0.23), radius: 6, y: 5)
@@ -223,7 +226,7 @@ struct BookShelfView: View {
         var parts: [String] = []
         if let m = s.minutesLabel { parts.append(m) }
         let pos = PlaybackMemory.position(s.id)
-        parts.append(pos > 5 ? "continuă de la \(clockTime(pos))" : "apasă pe copertă ca s-o asculți")
+        if pos > 5 { parts.append("continuă de la \(clockTime(pos))") }
         return parts.joined(separator: " · ")
     }
 }

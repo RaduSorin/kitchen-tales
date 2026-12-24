@@ -12,7 +12,7 @@ enum Theme {
     static let accent = Color(light: 0x984425, dark: 0xFFB08A)
     static let accentHi = Color(light: 0x81351D, dark: 0xFFD1BD)
     static let accentSoft = Color(light: 0x984425, dark: 0xFFB08A).opacity(0.14)
-    static let onAccent = Color(light: 0xFFFFFF, dark: 0x241D1A)
+    static let onAccent = Color(light: 0xFFFCF6, dark: 0x241D1A)
     static let danger = Color(light: 0xB3412E, dark: 0xFF8FA3)
     /// The yellow sticky note for family notes.
     static let sticky = Color(hex: 0xFFF3BF)
@@ -37,9 +37,10 @@ enum Theme {
         }
     }
 
-    /// Corner radii, matching the web cards and buttons.
+    /// The only corner radii: photos in rows and fields inside a card, cards and buttons, large panels.
+    /// A shape inside another one gets the outer radius minus the padding between them.
     enum Radius {
-        static let small: CGFloat = 10
+        static let small: CGFloat = 12
         static let card: CGFloat = 16
         static let sheet: CGFloat = 24
     }
@@ -67,6 +68,12 @@ enum Theme {
 
         UITableView.appearance().backgroundColor = .clear
     }
+}
+
+extension View {
+    /// The one shadow of the app, wide and faint. Books, badges and sticky notes keep their own,
+    /// because they imitate real objects.
+    func softShadow() -> some View { shadow(color: .black.opacity(0.1), radius: 16, y: 6) }
 }
 
 extension Color {

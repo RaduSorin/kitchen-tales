@@ -29,7 +29,7 @@ struct FinishStoryView: View {
         ScrollView {
             VStack(spacing: 0) {
                 hero
-                VStack(alignment: .leading, spacing: 16) {
+                VStack(alignment: .leading, spacing: 24) {
                     if choosingCover { coverPicker.disabled(drawingAI || loadingPhoto) }
                     heading
                     PreviewPlayer(draft: draft)
@@ -48,8 +48,8 @@ struct FinishStoryView: View {
                     }
                 }
                 .padding(FamilyLayout.gutter)
-                .background { FamilyPaper(palette: .stories) }
-                .clipShape(UnevenRoundedRectangle(topLeadingRadius: 28, topTrailingRadius: 28))
+                .background(colors.paper)
+                .clipShape(UnevenRoundedRectangle(topLeadingRadius: Theme.Radius.sheet, topTrailingRadius: Theme.Radius.sheet))
                 .padding(.top, -FamilyLayout.overlap)
             }
         }
@@ -99,7 +99,7 @@ struct FinishStoryView: View {
             .frame(maxWidth: .infinity, alignment: .trailing)
         }
         .foregroundStyle(FamilyPalette.coverIvory)
-        .padding(.horizontal, 16).padding(.top, 16).padding(.bottom, 42)
+        .padding(.horizontal, 16).padding(.top, 16).padding(.bottom, 48)
         .frame(minHeight: 284)
         .background {
             ZStack {
@@ -133,7 +133,7 @@ struct FinishStoryView: View {
     private var saveButton: some View {
         Button { Task { await save() } } label: {
             if saving {
-                HStack(spacing: 10) { ProgressView().tint(colors.onAccent); Text("Se încarcă…") }
+                HStack(spacing: 8) { ProgressView().tint(colors.onAccent); Text("Se încarcă…") }
             } else {
                 Label("Pune pe raft", systemImage: "book")
             }
@@ -145,15 +145,15 @@ struct FinishStoryView: View {
     // MARK: Cover
 
     private var coverPicker: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 8) {
             FieldLabel("Coperta")
             ScrollView(.horizontal) {
-                HStack(spacing: 10) {
+                HStack(spacing: 8) {
                     if let cover = draft.cover {
                         Image(uiImage: cover).resizable().scaledToFill()
                             .frame(width: 76, height: 76)
-                            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                            .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(FamilyPalette.stories.accent, lineWidth: 3))
+                            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                            .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(FamilyPalette.stories.accent, lineWidth: 3))
                     }
                     ForEach(CoverScene.all.indices, id: \.self) { index in
                         SceneTile(scene: CoverScene.all[index], emoji: draft.emoji,
@@ -170,8 +170,8 @@ struct FinishStoryView: View {
                         }
                         .foregroundStyle(FamilyPalette.stories.muted)
                         .frame(minWidth: 76, minHeight: 76)
-                        .background(RoundedRectangle(cornerRadius: 14).fill(FamilyPalette.stories.surface))
-                        .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(style: StrokeStyle(lineWidth: 1, dash: [4])).foregroundStyle(FamilyPalette.stories.muted.opacity(0.6)))
+                        .background(RoundedRectangle(cornerRadius: 16).fill(FamilyPalette.stories.surface))
+                        .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(style: StrokeStyle(lineWidth: 1, dash: [4])).foregroundStyle(FamilyPalette.stories.muted.opacity(0.6)))
                     }
                 }
                 .padding(4)
@@ -181,7 +181,7 @@ struct FinishStoryView: View {
                 .disabled(saving || draft.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             if draft.cover == nil {
                 ScrollView(.horizontal) {
-                    HStack(spacing: 6) {
+                    HStack(spacing: 8) {
                         ForEach(Self.emojis, id: \.self) { emoji in
                             Button { draft.emoji = emoji; Haptics.select() } label: {
                                 Text(emoji).font(.system(size: 24))
@@ -239,7 +239,7 @@ struct FinishStoryView: View {
 
     private var shelf: some View {
         let names = store.folders.filter { $0.mine && !$0.builtin }.map(\.name)
-        return VStack(alignment: .leading, spacing: 10) {
+        return VStack(alignment: .leading, spacing: 8) {
             VStack(spacing: 0) {
                 if !names.isEmpty {
                     FamilyLayout.row(size) {
@@ -251,22 +251,22 @@ struct FinishStoryView: View {
                         }
                         .tint(FamilyPalette.stories.accent)
                     }
-                    .padding(.horizontal, 14)
-                    .frame(maxWidth: .infinity, minHeight: 50, alignment: .leading)
+                    .padding(.horizontal, 16)
+                    .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
                     Divider().overlay(Theme.border)
                 }
                 Toggle(isOn: $draft.shared) {
-                    VStack(alignment: .leading, spacing: 2) {
+                    VStack(alignment: .leading, spacing: 4) {
                         Text("Vizibilă tuturor conturilor")
                         Text(draft.shared ? "O văd toți cei care au cont în aplicație" : "Doar în spațiul nostru")
                             .font(.ktFootnote).foregroundStyle(FamilyPalette.stories.muted)
                     }
                 }
-                .padding(.horizontal, 14)
+                .padding(.horizontal, 16)
                 .frame(minHeight: 60)
             }
-            .background(FamilyPalette.stories.surface, in: RoundedRectangle(cornerRadius: 14))
-            .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(FamilyPalette.stories.ink.opacity(0.15)))
+            .background(FamilyPalette.stories.surface, in: RoundedRectangle(cornerRadius: 16))
+            .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(FamilyPalette.stories.ink.opacity(0.15)))
         }
     }
 
@@ -322,8 +322,8 @@ struct SceneTile: View {
         Button(action: action) {
             DrawnCover(scene: scene, emoji: emoji)
                 .frame(width: 76, height: 76)
-                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(selected ? FamilyPalette.stories.accent : .clear, lineWidth: 3))
+                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(selected ? FamilyPalette.stories.accent : .clear, lineWidth: 3))
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Copertă desenată \((CoverScene.all.firstIndex(of: scene) ?? 0) + 1)")
@@ -387,7 +387,7 @@ private struct PreviewPlayer: View {
                 Image(systemName: model.playing ? "pause.fill" : "play.fill")
                     .font(.system(size: 18, weight: .bold))
                     .foregroundStyle(FamilyPalette.stories.photoInk)
-                    .frame(width: 46, height: 46)
+                    .frame(width: 48, height: 48)
                     .background(Circle().fill(FamilyPalette.coverGold))
             }
             .accessibilityLabel(model.playing ? "Pauză" : "Ascultă")
@@ -406,9 +406,9 @@ private struct PreviewPlayer: View {
             }
         }
         .disabled(!model.ready)
-        .padding(12)
-        .background(FamilyPalette.stories.photoInk, in: RoundedRectangle(cornerRadius: 20))
-        .overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(FamilyPalette.stories.ink.opacity(0.15)))
+        .padding(16)
+        .background(FamilyPalette.stories.photoInk, in: RoundedRectangle(cornerRadius: 16))
+        .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(FamilyPalette.stories.ink.opacity(0.15)))
         .task { await prepare() }
         .onDisappear { model.stop() }
     }

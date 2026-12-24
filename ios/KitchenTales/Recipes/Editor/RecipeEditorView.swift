@@ -44,7 +44,7 @@ struct RecipeEditorView: View {
             }
             .scrollDismissesKeyboard(.interactively)
         }
-        .background { FamilyPaper(palette: .kitchen).ignoresSafeArea() }
+        .plainGround()
         .safeAreaInset(edge: .top, spacing: 8) { topBar }
         .disabled(draft.saving)
         .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -119,7 +119,7 @@ struct RecipeEditorView: View {
             .accessibilityLabel("Opțiuni pentru poză")
         }
         .padding(.horizontal, 16)
-        .padding(.vertical, 6)
+        .padding(.vertical, 8)
         .background(Theme.background)
     }
 
@@ -149,7 +149,7 @@ struct RecipeEditorView: View {
                         ProgressView().tint(Theme.accent).controlSize(.small)
                         Text("Generez o poză…").font(.system(.footnote, weight: .semibold)).foregroundStyle(Theme.text)
                     }
-                    .padding(10)
+                    .padding(8)
                     .background(Theme.surface, in: RoundedRectangle(cornerRadius: 12))
                     .padding(8)
                 } else {
@@ -177,7 +177,7 @@ struct RecipeEditorView: View {
                 .onSubmit { focus = nil }
                 .frame(minHeight: 44)
         }
-        .ktCard(padding: 14)
+        .ktCard()
     }
 
     private var tabs: some View {
@@ -212,7 +212,7 @@ struct RecipeEditorView: View {
             rowDivider
             row("Porții") {
                 Text(draft.recipe.servings.map(String.init) ?? "–").fontWeight(.semibold).foregroundStyle(Theme.text).monospacedDigit()
-                    .padding(.trailing, 6)
+                    .padding(.trailing, 8)
                 smallStep("minus", "Mai puține porții", enabled: (draft.recipe.servings ?? 0) > 1) {
                     draft.recipe.servings = max(1, (draft.recipe.servings ?? 1) - 1)
                 }
@@ -270,7 +270,7 @@ struct RecipeEditorView: View {
         }
         .padding(.vertical, 8)
         .font(.ktBody)
-        .frame(minHeight: 54)
+        .frame(minHeight: 52)
     }
 
     private var rowDivider: some View { Rectangle().fill(Theme.border).frame(height: 0.5) }
@@ -293,7 +293,7 @@ struct RecipeEditorView: View {
     // MARK: Ingrediente
 
     private var ingredients: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 16) {
             MicField(label: "Ingrediente", text: $draft.ingredients, placeholder: "500 g carne tocată",
                      minHeight: CGFloat(max(10, EditorText.lines(draft.ingredients).count + 2)) * 24,
                      hint: "Spune câte un ingredient, cu o mică pauză între ele.",
@@ -313,7 +313,7 @@ struct RecipeEditorView: View {
     // MARK: Pași
 
     private func stepsPanel(_ proxy: ScrollViewProxy) -> some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 16) {
             StepList(draft: draft) { id in
                 stepForPhoto = id
                 pickingStepPhoto = true
@@ -328,7 +328,7 @@ struct RecipeEditorView: View {
                     Label("Adaugă un pas", systemImage: "plus")
                         .font(.ktButton).foregroundStyle(Theme.accent)
                         .frame(maxWidth: .infinity, minHeight: 48)
-                        .background(Capsule().strokeBorder(Theme.accent.opacity(0.45), style: StrokeStyle(lineWidth: 1.2, dash: [5, 4])))
+                        .background(RoundedRectangle(cornerRadius: Theme.Radius.card).strokeBorder(Theme.accent.opacity(0.45), style: StrokeStyle(lineWidth: 1.2, dash: [5, 4])))
                 }
                 .buttonStyle(.plain)
                 StepDictateButton(draft: draft)
@@ -398,7 +398,7 @@ private struct StepDictateButton: View {
                 if !said.isEmpty { draft.setStepText(id, said) }
             } }
         } label: {
-            HStack(spacing: 6) {
+            HStack(spacing: 8) {
                 if dictation.state == .on {
                     RoundedRectangle(cornerRadius: 3).fill(Theme.onAccent).frame(width: 12, height: 12)
                     Text(MicButton.clock(dictation.seconds)).monospacedDigit()
@@ -410,7 +410,7 @@ private struct StepDictateButton: View {
             .foregroundStyle(dictation.busy ? Theme.onAccent : Theme.accent)
             .padding(.horizontal, 16)
             .frame(minHeight: 48)
-            .background(Capsule().fill(dictation.busy ? Theme.danger : Theme.accent.opacity(0.14)))
+            .background(RoundedRectangle(cornerRadius: Theme.Radius.card).fill(dictation.busy ? Theme.danger : Theme.accent.opacity(0.14)))
         }
         .buttonStyle(.plain)
         .accessibilityLabel(dictation.busy ? "Oprește dictarea" : "Dictează un pas")

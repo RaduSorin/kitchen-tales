@@ -76,7 +76,7 @@ struct PlanWeekView: View {
         VStack(spacing: 0) {
             topBar
             ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
+                VStack(alignment: .leading, spacing: 16) {
                     switch step {
                     case 0: timesStep
                     case 1: fridgeStep
@@ -91,7 +91,7 @@ struct PlanWeekView: View {
             .id(step)
             if !size.isAccessibilitySize { footer.hiddenWhileTyping() }
         }
-        .background { FamilyPaper(palette: .kitchen).ignoresSafeArea() }
+        .plainGround()
         .keyboardDoneButton()
         .onChange(of: error) { if !error.isEmpty { AccessibilityNotification.Announcement(error).post() } }
         .task {
@@ -109,7 +109,7 @@ struct PlanWeekView: View {
             .disabled(saving || swapping != nil)
             .accessibilityLabel(step > 0 && !startedSaving ? "Pasul anterior" : "Înapoi la săptămână")
             Spacer()
-            HStack(spacing: 6) {
+            HStack(spacing: 8) {
                 ForEach(0..<3) { i in
                     Capsule().fill(i == step ? Theme.accent : Theme.text.opacity(i < step ? 0.5 : 0.2))
                         .frame(width: i == step ? 22 : 7, height: 7)
@@ -127,7 +127,7 @@ struct PlanWeekView: View {
     private func question(_ kicker: String, _ title: String, _ text: String?) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(kicker.uppercased(with: Locale(identifier: "ro")))
-                .font(.system(.caption, weight: .bold)).tracking(1.4)
+                .font(.system(.footnote, weight: .bold)).tracking(1.4)
                 .foregroundStyle(Theme.accent)
             Text(title)
                 .font(.ktLargeTitle).accessibilityAddTraits(.isHeader)
@@ -137,13 +137,13 @@ struct PlanWeekView: View {
                 Text(text).font(.ktCallout).foregroundStyle(Theme.muted).fixedSize(horizontal: false, vertical: true)
             }
         }
-        .padding(.top, 10)
+        .padding(.top, 8)
     }
 
     // MARK: 1. The evenings
 
     private var timesStep: some View {
-        VStack(alignment: .leading, spacing: 18) {
+        VStack(alignment: .leading, spacing: 16) {
             question("Planifică automat", "Ce gătim în următoarele seri?", "Alege cât timp ai pentru cină. Mesele deja planificate rămân în calendar.")
             VStack(spacing: 0) {
                 ForEach(Array(evenings.enumerated()), id: \.element.id) { i, e in
@@ -157,21 +157,21 @@ struct PlanWeekView: View {
                 prefs.save()
             }
             if EditorText.hasDiet(profile.settings.diet) {
-                HStack(spacing: 10) {
+                HStack(spacing: 8) {
                     Image(systemName: "shield").foregroundStyle(Theme.accent)
                     Text(profile.settings.diet.summary.prefix(1).uppercased() + profile.settings.diet.summary.dropFirst())
                         .font(.ktCallout).foregroundStyle(Theme.text)
                     Spacer()
                 }
-                .padding(14)
-                .background(RoundedRectangle(cornerRadius: 14).fill(Theme.surface))
+                .padding(16)
+                .background(RoundedRectangle(cornerRadius: 16).fill(Theme.surface))
             }
         }
     }
 
     private func eveningRow(_ e: Evening) -> some View {
         FamilyLayout.row(size) {
-            VStack(alignment: .leading, spacing: 3) {
+            VStack(alignment: .leading, spacing: 4) {
                 Text(e.label).font(.headline).foregroundStyle(Theme.text)
                 Text(e.planned.isEmpty ? Self.shortDate(e.date) : e.planned.joined(separator: ", "))
                     .font(.ktFootnote).foregroundStyle(Theme.muted)
@@ -191,22 +191,22 @@ struct PlanWeekView: View {
                 } label: {
                     HStack {
                         Text(e.time.label).font(.subheadline.bold())
-                        Image(systemName: "chevron.up.chevron.down").font(.caption)
+                        Image(systemName: "chevron.up.chevron.down").font(.footnote)
                     }
                     .foregroundStyle(Theme.accent)
-                    .padding(.horizontal, 12).frame(minHeight: 44)
-                    .background(Theme.accentSoft, in: RoundedRectangle(cornerRadius: 14))
+                    .padding(.horizontal, 16).frame(minHeight: 44)
+                    .background(Theme.accentSoft, in: RoundedRectangle(cornerRadius: 16))
                 }
                 .accessibilityLabel("Timp pentru \(e.label.lowercased())")
                 .accessibilityValue(e.time.label)
             }
         }
-        .padding(.horizontal, 12)
+        .padding(.horizontal, 16)
         .padding(.vertical, 8)
     }
 
     private var fridgeStep: some View {
-        VStack(alignment: .leading, spacing: 18) {
+        VStack(alignment: .leading, spacing: 16) {
             question("Planifică automat", "Ce ai deja acasă?", "Folosim întâi ce trebuie gătit, iar la listă nu mai punem ce ai. Poți sări peste.")
             MicField(label: "Ce ai în frigider?", text: $fridge, placeholder: "De exemplu: 2 dovlecei, piept de pui, smântână, ouă, orez", minHeight: 140)
         }
@@ -219,14 +219,14 @@ struct PlanWeekView: View {
         return VStack(alignment: .leading, spacing: 16) {
             question("Propunerea", n == 1 ? "O cină" : "\(n) cine", !busy && items != nil && !startedSaving && store.server != nil ? "Poți schimba câte o cină fără să refaci planul." : nil)
             if busy {
-                HStack(spacing: 10) {
+                HStack(spacing: 8) {
                     ProgressView().tint(Theme.accent)
                     Text("Aleg cinele\(prefs.allowNew ? " și scriu rețetele noi" : "")… poate dura până la un minut.")
                         .font(.ktCallout).foregroundStyle(Theme.muted)
                 }
                 .padding(.top, 8)
             } else if let items {
-                VStack(spacing: 10) {
+                VStack(spacing: 8) {
                     ForEach(items) { dinnerRow($0) }
                 }
             }
@@ -247,14 +247,14 @@ struct PlanWeekView: View {
             }
             .frame(minWidth: 48)
             if !size.isAccessibilitySize { thumb(x, r).accessibilityHidden(true) }
-            VStack(alignment: .leading, spacing: 3) {
-                Text(x.title).font(.system(.callout, weight: .semibold)).foregroundStyle(Theme.text)
-                if !meta.isEmpty { Text(meta).font(.ktCaption).foregroundStyle(Theme.muted) }
+            VStack(alignment: .leading, spacing: 4) {
+                Text(x.title).font(.ktBodyEmphasis).foregroundStyle(Theme.text)
+                if !meta.isEmpty { Text(meta).font(.ktFootnote).foregroundStyle(Theme.muted) }
                 if x.kind == .new {
                     Text("rețetă nouă")
-                        .font(.system(.caption2, weight: .bold))
+                        .font(.system(.footnote, weight: .bold))
                         .foregroundStyle(Theme.accent)
-                        .padding(.horizontal, 8).padding(.vertical, 2)
+                        .padding(.horizontal, 8).padding(.vertical, 4)
                         .background(Capsule().fill(Theme.accent.opacity(0.16)))
                 }
             }
@@ -272,7 +272,7 @@ struct PlanWeekView: View {
             .disabled(swapping != nil || saving || startedSaving || store.server == nil)
             .accessibilityLabel("Altceva pentru \(e?.label ?? x.day)")
         }
-        .padding(10)
+        .padding(16)
         .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Theme.surface))
         .opacity(swapping == x.day ? 0.6 : 1)
     }
@@ -293,7 +293,7 @@ struct PlanWeekView: View {
     // MARK: Footer
 
     @ViewBuilder private var footer: some View {
-        VStack(spacing: 10) {
+        VStack(spacing: 8) {
             if !error.isEmpty {
                 Text(error).font(.ktFootnote).foregroundStyle(Theme.danger)
                     .fixedSize(horizontal: false, vertical: true)
@@ -334,8 +334,8 @@ struct PlanWeekView: View {
             }
         }
         .padding(.horizontal, FamilyLayout.gutter)
-        .padding(.top, 10)
-        .padding(.bottom, 12)
+        .padding(.top, 8)
+        .padding(.bottom, 16)
     }
 
     // MARK: Data

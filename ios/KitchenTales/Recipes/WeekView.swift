@@ -33,7 +33,7 @@ struct WeekView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .overlay(alignment: .bottom) { todayPill }
-        .background { FamilyPaper(palette: .kitchen).ignoresSafeArea() }
+        .plainGround()
         .navigationTitle("Săptămâna mea")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { bar }
@@ -92,9 +92,9 @@ struct WeekView: View {
                 jumpDate = shownDay
                 picksDate = true
             } label: {
-                HStack(spacing: 5) {
-                    Text(WeekText.month(shownDay)).font(.callout.weight(.semibold))
-                    Image(systemName: "chevron.down").font(.caption.bold()).accessibilityHidden(true)
+                HStack(spacing: 4) {
+                    Text(WeekText.month(shownDay)).font(.subheadline.weight(.semibold))
+                    Image(systemName: "chevron.down").font(.footnote.bold()).accessibilityHidden(true)
                 }
                 .foregroundStyle(Theme.accent)
                 .frame(minHeight: FamilyLayout.target)
@@ -147,15 +147,15 @@ struct WeekView: View {
         if let visible, visible != todayKey, store.planState.canDisplay {
             Button { withAnimation(.snappy) { self.visible = todayKey } } label: {
                 Label("Azi", systemImage: visible > todayKey ? "chevron.left" : "chevron.right")
-                    .font(.callout.bold())
+                    .font(.subheadline.bold())
                     .foregroundStyle(Theme.accent)
-                    .padding(.horizontal, 18)
+                    .padding(.horizontal, 16)
                     .frame(minHeight: FamilyLayout.target)
-                    .background(Capsule().fill(Theme.surface).shadow(color: .black.opacity(0.18), radius: 10, y: 4))
+                    .background(Capsule().fill(Theme.surface).softShadow())
             }
             .buttonStyle(PressableStyle())
             .accessibilityLabel("Înapoi la azi")
-            .padding(.bottom, 12)
+            .padding(.bottom, 16)
         }
     }
 
@@ -185,7 +185,7 @@ struct WeekView: View {
                     .datePickerStyle(.graphical)
                     .padding(.horizontal)
             }
-            .background { FamilyPaper(palette: .kitchen).ignoresSafeArea() }
+            .plainGround()
             .navigationTitle("Sari la o zi")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -265,10 +265,10 @@ private struct DayColumn: View {
     private var name: String { isToday ? "Azi" : RecipeText.dayName(day) }
 
     var body: some View {
-        VStack(spacing: 14) {
+        VStack(spacing: 16) {
             head
             ScrollView {
-                VStack(alignment: .leading, spacing: 22) {
+                VStack(alignment: .leading, spacing: 24) {
                     ForEach(store.entries(on: day)) { entry in
                         if let recipe = store.recipe(entry.recipeId) {
                             PlannedCard(entry: entry, recipe: recipe, add: add)
@@ -308,9 +308,9 @@ private struct DayColumn: View {
                 .font(.subheadline.bold())
                 .foregroundStyle(Theme.accent)
                 .lineLimit(1).minimumScaleFactor(0.8)
-                .frame(maxWidth: .infinity, minHeight: 46)
+                .frame(maxWidth: .infinity, minHeight: 48)
                 .background {
-                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    RoundedRectangle(cornerRadius: Theme.Radius.small, style: .continuous)
                         .strokeBorder(Theme.accent.opacity(0.5), style: StrokeStyle(lineWidth: 1.2, dash: [4, 4]))
                 }
                 .contentShape(Rectangle())
@@ -375,14 +375,14 @@ private struct PlanRecipeLabel: View {
     @Environment(\.dynamicTypeSize) private var size
 
     var body: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: 16) {
             if !size.isAccessibilitySize {
                 RecipePhoto(recipe: recipe, cornerRadius: 12)
                     .frame(width: edge, height: edge)
                     .accessibilityHidden(true)
             }
-            VStack(alignment: .leading, spacing: 3) {
-                Text(title).font(.callout.weight(.semibold)).foregroundStyle(Theme.text)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(title).font(.ktBodyEmphasis).foregroundStyle(Theme.text)
                 if !hint.isEmpty { Text(hint).font(.ktFootnote).foregroundStyle(Theme.muted) }
             }
             .multilineTextAlignment(.leading)
@@ -426,7 +426,7 @@ private struct PlannedCard: View {
     private var dish: some View {
         VStack(alignment: .leading, spacing: 4) {
             Color.clear.aspectRatio(1, contentMode: .fit)
-                .overlay { RecipePhoto(recipe: recipe, cornerRadius: 14) }
+                .overlay { RecipePhoto(recipe: recipe, cornerRadius: 16) }
                 .padding(.bottom, 4)
             Text(WeekText.cardTitle(recipe.title, leftovers: entry.leftovers))
                 .font(.subheadline.bold())
@@ -476,7 +476,7 @@ private struct PlannedCard: View {
                     kitchen.say(added == 0 ? "Sunt deja în listă" : "Am pus \(added) ingrediente în listă")
                 } else { failed() }
             }
-        } label: { Label("Pune în listă", systemImage: "cart.badge.plus") }
+        } label: { Label("Pune în listă", systemImage: "basket") }
         Button(role: .destructive) { Task { if !(await store.removePlan(entry.id)) { failed() } } } label: {
             Label("Scoate din ziua asta", systemImage: "trash")
         }
@@ -514,7 +514,7 @@ struct PickRecipeSheet: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 12) {
+                VStack(alignment: .leading, spacing: 16) {
                     search
                     ScrollView(.horizontal) {
                         HStack(spacing: 8) {
@@ -527,7 +527,7 @@ struct PickRecipeSheet: View {
                     Text("Alege pentru \(RecipeText.dayName(day).lowercased())")
                         .font(.ktTitle2).foregroundStyle(Theme.text)
                         .accessibilityAddTraits(.isHeader)
-                        .padding(.top, 6)
+                        .padding(.top, 8)
                     Text(filter == .leftovers
                          ? "Mesele din ziua precedentă nu adaugă ingrediente la cumpărături."
                          : "Poți adăuga mai multe rețete în aceeași zi.")
@@ -535,10 +535,10 @@ struct PickRecipeSheet: View {
                     results
                 }
                 .padding(.horizontal, FamilyLayout.gutter)
-                .padding(.vertical, 12)
+                .padding(.vertical, 16)
             }
             .scrollDismissesKeyboard(.interactively)
-            .background { FamilyPaper(palette: .kitchen).ignoresSafeArea() }
+            .plainGround()
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -573,9 +573,9 @@ struct PickRecipeSheet: View {
                 .accessibilityLabel("Șterge căutarea")
             }
         }
-        .padding(.horizontal, 12)
-        .frame(minHeight: 46)
-        .background(Theme.surface2, in: RoundedRectangle(cornerRadius: 14))
+        .padding(.horizontal, 16)
+        .frame(minHeight: 48)
+        .background(Theme.surface2, in: RoundedRectangle(cornerRadius: 16))
     }
 
     @ViewBuilder private var results: some View {

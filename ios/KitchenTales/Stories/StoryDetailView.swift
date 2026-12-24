@@ -115,39 +115,39 @@ struct StoryDetailView: View {
         return ScrollView {
             VStack(spacing: 0) {
                 let edge: CGFloat = size.isAccessibilitySize ? 140 : 226
-                StoryCover(story: story, cornerRadius: 22)
+                StoryCover(story: story, cornerRadius: 24)
                     .frame(width: edge, height: edge)
-                    .shadow(color: .black.opacity(0.16), radius: 12, y: 7)
+                    .softShadow()
                     .accessibilityHidden(true)
-                    .padding(.top, 12)
+                    .padding(.top, 16)
                 Text(story.title)
                     .font(.ktLargeTitle)
                     .foregroundStyle(FamilyPalette.stories.ink)
                     .multilineTextAlignment(.center)
-                    .padding(.top, 22)
+                    .padding(.top, 24)
                     .accessibilityAddTraits(.isHeader)
                 let meta = Self.meta(story)
                 if !meta.isEmpty {
                     Text(meta).font(.ktCallout).foregroundStyle(FamilyPalette.stories.muted)
-                        .padding(.top, 6)
+                        .padding(.top, 8)
                 }
-                VStack(spacing: 10) {
+                VStack(spacing: 8) {
                     StoryDetailPlayButton(story: story, queue: siblings)
                     if text?.isEmpty == false {
                         Button { reading = true } label: { Label("Citește tu", systemImage: "book") }
                             .buttonStyle(StoryActionStyle(primary: false))
                     }
                 }
-                .padding(.top, 20)
+                .padding(.top, 24)
                 if let p = StoryProgress.of(story) {
-                    StoryProgressLine(value: p).padding(.horizontal, 8).padding(.top, 10)
+                    StoryProgressLine(value: p).padding(.horizontal, 8).padding(.top, 8)
                 }
                 about
                 actions(story)
-                    .padding(.top, 22)
+                    .padding(.top, 24)
                 more(story, siblings: siblings, folder: folder)
             }
-            .padding(.horizontal, 24)
+            .padding(.horizontal, 16)
             .padding(.bottom, 32)
         }
         .scrollIndicators(.hidden)
@@ -185,17 +185,17 @@ struct StoryDetailView: View {
                 kitchen.say(StoryPlayer.message(player.addToQueue(story, byKid: false), playing: player.current != nil))
             }
             .disabled(player.current?.id == story.id)
-            NotebookDivider(inset: 50, palette: .stories)
-            row(saved ? "checkmark.circle.fill" : "arrow.down.circle", saved ? "Pe telefon · șterge copia" : "Salvează pe telefon", busy: downloading) {
+            NotebookDivider(inset: 54, palette: .stories)
+            row(saved ? "checkmark.circle.fill" : "arrow.down.circle", saved ? "Pe telefon · șterge copia" : "Descarcă", busy: downloading) {
                 if saved { store.offline.remove([story.id]) } else { Task { await store.offline.download(story, links: store.links) } }
             }
         }
-        .background(FamilyPalette.stories.surface, in: RoundedRectangle(cornerRadius: 18))
+        .background(FamilyPalette.stories.surface, in: RoundedRectangle(cornerRadius: 16))
     }
 
     private func row(_ symbol: String, _ title: String, busy: Bool = false, run: @escaping () -> Void) -> some View {
         Button { run() } label: {
-            HStack(spacing: 14) {
+            HStack(spacing: 16) {
                 Group {
                     if busy { ProgressView().tint(FamilyPalette.stories.accent) }
                     else { Image(systemName: symbol).font(.system(size: 17, weight: .medium)) }
@@ -206,7 +206,7 @@ struct StoryDetailView: View {
                 Spacer()
             }
             .padding(.horizontal, 16)
-            .frame(minHeight: 50)
+            .frame(minHeight: 52)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -219,40 +219,41 @@ struct StoryDetailView: View {
                 Text("„" + excerpt + "”")
                     .font(.system(.title3, design: .serif).italic())
                     .foregroundStyle(FamilyPalette.stories.muted)
-                    .lineSpacing(3)
+                    .lineSpacing(4)
                     .multilineTextAlignment(.leading)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             .buttonStyle(.plain)
             .accessibilityHint("Deschide textul poveștii")
-            .padding(.top, 22)
+            .padding(.top, 24)
         }
     }
 
     @ViewBuilder private func more(_ story: Story, siblings: [Story], folder: String) -> some View {
         let others = siblings.filter { $0.id != story.id }
         if !others.isEmpty {
-            VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 8) {
                 Text("Tot din \(folder)")
-                    .font(.ktTitle3)
+                    .font(.ktTitle2)
                     .foregroundStyle(FamilyPalette.stories.ink)
+                    .accessibilityAddTraits(.isHeader)
                 ScrollView(.horizontal) {
-                    LazyHStack(spacing: 10) {
+                    LazyHStack(spacing: 8) {
                         ForEach(others.prefix(12)) { s in
                             NavigationLink(value: StoryRoute(id: s.id)) {
-                                StoryCover(story: s, cornerRadius: 10).frame(width: 84, height: 84)
+                                StoryCover(story: s, cornerRadius: 12).frame(width: 84, height: 84)
                             }
                             .buttonStyle(PressableStyle())
                             .accessibilityLabel(s.title)
                         }
                     }
-                    .padding(.horizontal, 24)
+                    .padding(.horizontal, 16)
                 }
                 .scrollIndicators(.hidden)
-                .padding(.horizontal, -24)
+                .padding(.horizontal, -16)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.top, 26)
+            .padding(.top, 24)
         }
     }
 

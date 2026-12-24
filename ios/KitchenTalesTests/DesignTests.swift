@@ -178,7 +178,14 @@ struct DesignTests {
         #expect(FamilyLayout.tileWidth(in: 335, size: .xxLarge) == 335)
         #expect(FamilyLayout.tileWidth(in: 350, size: .xxLarge) * 2 + gap == 350)
         #expect(FamilyLayout.tileWidth(in: 728, size: .accessibility1) == 728)
-        #expect(FamilyLayout.tileWidth(in: 728, size: .large) * 5 + gap * 4 == 728)
+        #expect(FamilyLayout.tileWidth(in: 728, size: .large) * 4 + gap * 3 == 728)
+    }
+
+    @MainActor @Test func shoppingSummaryCountsWhatIsLeft() {
+        #expect(ShoppingView.summaryTitle(6) == "6 de luat")
+        #expect(ShoppingView.summaryTitle(0) == "Ai luat tot!")
+        #expect(ShoppingView.progress(toBuy: 6, inBasket: 2) == 0.25)
+        #expect(ShoppingView.progress(toBuy: 0, inBasket: 0) == 0)
     }
 
     @Test func storyShelfKeepsShortAndUnknownRecordingsTappable() {

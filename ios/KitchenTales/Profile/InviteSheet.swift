@@ -79,7 +79,7 @@ struct InviteSheet: View {
                 .accessibilityIdentifier("invite.email")
                 .onChange(of: email) { error = nil }
         } header: {
-            Text("E-mail").font(.headline).textCase(nil).foregroundStyle(palette.ink)
+            Text("E-mail").font(.ktTitle3).textCase(nil).foregroundStyle(palette.ink)
         } footer: {
             if let error {
                 Text(error).foregroundStyle(Theme.danger)
@@ -97,7 +97,7 @@ struct InviteSheet: View {
             choice("Tot, în spațiul nostru", "Poate vedea și modifica rețetele, poveștile, planul și lista de cumpărături.",
                    separateSpace: false)
         } header: {
-            Text("Ce acces primește").textCase(nil).font(.headline).foregroundStyle(palette.ink)
+            Text("Ce acces primește").textCase(nil).font(.ktTitle3).foregroundStyle(palette.ink)
         } footer: {
             Text("Va primi prin e-mail o parolă temporară pentru prima conectare.").foregroundStyle(palette.muted)
         }
@@ -114,12 +114,12 @@ struct InviteSheet: View {
             error = nil
             Haptics.select()
         } label: {
-            HStack(alignment: .firstTextBaseline, spacing: 12) {
+            HStack(alignment: .firstTextBaseline, spacing: 16) {
                 Image(systemName: selected ? "checkmark.circle.fill" : "circle")
                     .font(size.isAccessibilitySize ? .headline : .title2)
                     .foregroundStyle(selected ? palette.accent : palette.muted)
                     .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 5) {
+                VStack(alignment: .leading, spacing: 4) {
                     Text(title).font(.headline).foregroundStyle(palette.ink)
                     Text(detail).font(.ktCallout).foregroundStyle(palette.muted)
                 }
@@ -127,7 +127,7 @@ struct InviteSheet: View {
             }
             .multilineTextAlignment(.leading)
             .frame(maxWidth: .infinity, minHeight: FamilyLayout.target, alignment: .leading)
-            .padding(.vertical, 6)
+            .padding(.vertical, 8)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

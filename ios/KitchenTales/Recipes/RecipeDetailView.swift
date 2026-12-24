@@ -42,7 +42,7 @@ struct RecipeDetailView: View {
             }
             .padding(FamilyLayout.gutter)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background { FamilyPaper(palette: .kitchen).ignoresSafeArea() }
+            .plainGround()
         }
     }
 
@@ -78,7 +78,7 @@ struct RecipeDetailView: View {
         return scroll(r, photo: photo)
         .modifier(ClearTopEdge(clear: clearBar))
         .scrollDismissesKeyboard(.interactively)
-        .background { FamilyPaper(palette: .kitchen).ignoresSafeArea() }
+        .plainGround()
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if !r.steps.isEmpty && !(tab == .notes && writing) {
                 cookBar(r).hiddenWhileTyping()
@@ -121,7 +121,7 @@ struct RecipeDetailView: View {
                 }
                 .tint(Theme.accent)
                 .padding(FamilyLayout.gutter)
-                .padding(.bottom, 12)
+                .padding(.bottom, 16)
             }
         }
         .ignoresSafeArea(edges: edges)
@@ -156,7 +156,7 @@ struct RecipeDetailView: View {
             Label(cookLabel(r), systemImage: "frying.pan")
                 .font(.ktButton)
                 .multilineTextAlignment(.center)
-                .padding(.horizontal, 12).padding(.vertical, 8)
+                .padding(.horizontal, 16).padding(.vertical, 8)
                 .frame(maxWidth: .infinity, minHeight: 52)
                 .foregroundStyle(Theme.onAccent)
                 .background(Theme.accent, in: RoundedRectangle(cornerRadius: Theme.Radius.card))
@@ -179,7 +179,7 @@ struct RecipeDetailView: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
             ViewThatFits(in: .horizontal) {
-                HStack(spacing: 20) { timeAndServings(r) }
+                HStack(spacing: 24) { timeAndServings(r) }
                 VStack(alignment: .leading, spacing: 8) { timeAndServings(r) }
             }
             if !r.mine, let from = Self.from(r) {
@@ -199,11 +199,11 @@ struct RecipeDetailView: View {
 
     @ViewBuilder private func timeAndServings(_ r: Recipe) -> some View {
         if let time = RecipeTile.time(r) {
-            HStack(spacing: 6) {
+            HStack(spacing: 8) {
                 Image(systemName: "clock").accessibilityHidden(true)
                 Text(time)
             }
-            .font(.callout.weight(.medium))
+            .font(.subheadline)
             .foregroundStyle(Theme.text)
             .fixedSize()
         }
@@ -320,7 +320,7 @@ struct RecipeDetailView: View {
     private func ingredients(_ r: Recipe) -> some View {
         let factor = RecipeText.servingFactor(base: r.servings, selected: servings)
         let left = RecipeText.shoppingIngredients(r.ingredients, excluding: ticked).count
-        return VStack(alignment: .leading, spacing: 12) {
+        return VStack(alignment: .leading, spacing: 16) {
             RecipeFactsView(recipe: r, servings: servings)
             RecipeDietNotice(recipe: r)
             if RecipeText.shoppingIngredients(r.ingredients).isEmpty {
@@ -358,7 +358,7 @@ struct RecipeDetailView: View {
                         .padding(.top, 16).padding(.bottom, 4)
                         .accessibilityAddTraits(.isHeader)
                 } else if !line.isEmpty {
-                    if i > 0, !RecipeText.isHeading(r.ingredients[i - 1]) { NotebookDivider(inset: 36) }
+                    if i > 0, !RecipeText.isHeading(r.ingredients[i - 1]) { NotebookDivider(inset: 40) }
                     IngredientRow(text: RecipeText.scaleIngredient(line, factor: factor), ticked: ticked.contains(i)) {
                         Haptics.select()
                         listFailed = false
@@ -380,22 +380,22 @@ struct RecipeDetailView: View {
                         Haptics.select()
                         if isDone { done.remove(i) } else { done.insert(i) }
                     } label: {
-                        HStack(alignment: .top, spacing: 10) {
+                        HStack(alignment: .top, spacing: 8) {
                             Text("\(i + 1)")
                                 .font(.ktTitle3).monospacedDigit()
                                 .foregroundStyle(isDone ? Theme.muted : Theme.accent)
                                 .strikethrough(isDone, color: Theme.muted)
                                 .frame(minWidth: 28, alignment: .leading)
-                            VStack(alignment: .leading, spacing: 10) {
+                            VStack(alignment: .leading, spacing: 8) {
                                 Text(step).font(.ktBody).foregroundStyle(isDone ? Theme.muted : Theme.text)
-                                    .lineSpacing(3)
+                                    .lineSpacing(4)
                                     .multilineTextAlignment(.leading)
                                     .fixedSize(horizontal: false, vertical: true)
                                 if let key = r.stepPhoto(i) {
                                     RecipePhoto(recipe: r, key: key, cornerRadius: 12).frame(height: 180)
                                 }
                             }
-                            .padding(.top, 2)
+                            .padding(.top, 4)
                             Spacer(minLength: 0)
                         }
                         .padding(.vertical, 8).padding(.horizontal, 4)
@@ -475,7 +475,7 @@ struct RecipeDetailView: View {
                 .accessibilityLabel("Notă pentru data viitoare")
                 .lineLimit(2...6)
                 .font(.ktBody)
-                .padding(12)
+                .padding(16)
                 .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.card))
                 .overlay(RoundedRectangle(cornerRadius: Theme.Radius.card).strokeBorder(Theme.border))
             if noteFailed {
@@ -566,7 +566,7 @@ struct DayPickerSheet: View {
                     let key = RecipeText.dayKey(day)
                     let planned = store.plan.contains { $0.day == key && $0.recipeId == recipe.id }
                     Button { plan(day, index: i) } label: {
-                        HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        HStack(alignment: .firstTextBaseline, spacing: 8) {
                             Text(name(day, i)).font(.ktBodyEmphasis).foregroundStyle(Theme.text)
                             Text(day.formatted(.dateTime.day().month(.abbreviated).locale(Locale(identifier: "ro"))))
                                 .font(.ktFootnote).foregroundStyle(Theme.muted)
@@ -614,13 +614,13 @@ struct Pill: View {
     var symbol: String?
 
     var body: some View {
-        HStack(spacing: 5) {
-            if let symbol { Image(systemName: symbol).font(.caption2.weight(.semibold)) }
+        HStack(spacing: 4) {
+            if let symbol { Image(systemName: symbol).font(.footnote.weight(.semibold)) }
             Text(text)
         }
         .font(.system(.footnote, weight: .semibold))
         .foregroundStyle(Theme.text)
-        .padding(.horizontal, 11)
+        .padding(.horizontal, 8)
         .frame(height: 30)
         .background(Capsule().fill(Theme.ink.opacity(0.12)))
     }
@@ -632,9 +632,9 @@ struct ServingsStepper: View {
     let change: (Int) -> Void
 
     var body: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: 8) {
             Text(RecipeDetailView.portions(servings))
-                .font(.callout.weight(.medium)).foregroundStyle(Theme.text)
+                .font(.subheadline).foregroundStyle(Theme.text)
                 .monospacedDigit()
                 .fixedSize()
             HStack(spacing: 0) {
@@ -673,7 +673,7 @@ struct IngredientLabel: View {
     var body: some View {
         let parts = RecipeText.ingredientColumns(text)
         let layout = size.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
-                                              : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 12))
+                                              : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 16))
         layout {
             Text(parts.name)
                 .font(.ktBody)
@@ -681,7 +681,7 @@ struct IngredientLabel: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             if let amount = parts.amount {
                 Text(amount)
-                    .font(.callout.weight(.semibold))
+                    .font(.ktBodyEmphasis)
                     .monospacedDigit()
                     .multilineTextAlignment(size.isAccessibilitySize ? .leading : .trailing)
             }
@@ -702,7 +702,7 @@ struct IngredientRow: View {
 
     var body: some View {
         Button(action: toggle) {
-            HStack(spacing: 12) {
+            HStack(spacing: 16) {
                 Image(systemName: ticked ? "checkmark.circle.fill" : "circle")
                     .font(.system(size: 24))
                     .foregroundStyle(ticked ? Theme.accent : Theme.muted)

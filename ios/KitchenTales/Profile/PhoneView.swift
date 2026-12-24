@@ -34,7 +34,7 @@ struct PhoneView: View {
     }
 
     private func heading(_ text: String) -> some View {
-        Text(text).font(.headline).textCase(nil).foregroundStyle(palette.ink)
+        Text(text).font(.ktTitle3).textCase(nil).foregroundStyle(palette.ink)
     }
 }
 
@@ -61,7 +61,7 @@ private struct OfflineSection: View {
                 } else {
                     DisclosureGroup(isExpanded: $expanded) {
                         ForEach(titles) { story in
-                            VStack(alignment: .leading, spacing: 3) {
+                            VStack(alignment: .leading, spacing: 4) {
                                 Text(story.title).font(.ktBodyEmphasis)
                                 Text(story.detailLine).font(.ktFootnote).foregroundStyle(palette.muted)
                             }
@@ -85,7 +85,7 @@ private struct OfflineSection: View {
                 }
             }
         } header: {
-            Text("Ascultare fără internet").font(.headline).textCase(nil).foregroundStyle(palette.ink)
+            Text("Ascultare fără internet").font(.ktTitle3).textCase(nil).foregroundStyle(palette.ink)
         } footer: {
             Text("Ține apăsat pe o poveste sau pe un dosar și alege „Descarcă” pentru a asculta fără internet.")
                 .foregroundStyle(palette.muted)

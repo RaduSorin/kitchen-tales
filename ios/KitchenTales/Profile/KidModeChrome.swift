@@ -96,7 +96,7 @@ private struct VolumeCapCapsule: View {
     let name: String
 
     var body: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: 8) {
             Image(systemName: "headphones").font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.accent)
             Text(Self.label(name)).font(.system(.subheadline, weight: .semibold)).foregroundStyle(Theme.text)
             Capsule().fill(Theme.accent).frame(width: 56, height: 5)
@@ -119,7 +119,7 @@ private struct KidBadge: View {
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 30)) { context in
-            HStack(spacing: 6) {
+            HStack(spacing: 8) {
                 Label("Mod copil", systemImage: "lock.fill")
                     .font(.subheadline.bold())
                     .accessibilityLabel("Ieși din modul copil")
@@ -173,16 +173,17 @@ private struct KidLockScreen: View {
     var body: some View {
         ScrollView {
             if parent {
-                VStack(spacing: 14) {
+                VStack(spacing: 16) {
                     Text("Cât mai ascultă?").font(.ktTitle).foregroundStyle(Theme.text)
                     ForEach([10, 20, 30], id: \.self) { m in
                         Button("Încă \(m) minute") { kid.extend(minutes: m) }.buttonStyle(StoryActionStyle())
                     }
                     Button("Ieși din modul copil") { kid.exit() }.buttonStyle(StoryActionStyle(primary: false))
                 }
-                .padding(FamilyLayout.section)
+                .padding(.horizontal, FamilyLayout.gutter)
+                .padding(.vertical, FamilyLayout.section)
             } else {
-                VStack(spacing: 12) {
+                VStack(spacing: 16) {
                     Image(systemName: "moon.stars.fill")
                         .font(.largeTitle).foregroundStyle(FamilyPalette.stories.accent)
                         .accessibilityHidden(true)
@@ -193,7 +194,7 @@ private struct KidLockScreen: View {
                 .padding(.horizontal, FamilyLayout.gutter)
                 .padding(.top, FamilyLayout.section)
                 if ParentCheck.available && !usesPin {
-                    VStack(spacing: 12) {
+                    VStack(spacing: 16) {
                         Button { Task { await askFace() } } label: {
                             Label("Sunt părinte", systemImage: ParentCheck.symbol)
                         }
@@ -201,7 +202,8 @@ private struct KidLockScreen: View {
                         Button("Folosește PIN-ul") { usesPin = true }
                             .buttonStyle(StoryActionStyle(primary: false))
                     }
-                    .padding(FamilyLayout.section)
+                    .padding(.horizontal, FamilyLayout.gutter)
+                    .padding(.vertical, FamilyLayout.section)
                 } else {
                     KidPinGate(title: "PIN-ul de părinte", unlocked: { parent = true }, retryFace: retryFace)
                 }

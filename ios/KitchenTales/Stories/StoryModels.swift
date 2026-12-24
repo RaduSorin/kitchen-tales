@@ -183,10 +183,10 @@ enum StoryLibrary {
     /// What is wrong with a folder name, or nil (folderNameProblem in src/lib/stories.ts).
     static func folderNameProblem(_ name: String, taken: [String], current: String? = nil) -> String? {
         let n = StoryStore.fold(name)
-        if n.isEmpty { return "Scrie un nume pentru folder." }
+        if n.isEmpty { return "Scrie un nume pentru dosar." }
         if name.trimmingCharacters(in: .whitespaces).count > 40 { return "Numele e prea lung (cel mult 40 de litere)." }
         if (taken + Array(sourceFolder.values)).contains(where: { $0 != current && StoryStore.fold($0) == n }) {
-            return "Există deja un folder cu acest nume."
+            return "Există deja un dosar cu acest nume."
         }
         return nil
     }

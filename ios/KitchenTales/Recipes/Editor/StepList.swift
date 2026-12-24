@@ -89,8 +89,8 @@ private struct StepRow<G: Gesture>: View {
 
     var body: some View {
         let seconds = RecipeText.detectDuration(step.text)
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .top, spacing: 10) {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .top, spacing: 8) {
                 GripDots()
                     .frame(width: 22, height: 30)
                     .contentShape(Rectangle().inset(by: -10))
@@ -105,7 +105,7 @@ private struct StepRow<G: Gesture>: View {
                     textBox
                     if seconds > 0 {
                         Label(RecipeText.formatMinutes(max(1, Int((Double(seconds) / 60).rounded()))), systemImage: "timer")
-                            .font(.system(.caption, weight: .bold))
+                            .font(.system(.footnote, weight: .bold))
                             .foregroundStyle(Theme.accent)
                     }
                 }
@@ -117,7 +117,7 @@ private struct StepRow<G: Gesture>: View {
                 tools.padding(.leading, 32)
             }
         }
-        .padding(.vertical, 12)
+        .padding(.vertical, 16)
         .overlay(alignment: .bottom) { Rectangle().fill(Theme.border).frame(height: 0.5) }
         .contentShape(Rectangle())
         .onTapGesture { if !open { withAnimation(.snappy) { draft.openStep = step.id } } }
@@ -162,11 +162,11 @@ private struct StepRow<G: Gesture>: View {
                 else if let key = step.photoKey { StoredPhoto(key: key) }
             }
             .frame(width: 52, height: 52)
-            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
             .overlay(alignment: .topTrailing) {
                 if open {
                     Button { setPhoto(nil, key: nil) } label: {
-                        Image(systemName: "xmark").font(.system(size: 10, weight: .heavy)).foregroundStyle(.white)
+                        Image(systemName: "xmark").font(.system(size: 10, weight: .bold)).foregroundStyle(.white)
                             .frame(width: 22, height: 22).background(Circle().fill(.black.opacity(0.65)))
                     }
                     .offset(x: 6, y: -6)
@@ -183,7 +183,7 @@ private struct StepRow<G: Gesture>: View {
     }
 
     private var tools: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: 8) {
             tool(hasPhoto ? "Altă poză" : "Poză", "camera") { pickPhoto() }
             Button {
                 if dictation.busy { dictation.stop(); return }
@@ -218,7 +218,7 @@ private struct StepRow<G: Gesture>: View {
     private func toolLabel(_ title: String, _ symbol: String, tint: Color) -> some View {
         VStack(spacing: 4) {
             Image(systemName: symbol).font(.system(size: 16, weight: .regular))
-            Text(title).font(.system(.caption, weight: .semibold)).monospacedDigit()
+            Text(title).font(.system(.footnote, weight: .semibold)).monospacedDigit()
         }
         .foregroundStyle(tint)
         .frame(maxWidth: .infinity, minHeight: 52)

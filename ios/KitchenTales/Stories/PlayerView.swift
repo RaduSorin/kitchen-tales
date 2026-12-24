@@ -19,7 +19,7 @@ struct PlayerView: View {
         if let story = player.current {
             Group {
                 if let why = player.stopped {
-                    ScrollView { stoppedPage(story, why).padding(.vertical, 28) }
+                    ScrollView { stoppedPage(story, why).padding(.vertical, 24) }
                 } else {
                     page(story)
                 }
@@ -46,19 +46,19 @@ struct PlayerView: View {
             ScrollView {
                 VStack(spacing: 16) {
                     header(story)
-                    StoryCover(story: story, cornerRadius: 22)
+                    StoryCover(story: story, cornerRadius: 24)
                         .frame(width: side, height: side)
-                        .shadow(color: .black.opacity(0.16), radius: 10, y: 6)
+                        .softShadow()
                         .accessibilityHidden(true)
                     titleRow(story)
                     timeline
-                    controls(width: geo.size.width - 40)
+                    controls(width: geo.size.width - 2 * FamilyLayout.gutter)
                     if player.sleepTimer != .never {
                         Text(Self.stopNote(player.sleepTimer))
                             .font(.ktFootnote).foregroundStyle(FamilyPalette.stories.muted)
                             .accessibilityHidden(true)
                     }
-                    options(width: geo.size.width - 40)
+                    options(width: geo.size.width - 2 * FamilyLayout.gutter)
                     PlayerNextLine { queueOpen = true }
                 }
                 .padding(.horizontal, FamilyLayout.gutter)
@@ -104,7 +104,7 @@ struct PlayerView: View {
 
     private func titleRow(_ story: Story) -> some View {
         let s = store.story(story.id) ?? story
-        return HStack(spacing: 10) {
+        return HStack(spacing: 8) {
             VStack(alignment: .leading, spacing: 4) {
                 Text(s.title).font(.ktTitle).accessibilityAddTraits(.isHeader)
                 Text(Self.subtitle(s)).font(.ktFootnote).foregroundStyle(FamilyPalette.stories.muted)
@@ -145,7 +145,7 @@ struct PlayerView: View {
                 .accessibilityLabel(showsRemaining ? "Arată durata totală" : "Arată timpul rămas")
                 .accessibilityValue(known ? end : "Durată necunoscută")
             }
-            .font(.caption.weight(.semibold).monospacedDigit())
+            .font(.footnote.weight(.semibold).monospacedDigit())
             .foregroundStyle(FamilyPalette.stories.muted)
         }
     }
@@ -210,7 +210,7 @@ struct PlayerView: View {
 
     private func options(width: CGFloat) -> some View {
         let count = size.isAccessibilitySize ? 1 : (width < 320 || size >= .xLarge ? 3 : 5)
-        return LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4, alignment: .top), count: count), spacing: 12) {
+        return LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4, alignment: .top), count: count), spacing: 16) {
             SpeedMenu()
             SleepMenu()
             Button { reading = true } label: {
@@ -219,7 +219,7 @@ struct PlayerView: View {
             .accessibilityLabel("Textul poveștii")
             optionLayout(size) {
                 AirPlayButton().frame(width: 44, height: 44)
-                Text("AirPlay").font(size.isAccessibilitySize ? .headline : .caption.bold())
+                Text("AirPlay").font(size.isAccessibilitySize ? .headline : .footnote.bold())
                     .accessibilityHidden(true)
             }
             .frame(maxWidth: .infinity, alignment: size.isAccessibilitySize ? .leading : .center)
@@ -242,7 +242,7 @@ struct PlayerView: View {
     private func stoppedPage(_ story: Story, _ why: StoryPlayer.Stop) -> some View {
         let name = profile.settings.childName
         let night = why != .finished
-        return VStack(spacing: 18) {
+        return VStack(spacing: 16) {
             Spacer()
             Image(systemName: night ? "moon.fill" : "book.closed.fill")
                 .font(.system(size: 92))
@@ -258,33 +258,31 @@ struct PlayerView: View {
                 .multilineTextAlignment(.center)
             if night, let waiting = player.queuedNext {
                 // The timer stopped the evening before the end of "Urmează": the rest waits for next time.
-                HStack(spacing: 10) {
-                    StoryCover(story: waiting, cornerRadius: 6).frame(width: 34, height: 34)
-                    VStack(alignment: .leading, spacing: 1) {
+                HStack(spacing: 8) {
+                    StoryCover(story: waiting, cornerRadius: 8).frame(width: 34, height: 34)
+                    VStack(alignment: .leading, spacing: 4) {
                         Text("RĂMÂNE ÎN COADĂ PENTRU DATA VIITOARE")
-                            .font(.system(.caption2, weight: .bold))
+                            .font(.system(.footnote, weight: .bold))
                             .foregroundStyle(FamilyPalette.stories.muted)
                         Text(waiting.title).font(.ktCallout)
                     }
                     Spacer(minLength: 0)
                 }
-                .padding(10)
-                .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(FamilyPalette.stories.surface))
+                .padding(8)
+                .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(FamilyPalette.stories.surface))
             }
-            VStack(spacing: 12) {
+            VStack(spacing: 8) {
                 Button("Înapoi la povești") { player.showsPlayer = false }
-                    .font(.ktBodyEmphasis)
-                    .padding(.horizontal, 22).frame(minHeight: 44)
-                    .background(Capsule().fill(FamilyPalette.stories.accent.opacity(0.14)))
+                    .buttonStyle(StoryActionStyle(primary: false))
                 Button(why == .sleepMidway ? "Continuă" : "Ascultă din nou") { player.resume() }
                     .font(.ktBodyEmphasis)
                     .foregroundStyle(FamilyPalette.stories.accent).frame(minHeight: 44)
             }
             .buttonStyle(.plain)
-            .padding(.top, 6)
+            .padding(.top, 8)
             Spacer()
         }
-        .padding(.horizontal, 32)
+        .padding(.horizontal, FamilyLayout.gutter)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
@@ -331,7 +329,7 @@ private struct SeekBar: View {
 }
 
 @MainActor private func optionLayout<Content: View>(_ size: DynamicTypeSize, @ViewBuilder content: () -> Content) -> some View {
-    let layout = size.isAccessibilitySize ? AnyLayout(HStackLayout(spacing: 12)) : AnyLayout(VStackLayout(spacing: 2))
+    let layout = size.isAccessibilitySize ? AnyLayout(HStackLayout(spacing: 16)) : AnyLayout(VStackLayout(spacing: 4))
     return layout { content() }
 }
 
@@ -350,7 +348,7 @@ private struct OptionLabel: View {
             }
             .frame(minWidth: 44, minHeight: 44)
             Text(caption)
-                .font(size.isAccessibilitySize ? .headline : .caption.bold())
+                .font(size.isAccessibilitySize ? .headline : .footnote.bold())
                 .multilineTextAlignment(size.isAccessibilitySize ? .leading : .center)
                 .fixedSize(horizontal: false, vertical: true)
         }

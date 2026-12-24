@@ -20,7 +20,7 @@ struct DesignCatalogView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 28) {
+            VStack(alignment: .leading, spacing: 24) {
                 group("C3 · Acasă și Povești") {
                     Toggle("Aspect întunecat", isOn: $dark)
                     VStack(alignment: .leading, spacing: 8) {
@@ -35,17 +35,17 @@ struct DesignCatalogView: View {
                         }
                     }
                     .padding(16)
-                    .background { FamilyPaper(palette: .kitchen) }
+                    .background(FamilyPalette.kitchen.paper)
                     FamilyShortcut(palette: .stories, icon: "moon.stars", title: "Noapte bună", subtitle: "Rutina de seară")
-                        .padding(16).background { FamilyPaper(palette: .stories) }
+                        .padding(16).background(FamilyPalette.stories.paper)
                     Button("Salvează") {}.buttonStyle(.ktPrimary).disabled(true)
                     ProgressView("Se încarcă…")
                 }
 
                 group("Culori") {
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 92), spacing: 12)], spacing: 12) {
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 92), spacing: 16)], spacing: 16) {
                         ForEach(swatches, id: \.0) { name, color in
-                            VStack(spacing: 6) {
+                            VStack(spacing: 8) {
                                 RoundedRectangle(cornerRadius: 12, style: .continuous)
                                     .fill(color)
                                     .frame(height: 56)
@@ -71,9 +71,9 @@ struct DesignCatalogView: View {
                 }
 
                 group("Butoane") {
-                    VStack(spacing: 12) {
+                    VStack(spacing: 16) {
                         Button("Gătește acum") { Haptics.tap() }.buttonStyle(.ktPrimaryWide)
-                        HStack(spacing: 12) {
+                        HStack(spacing: 16) {
                             Button("Salvează") { Haptics.success() }.buttonStyle(.ktPrimary)
                             Button("Anulează") { Haptics.tap() }.buttonStyle(.ktSecondary)
                         }
@@ -93,7 +93,7 @@ struct DesignCatalogView: View {
                             Image(systemName: "magnifyingglass").foregroundStyle(Theme.muted)
                             TextField("Caută rețete", text: $query).font(.ktBody)
                         }
-                        .padding(12)
+                        .padding(16)
                         .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.surface2))
                     }
                     .ktCard()
@@ -108,7 +108,7 @@ struct DesignCatalogView: View {
                     }
                     .foregroundStyle(.white)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(20)
+                    .padding(16)
                     .background(Theme.Night.gradient, in: RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous))
                 }
 
@@ -133,7 +133,7 @@ struct DesignCatalogView: View {
                 Spacer()
             }
             .foregroundStyle(Theme.text)
-            .padding(24)
+            .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
             .presentationDetents([.medium, .large])
             .presentationBackground(Theme.surface)
@@ -142,7 +142,7 @@ struct DesignCatalogView: View {
     }
 
     private func group<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 8) {
             SectionLabel(title)
             content()
         }

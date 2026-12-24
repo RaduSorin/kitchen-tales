@@ -23,7 +23,7 @@ struct LibraryView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 16) {
                 filters
                 let inFolders = filter == .collections
                 let state = inFolders ? store.folderState : store.storyState
@@ -67,7 +67,7 @@ struct LibraryView: View {
             if !kid.active {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button(action: createFolder) { Image(systemName: "folder.badge.plus") }
-                        .accessibilityLabel("Folder nou")
+                        .accessibilityLabel("Dosar nou")
                 }
             }
         }
@@ -108,19 +108,22 @@ struct LibraryView: View {
     private var folderList: some View {
         let q = StoryStore.fold(query)
         let folders = store.folders.filter { q.isEmpty || StoryStore.fold($0.name).contains(q) }
-        return VStack(alignment: .leading, spacing: 0) {
+        return VStack(alignment: .leading, spacing: 8) {
             Text("Dosare").font(.ktTitle2).accessibilityAddTraits(.isHeader)
             if folders.isEmpty {
                 if searching { noMatches }
                 else { Text("Niciun dosar încă.").font(.ktCallout).foregroundStyle(FamilyPalette.stories.muted) }
             }
-            ForEach(folders) { folder in
-                NavigationLink(value: folder) { FolderRow(folder: folder) }
-                    .buttonStyle(PressableStyle())
-                    .accessibilityIdentifier("library.folder." + folder.name)
-                    .contextMenu { FolderActions(folder: folder) }
-                Divider()
+            VStack(spacing: 0) {
+                ForEach(folders) { folder in
+                    if folder.id != folders.first?.id { NotebookDivider(inset: 72, palette: .stories) }
+                    NavigationLink(value: folder) { FolderRow(folder: folder) }
+                        .buttonStyle(PressableStyle())
+                        .accessibilityIdentifier("library.folder." + folder.name)
+                        .contextMenu { FolderActions(folder: folder) }
+                }
             }
+            .background(FamilyPalette.stories.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.card))
             if !kid.active {
                 Button(action: createFolder) {
                     Label("Dosar nou", systemImage: "folder.badge.plus")
@@ -150,7 +153,7 @@ struct LibraryView: View {
                         ForEach(Order.allCases, id: \.self) { sort in Text(sort.rawValue).tag(sort) }
                     }
                 } label: {
-                    HStack { Text("Sortează"); Image(systemName: "chevron.down").font(.caption) }
+                    HStack { Text("Sortează"); Image(systemName: "chevron.down").font(.footnote) }
                         .font(.subheadline.bold()).frame(minHeight: 44)
                 }
                 .accessibilityLabel("Sortează")
@@ -198,7 +201,7 @@ struct LibraryView: View {
     static func emptyNote(_ filter: Filter) -> String {
         switch filter {
         case .started: "Nicio poveste începută. Cele oprite la jumătate apar aici."
-        case .offline: "Nicio poveste pe telefon. Din ⋯ sau ținând apăsat pe o poveste, alege „Descarcă pentru offline”."
+        case .offline: "Nicio poveste pe telefon. Din ⋯ sau ținând apăsat pe o poveste, alege „Descarcă”."
         case .collections, .all: "Biblioteca e goală."
         }
     }
@@ -215,7 +218,7 @@ private struct LibraryStories: View {
     var body: some View {
         switch look {
         case .squares:
-            LazyVGrid(columns: FamilyLayout.columns(size), alignment: .leading, spacing: 18) {
+            LazyVGrid(columns: FamilyLayout.columns(size), alignment: .leading, spacing: 24) {
                 ForEach(items) { story in
                     StoryOpenLink(story: story, queue: items) { SquareTile(story: story) }
                         .buttonStyle(PressableStyle())
@@ -259,7 +262,7 @@ private struct FolderActions: View {
                 let missing = folder.items.filter { !store.offline.saved.contains($0.id) }
                 if !missing.isEmpty {
                     Button { Task { await store.offline.download(missing, links: store.links) } } label: {
-                        Label("Descarcă pentru offline", systemImage: "arrow.down.circle")
+                        Label("Descarcă", systemImage: "arrow.down.circle")
                     }
                 } else {
                     Button(role: .destructive) { store.offline.remove(folder.items.map(\.id)) } label: {
@@ -285,20 +288,20 @@ struct StoryRow: View {
     var body: some View {
         FamilyLayout.row(size) {
             StoryOpenLink(story: story, queue: queue) {
-                HStack(spacing: 14) {
-                    StoryCover(story: story, cornerRadius: 10)
+                HStack(spacing: 16) {
+                    StoryCover(story: story, cornerRadius: 12)
                         .frame(width: 60, height: 60)
                         .overlay(alignment: .topLeading) { QueuePlaceBadge(id: story.id).offset(x: -4, y: -4) }
                         .overlay(alignment: .bottomTrailing) {
                             if player.current?.id == story.id {
                                 Image(systemName: player.isPlaying ? "speaker.wave.2.fill" : "pause.fill")
-                                    .font(.caption2.bold()).foregroundStyle(FamilyPalette.stories.onAccent)
-                                    .padding(4).background(Circle().fill(FamilyPalette.stories.accent)).padding(3)
+                                    .font(.footnote.bold()).foregroundStyle(FamilyPalette.stories.onAccent)
+                                    .padding(4).background(Circle().fill(FamilyPalette.stories.accent)).padding(4)
                             }
                         }
-                    VStack(alignment: .leading, spacing: 3) {
+                    VStack(alignment: .leading, spacing: 4) {
                         Text(story.title).font(.ktBodyEmphasis).foregroundStyle(FamilyPalette.stories.ink)
-                        HStack(spacing: 5) {
+                        HStack(spacing: 4) {
                             OfflineBadge(id: story.id)
                             Text(story.detailLine)
                                 .font(.ktFootnote).foregroundStyle(FamilyPalette.stories.muted)
@@ -310,7 +313,7 @@ struct StoryRow: View {
             }
             .buttonStyle(.plain)
             if !kid.active {
-                HStack(spacing: 2) {
+                HStack(spacing: 4) {
                     if showsDownload { DownloadButton(story: story) }
                     FavoriteButton(story: story)
                 }
@@ -401,7 +404,7 @@ struct FolderView: View {
                     } label: {
                         Image(systemName: "plus")
                     }
-                    .accessibilityLabel("Adaugă o poveste în folder")
+                    .accessibilityLabel("Adaugă o poveste în dosar")
                 }
                 moreMenu(folder, all)
             }
@@ -414,7 +417,7 @@ struct FolderView: View {
                 FolderSheet(folder: folder, onDeleted: { dismiss() }, onRenamed: { name = $0 })
             }
         }
-        .confirmationDialog("Cine vede folderul?", isPresented: $askShare, titleVisibility: .visible) {
+        .confirmationDialog("Cine vede dosarul?", isPresented: $askShare, titleVisibility: .visible) {
             if let folder { shareButtons(folder) }
         } message: {
             if let folder { Text(Self.shareText(folder)) }
@@ -437,10 +440,10 @@ struct FolderView: View {
                 .foregroundStyle(FamilyPalette.stories.muted)
             if let folder, folder.mine, folder.shared, !folder.builtin {
                 Label("Partajat", systemImage: "person.2")
-                    .font(.system(.caption, weight: .bold))
+                    .font(.system(.footnote, weight: .bold))
                     .foregroundStyle(FamilyPalette.stories.accent)
-                    .padding(.horizontal, 9)
-                    .padding(.vertical, 3)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 4)
                     .background(Capsule().fill(FamilyPalette.stories.accent.opacity(0.15)))
             }
         }
@@ -449,7 +452,7 @@ struct FolderView: View {
 
     /// The whole folder in order, or mixed.
     private func playButtons(_ items: [Story]) -> some View {
-        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(spacing: 10))
+        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
         return layout {
             Button { play(items) } label: { Label("Ascultă tot", systemImage: "play.fill") }
                 .buttonStyle(StoryActionStyle())
@@ -481,14 +484,14 @@ struct FolderView: View {
             if let folder, !kid.active {
                 Section {
                     if folder.mine && !folder.builtin {
-                        Button { askShare = true } label: { Label("Partajează folderul", systemImage: folder.shared ? "person.2.fill" : "person.2") }
+                        Button { askShare = true } label: { Label("Partajează dosarul", systemImage: folder.shared ? "person.2.fill" : "person.2") }
                     }
                     if !items.isEmpty {
                         if missing.isEmpty {
                             Button { store.offline.remove(items.map(\.id)) } label: { Label("Șterge de pe dispozitiv", systemImage: "iphone.slash") }
                         } else {
                             Button { Task { await store.offline.download(missing, links: store.links) } } label: {
-                                Label("Salvează pentru offline (\(missing.count))", systemImage: "arrow.down.circle")
+                                Label("Descarcă (\(missing.count))", systemImage: "arrow.down.circle")
                             }
                         }
                     }
@@ -519,13 +522,13 @@ struct FolderView: View {
 
     static func many(_ n: Int) -> String { n == 1 ? "o poveste" : "\(n) povești" }
 
-    /// What the web's "Cine vede folderul?" says about the folder now.
+    /// What the web says under "Cine vede dosarul?" for the folder now.
     static func shareText(_ folder: StoryFolder) -> String {
         let total = folder.items.filter(\.mine).count
         let privateCount = total - folder.sharedCount
         let state: String
         if total == 0 {
-            state = folder.rowShared ? "Folderul e partajat cu toate conturile." : "Folderul e doar în spațiul nostru."
+            state = folder.rowShared ? "Dosarul e partajat cu toate conturile." : "Dosarul e doar în spațiul nostru."
         } else if folder.shared {
             state = "Toate cele \(many(total)) sunt partajate cu toate conturile."
         } else if folder.sharedCount > 0 {
@@ -533,7 +536,7 @@ struct FolderView: View {
         } else {
             state = total == 1 ? "Povestea e doar în spațiul nostru." : "Toate cele \(total) povești sunt doar în spațiul nostru."
         }
-        return state + "\n\nPartajarea se aplică folderului și fiecărei povești din el. Poveștile adăugate apoi în folder îi iau partajarea."
+        return state + "\n\nPartajarea se aplică dosarului și fiecărei povești din el. Poveștile adăugate apoi în dosar îi iau partajarea."
     }
 
     private func share(_ folder: StoryFolder, _ on: Bool) {
@@ -541,7 +544,7 @@ struct FolderView: View {
             do {
                 try await store.setFolderShared(folder, on, spaceName: mySpaceName(profile, auth))
                 Haptics.success()
-                kitchen.say(on ? "Folderul e partajat cu toate conturile" : "Folderul e acum doar în spațiul nostru")
+                kitchen.say(on ? "Dosarul e partajat cu toate conturile" : "Dosarul e acum doar în spațiul nostru")
             } catch {
                 kitchen.say("Nu am putut schimba partajarea. Verifică internetul.")
             }
@@ -554,7 +557,7 @@ private struct SquareTile: View {
     let story: Story
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 5) {
+        VStack(alignment: .leading, spacing: 4) {
             Color.clear.aspectRatio(1.28, contentMode: .fit)
                 .overlay { StoryCover(story: story, cornerRadius: 16) }
                 .clipShape(RoundedRectangle(cornerRadius: 16))
@@ -563,7 +566,7 @@ private struct SquareTile: View {
                     if story.favorite {
                         Image(systemName: "heart.fill").font(.system(size: 14))
                             .foregroundStyle(FamilyPalette.stories.accent)
-                            .padding(7).background(FamilyPalette.stories.surface, in: Circle()).padding(8)
+                            .padding(8).background(FamilyPalette.stories.surface, in: Circle()).padding(8)
                             .accessibilityLabel("Favorită")
                     }
                 }
@@ -607,7 +610,7 @@ private struct DownloadButton: View {
         }
         .buttonStyle(.plain)
         .disabled(store.offline.downloading.contains(story.id))
-        .accessibilityLabel(saved ? "Șterge de pe telefon" : "Salvează pentru offline")
+        .accessibilityLabel(saved ? "Șterge de pe telefon" : "Descarcă")
         .accessibilityValue(story.title)
     }
 }
@@ -621,7 +624,7 @@ struct CoverFlow: View {
     private let side: CGFloat = 220
 
     var body: some View {
-        VStack(spacing: 18) {
+        VStack(spacing: 16) {
             GeometryReader { bounds in
                 ScrollView(.horizontal) {
                     LazyHStack(spacing: reduceMotion ? FamilyLayout.gap : -40) {
@@ -640,7 +643,7 @@ struct CoverFlow: View {
             .frame(height: side + 30)
             caption
         }
-        .padding(.top, 20)
+        .padding(.top, 24)
     }
 
     static func inset(width: CGFloat, side: CGFloat) -> CGFloat {
@@ -650,7 +653,7 @@ struct CoverFlow: View {
     @ViewBuilder private var caption: some View {
         if let story = stories.first(where: { $0.id == centered }) ?? stories.first {
             CoverCaption(story: story)
-                .padding(.horizontal, 24)
+                .padding(.horizontal, 16)
                 .animation(reduceMotion ? nil : .snappy, value: centered)
         }
     }
@@ -667,9 +670,9 @@ private struct CoverFlowItem: View {
     var body: some View {
         let flat = reduceMotion
         Button(action: play) {
-            StoryCover(story: story, cornerRadius: 10)
+            StoryCover(story: story, cornerRadius: 12)
                 .frame(width: side, height: side)
-                .shadow(color: FamilyPalette.stories.photoInk.opacity(0.23), radius: 9, y: 5)
+                .softShadow()
         }
         .buttonStyle(PressableStyle())
         .accessibilityLabel("Ascultă " + story.title)
@@ -734,7 +737,7 @@ struct FavoritesView: View {
                     .foregroundStyle(FamilyPalette.stories.muted)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 16)
-                    .padding(.bottom, 10)
+                    .padding(.bottom, 8)
                 FamilyLoadNotice(state: store.favoriteState, subject: "favoritele", palette: .stories) { await store.refresh() }
                     .padding(.horizontal, FamilyLayout.gutter)
                 if !store.favoriteState.canDisplay {
@@ -778,7 +781,7 @@ struct OfflineBadge: View {
             ProgressView().controlSize(.mini).tint(FamilyPalette.stories.accent)
         } else if store.offline.saved.contains(id) {
             Image(systemName: "arrow.down.circle.fill")
-                .font(.caption)
+                .font(.footnote)
                 .foregroundStyle(FamilyPalette.stories.accent)
                 .accessibilityLabel("Salvată pe telefon")
         }

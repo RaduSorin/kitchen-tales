@@ -10,7 +10,7 @@ struct KidModeIntro: View {
     let start: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 8) {
             Text("Doar povești, cu timp ales de tine")
                 .font(.ktStoryTitle)
                 .foregroundStyle(Theme.text)
@@ -28,7 +28,7 @@ struct KidModeIntro: View {
                     .buttonStyle(.ktPrimaryWide)
             }
         }
-        .padding(.vertical, 10)
+        .padding(.vertical, 8)
     }
 }
 
@@ -40,7 +40,7 @@ struct KidTips: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             ForEach(Array(lines.enumerated()), id: \.offset) { i, line in
-                HStack(alignment: .firstTextBaseline, spacing: 10) {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Text(numbered ? "\(i + 1)" : "·")
                         .font(.ktBodyEmphasis)
                         .foregroundStyle(Theme.accent)
@@ -52,7 +52,7 @@ struct KidTips: View {
                 }
             }
         }
-        .padding(.vertical, 6)
+        .padding(.vertical, 8)
     }
 }
 
@@ -118,7 +118,7 @@ struct KidVolumeView: View {
     }
 
     private func header(_ text: String) -> some View {
-        Text(text).textCase(nil).font(.headline).foregroundStyle(Theme.text)
+        Text(text).textCase(nil).font(.ktTitle3).foregroundStyle(Theme.text)
     }
 }
 
@@ -127,7 +127,7 @@ private struct VolumeDial: View {
     @Binding var value: Double
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 16) {
             HStack(alignment: .firstTextBaseline) {
                 Text(Self.percent(value))
                     .font(.system(.largeTitle, design: .serif, weight: .semibold))
@@ -146,7 +146,7 @@ private struct VolumeDial: View {
             .tint(Theme.accent)
             .onChange(of: value) { Haptics.select() }
         }
-        .padding(.vertical, 10)
+        .padding(.vertical, 8)
         .accessibilityElement(children: .contain)
     }
 
@@ -201,10 +201,10 @@ private struct PhoneWideVolumeGuide: View {
     }
 
     private func step(_ n: Int, _ text: String) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 12) {
+        HStack(alignment: .firstTextBaseline, spacing: 16) {
             Text("\(n)").font(.ktBodyEmphasis).foregroundStyle(Theme.accent)
             Text(text).font(.ktCallout).foregroundStyle(Theme.text)
         }
-        .padding(.vertical, 2)
+        .padding(.vertical, 4)
     }
 }

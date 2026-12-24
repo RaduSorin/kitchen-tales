@@ -59,6 +59,20 @@ adaptive collections, magazine actions, bookshelf contrast and Cover Flow alignm
 Fonts are Google Fonts static instances (SIL Open Font License), subset to Latin and Latin
 Extended so they include ă â î ș ț.
 
+### Layout rules
+
+Every screen uses the same few values (`Design/Theme.swift`, `AppFont.swift`, `FamilyDesign.swift`):
+
+- Spacing: 4, 8, 16, 24 or 32 pt; 8 inside a group, 24 between groups; 16 pt screen margins and card padding.
+- Text: 28 page title, 20 section, 17 body, 15 details, 13 only for tiny labels. Bold titles, semibold
+  buttons and values, regular reading text; longer paragraphs align left.
+- Corners: `Theme.Radius` (12, 16, 24); an inner shape takes the outer radius minus the padding. Covers
+  of 40 pt or less use 8.
+- Buttons: `.ktPrimary` / `.ktSecondary` (stories: `StoryActionStyle`), 52 pt for the main action and 48 for the rest.
+- One shadow, `softShadow()`. Books, badges and sticky notes keep their own.
+- The drawn paper (`FamilyPaper`) only on the two home pages, Profil and sign-in; everything else uses `plainGround()`.
+- SF Symbols for interface icons, `basket` for shopping, and the word "Dosar" for a story folder.
+
 ## Building on a Mac (optional)
 
 ```sh

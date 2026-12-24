@@ -159,7 +159,7 @@ struct KitchenShortcuts: AppShortcutsProvider {
             "Adaugă pe lista din \(.applicationName)",
             "Add to the \(.applicationName) list",
             "Add to my list in \(.applicationName)",
-        ], shortTitle: "Adaugă pe listă", systemImageName: "cart.badge.plus")
+        ], shortTitle: "Adaugă pe listă", systemImageName: "basket")
         AppShortcut(intent: ReadShoppingListIntent(), phrases: [
             "Ce mai am de cumpărat în \(.applicationName)",
             "What's on my \(.applicationName) list",
@@ -175,6 +175,6 @@ struct KitchenShortcuts: AppShortcutsProvider {
         AppShortcut(intent: OpenShoppingListIntent(), phrases: [
             "Deschide lista din \(.applicationName)",
             "Open my \(.applicationName) list",
-        ], shortTitle: "Lista de cumpărături", systemImageName: "cart")
+        ], shortTitle: "Lista de cumpărături", systemImageName: "basket")
     }
 }

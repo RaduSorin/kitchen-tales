@@ -139,12 +139,12 @@ struct RecipesHomeView: View {
             }
             .overlay(alignment: .bottom) {
                 if slides.count > 1 {
-                    HStack(spacing: 6) {
+                    HStack(spacing: 8) {
                         ForEach(slides) { slide in
                             Capsule().fill(.white).frame(width: slide.id == (heroPage ?? slides.first?.id) ? 18 : 6, height: 6)
                         }
                     }
-                    .padding(.bottom, FamilyLayout.overlap + 6)
+                    .padding(.bottom, FamilyLayout.overlap + 8)
                     .accessibilityHidden(true)
                 }
             }
@@ -240,7 +240,7 @@ struct RecipesHomeView: View {
         let excluded = Set(favorites.prefix(2).map(\.id))
         let recent = store.recent.filter { !excluded.contains($0.id) }
         if !recent.isEmpty {
-            VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 16) {
                 Text("Adăugate recent").font(.ktTitle2).foregroundStyle(Theme.text).accessibilityAddTraits(.isHeader)
                 RecipeGrid(recipes: Array(recent.prefix(4)))
             }
@@ -253,9 +253,9 @@ struct RecipesHomeView: View {
         if !store.categories.isEmpty {
             NotebookGroup(title: "Caietul tău") {
                 ForEach(Array(store.categories.enumerated()), id: \.element.name) { i, group in
-                    if i > 0 { NotebookDivider(inset: 68) }
+                    if i > 0 { NotebookDivider(inset: 72) }
                     NavigationLink(value: RecipeRoute.category(group.name)) {
-                        HStack(spacing: 12) {
+                        HStack(spacing: 16) {
                             if let first = group.recipes.first {
                                 RecipePhoto(recipe: first, cornerRadius: 8).frame(width: 40, height: 40)
                             }
@@ -264,7 +264,7 @@ struct RecipesHomeView: View {
                             Text("\(group.recipes.count)").font(.ktCallout).foregroundStyle(Theme.muted).monospacedDigit()
                             RowChevron()
                         }
-                        .padding(.horizontal, 12)
+                        .padding(.horizontal, 16)
                         .padding(.vertical, 8)
                         .contentShape(Rectangle())
                     }
@@ -309,7 +309,7 @@ private struct RestOfWeek: View {
                     }
                 }
                 .padding(.horizontal, 16)
-                .frame(minHeight: 50)
+                .frame(minHeight: 52)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -325,7 +325,7 @@ private struct RestOfWeek: View {
                     .accessibilityLabel("Alege ceva pentru \(name.lowercased(with: Locale(identifier: "ro")))")
             }
             .padding(.horizontal, 16)
-            .frame(minHeight: 50)
+            .frame(minHeight: 52)
         }
     }
 
@@ -385,10 +385,10 @@ private struct HeroDish<Action: View>: View {
 private struct HeroPill: ViewModifier {
     func body(content: Content) -> some View {
         content
-            .font(.callout.bold())
+            .font(.subheadline.bold())
             .foregroundStyle(FamilyPalette.kitchen.photoInk)
-            .padding(.horizontal, 18)
-            .frame(minHeight: 46)
+            .padding(.horizontal, 16)
+            .frame(minHeight: 48)
             .background(FamilyPalette.coverIvory, in: Capsule())
             .contentShape(Capsule())
             .fixedSize()
@@ -406,7 +406,7 @@ private struct TodayIdeasGroup: View {
 
     var body: some View {
         if !ideas.isEmpty {
-            VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 16) {
                 FamilyHeading(title: "Idei pentru azi") {
                     Button(action: another) {
                         Label("Alte idei", systemImage: "arrow.clockwise")

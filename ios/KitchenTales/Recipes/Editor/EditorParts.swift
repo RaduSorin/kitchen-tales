@@ -24,24 +24,7 @@ struct EditorBackButton: View {
 /// The primary button of the editor pages ("Completează rețeta", "Salvează rețeta"); dimmed
 /// while it can't be used, like the web's disabled `btn primary big`.
 struct EditorBigButtonStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View { BigLabel(configuration: configuration) }
-
-    private struct BigLabel: View {
-        let configuration: Configuration
-        @Environment(\.isEnabled) private var enabled
-
-        var body: some View {
-            configuration.label
-                .font(.system(.body, weight: .bold))
-                .multilineTextAlignment(.center)
-                .foregroundStyle(enabled ? Theme.onAccent : Theme.muted)
-                .padding(10)
-                .frame(maxWidth: .infinity, minHeight: 54)
-                .background(enabled ? (configuration.isPressed ? Theme.accentHi : Theme.accent) : Theme.surface2,
-                            in: RoundedRectangle(cornerRadius: Theme.Radius.card))
-                .contentShape(Rectangle())
-        }
-    }
+    func makeBody(configuration: Configuration) -> some View { ActionButtonLabel(configuration: configuration) }
 }
 
 /// The "−  4  +" stepper of the AI options and of Detalii.
@@ -80,7 +63,7 @@ struct EditorEyebrow: View {
     let text: String
     var body: some View {
         Text(text.uppercased(with: Locale(identifier: "ro")))
-            .font(.system(.caption, weight: .bold)).tracking(1.4)
+            .font(.system(.footnote, weight: .bold)).tracking(1.4)
             .foregroundStyle(Theme.accent)
     }
 }

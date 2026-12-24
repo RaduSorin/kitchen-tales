@@ -177,7 +177,7 @@ struct BadgeSheet: View {
                         Label(status.earned ? "Insignă obținută" : status.hidden ? "Insignă secretă" : "În lucru",
                               systemImage: status.earned ? "checkmark.circle" : status.hidden ? "lock" : "target")
                             .textCase(.uppercase).tracking(1.3).font(.footnote.bold()).foregroundStyle(palette.accent)
-                            .padding(.top, 14)
+                            .padding(.top, 16)
                         PinDisplay(key: status.picture, locked: status.hidden)
                         Text(status.name).font(.ktLargeTitle).accessibilityAddTraits(.isHeader)
                         Text(status.hidden ? "Darul rămâne împachetat până îl descoperi." : badge.how)
@@ -193,10 +193,10 @@ struct BadgeSheet: View {
                             }
                         }
                     }
-                    .padding(22).frame(maxWidth: 510).frame(maxWidth: .infinity)
+                    .padding(16).frame(maxWidth: 510).frame(maxWidth: .infinity)
                 }
                 .safeAreaInset(edge: .bottom) {
-                    VStack(spacing: 6) {
+                    VStack(spacing: 8) {
                         if status.earned {
                             Button { replay = true } label: {
                                 Label("Revezi momentul", systemImage: "sparkles")
@@ -207,12 +207,12 @@ struct BadgeSheet: View {
                                 .font(.headline).foregroundStyle(palette.accent).frame(minHeight: 44)
                         }
                     }
-                    .padding(.horizontal, 22).padding(.bottom, 8)
+                    .padding(.horizontal, 16).padding(.bottom, 8)
                     .frame(maxWidth: 510)
                 }
                 .multilineTextAlignment(.center)
                 .foregroundStyle(palette.ink)
-                .background { FamilyPaper(palette: palette).ignoresSafeArea() }
+                .plainGround(palette)
             }
         }
         .onAppear {
@@ -233,11 +233,8 @@ struct BadgeSheet: View {
         } else {
             Button { showsHow = true } label: {
                 Label("Arată ce trebuie să faci", systemImage: "eye")
-                    .font(.headline).foregroundStyle(palette.accent)
-                    .padding(.horizontal, 18).padding(.vertical, 8).frame(minHeight: 48)
-                    .background(palette.secondarySurface, in: Capsule())
             }
-            .buttonStyle(PressableStyle())
+            .buttonStyle(SecondaryButtonStyle(palette: palette))
         }
     }
 

@@ -43,7 +43,7 @@ struct FamilyView: View {
                     .accessibilityIdentifier("family.invite")
                     if sent { InvitationSent() }
                 } header: {
-                    Text("Familia mea").textCase(nil).font(.headline).foregroundStyle(palette.ink)
+                    Text("Familia mea").textCase(nil).font(.ktTitle3).foregroundStyle(palette.ink)
                 }
                 .profileRows(night)
             }
@@ -60,7 +60,7 @@ struct FamilyView: View {
                 }
                 .accessibilityIdentifier("family.sharing")
             } header: {
-                Text("Spațiul nostru").textCase(nil).font(.headline).foregroundStyle(palette.ink)
+                Text("Spațiul nostru").textCase(nil).font(.ktTitle3).foregroundStyle(palette.ink)
             } footer: {
                 Text("Ce partajezi apare la ceilalți ca „De la \(name)”.").foregroundStyle(palette.muted)
             }
@@ -119,12 +119,8 @@ struct PeopleView: View {
                     if sent { InvitationSent() }
                     Button { sent = false; inviting = true } label: {
                         Label("Invită pe cineva", systemImage: "person.badge.plus")
-                            .font(.ktBodyEmphasis)
-                            .frame(maxWidth: .infinity, minHeight: FamilyLayout.target)
                     }
-                    .buttonStyle(.borderedProminent)
-                    .tint(palette.accent)
-                    .foregroundStyle(palette.onAccent)
+                    .buttonStyle(PrimaryButtonStyle(fullWidth: true, palette: palette))
                 }
                 .listRowBackground(Color.clear)
             }
@@ -142,7 +138,7 @@ struct PeopleView: View {
                     PersonRow(member: member, isMe: member.email.lowercased() == me, palette: palette)
                 }
             } header: {
-                Text(title).textCase(nil).font(.headline).foregroundStyle(palette.ink)
+                Text(title).textCase(nil).font(.ktTitle3).foregroundStyle(palette.ink)
             } footer: {
                 Text(hint).foregroundStyle(palette.muted)
             }
@@ -169,7 +165,7 @@ private struct PersonRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 12) {
+            HStack(spacing: 16) {
                 if !size.isAccessibilitySize {
                     Text(String(member.email.prefix(1)).uppercased())
                         .font(.headline).foregroundStyle(palette.accent)

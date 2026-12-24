@@ -9,6 +9,7 @@ struct BedtimeSettingsView: View {
     @Environment(\.profileNight) private var night
     @Bindable private var bedtime = Bedtime.shared
     @State private var denied = false
+    private var palette: FamilyPalette { night ? .stories : .kitchen }
 
     var body: some View {
         let name = profile.settings.childName
@@ -17,25 +18,9 @@ struct BedtimeSettingsView: View {
                 Toggle("Rutina de seară", isOn: Binding(get: { bedtime.settings.enabled }, set: { on in turn(on) }))
                 if bedtime.settings.enabled {
                     DatePicker("Ora", selection: timeBinding, displayedComponents: .hourAndMinute)
-                    VStack(alignment: .leading, spacing: 10) {
+                    VStack(alignment: .leading, spacing: 8) {
                         Text("Zilele").font(.ktBody)
-                        HStack(spacing: 8) {
-                            ForEach(Bedtime.dayLetters, id: \.weekday) { day in
-                                let on = bedtime.settings.days.contains(day.weekday)
-                                Button {
-                                    if on { bedtime.settings.days.remove(day.weekday) } else { bedtime.settings.days.insert(day.weekday) }
-                                    Haptics.select()
-                                } label: {
-                                    Text(day.letter).font(.system(.body, weight: .bold))
-                                        .foregroundStyle(on ? Theme.onAccent : Theme.text)
-                                        .frame(width: 36, height: 36)
-                                        .background(Circle().fill(on ? Theme.accent : Color.white.opacity(0.1)))
-                                }
-                                .buttonStyle(.plain)
-                                .accessibilityLabel(day.name)
-                                .accessibilityAddTraits(on ? .isSelected : [])
-                            }
-                        }
+                        dayRow
                     }
                     .padding(.vertical, 4)
                     Picker("Memento înainte", selection: $bedtime.settings.reminderMinutes) {
@@ -80,6 +65,30 @@ struct BedtimeSettingsView: View {
         }
     }
 
+    /// The seven days share the row, so each one keeps a full 44 pt target on a small phone too.
+    private var dayRow: some View {
+        HStack(spacing: 0) {
+            ForEach(Bedtime.dayLetters, id: \.weekday) { day in
+                let on = bedtime.settings.days.contains(day.weekday)
+                Button {
+                    if on { bedtime.settings.days.remove(day.weekday) } else { bedtime.settings.days.insert(day.weekday) }
+                    Haptics.select()
+                } label: {
+                    Text(day.letter).font(.ktBodyEmphasis)
+                        .lineLimit(1).minimumScaleFactor(0.5)
+                        .foregroundStyle(on ? palette.onAccent : palette.ink)
+                        .frame(width: 40, height: 40)
+                        .background(Circle().fill(on ? palette.accent : palette.secondarySurface))
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(day.name)
+                .accessibilityAddTraits(on ? .isSelected : [])
+            }
+        }
+    }
+
     private func turn(_ on: Bool) {
         bedtime.settings.enabled = on
         guard on else { return }
@@ -97,7 +106,7 @@ struct BedtimeSettingsView: View {
     }
 
     private func header(_ text: String) -> some View {
-        Text(text.uppercased(with: Locale(identifier: "ro"))).font(.ktLabel).tracking(1.1).foregroundStyle(Theme.accent)
+        Text(text).textCase(nil).font(.ktTitle3).foregroundStyle(palette.ink)
     }
 }
 
@@ -122,7 +131,7 @@ struct BedtimeNightView: View {
                 VStack(alignment: .leading, spacing: 16) {
                     if let first = list.first {
                         let edge: CGFloat = size.isAccessibilitySize ? 118 : 198
-                        StoryCover(story: first, cornerRadius: 22)
+                        StoryCover(story: first, cornerRadius: 24)
                             .frame(width: edge, height: edge)
                             .frame(maxWidth: .infinity)
                             .accessibilityHidden(true)
@@ -183,7 +192,7 @@ struct BedtimeNightView: View {
     }
 
     private func plannedStory(_ story: Story, number: Int) -> some View {
-        HStack(spacing: 12) {
+        HStack(spacing: 16) {
             if !size.isAccessibilitySize {
                 StoryCover(story: story, cornerRadius: 12).frame(width: 56, height: 56)
                     .accessibilityHidden(true)

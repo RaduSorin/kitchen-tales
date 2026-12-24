@@ -102,11 +102,19 @@ struct ProfileView: View {
         .sheet(isPresented: $makingCookbook) { CookbookSheet() }
     }
 
-    private func heading(_ title: String) -> some View {
-        Text(title).font(.ktTitle2).foregroundStyle(palette.ink)
-            .accessibilityAddTraits(.isHeader)
-            .padding(.bottom, 6)
+    /// A titled group of rows on one card.
+    private func group<Rows: View>(_ title: String, @ViewBuilder _ rows: () -> Rows) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(title).font(.ktTitle2).foregroundStyle(palette.ink)
+                .accessibilityAddTraits(.isHeader)
+            VStack(spacing: 0) { rows() }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 4)
+                .background(palette.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous))
+        }
     }
+
+    private var divider: some View { NotebookDivider(inset: 60, palette: palette) }
 
     private func link(_ route: ProfileRoute, _ icon: String, _ title: String, _ line: String) -> some View {
         NavigationLink(value: route) {
@@ -117,54 +125,50 @@ struct ProfileView: View {
     }
 
     private var family: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            heading("Familia mea")
+        group("Familia mea") {
             link(.family, "person.2", familyTitle, familyLine)
-            Divider()
+            divider
             link(.child, "figure.child", "Copil și ora de culcare", childLine)
             if profile.settings.hasPin {
                 Button { giveToChild() } label: {
                     Label("Dă-i telefonul copilului", systemImage: "lock.fill")
-                        .frame(maxWidth: .infinity, minHeight: FamilyLayout.target)
                 }
-                .buttonStyle(.bordered)
+                .buttonStyle(SecondaryButtonStyle(fullWidth: true, palette: palette))
                 .padding(.vertical, 8)
             }
-            Divider()
+            divider
             link(.bedtime, "moon.zzz", "Ora de culcare", "Program și povești de seară")
         }
     }
 
     private var collections: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            heading("Colecțiile noastre")
+        group("Colecțiile noastre") {
             Button { makingCookbook = true } label: {
                 FamilyShortcut(palette: palette, icon: "book", title: "Caietul de rețete", subtitle: "Exportă în format PDF")
             }
             .buttonStyle(PressableStyle())
-            Divider()
+            divider
             NavigationLink(value: ProfileRoute.insigne) { InsigneRow() }
                 .buttonStyle(PressableStyle())
         }
     }
 
     private var settings: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            heading("Setări")
+        group("Setări") {
             link(.prefs, "slider.horizontal.3", "Preferințe", prefsLine)
-            Divider()
+            divider
             link(.phone, "iphone", "Pe acest telefon", phoneLine)
         }
     }
 
     @ViewBuilder private var you: some View {
         if let account = auth.account {
-            VStack(spacing: 10) {
+            VStack(spacing: 8) {
                 Button {
                     newName = account.name ?? ""
                     renaming = true
                 } label: {
-                    VStack(spacing: 10) {
+                    VStack(spacing: 8) {
                         Text(Self.initial(account.displayName))
                             .font(.title.bold())
                             .foregroundStyle(palette.accent)
@@ -288,7 +292,7 @@ extension View {
     func ktProfileList(night: Bool) -> some View {
         self
             .scrollContentBackground(.hidden)
-            .background { FamilyPaper(palette: night ? .stories : .kitchen).ignoresSafeArea() }
+            .plainGround(night ? .stories : .kitchen)
     }
 
     /// The row background of a Profil section.

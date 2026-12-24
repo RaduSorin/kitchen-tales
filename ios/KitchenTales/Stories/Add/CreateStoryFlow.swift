@@ -84,7 +84,7 @@ struct CreateStoryFlow: View {
         ScrollView {
             VStack(spacing: 0) {
                 header
-                VStack(alignment: .leading, spacing: 14) {
+                VStack(alignment: .leading, spacing: 24) {
                     ideaEditor
                     preferences
                     if let error {
@@ -102,8 +102,8 @@ struct CreateStoryFlow: View {
                     shortcuts
                 }
                 .padding(FamilyLayout.gutter)
-                .background { FamilyPaper(palette: .stories) }
-                .clipShape(UnevenRoundedRectangle(topLeadingRadius: 28, topTrailingRadius: 28))
+                .background(colors.paper)
+                .clipShape(UnevenRoundedRectangle(topLeadingRadius: Theme.Radius.sheet, topTrailingRadius: Theme.Radius.sheet))
                 .padding(.top, -FamilyLayout.overlap)
             }
         }
@@ -119,7 +119,7 @@ struct CreateStoryFlow: View {
     }
 
     private var header: some View {
-        VStack(alignment: .leading, spacing: 28) {
+        VStack(alignment: .leading, spacing: 24) {
             HStack {
                 Button(action: onClose) {
                     Image(systemName: "xmark").frame(width: 44, height: 44)
@@ -134,7 +134,7 @@ struct CreateStoryFlow: View {
         }
         .foregroundStyle(FamilyPalette.coverIvory)
         .padding(.horizontal, FamilyLayout.gutter)
-        .padding(.top, 16).padding(.bottom, 52)
+        .padding(.top, 16).padding(.bottom, 48)
         .frame(maxWidth: .infinity, minHeight: 228, alignment: .leading)
         .background {
             Color.clear.overlay { Image("StoryWorkshop").resizable().scaledToFill() }.clipped()
@@ -154,7 +154,7 @@ struct CreateStoryFlow: View {
             TextEditor(text: $ownText)
                 .accessibilityLabel("Textul poveștii")
                 .scrollContentBackground(.hidden).font(.ktBody)
-                .padding(10).frame(minHeight: 210)
+                .padding(8).frame(minHeight: 210)
                 .background(colors.surface, in: RoundedRectangle(cornerRadius: 16))
         } else {
             VStack(alignment: .leading, spacing: 8) {
@@ -178,10 +178,10 @@ struct CreateStoryFlow: View {
                 }
                 TextField("Ideea ta", text: $brief.prompt,
                           prompt: Text("Scrie o idee sau alege o temă…").foregroundStyle(colors.muted), axis: .vertical)
-                    .lineLimit(3...7).font(.ktBody).padding(14)
+                    .lineLimit(3...7).font(.ktBody).padding(16)
                     .background(colors.surface, in: RoundedRectangle(cornerRadius: 16))
                     .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(colors.muted.opacity(0.25)))
-                FlowLayout(spacing: 6) {
+                FlowLayout(spacing: 8) {
                     ForEach(Self.topics.filter { showAll || Self.topics.prefix(3).contains($0) || brief.topics.contains($0) }, id: \.self) { topic in
                         FamilyFilter(palette: .stories, title: topic.capitalized, selected: brief.topics.contains(topic)) {
                             if let i = brief.topics.firstIndex(of: topic) { brief.topics.remove(at: i) }
@@ -208,7 +208,7 @@ struct CreateStoryFlow: View {
                         Text(loaded ? child : "Se încarcă…").font(.ktBodyEmphasis)
                         Image(systemName: "chevron.right").font(.ktCaption)
                     }
-                    .frame(maxWidth: .infinity, minHeight: 54, alignment: .leading)
+                    .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
                     .contentShape(Rectangle())
                 }
                 .disabled(!loaded)
@@ -223,7 +223,7 @@ struct CreateStoryFlow: View {
                     }
                     .labelsHidden().pickerStyle(.menu).frame(minHeight: 44)
                 }
-                .frame(maxWidth: .infinity, minHeight: 54, alignment: .leading)
+                .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
                 Divider()
             }
             FamilyLayout.row(size) {
@@ -231,16 +231,16 @@ struct CreateStoryFlow: View {
                 Spacer(minLength: 0)
                 Text(loaded ? voice : "…").font(.ktBodyEmphasis)
             }
-            .frame(maxWidth: .infinity, minHeight: 54, alignment: .leading)
+            .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
         }
         .font(.ktBody)
-        .padding(.horizontal, 14)
-        .padding(.vertical, size.isAccessibilitySize ? 12 : 0)
-        .background(colors.surface, in: RoundedRectangle(cornerRadius: 20))
+        .padding(.horizontal, 16)
+        .padding(.vertical, size.isAccessibilitySize ? 16 : 0)
+        .background(colors.surface, in: RoundedRectangle(cornerRadius: 16))
     }
 
     private var shortcuts: some View {
-        FlowLayout(spacing: 12) {
+        FlowLayout(spacing: 16) {
             Button {
                 showingText.toggle()
                 error = nil
@@ -261,7 +261,7 @@ struct CreateStoryFlow: View {
     private var childEditor: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
+                VStack(alignment: .leading, spacing: 16) {
                     StoryField(label: "Prenume", text: $brief.childName, placeholder: "Ana")
                     FieldLabel("Este")
                     ChipRow(items: [("girl", "Fetiță"), ("boy", "Băiețel")], selected: brief.gender) {
@@ -383,12 +383,12 @@ private struct GeneratingView: View {
                         .animation(reduceMotion ? nil : .easeInOut(duration: 1.4).repeatForever(), value: pulse)
                         .accessibilityHidden(true)
                     Text(reading ? "Pregătim lectura" : child.isEmpty ? "Scriem povestea" : "Scriem povestea pentru \(child)")
-                        .font(.ktLargeTitle).padding(.horizontal, 24).accessibilityAddTraits(.isHeader)
+                        .font(.ktLargeTitle).padding(.horizontal, 16).accessibilityAddTraits(.isHeader)
                     Text("\(voice) o va citi cu voce tare. Poate dura câteva minute.")
-                        .font(.ktBody).padding(.horizontal, 24)
+                        .font(.ktBody).padding(.horizontal, 16)
                     Button("Oprește așteptarea", action: stop)
                         .font(.ktButton).foregroundStyle(FamilyPalette.coverGold)
-                        .frame(minHeight: 44).padding(.vertical, 12)
+                        .frame(minHeight: 44).padding(.vertical, 8)
                 }
                 .multilineTextAlignment(.center)
                 .foregroundStyle(FamilyPalette.coverIvory)
@@ -441,10 +441,10 @@ struct StoryField: View {
             FieldLabel(label).accessibilityHidden(true)
             TextField(label, text: $text, prompt: Text(placeholder).foregroundStyle(FamilyPalette.stories.muted))
                 .font(.ktBody)
-                .padding(.horizontal, 14)
+                .padding(.horizontal, 16)
                 .frame(minHeight: 52)
-                .background(FamilyPalette.stories.secondarySurface, in: RoundedRectangle(cornerRadius: 14))
-                .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(FamilyPalette.stories.ink.opacity(0.15)))
+                .background(FamilyPalette.stories.secondarySurface, in: RoundedRectangle(cornerRadius: 16))
+                .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(FamilyPalette.stories.ink.opacity(0.15)))
         }
     }
 }

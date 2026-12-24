@@ -39,11 +39,11 @@ struct StoryMoreMenu: View {
                 if saved {
                     Button { store.offline.remove([s.id]) } label: { Label("Șterge de pe dispozitiv", systemImage: "iphone.slash") }
                 } else {
-                    Button { Task { await store.offline.download(s, links: store.links) } } label: { Label("Salvează offline", systemImage: "arrow.down.circle") }
+                    Button { Task { await store.offline.download(s, links: store.links) } } label: { Label("Descarcă", systemImage: "arrow.down.circle") }
                 }
                 if s.mine {
                     Button { covering = true } label: { Label("Coperta", systemImage: "photo") }
-                    Button { moving = true } label: { Label("Mută în folder", systemImage: "folder") }
+                    Button { moving = true } label: { Label("Mută în dosar", systemImage: "folder") }
                 }
                 Button { reading = true } label: { Label("Textul poveștii", systemImage: "text.alignleft") }
                 if s.mine && (s.source == .generated || !(s.text ?? "").isEmpty) {
@@ -117,7 +117,7 @@ struct StoryTextSheet: View {
                 }
                 .foregroundStyle(FamilyPalette.stories.ink)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(20)
+                .padding(16)
             }
             .storyPaper()
             .navigationTitle("Textul poveștii")
@@ -134,7 +134,7 @@ struct StoryTextSheet: View {
     }
 }
 
-// MARK: Mută în folder
+// MARK: Mută în dosar
 
 /// Our folders to move a story into, a new one, or back to its own folder.
 struct MoveToFolderSheet: View {
@@ -159,7 +159,7 @@ struct MoveToFolderSheet: View {
                             .submitLabel(.done)
                             .onSubmit(addAndMove)
                     } header: {
-                        Text("Numele folderului nou")
+                        Text("Numele dosarului nou")
                     } footer: {
                         if let error { Text(error).foregroundStyle(Theme.danger) }
                     }
@@ -172,16 +172,16 @@ struct MoveToFolderSheet: View {
                     .listRowBackground(FamilyPalette.stories.surface)
                 } else {
                     Section {
-                        Button { adding = true } label: { row(icon: "+", name: "Folder nou", note: nil, on: false, gold: true) }
+                        Button { adding = true } label: { row(icon: nil, symbol: "plus", name: "Dosar nou", note: nil, on: false, gold: true) }
                         ForEach(targets) { f in
                             Button { move(to: f.name) } label: {
-                                row(icon: f.icon ?? "📁", name: f.name,
+                                row(icon: f.icon, name: f.name,
                                     note: (f.items.count == 1 ? "1 poveste" : "\(f.items.count) povești")
                                         + (f.shared != story.shared ? (f.shared ? " · partajat cu toate conturile" : " · doar în spațiul nostru") : ""),
                                     on: story.collection == f.name)
                             }
                         }
-                        Button { move(to: nil) } label: { row(icon: "🏠", name: own, note: nil, on: story.collection == nil) }
+                        Button { move(to: nil) } label: { row(icon: nil, symbol: "house", name: own, note: nil, on: story.collection == nil) }
                     } footer: {
                         if let error { Text(error).foregroundStyle(Theme.danger) }
                     }
@@ -191,20 +191,21 @@ struct MoveToFolderSheet: View {
             .disabled(busy)
             .scrollContentBackground(.hidden)
             .storyPaper()
-            .navigationTitle("Mută în folder")
+            .navigationTitle("Mută în dosar")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Renunță") { dismiss() } } }
         }
         .presentationDetents([.medium, .large])
     }
 
-    private func row(icon: String, name: String, note: String?, on: Bool, gold: Bool = false) -> some View {
-        HStack(spacing: 12) {
-            Text(icon).font(.system(size: gold ? 22 : 21, weight: gold ? .semibold : .regular))
+    private func row(icon: String?, symbol: String = "folder", name: String, note: String?, on: Bool, gold: Bool = false) -> some View {
+        HStack(spacing: 16) {
+            Group { if let icon { Text(icon) } else { Image(systemName: symbol) } }
+                .font(.system(size: 21))
                 .foregroundStyle(FamilyPalette.stories.accent)
                 .frame(width: 44, height: 44)
                 .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(FamilyPalette.stories.secondarySurface))
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: 4) {
                 Text(name).font(.ktBody).foregroundStyle(gold ? FamilyPalette.stories.accent : FamilyPalette.stories.ink)
                 if let note { Text(note).font(.ktFootnote).foregroundStyle(FamilyPalette.stories.muted) }
             }
@@ -251,7 +252,7 @@ struct MoveToFolderSheet: View {
     }
 }
 
-// MARK: Folder nou / Editează folderul
+// MARK: Dosar nou / Editează dosarul
 
 /// Make a new folder, or rename, change the icon of, or delete one of ours.
 struct FolderSheet: View {
@@ -275,43 +276,43 @@ struct FolderSheet: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("Numele folderului").font(.system(.footnote, weight: .semibold)).foregroundStyle(FamilyPalette.stories.muted)
+                    Text("Numele dosarului").font(.system(.footnote, weight: .semibold)).foregroundStyle(FamilyPalette.stories.muted)
                     TextField("Numele dosarului", text: $name, prompt: Text("Muzică pentru copii"))
                         .font(.ktBody)
-                        .padding(.horizontal, 14).frame(minHeight: 52)
+                        .padding(.horizontal, 16).frame(minHeight: 52)
                         .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(FamilyPalette.stories.secondarySurface))
                         .focused($focused)
                         .submitLabel(.done)
                         .onSubmit(save)
                         .onChange(of: name) { error = nil }
-                        .padding(.bottom, 10)
+                        .padding(.bottom, 8)
                     Text("Iconiță").font(.system(.footnote, weight: .semibold)).foregroundStyle(FamilyPalette.stories.muted)
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 48), spacing: 8)], spacing: 8) {
                         ForEach(StoryLibrary.folderIcons, id: \.self) { x in
                             Button { Haptics.select(); icon = x == icon ? nil : x } label: {
                                 Text(x).font(.system(size: 26))
                                     .frame(maxWidth: .infinity, minHeight: 52)
-                                    .background(RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                    .background(RoundedRectangle(cornerRadius: 16, style: .continuous)
                                         .fill(x == icon ? FamilyPalette.stories.accent.opacity(0.2) : FamilyPalette.stories.secondarySurface))
-                                    .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                    .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous)
                                         .strokeBorder(FamilyPalette.stories.accent, lineWidth: x == icon ? 2 : 0))
                             }
                             .buttonStyle(.plain)
                             .accessibilityAddTraits(x == icon ? .isSelected : [])
                         }
                     }
-                    .padding(.bottom, 14)
+                    .padding(.bottom, 16)
                     if let error { Text(error).font(.ktCallout).foregroundStyle(Theme.danger) }
-                    Button(busy ? "Se salvează…" : folder == nil ? "Creează folderul" : "Salvează", action: save)
+                    Button(busy ? "Se salvează…" : folder == nil ? "Creează dosarul" : "Salvează", action: save)
                         .buttonStyle(StoryActionStyle())
                         .disabled(busy || !changed || name.trimmingCharacters(in: .whitespaces).isEmpty)
                     if let folder { deletePart(folder) }
                 }
-                .padding(20)
+                .padding(16)
             }
             .scrollDismissesKeyboard(.interactively)
             .storyPaper()
-            .navigationTitle(folder == nil ? "Folder nou" : "Editează folderul")
+            .navigationTitle(folder == nil ? "Dosar nou" : "Editează dosarul")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Renunță") { dismiss() } } }
         }
@@ -332,9 +333,9 @@ struct FolderSheet: View {
             let opensAll = Self.opensAllFolders(deleting: folder.name, allowed: profile.settings.kidFolders)
             let n = folder.items.filter(\.mine).count
             let sources = Set(folder.items.filter(\.mine).map { StoryLibrary.sourceFolder[$0.source] ?? "" })
-            let fallback = sources.count == 1 ? sources.first! : "folderele lor de bază"
-            VStack(alignment: .leading, spacing: 12) {
-                Text(n == 0 ? "Folderul dispare." : "Folderul dispare, \(n == 1 ? "povestea rămâne" : "cele \(n) povești rămân") în \(fallback).")
+            let fallback = sources.count == 1 ? sources.first! : "dosarele lor de bază"
+            VStack(alignment: .leading, spacing: 16) {
+                Text(n == 0 ? "Dosarul dispare." : "Dosarul dispare, \(n == 1 ? "povestea rămâne" : "cele \(n) povești rămân") în \(fallback).")
                     .font(.ktCallout).foregroundStyle(FamilyPalette.stories.ink)
                 if opensAll {
                     Label("Este singurul dosar permis în modul copil. Dacă îl ștergi, copilul va avea acces la toate dosarele, inclusiv la cele noi.",
@@ -342,7 +343,7 @@ struct FolderSheet: View {
                         .font(.headline).foregroundStyle(Theme.danger)
                 }
                 VStack(spacing: 8) {
-                    Button(opensAll ? "Șterge și permite toate dosarele" : "Da, șterge folderul", role: .destructive) {
+                    Button(opensAll ? "Șterge și permite toate dosarele" : "Da, șterge dosarul", role: .destructive) {
                         remove(folder)
                     }
                     .font(.ktButton).foregroundStyle(Theme.danger)
@@ -353,14 +354,14 @@ struct FolderSheet: View {
                 }
                 .disabled(busy)
             }
-            .padding(14)
-            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Theme.danger.opacity(0.08)))
-            .padding(.top, 18)
+            .padding(16)
+            .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Theme.danger.opacity(0.08)))
+            .padding(.top, 16)
         } else {
-            Button("Șterge folderul") { confirm = true }
+            Button("Șterge dosarul") { confirm = true }
                 .font(.ktButton).foregroundStyle(Theme.danger)
                 .frame(maxWidth: .infinity, minHeight: 44)
-                .padding(.top, 14)
+                .padding(.top, 16)
         }
     }
 
@@ -385,7 +386,7 @@ struct FolderSheet: View {
                 Haptics.success()
                 dismiss()
             } catch {
-                self.error = "Nu am putut salva folderul. Încearcă din nou."
+                self.error = "Nu am putut salva dosarul. Încearcă din nou."
                 busy = false
             }
         }
@@ -401,19 +402,19 @@ struct FolderSheet: View {
                 dismiss()
                 onDeleted()
             } catch {
-                self.error = "Nu am putut șterge folderul. Încearcă din nou."
+                self.error = "Nu am putut șterge dosarul. Încearcă din nou."
                 busy = false
             }
         }
     }
 }
 
-/// The last card of Dosare: "Folder nou · pentru povești sau muzică", gold dashed edge.
+/// The last card of Dosare: "Dosar nou · pentru povești sau muzică", gold dashed edge.
 struct NewFolderCard: View {
     var body: some View {
         HStack {
-            VStack(alignment: .leading, spacing: 3) {
-                Text("Folder nou").font(.system(.headline, design: .serif, weight: .semibold)).foregroundStyle(FamilyPalette.stories.ink)
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Dosar nou").font(.system(.headline, design: .serif, weight: .semibold)).foregroundStyle(FamilyPalette.stories.ink)
                 Text("pentru povești sau muzică").font(.system(.footnote, weight: .semibold)).foregroundStyle(FamilyPalette.stories.muted)
             }
             Spacer()
@@ -421,9 +422,9 @@ struct NewFolderCard: View {
                 .frame(width: 60, height: 60)
         }
         .padding(.leading, 16)
-        .padding(.trailing, 14)
+        .padding(.trailing, 16)
         .frame(maxWidth: .infinity, minHeight: 96)
-        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous)
+        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous)
             .strokeBorder(FamilyPalette.stories.muted.opacity(0.5), style: StrokeStyle(lineWidth: 2, dash: [6, 5])))
         .contentShape(Rectangle())
     }

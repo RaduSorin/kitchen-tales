@@ -151,24 +151,24 @@ struct PinGrid: View {
 
     var body: some View {
         let count = size.isAccessibilitySize ? 1 : size >= .xxLarge ? 2 : 3
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10, alignment: .top), count: count), spacing: 22) {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8, alignment: .top), count: count), spacing: 24) {
             ForEach(items) { badge in
                 let status = PinStatus(badge, badges.state)
                 let palette = badge.book.palette
                 Button { select(badge) } label: {
-                    VStack(spacing: 7) {
+                    VStack(spacing: 8) {
                         EnamelPin(key: status.picture,
                                   saturation: status.saturation, opacity: status.opacity)
                             .frame(maxWidth: 84)
                         Text(status.name).font(.subheadline.bold()).foregroundStyle(palette.ink)
                         if status.counting {
                             ProgressView(value: status.fraction).tint(palette.accent).frame(maxWidth: 82)
-                            Text(status.progress).font(.caption.monospacedDigit()).foregroundStyle(palette.muted)
+                            Text(status.progress).font(.footnote.monospacedDigit()).foregroundStyle(palette.muted)
                         } else if !status.earned {
                             Label(status.hidden ? "Secretă" : "De obținut", systemImage: "lock")
-                                .font(.caption).foregroundStyle(palette.muted)
+                                .font(.footnote).foregroundStyle(palette.muted)
                         } else if badges.waiting(badge) {
-                            Text("Nouă").font(.caption.bold()).foregroundStyle(palette.accent)
+                            Text("Nouă").font(.footnote.bold()).foregroundStyle(palette.accent)
                         }
                     }
                     .multilineTextAlignment(.center)

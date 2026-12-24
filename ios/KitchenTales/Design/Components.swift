@@ -4,47 +4,60 @@ import UIKit
 // Shared building blocks. Screens use these instead of styling controls one by one,
 // so the look stays the same across the app.
 
-/// The main action on a screen ("Salvează", "Gătește"): the system prominent capsule button,
-/// with an adaptive accent and matching foreground.
-struct PrimaryButtonStyle: PrimitiveButtonStyle {
+/// The shape every large button shares: radius 16, at least 52 pt tall for the main action and
+/// 48 pt for the others. The named styles below only choose the colors.
+struct ActionButtonLabel: View {
+    let configuration: ButtonStyleConfiguration
+    var primary = true
+    var fullWidth = true
+    var palette: FamilyPalette = .kitchen
+    @Environment(\.isEnabled) private var enabled
+
+    private var ink: Color {
+        if primary { return enabled ? palette.onAccent : palette.muted }
+        return configuration.role == .destructive ? Theme.danger : palette.accent
+    }
+
+    private var fill: Color { primary && enabled ? palette.accent : palette.secondarySurface }
+
+    var body: some View {
+        configuration.label
+            .font(.ktButton)
+            .multilineTextAlignment(.center)
+            .foregroundStyle(ink)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 8)
+            .frame(maxWidth: fullWidth ? .infinity : nil, minHeight: primary ? 52 : 48)
+            .background(fill, in: RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous))
+            .contentShape(Rectangle())
+            .opacity(configuration.isPressed ? 0.8 : (primary || enabled ? 1 : 0.5))
+    }
+}
+
+/// The main action on a screen ("Salvează", "Gătește").
+struct PrimaryButtonStyle: ButtonStyle {
     var fullWidth = false
     var palette: FamilyPalette = .kitchen
     func makeBody(configuration: Configuration) -> some View {
-        Button(role: configuration.role, action: configuration.trigger) {
-            configuration.label
-                .font(.ktButton)
-                .foregroundStyle(palette.onAccent)
-                .frame(maxWidth: fullWidth ? .infinity : nil)
-        }
-        .buttonStyle(.borderedProminent)
-        .buttonBorderShape(.capsule)
-        .controlSize(.large)
-        .tint(palette.accent)
+        ActionButtonLabel(configuration: configuration, fullWidth: fullWidth, palette: palette)
     }
 }
 
-/// The second action beside it ("Citește rețeta", "Pune în listă"): the system tinted capsule.
-struct SecondaryButtonStyle: PrimitiveButtonStyle {
+/// The second action beside it ("Citește rețeta", "Pune în listă").
+struct SecondaryButtonStyle: ButtonStyle {
     var fullWidth = false
+    var palette: FamilyPalette = .kitchen
     func makeBody(configuration: Configuration) -> some View {
-        Button(role: configuration.role, action: configuration.trigger) {
-            configuration.label
-                .font(.ktButton)
-                .frame(maxWidth: fullWidth ? .infinity : nil)
-        }
-        .buttonStyle(.bordered)
-        .buttonBorderShape(.capsule)
-        .controlSize(.large)
-        .tint(Theme.accent)
+        ActionButtonLabel(configuration: configuration, primary: false, fullWidth: fullWidth, palette: palette)
     }
 }
 
-extension PrimitiveButtonStyle where Self == PrimaryButtonStyle {
+extension ButtonStyle where Self == PrimaryButtonStyle {
     static var ktPrimary: PrimaryButtonStyle { PrimaryButtonStyle() }
     static var ktPrimaryWide: PrimaryButtonStyle { PrimaryButtonStyle(fullWidth: true) }
 }
 
-extension PrimitiveButtonStyle where Self == SecondaryButtonStyle {
+extension ButtonStyle where Self == SecondaryButtonStyle {
     static var ktSecondary: SecondaryButtonStyle { SecondaryButtonStyle() }
     static var ktSecondaryWide: SecondaryButtonStyle { SecondaryButtonStyle(fullWidth: true) }
 }

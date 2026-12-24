@@ -3,7 +3,8 @@ import SwiftUI
 import UIKit
 import UserNotifications
 
-/// C3 cooking keeps progress and navigation outside the scrollable instruction.
+/// One step at a time on plain paper: the text big, what it needs on one line, and the timer and
+/// the buttons at the bottom, which stay in place while a long step scrolls.
 struct CookModeView: View {
     let session: CookSession
     @Environment(RecipeStore.self) private var store
@@ -17,6 +18,7 @@ struct CookModeView: View {
     @State private var savingNote = false
     @State private var noteFailed = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var size
     @State private var timers: CookTimers
     @State private var handsFree = HandsFree()
     @State private var confirmsClose = false
@@ -37,7 +39,7 @@ struct CookModeView: View {
 
     var body: some View {
         ZStack {
-            FamilyPaper(palette: .kitchen).ignoresSafeArea()
+            Theme.background.ignoresSafeArea()
             if recipe.steps.isEmpty {
                 EmptyStateView(symbol: "list.number", title: "Fără pași", message: "Rețeta nu are pași de urmat.")
                     .overlay(alignment: .topTrailing) { closeButton.padding(.trailing, 16) }
@@ -94,7 +96,7 @@ struct CookModeView: View {
         VStack(spacing: 0) {
             top
             ScrollView {
-                panel.padding(.vertical, 20)
+                panel.padding(.top, 26).padding(.bottom, 20)
             }
             .id(step)
             .scrollBounceBehavior(.basedOnSize)
@@ -103,7 +105,7 @@ struct CookModeView: View {
                 let delta = Self.stepDelta(dx: dx, dy: dy)
                 if delta != 0 { go(delta) }
             })
-            stepButtons
+            dock
         }
     }
 
@@ -111,12 +113,13 @@ struct CookModeView: View {
         VStack(spacing: 14) {
             HStack(spacing: 8) {
                 closeButton
-                Text("Pasul \(step + 1) din \(recipe.steps.count)")
-                    .font(.headline).monospacedDigit()
-                    .multilineTextAlignment(.center)
-                    .frame(maxWidth: .infinity)
-                    .accessibilityAddTraits(.isHeader)
+                Spacer(minLength: 4)
                 micButton
+                if !recipe.ingredients.isEmpty {
+                    Button { showsIngredients = true } label: { roundGlyph("list.bullet") }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Toate ingredientele")
+                }
             }
             if recipe.steps.count <= 30 {
                 HStack(spacing: 4) {
@@ -187,54 +190,51 @@ struct CookModeView: View {
     }
 
     private var panel: some View {
-        let needed = recipe.ingredients(forStep: step)
-        let tools = recipe.tools(forStep: step)
-        return VStack(alignment: .leading, spacing: 20) {
+        VStack(alignment: .leading, spacing: 18) {
             if handsFree.on || handsFree.error != nil { listenBox }
-            Text(recipe.steps[step])
-                .font(.system(Self.stepStyle(recipe.steps[step]), weight: .medium))
-                .foregroundStyle(Theme.text)
-                .lineSpacing(3)
-                .fixedSize(horizontal: false, vertical: true)
-            TimerBox(timers: timers, step: step)
-            if !needed.isEmpty {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Pentru pasul acesta").font(.ktTitle2).accessibilityAddTraits(.isHeader)
-                    ForEach(Array(needed.enumerated()), id: \.offset) { index, line in
-                        if index > 0 { Divider() }
-                        IngredientLabel(text: RecipeText.scaleIngredient(line, factor: factor))
-                            .padding(.vertical, 8)
-                    }
-                }
-            }
-            if !tools.isEmpty {
-                Label(tools.joined(separator: ", "), systemImage: "frying.pan")
-                    .font(.callout).foregroundStyle(Theme.muted)
-            }
-            if !recipe.ingredients.isEmpty {
-                Button { showsIngredients = true } label: {
-                    Label("Toate ingredientele", systemImage: "checklist")
-                        .font(.headline)
-                        .multilineTextAlignment(.center)
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(PressableStyle())
-                .foregroundStyle(Theme.accent)
-            }
+            instruction
+            needsLine
+            // Very large text needs the room at the bottom, so the timer scrolls with the step.
+            if size.isAccessibilitySize { TimerBox(timers: timers, step: step) }
             if let key = recipe.stepPhoto(step) {
                 RecipePhoto(recipe: recipe, key: key, cornerRadius: Theme.Radius.card).frame(height: 190)
             }
             if let note = recipe.stickyNote {
-                Label(note, systemImage: "note.text")
-                    .font(.callout).foregroundStyle(Theme.muted)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .ktCard()
+                StickyNote(text: note, tilt: -2, width: size.isAccessibilitySize ? 300 : 212, font: .callout, lines: nil)
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+                    .padding(.top, 10)
             }
         }
         .foregroundStyle(Theme.text)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, FamilyLayout.gutter)
+        .padding(.horizontal, 24)
+    }
+
+    private var instruction: some View {
+        let place = "Pasul \(step + 1) din \(recipe.steps.count)"
+        return VStack(alignment: .leading, spacing: 10) {
+            Text(place.uppercased(with: Locale(identifier: "ro")))
+                .font(.ktLabel).tracking(1.2).monospacedDigit()
+                .foregroundStyle(Theme.muted)
+                .accessibilityLabel(place)
+                .accessibilityAddTraits(.isHeader)
+            Text(recipe.steps[step])
+                .font(.system(Self.stepStyle(recipe.steps[step]), weight: .semibold))
+                .lineSpacing(3)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    /// "Îți trebuie: 2 cepe, 1 morcov, cuptor".
+    @ViewBuilder private var needsLine: some View {
+        let used = recipe.ingredients(forStep: step) + recipe.tools(forStep: step)
+        if !used.isEmpty {
+            let list = Text(Self.needs(used, factor: factor)).fontWeight(.semibold).foregroundStyle(Theme.text)
+            Text("Îți trebuie: \(list)")
+                .font(.body).foregroundStyle(Theme.muted)
+                .lineSpacing(3)
+                .fixedSize(horizontal: false, vertical: true)
+        }
     }
 
     /// "2 cepe, 1 morcov": what the step uses, scaled to the portions.
@@ -252,29 +252,11 @@ struct CookModeView: View {
         }
     }
 
-    private var stepButtons: some View {
-        let last = step == recipe.steps.count - 1
-        return HStack(spacing: 12) {
-            if step > 0 {
-                Button { go(-1) } label: {
-                    Image(systemName: "arrow.left")
-                        .font(.system(size: 18, weight: .semibold)).foregroundStyle(Theme.accent)
-                        .frame(width: 52, height: 52)
-                        .background(Theme.surface2, in: Circle())
-                }
-                .buttonStyle(PressableStyle())
-                .accessibilityLabel("Pasul anterior")
-            }
-            Button { go(1) } label: {
-                Label(last ? "Am terminat" : "Pasul următor", systemImage: last ? "checkmark" : "arrow.right")
-                    .font(.ktButton)
-                    .multilineTextAlignment(.center)
-                    .padding(8)
-                    .frame(maxWidth: .infinity, minHeight: 52)
-                    .foregroundStyle(Theme.onAccent)
-                    .background(Theme.accent, in: RoundedRectangle(cornerRadius: Theme.Radius.card))
-            }
-            .buttonStyle(PressableStyle())
+    /// The timer and the step buttons, always within reach of the thumb.
+    private var dock: some View {
+        VStack(spacing: 12) {
+            if !size.isAccessibilitySize { TimerBox(timers: timers, step: step) }
+            stepButtons
         }
         .padding(.horizontal, FamilyLayout.gutter)
         .padding(.vertical, 8)
@@ -283,6 +265,38 @@ struct CookModeView: View {
             if !recipe.ingredients.isEmpty, value.translation.height < -60,
                abs(value.translation.width) < abs(value.translation.height) { showsIngredients = true }
         })
+    }
+
+    private var stepButtons: some View {
+        let last = step == recipe.steps.count - 1
+        return HStack(spacing: 10) {
+            if step > 0 {
+                Button { go(-1) } label: {
+                    backLabel
+                        .font(.ktButton)
+                        .foregroundStyle(Theme.accent)
+                        .padding(.horizontal, 20)
+                        .frame(minHeight: 56)
+                        .background(Theme.surface2, in: RoundedRectangle(cornerRadius: Theme.Radius.card))
+                }
+                .buttonStyle(PressableStyle())
+                .accessibilityLabel("Pasul anterior")
+            }
+            Button { go(1) } label: {
+                Text(last ? "Am terminat" : "Pasul următor")
+                    .font(.ktButton)
+                    .multilineTextAlignment(.center)
+                    .padding(8)
+                    .frame(maxWidth: .infinity, minHeight: 56)
+                    .foregroundStyle(Theme.onAccent)
+                    .background(Theme.accent, in: RoundedRectangle(cornerRadius: Theme.Radius.card))
+            }
+            .buttonStyle(PressableStyle())
+        }
+    }
+
+    @ViewBuilder private var backLabel: some View {
+        if size.isAccessibilitySize { Image(systemName: "arrow.left") } else { Text("Înapoi").fixedSize() }
     }
 
     private var listenBox: some View {
@@ -719,11 +733,11 @@ final class CookTimers {
     }
 }
 
-/// Keep timer controls next to the instruction that started the countdown.
-private struct TimerBox: View {
+/// The step's timer: a button until it starts, then big digits that can be read across the kitchen.
+struct TimerBox: View {
     let timers: CookTimers
     let step: Int
-    @Environment(\.dynamicTypeSize) private var size
+    @ScaledMetric(relativeTo: .largeTitle) private var digits: CGFloat = 50
 
     var body: some View {
         let total = timers.duration(step)
@@ -735,7 +749,7 @@ private struct TimerBox: View {
                         .multilineTextAlignment(.center)
                         .padding(12)
                         .frame(maxWidth: .infinity, minHeight: 52)
-                        .background(Theme.accentSoft, in: RoundedRectangle(cornerRadius: Theme.Radius.card))
+                        .background(Theme.surface2, in: RoundedRectangle(cornerRadius: Theme.Radius.card))
                 }
                 .buttonStyle(PressableStyle())
                 .accessibilityLabel("Pornește timerul de \(CookCommand.spokenDuration(total))")
@@ -749,36 +763,54 @@ private struct TimerBox: View {
         seconds.isMultiple(of: 60) ? RecipeText.formatMinutes(seconds / 60) : CookCommand.spokenDuration(seconds)
     }
 
+    /// How much of the timer has passed, 0 to 1.
+    nonisolated static func progress(left: Int, total: Int) -> Double {
+        guard total > 0 else { return 0 }
+        return min(1, max(0, 1 - Double(left) / Double(total)))
+    }
+
     private var active: some View {
         let left = timers.left(step)
-        let running = timers.isRunning(step)
-        let done = left == 0
-        let action = running ? "Pauză" : done ? "Din nou" : "Continuă"
-        return VStack(alignment: .leading, spacing: 12) {
-            FamilyLayout.row(size) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Cronometru").font(.ktFootnote).foregroundStyle(Theme.muted)
-                    Text(done ? "Gata!" : RecipeText.clock(left))
-                        .font(.ktTitle2.monospacedDigit())
-                        .foregroundStyle(done ? Theme.accent : Theme.text)
-                        .accessibilityLabel(done ? "Gata!" : "Mai sunt \(CookCommand.spokenDuration(left))")
+        let total = timers.timers[step]?.total ?? 0
+        let shape = RoundedRectangle(cornerRadius: 22, style: .continuous)
+        return VStack(alignment: .leading, spacing: 0) {
+            Theme.surface2.frame(height: 5)
+                .overlay {
+                    Theme.accent.scaleEffect(x: Self.progress(left: left, total: total), anchor: .leading)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                Button(action) {
-                    if running { timers.pause(step) }
-                    else { timers.start(step) }
-                }
-                .buttonStyle(.ktSecondary)
-                .accessibilityLabel(running ? "Pauză timer" : done ? "Repornește timerul" : "Continuă timerul")
-            }
-            if running, timers.notificationsDenied {
-                NotificationsOffNote()
-            } else if running {
-                Text("Sună și cu telefonul blocat, chiar dacă ieși din aplicație.")
-                    .font(.footnote).foregroundStyle(Theme.muted)
+                .accessibilityHidden(true)
+            clock(left: left).padding(.leading, 20).padding(.trailing, 14).padding(.vertical, 10)
+            if timers.isRunning(step), timers.notificationsDenied {
+                NotificationsOffNote().padding(.horizontal, 20).padding(.bottom, 6)
             }
         }
-        .ktCard()
+        .background(Theme.surface)
+        .clipShape(shape)
+        .overlay(shape.strokeBorder(Theme.border))
+    }
+
+    private func clock(left: Int) -> some View {
+        let running = timers.isRunning(step)
+        let done = left == 0
+        return HStack(spacing: 12) {
+            Text(done ? "Gata!" : RecipeText.clock(left))
+                .font(.system(size: digits, weight: .bold)).monospacedDigit()
+                .foregroundStyle(done ? Theme.accent : Theme.text)
+                .lineLimit(1).minimumScaleFactor(0.5)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityLabel(done ? "Gata!" : "Mai sunt \(CookCommand.spokenDuration(left))")
+            Button {
+                if running { timers.pause(step) } else { timers.start(step) }
+            } label: {
+                Image(systemName: running ? "pause.fill" : done ? "arrow.clockwise" : "play.fill")
+                    .font(.system(size: 22, weight: .semibold))
+                    .foregroundStyle(Theme.accent)
+                    .frame(width: 60, height: 60)
+                    .background(Theme.surface2, in: Circle())
+            }
+            .buttonStyle(PressableStyle())
+            .accessibilityLabel(running ? "Pauză timer" : done ? "Repornește timerul" : "Continuă timerul")
+        }
     }
 }
 

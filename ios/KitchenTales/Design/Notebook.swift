@@ -74,12 +74,16 @@ struct StickyNote: View {
     let text: String
     var tilt: Double = 3
     var width: CGFloat = 130
+    var font: Font = .ktHand
+    /// nil shows the whole note.
+    var lines: Int? = 4
 
     var body: some View {
         Text(text)
-            .font(.ktHand)
+            .font(font)
             .foregroundStyle(Theme.stickyInk)
-            .lineLimit(4)
+            .lineLimit(lines)
+            .fixedSize(horizontal: false, vertical: lines == nil)
             .multilineTextAlignment(.leading)
             .padding(12)
             .frame(width: width, alignment: .topLeading)

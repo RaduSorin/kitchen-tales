@@ -79,4 +79,17 @@ struct StoryRedesignTests {
         #expect(Bedtime.playbackOrder(visible, queuedIDs: ids, available: visible) == [first, queued, second])
         #expect(Bedtime.playbackOrder([], queuedIDs: ids, available: visible).isEmpty)
     }
+
+    @Test func folderCardShowsPicturesFirst() {
+        let plain = Story(id: "plain", title: "Luna", emoji: "🌙")
+        var painted: [Story] = []
+        for id in ["a", "b", "c", "d"] {
+            var story = Story(id: id, title: id, emoji: "🌙")
+            story.coverKey = "covers/" + id
+            painted.append(story)
+        }
+        #expect(LibraryView.cardCovers([plain] + painted).map(\.id) == ["a", "b", "c", "d"])
+        #expect(LibraryView.cardCovers([plain, painted[0]]).map(\.id) == ["a", "plain"])
+        #expect(LibraryView.cardCovers([]).isEmpty)
+    }
 }

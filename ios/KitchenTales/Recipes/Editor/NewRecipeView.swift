@@ -66,7 +66,7 @@ struct NewRecipeWaysView: View {
             .padding(.bottom, 40)
         }
         .scrollDismissesKeyboard(.interactively)
-        .plainGround()
+        .paperGround()
         .keyboardDoneButton()
         .onChange(of: draft.error) { _, message in
             if !message.isEmpty {

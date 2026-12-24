@@ -70,7 +70,8 @@ Every screen uses the same few values (`Design/Theme.swift`, `AppFont.swift`, `F
   of 40 pt or less use 8.
 - Buttons: `.ktPrimary` / `.ktSecondary` (stories: `StoryActionStyle`), 52 pt for the main action and 48 for the rest.
 - One shadow, `softShadow()`. Books, badges and sticky notes keep their own.
-- The drawn paper (`FamilyPaper`) only on the two home pages, Profil and sign-in; everything else uses `plainGround()`.
+- The drawn paper (`paperGround()`, stories: `storyPaper()`) is the ground of every screen. Only the cook
+  mode steps sit on a plain one.
 - SF Symbols for interface icons, `basket` for shopping, and the word "Dosar" for a story folder.
 
 ## Building on a Mac (optional)

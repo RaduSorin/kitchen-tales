@@ -292,7 +292,7 @@ extension View {
     func ktProfileList(night: Bool) -> some View {
         self
             .scrollContentBackground(.hidden)
-            .plainGround(night ? .stories : .kitchen)
+            .paperGround(night ? .stories : .kitchen)
     }
 
     /// The row background of a Profil section.

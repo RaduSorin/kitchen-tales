@@ -48,7 +48,7 @@ struct FinishStoryView: View {
                     }
                 }
                 .padding(FamilyLayout.gutter)
-                .background(colors.paper)
+                .background { FamilyPaper(palette: .stories) }
                 .clipShape(UnevenRoundedRectangle(topLeadingRadius: Theme.Radius.sheet, topTrailingRadius: Theme.Radius.sheet))
                 .padding(.top, -FamilyLayout.overlap)
             }

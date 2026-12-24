@@ -42,7 +42,7 @@ struct RecipeDetailView: View {
             }
             .padding(FamilyLayout.gutter)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .plainGround()
+            .paperGround()
         }
     }
 
@@ -78,7 +78,7 @@ struct RecipeDetailView: View {
         return scroll(r, photo: photo)
         .modifier(ClearTopEdge(clear: clearBar))
         .scrollDismissesKeyboard(.interactively)
-        .plainGround()
+        .paperGround()
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if !r.steps.isEmpty && !(tab == .notes && writing) {
                 cookBar(r).hiddenWhileTyping()

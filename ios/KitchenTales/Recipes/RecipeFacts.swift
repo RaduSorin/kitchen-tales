@@ -293,7 +293,7 @@ private struct NutritionSheet: View {
                 }
                 .padding(16)
             }
-            .plainGround()
+            .paperGround()
             .navigationTitle("Valori nutriționale")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Gata") { dismiss() } } }

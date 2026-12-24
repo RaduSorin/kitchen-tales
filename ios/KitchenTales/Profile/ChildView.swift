@@ -289,7 +289,7 @@ struct NewPinSheet: View {
                 }
             }
             .defaultScrollAnchor(.center, for: .alignment)
-            .plainGround()
+            .paperGround()
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Renunță") { dismiss() } } }
         }
         .presentationDetents([.large])

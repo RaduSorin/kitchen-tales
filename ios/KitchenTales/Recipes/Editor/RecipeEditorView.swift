@@ -44,7 +44,7 @@ struct RecipeEditorView: View {
             }
             .scrollDismissesKeyboard(.interactively)
         }
-        .plainGround()
+        .paperGround()
         .safeAreaInset(edge: .top, spacing: 8) { topBar }
         .disabled(draft.saving)
         .safeAreaInset(edge: .bottom, spacing: 0) {

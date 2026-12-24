@@ -46,7 +46,7 @@ struct ShoppingView: View {
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
         .scrollDismissesKeyboard(.interactively)
-        .plainGround()
+        .paperGround()
         .refreshable { if !busy { await store.refresh() } }
         .navigationTitle("Cumpărături")
         .navigationBarTitleDisplayMode(.inline)
@@ -444,7 +444,7 @@ private struct ShoppingEditor: View {
                 .padding(FamilyLayout.gutter)
             }
             .scrollDismissesKeyboard(.interactively)
-            .plainGround()
+            .paperGround()
             .navigationTitle("Editează produsul")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

@@ -328,14 +328,13 @@ struct FamilySections<Item: Hashable>: View {
 }
 
 extension View {
-    /// The plain ground of a screen where you read or work. The drawn paper (`FamilyPaper`) is only
-    /// for the home pages, Profil and sign-in, where no small text sits on it.
-    func plainGround(_ palette: FamilyPalette = .kitchen) -> some View {
-        self.background { palette.paper.ignoresSafeArea() }
+    /// The ground of every screen: the paper with the drawn kitchen or story pattern.
+    func paperGround(_ palette: FamilyPalette = .kitchen) -> some View {
+        self.background { FamilyPaper(palette: palette).ignoresSafeArea() }
     }
 
     func storyPaper() -> some View {
-        self.plainGround(.stories)
+        self.paperGround(.stories)
             .tint(FamilyPalette.stories.accent)
     }
 }

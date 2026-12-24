@@ -71,7 +71,7 @@ struct InsigneView: View {
             .padding(.horizontal, FamilyLayout.gutter).padding(.bottom, 32)
             .frame(maxWidth: 650)
         }
-        .plainGround(palette)
+        .paperGround(palette)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             if standalone {
@@ -218,14 +218,14 @@ struct PinGallery: View {
                     }
                     .padding(16).padding(.bottom, 32)
                     .frame(maxWidth: 650, alignment: .leading)
-                    .background(palette.paper, in: RoundedRectangle(cornerRadius: Theme.Radius.sheet))
+                    .background { FamilyPaper(palette: palette).clipShape(RoundedRectangle(cornerRadius: Theme.Radius.sheet)) }
                     .padding(.top, -24)
                 }
                 .foregroundStyle(palette.ink)
             }
             .scrollDismissesKeyboard(.immediately)
             .leadReachesTop()
-            .plainGround(palette)
+            .paperGround(palette)
             .tint(palette.accent)
             .onScrollGeometryChange(for: Bool.self) { geometry in
                 geometry.contentOffset.y + geometry.contentInsets.top > 52

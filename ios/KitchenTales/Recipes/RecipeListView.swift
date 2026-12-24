@@ -120,7 +120,7 @@ struct RecipeListView: View {
             .padding(.bottom, 24)
         }
         .scrollDismissesKeyboard(.immediately)
-        .plainGround()
+        .paperGround()
         .refreshable { await store.refresh() }
         .navigationTitle(category == Self.favorites ? "Favorite" : (category ?? "Rețete"))
         .navigationBarTitleDisplayMode(.large)

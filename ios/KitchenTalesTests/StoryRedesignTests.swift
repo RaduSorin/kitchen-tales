@@ -83,7 +83,7 @@ struct StoryRedesignTests {
     }
 
     @Test func playerSubtitleLeavesTheFolderToTheHeader() {
-        let upload = Story(id: "a", title: "Aladdin", emoji: "", durationSec: 610, collection: "Povești Disney")
+        let upload = Story(id: "a", title: "Aladdin", emoji: "", collection: "Povești Disney", durationSec: 610)
         #expect(PlayerView.subtitle(upload)?.hasPrefix("10 min") == true)
         #expect(PlayerView.subtitle(upload)?.contains("Disney") == false)
     }

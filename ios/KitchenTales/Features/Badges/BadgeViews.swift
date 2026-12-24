@@ -212,7 +212,7 @@ struct BadgeSheet: View {
                 }
                 .multilineTextAlignment(.center)
                 .foregroundStyle(palette.ink)
-                .plainGround(palette)
+                .paperGround(palette)
             }
         }
         .onAppear {

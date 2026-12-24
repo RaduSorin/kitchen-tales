@@ -91,7 +91,7 @@ struct PlanWeekView: View {
             .id(step)
             if !size.isAccessibilitySize { footer.hiddenWhileTyping() }
         }
-        .plainGround()
+        .paperGround()
         .keyboardDoneButton()
         .onChange(of: error) { if !error.isEmpty { AccessibilityNotification.Announcement(error).post() } }
         .task {

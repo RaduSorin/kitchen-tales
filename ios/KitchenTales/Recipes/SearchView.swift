@@ -70,7 +70,7 @@ struct SearchView: View {
             .padding(.bottom, 24)
         }
         .scrollDismissesKeyboard(.immediately)
-        .plainGround(palette)
+        .paperGround(palette)
         .tint(palette.accent)
         .navigationTitle("Caută")
         .navigationBarTitleDisplayMode(.inline)

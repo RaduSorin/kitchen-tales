@@ -357,7 +357,7 @@ struct CookModeView: View {
             }
             .navigationTitle("Ingrediente")
             .navigationBarTitleDisplayMode(.inline)
-            .plainGround()
+            .paperGround()
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 Button { showsIngredients = false } label: {
                     Label("Înapoi la gătit", systemImage: "arrow.left")

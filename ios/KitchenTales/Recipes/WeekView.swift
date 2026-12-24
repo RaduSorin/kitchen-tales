@@ -33,7 +33,7 @@ struct WeekView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .overlay(alignment: .bottom) { todayPill }
-        .plainGround()
+        .paperGround()
         .navigationTitle("Săptămâna mea")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { bar }
@@ -185,7 +185,7 @@ struct WeekView: View {
                     .datePickerStyle(.graphical)
                     .padding(.horizontal)
             }
-            .plainGround()
+            .paperGround()
             .navigationTitle("Sari la o zi")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -538,7 +538,7 @@ struct PickRecipeSheet: View {
                 .padding(.vertical, 16)
             }
             .scrollDismissesKeyboard(.interactively)
-            .plainGround()
+            .paperGround()
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .safeAreaInset(edge: .bottom, spacing: 0) {

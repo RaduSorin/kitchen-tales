@@ -6,13 +6,16 @@ struct StoryCover: View {
     let story: Story
     var cornerRadius: CGFloat = 12
     var showsEmoji = true
+    /// Told which picture the cover shows, nil for a drawn one (the player's glow).
+    var onPicture: (@MainActor (UIImage?) -> Void)?
     @Environment(StoryStore.self) private var store
     @State private var image: UIImage?
 
-    init(story: Story, cornerRadius: CGFloat = 12, showsEmoji: Bool = true) {
+    init(story: Story, cornerRadius: CGFloat = 12, showsEmoji: Bool = true, onPicture: (@MainActor (UIImage?) -> Void)? = nil) {
         self.story = story
         self.cornerRadius = cornerRadius
         self.showsEmoji = showsEmoji
+        self.onPicture = onPicture
         // A cover seen before in this run shows at once, without the drawn one flashing first.
         _image = State(initialValue: story.coverKey.flatMap { CoverImages.shared.image($0) })
     }
@@ -32,6 +35,7 @@ struct StoryCover: View {
         }
         .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
         .task(id: story.coverKey) { await load() }
+        .onChange(of: image, initial: true) { onPicture?(image) }
         .accessibilityHidden(true)
     }
 

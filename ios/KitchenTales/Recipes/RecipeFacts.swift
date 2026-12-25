@@ -114,14 +114,34 @@ struct RecipeDietNotice: View {
     }
 }
 
-/// The values per portion in one row and the allergens as short labels, above the ingredients, as
-/// on the web. A tap opens the full sheet.
+/// "Alergeni: gluten, ou" under the recipe's name; nothing until they are known.
+struct RecipeAllergenLine: View {
+    let recipe: Recipe
+    @Environment(RecipeStore.self) private var store
+
+    var body: some View {
+        if let hits = store.facts(recipe).allergens {
+            line(RecipeFactsText.allergenNames(hits))
+                .font(.subheadline)
+                .foregroundStyle(Theme.muted)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityLabel(RecipeFactsText.allergenSummary(hits))
+        }
+    }
+
+    private func line(_ names: [String]) -> Text {
+        if names.isEmpty { return Text(RecipeFactsText.allergenSummary([])) }
+        let list = Text(names.joined(separator: ", ")).fontWeight(.semibold).foregroundStyle(Theme.text)
+        return Text("Alergeni: ") + list
+    }
+}
+
+/// The calories per portion on one row under the ingredients. A tap opens the full sheet.
 struct RecipeFactsView: View {
     let recipe: Recipe
     let servings: Int?
     @Environment(RecipeStore.self) private var store
     @Environment(ProfileStore.self) private var profile
-    @Environment(\.dynamicTypeSize) private var size
     @State private var open = false
     @State private var attempted = false
 
@@ -131,22 +151,25 @@ struct RecipeFactsView: View {
         VStack(alignment: .leading, spacing: 16) {
             if let n = facts.nutrition {
                 Button { open = true } label: {
-                    VStack(spacing: 8) {
-                        values(n)
-                        Text("pe porție · atinge pentru detalii")
-                            .font(.footnote).foregroundStyle(Theme.muted)
+                    HStack(spacing: 16) {
+                        Text(Self.calories(n)).font(.ktBodyEmphasis).foregroundStyle(Theme.text)
+                            .multilineTextAlignment(.leading)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        RowChevron()
                     }
-                    .frame(maxWidth: .infinity)
+                    .padding(.horizontal, 16).padding(.vertical, 8)
+                    .frame(minHeight: 56)
+                    .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.sheet, style: .continuous))
                     .contentShape(Rectangle())
+                    .softShadow()
                 }
                 .buttonStyle(PressableStyle())
                 .accessibilityLabel("Valori nutriționale pe porție, deschide fișa")
                 .accessibilityValue("\(Int(n.kcal.rounded())) kilocalorii, \(RecipeFactsText.grams(n.protein)) proteine, \(RecipeFactsText.grams(n.carbs)) carbohidrați, \(RecipeFactsText.grams(n.fat)) grăsimi")
-                allergens(facts.allergens)
-                    .sheet(isPresented: $open) {
-                        NutritionSheet(nutrition: n, servings: max(1, count), allergens: facts.allergens,
-                                       clashKeys: Set(RecipeFactsText.conflicts(facts.allergens, profile.settings.diet).map { $0.rule.key }))
-                    }
+                .sheet(isPresented: $open) {
+                    NutritionSheet(nutrition: n, servings: max(1, count), allergens: facts.allergens,
+                                   clashKeys: Set(RecipeFactsText.conflicts(facts.allergens, profile.settings.diet).map { $0.rule.key }))
+                }
             } else if store.analyzing.contains(recipe.id) {
                 ProgressView("Calculez valorile nutriționale…").font(.subheadline)
             } else if attempted {
@@ -165,58 +188,8 @@ struct RecipeFactsView: View {
         .onAppear { if LaunchOptions.screen == "recipe-facts" { open = true } }
     }
 
-    /// Four in a row; two by two when the text is large.
-    private func values(_ n: Nutrition) -> some View {
-        let items: [(value: String, label: String)] = [
-            ("\(Int(n.kcal.rounded()))", "kcal"),
-            (RecipeFactsText.grams(n.protein), "proteine"),
-            (RecipeFactsText.grams(n.carbs), "carbohidrați"),
-            (RecipeFactsText.grams(n.fat), "grăsimi")
-        ]
-        let count = size >= .xxLarge ? 2 : 4
-        let columns = Array(repeating: GridItem(.flexible(), spacing: 0), count: count)
-        return LazyVGrid(columns: columns, spacing: 16) {
-            ForEach(0..<items.count, id: \.self) { i in
-                cell(items[i].value, items[i].label)
-                    .overlay(alignment: .leading) {
-                        if i % count > 0 { Rectangle().fill(Theme.border).frame(width: 1) }
-                    }
-            }
-        }
-        .padding(.vertical, 16)
-        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Theme.border))
-    }
-
-    private func cell(_ value: String, _ label: String) -> some View {
-        VStack(spacing: 4) {
-            Text(value).font(.ktTitle3).monospacedDigit().foregroundStyle(Theme.text)
-            Text(label).font(.footnote).foregroundStyle(Theme.muted)
-        }
-        .lineLimit(1).minimumScaleFactor(0.75)
-        .padding(.horizontal, 4)
-        .frame(maxWidth: .infinity)
-    }
-
-    /// Short labels; a whole sentence only when there is nothing to list.
-    @ViewBuilder private func allergens(_ hits: [AllergenHit]?) -> some View {
-        let names = RecipeFactsText.allergenNames(hits)
-        if names.isEmpty {
-            Text(RecipeFactsText.allergenSummary(hits)).font(.footnote).foregroundStyle(Theme.muted)
-        } else {
-            WrapLayout(spacing: 8) {
-                Text("Alergeni").font(.subheadline).foregroundStyle(Theme.muted)
-                    .padding(.vertical, 4)
-                ForEach(names, id: \.self) { name in
-                    Text(name).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.text)
-                        .padding(.horizontal, 16).padding(.vertical, 4)
-                        .background(Theme.surface2, in: Capsule())
-                }
-            }
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(RecipeFactsText.allergenSummary(hits))
-        }
-    }
+    /// "290 kcal pe porție".
+    static func calories(_ n: Nutrition) -> String { "\(Int(n.kcal.rounded())) kcal pe porție" }
 }
 
 /// "Valori nutriționale": a ring of the macros, fibre, sugar, salt and the allergen list.

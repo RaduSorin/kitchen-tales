@@ -52,7 +52,25 @@ private struct AccessoryMiniPlayer: View {
     }
 }
 
-/// Your initial in a round glass button at the top right of Acasă: opens Profil.
+/// Your initial in the navigation bar of Azi: opens Profil.
+struct ProfileBarButton: View {
+    @Environment(AuthModel.self) private var auth
+    @Environment(AreaModel.self) private var area
+
+    var body: some View {
+        let initial = ProfileButton.initial(auth.account?.displayName)
+        Button { area.profileOpen = true } label: {
+            if initial.isEmpty {
+                Image(systemName: "person")
+            } else {
+                Text(initial).font(.headline).frame(minWidth: 24)
+            }
+        }
+        .accessibilityLabel("Profil")
+    }
+}
+
+/// Your initial in a round button at the top right of Povești: opens Profil.
 struct ProfileButton: View {
     @Environment(AuthModel.self) private var auth
     @Environment(AreaModel.self) private var area

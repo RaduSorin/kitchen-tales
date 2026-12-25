@@ -368,8 +368,23 @@ final class StoryPlayer {
 
     /// ⏮: the start of this story, or (in its first 5 seconds) the story heard before it.
     func previous() async {
-        guard let current, let store else { return }
         if position > 5 { seek(to: 0); return }
+        await goBack()
+    }
+
+    /// The story heard before this one, or the one before it in the folder: what `goBack` starts.
+    var preceding: Story? {
+        guard let current else { return nil }
+        for id in history.reversed() where id != current.id {
+            if let s = visible(id) ?? queue.first(where: { $0.id == id }) { return s }
+        }
+        guard let i = queue.firstIndex(where: { $0.id == current.id }), i > 0 else { return nil }
+        return queue[i - 1]
+    }
+
+    /// The story before this one, from any point of the story playing now.
+    func goBack() async {
+        guard let current, let store else { return }
         while let id = history.popLast() {
             if id != current.id, let s = visible(id) ?? queue.first(where: { $0.id == id }) {
                 await start(s, queue: nil, store: store, origin: .back, continued: false)
@@ -458,8 +473,8 @@ final class StoryPlayer {
     /// The short message after adding a story ("Urmează după povestea asta").
     nonisolated static func message(_ result: QueueResult, playing: Bool) -> String {
         switch result {
-        case .first: playing ? "Urmează după povestea asta" : "Prima în coadă. O găsești pe Acasă."
-        case .added: playing ? "Adăugată la coadă" : "Adăugată la coadă. O găsești pe Acasă."
+        case .first: playing ? "Urmează după povestea asta" : "Prima în coadă. O găsești în Povești."
+        case .added: playing ? "Adăugată la coadă" : "Adăugată la coadă. O găsești în Povești."
         case .alreadyThere: "E deja în coadă"
         case .playingNow: "Se ascultă acum"
         case .kidFull: "Ai ales deja \(UpNext.kidLimit) povești"

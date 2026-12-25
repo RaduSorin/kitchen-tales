@@ -63,7 +63,7 @@ final class SystemQATests: QABase {
     func testX01b_EmptyStoryWidget() {
         launch(area: "stories", tab: "library")
         expect("Bibliotecă", .staticText)
-        tab("Acasă")
+        tab("Azi")
         expect("Cumpărături", .button, exact: false)
         openLink("kitchentales://stories")
         expect("Caută o poveste", .button)
@@ -137,7 +137,7 @@ final class SystemQATests: QABase {
         shot("after-background")
         check(el("Aladdin", .staticText).exists, "player still shows Aladdin after going to the background and back")
         swipeDownToClose()
-        tab("Acasă")
+        tab("Azi")
         settle(1)
         tab("Rețete")
         tap("Roșii umplute", .any, exact: false)

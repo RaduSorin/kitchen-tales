@@ -140,4 +140,17 @@ struct RecipeRedesignTests {
         #expect(WeekText.cardMeta(minutes: nil, servings: nil) == "")
         #expect(WeekText.date(tuesday).hasPrefix("22 dec"))
     }
+
+    @Test func dishDeckLeavesTheNextDishInSight() {
+        #expect(DishDeck<HeroSlide, EmptyView>.cardWidth(page: 390, count: 3) == 334)
+        #expect(DishDeck<HeroSlide, EmptyView>.cardWidth(page: 390, count: 1) == 358)
+        #expect(DishDeck<HeroSlide, EmptyView>.cardWidth(page: 1000, count: 2) == 460)
+        #expect(DishDeck<HeroSlide, EmptyView>.cardWidth(page: 0, count: 2) == 0)
+        #expect(DishCard<EmptyView>.height(360) == 400)
+    }
+
+    @Test func caloriesStandOnOneRow() {
+        let n = Nutrition(kcal: 289.6, protein: 18, carbs: 24, fat: 13)
+        #expect(RecipeFactsView.calories(n) == "290 kcal pe porție")
+    }
 }

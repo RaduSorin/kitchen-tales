@@ -47,7 +47,7 @@ final class StoriesQATests: QABase {
         shot("stories-tonight")
         tap("Bibliotecă", .button)
         expect("Bibliotecă", .staticText)
-        tab("Acasă")
+        tab("Azi")
         expect("Cumpărături", .button, exact: false)
         tab("Rețete")
         shot("switched-to-recipes")
@@ -170,7 +170,7 @@ final class StoriesQATests: QABase {
         shot("player-swiped-down")
         expectGone("Minimizează playerul", .button)
         // The mini-player stays on the recipes side too.
-        tab("Acasă")
+        tab("Azi")
         tab("Rețete")
         settle(1)
         shot("mini-player-on-recipes")

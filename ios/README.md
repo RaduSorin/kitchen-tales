@@ -72,6 +72,9 @@ Every screen uses the same few values (`Design/Theme.swift`, `AppFont.swift`, `F
 - One shadow, `softShadow()`. Books, badges and sticky notes keep their own.
 - The drawn paper (`paperGround()`, stories: `storyPaper()`) is the ground of every screen. Only the cook
   mode steps sit on a plain one, and the player on the blurred colours of its cover (`PlayerGround`).
+- Movement: springs without bounce, a little of it only after a flick. What a finger drags stays under it and
+  can be caught on its way (`CoverSwipe`, `PlayerQueue`, `PlayerSlide`), a page leaves the way it came, and dish
+  photos grow into their recipe (`recipeZoomSource`). With Reduce Motion these fade or jump.
 - SF Symbols for interface icons, `basket` for shopping, and the word "Dosar" for a story folder.
 
 ## Building on a Mac (optional)

@@ -1,10 +1,29 @@
 import CoreImage
 import SwiftUI
 
-/// The player's ground: the cover's own colours, blurred over the whole page.
+/// The colours of one story in the player's ground, and how much of them shows.
+struct GlowLayer: Identifiable {
+    let story: Story
+    let light: CoverLight?
+    /// 1 for the story playing; a neighbour's grows as its cover is dragged in.
+    let strength: Double
+    let front: Bool
+    var id: String { story.id }
+
+    /// The neighbour coming in covers the story playing by as much as the covers have moved.
+    static func strength(place: Int, shift: CGFloat, step: CGFloat) -> Double {
+        if place == 0 { return 1 }
+        guard step > 0 else { return 0 }
+        return min(1, max(0, Double(-shift * CGFloat(place) / step)))
+    }
+}
+
+/// The player's ground: the cover's own colours, blurred over the whole page. While a cover is
+/// dragged the colours of the next one come in with it.
 struct PlayerGround: View {
-    let scene: CoverScene
-    let glow: CoverLight?
+    let layers: [GlowLayer]
+    /// The story changed under the finger, so its colours are already here.
+    let dragged: Bool
     @Environment(\.accessibilityReduceTransparency) private var opaque
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorSchemeContrast) private var contrast
@@ -13,20 +32,40 @@ struct PlayerGround: View {
         if opaque || contrast == .increased {
             FamilyPaper(palette: .stories).ignoresSafeArea()
         } else {
+            let change: Animation? = dragged || reduceMotion ? nil : .easeInOut(duration: 0.8)
             ZStack {
-                drawn
-                if let glow {
-                    Color.clear
-                        .overlay { picture(glow) }
-                        .clipped()
-                        .id(glow.id)
-                        .transition(.opacity)
+                Color.black
+                ForEach(layers) { layer in
+                    StoryGlow(scene: CoverScene.of(layer.story), glow: layer.light)
+                        .opacity(layer.strength)
+                        .zIndex(layer.front ? 1 : 0)
                 }
             }
-            .animation(reduceMotion ? nil : .easeInOut(duration: 0.8), value: glow?.id)
+            .animation(change, value: layers.first?.id)
             .ignoresSafeArea()
             .accessibilityHidden(true)
         }
+    }
+}
+
+/// One cover's colours over the whole page.
+private struct StoryGlow: View {
+    let scene: CoverScene
+    let glow: CoverLight?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        ZStack {
+            drawn
+            if let glow {
+                Color.clear
+                    .overlay { picture(glow) }
+                    .clipped()
+                    .id(glow.id)
+                    .transition(.opacity)
+            }
+        }
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.8), value: glow?.id)
     }
 
     /// A story without a picture glows from the colours of its drawn cover.

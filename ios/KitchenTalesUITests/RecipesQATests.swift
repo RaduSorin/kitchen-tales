@@ -59,7 +59,7 @@ final class RecipesQATests: QABase {
         tab("Rețete")
         shot("home-caiet")
         expect("Din colecția mea", .staticText)
-        tab("Acasă")
+        tab("Azi")
         expect("Săptămâna mea", .staticText, "returning to Acasă keeps the week open")
         goBack()
         tap("Cumpărături", .button, exact: false)
@@ -145,7 +145,7 @@ final class RecipesQATests: QABase {
         check(added3, "ticked ingredient is left out: expected 'Am pus 3 ingrediente' (3 new of 4, one ticked), got \(added4 ? "'Am pus 4'" : "other")")
         // The real proof: is the ticked "3 linguri orez" on the shopping list?
         goBack()
-        tab("Acasă")
+        tab("Azi")
         tap("Cumpărături", .button, exact: false)
         expect("Cumpărături", .staticText)
         settle(1)

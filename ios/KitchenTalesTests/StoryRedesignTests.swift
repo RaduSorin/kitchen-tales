@@ -115,4 +115,47 @@ struct StoryRedesignTests {
         #expect(LibraryView.cardCovers([plain, painted[0]]).map(\.id) == ["a", "plain"])
         #expect(LibraryView.cardCovers([]).isEmpty)
     }
+
+    @Test func coverSwipeGoesWhereTheFingerSendsIt() {
+        let step = CoverSwipe.step(side: 326, width: 390)
+        #expect(step == 366)
+        func target(_ move: CGFloat, _ predicted: CGFloat, next: Bool = true, back: Bool = true) -> Int {
+            CoverSwipe.target(move, predicted: predicted, step: step, hasNext: next, hasBack: back)
+        }
+        // A short flick goes on, a slow short drag falls back, and so does one that turned round.
+        #expect(target(-60, -300) == 1)
+        #expect(target(-60, -80) == 0)
+        #expect(target(-220, 40) == 0)
+        #expect(target(200, 260) == -1)
+        #expect(target(-300, -400, next: false) == 0)
+        #expect(target(300, 400, back: false) == 0)
+        // Free on both sides, soft where there is no story.
+        #expect(CoverSwipe.shift(-100, step: step, hasNext: true, hasBack: false) == -100)
+        let soft = CoverSwipe.shift(100, step: step, hasNext: true, hasBack: false)
+        #expect(soft > 0 && soft < 60)
+    }
+
+    @Test func coversAroundTheStoryAreThereOnce() {
+        let a = Story(id: "a", title: "A", emoji: ""), b = Story(id: "b", title: "B", emoji: "")
+        let c = Story(id: "c", title: "C", emoji: "")
+        #expect(CoverPlace.around(b, before: a, after: c).map(\.place) == [0, 1, -1])
+        #expect(CoverPlace.around(a, before: b, after: b).map(\.id) == ["a", "b"])
+        #expect(CoverPlace.around(a, before: nil, after: nil).map(\.id) == ["a"])
+    }
+
+    @Test func glowFollowsTheCover() {
+        #expect(GlowLayer.strength(place: 0, shift: -100, step: 200) == 1)
+        #expect(GlowLayer.strength(place: 1, shift: -100, step: 200) == 0.5)
+        #expect(GlowLayer.strength(place: -1, shift: -100, step: 200) == 0)
+        #expect(GlowLayer.strength(place: -1, shift: 200, step: 200) == 1)
+    }
+
+    @Test func queuePanelAndTimelineFollowTheFinger() {
+        #expect(PlayerQueue.opens(drop: 100, height: 600))
+        #expect(!PlayerQueue.opens(drop: 400, height: 600))
+        #expect(SeekMath.x(from: 50, total: 100, width: 300, move: 30) == 180)
+        #expect(SeekMath.over(-20, width: 300) == -20)
+        #expect(SeekMath.over(320, width: 300) == 20)
+        #expect(SeekMath.over(150, width: 300) == 0)
+    }
 }

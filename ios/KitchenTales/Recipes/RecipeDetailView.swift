@@ -24,6 +24,7 @@ struct RecipeDetailView: View {
     @State private var savingLog = false
     @State private var listFailed = false
     @State private var noteFailed = false
+    @State private var pageWidth: CGFloat = 0
 
     var body: some View {
         if let recipe = store.recipe(recipeId) {
@@ -98,36 +99,42 @@ struct RecipeDetailView: View {
 
     private func scroll(_ r: Recipe, photo: Bool) -> some View {
         let edges: Edge.Set = photo ? .top : []
-        let limit: CGFloat = photo ? 220 : 50
+        let tall = min(DishCard<EmptyView>.height(pageWidth), 520)
+        let limit: CGFloat = photo ? max(50, tall - 130) : 50
         return ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 if photo {
                     RecipePhoto(recipe: r, cornerRadius: 0)
                         .frame(maxWidth: .infinity)
-                        .frame(height: 262)
+                        .frame(height: tall)
                         .overlay {
-                            LinearGradient(colors: [.black.opacity(0.72), .clear], startPoint: .top, endPoint: .bottom)
+                            LinearGradient(colors: [.black.opacity(0.6), .clear], startPoint: .top, endPoint: .center)
                         }
+                    details(r).familyPanel(.kitchen)
+                } else {
+                    details(r).padding(FamilyLayout.gutter).padding(.bottom, 16)
                 }
-                VStack(alignment: .leading, spacing: 16) {
-                    header(r)
-                    FamilyLoadNotice(state: store.recipeState, subject: "rețetele") { await store.refresh() }
-                    sections
-                    switch tab {
-                    case .ingredients: ingredients(r)
-                    case .steps: steps(r)
-                    case .notes: notes(r)
-                    }
-                }
-                .tint(Theme.accent)
-                .padding(FamilyLayout.gutter)
-                .padding(.bottom, 16)
             }
         }
         .ignoresSafeArea(edges: edges)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { pageWidth = $0 }
         .onScrollGeometryChange(for: Bool.self) {
             $0.contentOffset.y + $0.contentInsets.top > limit
         } action: { _, now in scrolled = now }
+    }
+
+    private func details(_ r: Recipe) -> some View {
+        VStack(alignment: .leading, spacing: 16) {
+            header(r)
+            FamilyLoadNotice(state: store.recipeState, subject: "rețetele") { await store.refresh() }
+            sections
+            switch tab {
+            case .ingredients: ingredients(r)
+            case .steps: steps(r)
+            case .notes: notes(r)
+            }
+        }
+        .tint(Theme.accent)
     }
 
     @ViewBuilder private func barButtons(_ r: Recipe) -> some View {
@@ -159,12 +166,18 @@ struct RecipeDetailView: View {
                 .padding(.horizontal, 16).padding(.vertical, 8)
                 .frame(maxWidth: .infinity, minHeight: 52)
                 .foregroundStyle(Theme.onAccent)
-                .background(Theme.accent, in: RoundedRectangle(cornerRadius: Theme.Radius.card))
+                .background(Theme.accent, in: Capsule())
+                .softShadow()
         }
         .buttonStyle(PressableStyle())
         .accessibilityIdentifier("recipe.cook")
         .padding(.horizontal, FamilyLayout.gutter).padding(.vertical, 8)
-        .background(Theme.background)
+        // The page fades out under the floating button instead of stopping at a bar.
+        .background {
+            LinearGradient(colors: [Theme.background.opacity(0), Theme.background], startPoint: .top, endPoint: .center)
+                .ignoresSafeArea(edges: .bottom)
+                .allowsHitTesting(false)
+        }
     }
 
     private var sections: some View {
@@ -178,10 +191,15 @@ struct RecipeDetailView: View {
                 .foregroundStyle(Theme.text)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 24) { timeAndServings(r) }
-                VStack(alignment: .leading, spacing: 8) { timeAndServings(r) }
+            if let time = RecipeTile.time(r) {
+                HStack(spacing: 8) {
+                    Image(systemName: "clock").accessibilityHidden(true)
+                    Text(time)
+                }
+                .font(.ktBodyEmphasis)
+                .foregroundStyle(Theme.text)
             }
+            RecipeAllergenLine(recipe: r)
             if !r.mine, let from = Self.from(r) {
                 Text(from).font(.ktFootnote).foregroundStyle(Theme.muted)
             }
@@ -197,16 +215,8 @@ struct RecipeDetailView: View {
         }
     }
 
-    @ViewBuilder private func timeAndServings(_ r: Recipe) -> some View {
-        if let time = RecipeTile.time(r) {
-            HStack(spacing: 8) {
-                Image(systemName: "clock").accessibilityHidden(true)
-                Text(time)
-            }
-            .font(.subheadline)
-            .foregroundStyle(Theme.text)
-            .fixedSize()
-        }
+    /// Right above the amounts it changes.
+    @ViewBuilder private func portionsRow(_ r: Recipe) -> some View {
         if let base = r.servings, base > 0 {
             ServingsStepper(servings: servings ?? base) { value in
                 servings = value
@@ -321,14 +331,14 @@ struct RecipeDetailView: View {
         let factor = RecipeText.servingFactor(base: r.servings, selected: servings)
         let left = RecipeText.shoppingIngredients(r.ingredients, excluding: ticked).count
         return VStack(alignment: .leading, spacing: 16) {
-            RecipeFactsView(recipe: r, servings: servings)
             RecipeDietNotice(recipe: r)
+            portionsRow(r)
             if RecipeText.shoppingIngredients(r.ingredients).isEmpty {
                 Text("Rețeta nu are ingrediente.").font(.ktCallout).foregroundStyle(Theme.muted)
             } else {
+                ingredientRows(r, factor: factor).recipeSheet().disabled(adding)
                 Text("Bifează ce ai deja acasă")
                     .font(.ktFootnote).foregroundStyle(Theme.muted)
-                ingredientRows(r, factor: factor).disabled(adding)
                 if listFailed {
                     Label("Nu am putut actualiza lista. Selecția ta s-a păstrat.", systemImage: "exclamationmark.circle")
                         .foregroundStyle(Theme.danger)
@@ -346,6 +356,7 @@ struct RecipeDetailView: View {
                 .disabled(left == 0 || adding)
                 .accessibilityIdentifier("recipe.shopping")
             }
+            RecipeFactsView(recipe: r, servings: servings)
         }
     }
 
@@ -407,6 +418,7 @@ struct RecipeDetailView: View {
                     .accessibilityAddTraits(isDone ? .isSelected : [])
                 }
             }
+            .recipeSheet()
         }
     }
 
@@ -626,7 +638,18 @@ struct Pill: View {
     }
 }
 
-/// "4 porții − +", next to the cooking time.
+private extension View {
+    /// The light sheet under the ingredients and the steps, so the drawn paper stays off the text.
+    func recipeSheet() -> some View {
+        self.padding(.horizontal, 16)
+            .padding(.vertical, 4)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.sheet, style: .continuous))
+            .softShadow()
+    }
+}
+
+/// "4 porții" on the left and − + on the right, above the ingredients.
 struct ServingsStepper: View {
     let servings: Int
     let change: (Int) -> Void
@@ -634,9 +657,11 @@ struct ServingsStepper: View {
     var body: some View {
         HStack(spacing: 8) {
             Text(RecipeDetailView.portions(servings))
-                .font(.subheadline).foregroundStyle(Theme.text)
+                .font(.ktTitle3).foregroundStyle(Theme.text)
                 .monospacedDigit()
-                .fixedSize()
+                .contentTransition(.numericText(value: Double(servings)))
+                .animation(.snappy(duration: 0.25), value: servings)
+                .frame(maxWidth: .infinity, alignment: .leading)
             HStack(spacing: 0) {
                 button("minus", label: "Mai puține porții", enabled: servings > 1) { change(servings - 1) }
                 Rectangle().fill(Theme.border).frame(width: 1, height: 24).accessibilityHidden(true)

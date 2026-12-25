@@ -10,6 +10,7 @@ struct RecipesTabRoot: View {
             RecipeListView()
                 .recipeDestinations()
         }
+        .recipeZoomSpace()
     }
 }
 

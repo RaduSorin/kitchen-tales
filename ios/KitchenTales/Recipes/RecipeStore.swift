@@ -103,18 +103,21 @@ final class RecipeStore {
         return Date().timeIntervalSince(date) < 7 * 86400
     }
 
-    /// The hero on Acasă: the recipe being cooked, today's plan, then the newest.
+    /// The dishes on top of Azi: the recipe being cooked and today's plan, else the newest.
     var heroSlides: [HeroSlide] {
         var slides: [HeroSlide] = []
         func add(_ r: Recipe?, _ kind: HeroSlide.Kind) {
-            guard let r, !slides.contains(where: { $0.recipe.id == r.id }), slides.count < 3 else { return }
+            guard let r, !slides.contains(where: { $0.recipe.id == r.id }), slides.count < 6 else { return }
             slides.append(HeroSlide(recipe: r, kind: kind))
         }
         if let last = CookProgress.last, let step = CookProgress.step(last), let r = recipe(last) {
             add(r, .cooking(step: step))
         }
-        add(today.first, .planned)
-        for r in recipes { add(r, slides.isEmpty || recipes.first?.id == r.id ? .newest : .fromBook) }
+        for r in today { add(r, .planned) }
+        // Today's menu stands alone; the notebook fills in only while there is none.
+        if today.isEmpty {
+            for r in recipes.prefix(4) where slides.count < 3 { add(r, slides.isEmpty || recipes.first?.id == r.id ? .newest : .fromBook) }
+        }
         return slides
     }
 
@@ -619,7 +622,7 @@ final class RecipeStore {
     }
 }
 
-/// One page of the hero on Acasă.
+/// One dish on top of Azi.
 struct HeroSlide: Identifiable, Hashable {
     enum Kind: Hashable { case cooking(step: Int), planned, newest, fromBook }
     let recipe: Recipe
@@ -634,6 +637,12 @@ struct HeroSlide: Identifiable, Hashable {
         case .newest: return "Adăugată recent" + time
         case .fromBook: return "Din caietul tău" + time
         }
+    }
+
+    /// Under the name on the photo: where cooking stopped, else the time.
+    var cardNote: String? {
+        if case .cooking(let step) = kind { return "Pasul \(step + 1)" }
+        return RecipeTile.time(recipe)
     }
 
     var primary: String {

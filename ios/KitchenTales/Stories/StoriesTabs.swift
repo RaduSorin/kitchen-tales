@@ -177,17 +177,6 @@ private struct MiniPlayerInset: ViewModifier {
     }
 }
 
-private struct PlayerPage: ViewModifier {
-    @Environment(StoryPlayer.self) private var player
-
-    func body(content: Content) -> some View {
-        @Bindable var player = player
-        content.fullScreenCover(isPresented: $player.showsPlayer) {
-            PlayerView().volumeCapNotice()
-        }
-    }
-}
-
 enum MiniPlayerLayout: Equatable {
     case compact, regular, stacked
 

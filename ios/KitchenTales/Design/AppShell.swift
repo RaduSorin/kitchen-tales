@@ -94,18 +94,12 @@ struct ProfileButton: View {
     }
 }
 
-/// "+" at the top of Acasă on the stories side: opens Poveste nouă (not in kid mode).
-struct AddStoryButton: View {
+/// "+" in the bar of Povești: opens Poveste nouă (not in kid mode).
+struct AddStoryBarButton: View {
     @Environment(AreaModel.self) private var area
-    @Environment(KidMode.self) private var kid
 
     var body: some View {
-        if !kid.active {
-            Button { area.addingStory = true } label: {
-                Image(systemName: "plus").familyCircle(.stories)
-            }
-            .buttonStyle(PressableStyle())
+        Button { area.addingStory = true } label: { Image(systemName: "plus") }
             .accessibilityLabel("Poveste nouă")
-        }
     }
 }

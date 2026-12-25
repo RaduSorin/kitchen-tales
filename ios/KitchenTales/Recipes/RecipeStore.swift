@@ -574,6 +574,20 @@ final class RecipeStore {
         }
     }
 
+    /// Puts back lines just deleted ("Anulează"), with their recipe and their place.
+    func restoreShopping(_ lines: [ShoppingLine], at index: Int) async -> Bool {
+        let space = mySpace()
+        return await change({ shopping.insert(contentsOf: lines, at: min(max(0, index), shopping.count)) }) {
+            guard let space else { throw BackendError.notConfigured }
+            for line in lines {
+                var input: [String: Any] = ["id": line.id, "text": line.text, "checked": line.checked, "spaceGroups": [space]]
+                if let id = line.recipeId { input["recipeId"] = id }
+                if let title = line.recipeTitle { input["recipeTitle"] = title }
+                try await mutate("createShoppingItem", "CreateShoppingItemInput", input)
+            }
+        }
+    }
+
     /// The last day each recipe was cooked ("gătită acum 2 săpt.").
     func lastCooked(_ recipeId: String) -> String? { log(recipeId)?.cooked.max() }
 

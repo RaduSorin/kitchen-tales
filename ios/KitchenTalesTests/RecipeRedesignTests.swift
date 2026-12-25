@@ -154,4 +154,31 @@ struct RecipeRedesignTests {
         let n = Nutrition(kcal: 289.6, protein: 18, carbs: 24, fat: 13)
         #expect(RecipeFactsView.calories(n) == "290 kcal pe porție")
     }
+
+    @Test func aCarriedDishLandsOnTheColumnUnderTheFinger() {
+        #expect(WeekView.column(at: 10, page: 390, count: 3) == 0)
+        #expect(WeekView.column(at: 200, page: 390, count: 3) == 1)
+        #expect(WeekView.column(at: 389, page: 390, count: 3) == 2)
+        #expect(WeekView.column(at: 500, page: 390, count: 3) == 2)
+        #expect(WeekView.column(at: -5, page: 390, count: 3) == 0)
+        #expect(WeekView.column(at: 50, page: 0, count: 3) == 0)
+        // Held at an edge, the days turn.
+        #expect(WeekView.edgeSide(10, page: 390) == -1)
+        #expect(WeekView.edgeSide(200, page: 390) == 0)
+        #expect(WeekView.edgeSide(380, page: 390) == 1)
+    }
+
+    @Test func undoRunsOnceAndClearsTheMessage() {
+        let kitchen = KitchenModel()
+        var undone = 0
+        kitchen.say("Am șters 2 cepe") { undone += 1 }
+        #expect(kitchen.toast == "Am șters 2 cepe")
+        kitchen.undoToast()
+        kitchen.undoToast()
+        #expect(undone == 1)
+        #expect(kitchen.toast == nil)
+        // A later message has no way back of its own.
+        kitchen.say("Am golit coșul")
+        #expect(kitchen.toastUndo == nil)
+    }
 }

@@ -204,7 +204,7 @@ struct RecipesHomeView: View {
         if !recent.isEmpty {
             VStack(alignment: .leading, spacing: 16) {
                 Text("Adăugate recent").font(.ktTitle2).foregroundStyle(Theme.text).accessibilityAddTraits(.isHeader)
-                RecipeGrid(recipes: Array(recent.prefix(4)))
+                RecipeGrid(recipes: Array(recent.prefix(4)), place: "recent")
             }
         }
     }
@@ -351,7 +351,9 @@ private struct TodayIdeasGroup: View {
 
     private func card(_ recipe: Recipe) -> some View {
         ZStack(alignment: .topTrailing) {
-            NavigationLink(value: RecipeRoute.recipe(recipe.id)) { RecipeTile(recipe: recipe) }
+            NavigationLink(value: RecipeRoute.recipe(recipe.id, from: "idea-" + recipe.id)) {
+                RecipeTile(recipe: recipe).environment(\.zoomKey, "idea-" + recipe.id)
+            }
                 .buttonStyle(PressableStyle())
                 .recipeContextMenu(recipe)
             Button { add(recipe) } label: { Image(systemName: "plus").recipeCornerCircle() }

@@ -117,6 +117,7 @@ struct DishPill: ViewModifier {
 struct DishDeck<Item: Identifiable, Card: View>: View where Item.ID == String {
     let items: [Item]
     let pageWidth: CGFloat
+    var ink: Color = Theme.text
     @ViewBuilder let card: (Item, CGFloat) -> Card
     @State private var shown: String?
 
@@ -153,7 +154,7 @@ struct DishDeck<Item: Identifiable, Card: View>: View where Item.ID == String {
         HStack(spacing: 8) {
             ForEach(items) { item in
                 let on = item.id == current
-                Capsule().fill(Theme.text.opacity(on ? 0.9 : 0.25)).frame(width: on ? 18 : 6, height: 6)
+                Capsule().fill(ink.opacity(on ? 0.9 : 0.25)).frame(width: on ? 18 : 6, height: 6)
             }
         }
         .animation(.snappy(duration: 0.25), value: current)

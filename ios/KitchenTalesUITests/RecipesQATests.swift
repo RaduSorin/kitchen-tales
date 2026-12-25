@@ -415,7 +415,7 @@ final class RecipesQATests: QABase {
         tap("Detergent de vase", .button)
         settle(1)
         shot("list-ticked")
-        expect("3 în coș", .any, exact: false, "basket shows 3 after ticking one")
+        expect("În coș · 3", .button, "basket shows 3 after ticking one")
 
         tap("Pe rețete", .button)
         shot("list-by-recipe")

@@ -5,12 +5,14 @@ import SwiftUI
 /// A story to push onto a NavigationStack.
 struct StoryRoute: Hashable {
     let id: String
+    /// Names the cover the page grows out of (`zoomPicture`), nil for a plain push.
+    var from: String? = nil
 }
 
 extension View {
     /// Lets a NavigationStack open a story's page (`NavigationLink(value: StoryRoute(...))`).
     func storyDetailDestination() -> some View {
-        navigationDestination(for: StoryRoute.self) { StoryDetailView(storyId: $0.id) }
+        navigationDestination(for: StoryRoute.self) { StoryDetailView(storyId: $0.id).recipeZoomPage($0.from) }
     }
 }
 
@@ -18,6 +20,8 @@ extension View {
 struct StoryOpenLink<Label: View>: View {
     let story: Story
     let queue: [Story]
+    /// Where on the page the cover is, since a story can be there twice. Unique in the stack.
+    var place: String? = nil
     @ViewBuilder var label: () -> Label
     @Environment(StoryStore.self) private var store
     @Environment(StoryPlayer.self) private var player
@@ -30,7 +34,8 @@ struct StoryOpenLink<Label: View>: View {
                 player.showsPlayer = true
             } label: { label() }
         } else {
-            NavigationLink(value: StoryRoute(id: story.id)) { label() }
+            let key = place.map { $0 + "-" + story.id }
+            NavigationLink(value: StoryRoute(id: story.id, from: key)) { label().environment(\.zoomKey, key) }
         }
     }
 }
@@ -86,7 +91,9 @@ struct StoryDetailView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var text: String?
     @State private var reading = false
-
+    /// Past the cover: the bar gets its background and the story's name.
+    @State private var scrolled = false
+    @State private var pageWidth: CGFloat = 0
     @Environment(\.dynamicTypeSize) private var size
 
     var body: some View {
@@ -110,58 +117,86 @@ struct StoryDetailView: View {
     }
 
     private func page(_ story: Story) -> some View {
-        let folder = StoryLibrary.folderOf(story)
-        let siblings = Self.folderStories(store.stories, of: story)
+        let clearBar = !scrolled
+        return scroll(story)
+            .modifier(ClearTopEdge(clear: clearBar))
+            .storyPaper()
+            .navigationTitle(scrolled ? story.title : "")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) { favoriteButton(story) }
+                ToolbarItem(placement: .topBarTrailing) { StoryMoreMenu(story: story) }
+            }
+            .toolbarBackground(clearBar ? .hidden : .visible, for: .navigationBar)
+            .toolbarColorScheme(clearBar ? .dark : nil, for: .navigationBar)
+            .tint(clearBar ? Color.white : FamilyPalette.stories.accent)
+            .sheet(isPresented: $reading) { StoryTextSheet(story: story) }
+            .task(id: story.id) {
+                text = nil
+                text = await store.text(of: story.id)
+            }
+    }
+
+    /// The cover fills the top of the page and the rest comes up over its lower edge.
+    private func scroll(_ story: Story) -> some View {
+        let tall = min(pageWidth, size.isAccessibilitySize ? 240 : 480)
+        let limit = max(50, tall - 130)
         return ScrollView {
             VStack(spacing: 0) {
-                let edge: CGFloat = size.isAccessibilitySize ? 140 : 226
-                StoryCover(story: story, cornerRadius: 24)
-                    .frame(width: edge, height: edge)
-                    .softShadow()
-                    .accessibilityHidden(true)
-                    .padding(.top, 16)
-                Text(story.title)
-                    .font(.ktLargeTitle)
-                    .foregroundStyle(FamilyPalette.stories.ink)
-                    .multilineTextAlignment(.center)
-                    .padding(.top, 24)
-                    .accessibilityAddTraits(.isHeader)
-                let meta = Self.meta(story)
-                if !meta.isEmpty {
-                    Text(meta).font(.ktCallout).foregroundStyle(FamilyPalette.stories.muted)
-                        .padding(.top, 8)
-                }
-                VStack(spacing: 8) {
-                    StoryDetailPlayButton(story: story, queue: siblings)
-                    if text?.isEmpty == false {
-                        Button { reading = true } label: { Label("Citește tu", systemImage: "book") }
-                            .buttonStyle(StoryActionStyle(primary: false))
+                Color.clear
+                    .frame(maxWidth: .infinity)
+                    .frame(height: tall)
+                    .overlay { StoryCover(story: story, cornerRadius: 0) }
+                    .clipped()
+                    .overlay {
+                        LinearGradient(colors: [.black.opacity(0.55), .clear], startPoint: .top, endPoint: .center)
                     }
-                }
-                .padding(.top, 24)
-                if let p = StoryProgress.of(story) {
-                    StoryProgressLine(value: p).padding(.horizontal, 8).padding(.top, 8)
-                }
-                about
-                actions(story)
-                    .padding(.top, 24)
-                more(story, siblings: siblings, folder: folder)
+                    .accessibilityHidden(true)
+                details(story)
+                    .tint(FamilyPalette.stories.accent)
+                    .familyPanel(.stories)
             }
-            .padding(.horizontal, 16)
-            .padding(.bottom, 32)
         }
         .scrollIndicators(.hidden)
-        .storyPaper()
-        .navigationTitle(folder)
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) { favoriteButton(story) }
-            ToolbarItem(placement: .topBarTrailing) { StoryMoreMenu(story: story) }
+        .ignoresSafeArea(edges: .top)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { pageWidth = $0 }
+        .onScrollGeometryChange(for: Bool.self) {
+            $0.contentOffset.y + $0.contentInsets.top > limit
+        } action: { _, now in scrolled = now }
+    }
+
+    private func details(_ story: Story) -> some View {
+        let folder = StoryLibrary.folderOf(story)
+        let siblings = Self.folderStories(store.stories, of: story)
+        return VStack(alignment: .leading, spacing: 0) {
+            titles(story, folder: folder)
+            VStack(spacing: 8) {
+                StoryDetailPlayButton(story: story, queue: siblings)
+                if text?.isEmpty == false {
+                    Button { reading = true } label: { Label("Citește tu", systemImage: "book") }
+                        .buttonStyle(StoryActionStyle(primary: false))
+                }
+            }
+            .padding(.top, 16)
+            if let p = StoryProgress.of(story) {
+                StoryProgressLine(value: p).padding(.horizontal, 8).padding(.top, 8)
+            }
+            about
+            actions(story)
+                .padding(.top, 24)
+            more(story, siblings: siblings, folder: folder)
         }
-        .sheet(isPresented: $reading) { StoryTextSheet(story: story) }
-        .task(id: story.id) {
-            text = nil
-            text = await store.text(of: story.id)
+    }
+
+    private func titles(_ story: Story, folder: String) -> some View {
+        let meta = [folder, Self.meta(story)].filter { !$0.isEmpty }.joined(separator: " · ")
+        return VStack(alignment: .leading, spacing: 4) {
+            Text(story.title)
+                .font(.ktLargeTitle)
+                .foregroundStyle(FamilyPalette.stories.ink)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
+            Text(meta).font(.ktCallout).foregroundStyle(FamilyPalette.stories.muted)
         }
     }
 

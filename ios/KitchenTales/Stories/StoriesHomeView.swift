@@ -13,6 +13,7 @@ extension View {
     }
 }
 
+/// The Povești tab: tonight's stories as large covers, then the library and the rows of covers.
 struct StoriesHomeView: View {
     var childLibrary: (() -> Void)? = nil
     var surprise: (() -> Void)? = nil
@@ -23,24 +24,16 @@ struct StoriesHomeView: View {
     @Environment(\.dynamicTypeSize) private var size
     @Binding var path: NavigationPath
     @State private var handledLaunch = false
+    @State private var pageWidth: CGFloat = 0
     private let palette = FamilyPalette.stories
 
     var body: some View {
         let slides = StoryHomePlan.slides(store.stories, child: profile.settings.childName, currentID: player.current?.id)
         NavigationStack(path: $path) {
-            ScrollView {
-                VStack(spacing: 0) {
-                    lead(slides)
-
-                    panel(slides)
-                }
-            }
-            .leadReachesTop()
-            .background(palette.paper.ignoresSafeArea())
-            .refreshable { await store.refresh() }
-            .navigationTitle("Povești")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar(.hidden, for: .navigationBar)
+            page(slides)
+            .navigationTitle(kid.active ? "Poveștile mele" : "Povești")
+            .navigationBarTitleDisplayMode(.large)
+            .toolbar { bar }
             .storyDestinations()
             .navigationDestination(for: StorySection.self) { section in
                 if !kid.active {
@@ -52,6 +45,7 @@ struct StoriesHomeView: View {
                 }
             }
         }
+        .recipeZoomSpace()
         .task {
             guard !kid.active, !handledLaunch, LaunchOptions.area == .stories else { return }
             handledLaunch = true
@@ -64,49 +58,58 @@ struct StoriesHomeView: View {
         }
     }
 
-    private func lead(_ slides: [StoryHomePlan.Slide]) -> some View {
-        FamilyLead(palette: .stories, title: kid.active ? "Poveștile mele" : "Povești") {
-            if let first = slides.first {
-                StoryCover(story: first.story, cornerRadius: 0).id(first.id)
-            } else {
-                Image(systemName: "moon.stars").font(.system(size: 80)).foregroundStyle(.white.opacity(0.35))
-            }
-        } tools: {
+    @ToolbarContentBuilder private var bar: some ToolbarContent {
+        ToolbarItemGroup(placement: .topBarTrailing) {
             if kid.active {
                 AlbumButton()
             } else {
-                NavigationLink(value: StorySection.search) {
-                    Image(systemName: "magnifyingglass").familyCircle(.stories)
-                }.accessibilityLabel("Caută o poveste")
-                AddStoryButton()
-            }
-        } detail: {
-            if let first = slides.first {
-                StoryLeadActions(slide: first, queue: slides.map(\.story))
+                NavigationLink(value: StorySection.search) { Image(systemName: "magnifyingglass") }
+                    .accessibilityLabel("Caută o poveste")
+                AddStoryBarButton()
+                ProfileBarButton()
             }
         }
     }
 
-    private func panel(_ slides: [StoryHomePlan.Slide]) -> some View {
-        VStack(alignment: .leading, spacing: FamilyLayout.section) {
+    private func page(_ slides: [StoryHomePlan.Slide]) -> some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: FamilyLayout.section) {
+                if !slides.isEmpty { deck(slides) }
+                rest(slides).padding(.horizontal, FamilyLayout.gutter)
+            }
+            .padding(.top, 8)
+            .padding(.bottom, 32)
+        }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { pageWidth = $0 }
+        .storyPaper()
+        .refreshable { await store.refresh() }
+    }
+
+    /// The story to go on with, tonight's and the newest, side by side.
+    private func deck(_ slides: [StoryHomePlan.Slide]) -> some View {
+        let queue = slides.map(\.story)
+        return DishDeck(items: slides, pageWidth: pageWidth, ink: palette.ink) { slide, width in
+            StorySlideCard(slide: slide, queue: queue, width: width)
+        }
+    }
+
+    private func rest(_ slides: [StoryHomePlan.Slide]) -> some View {
+        VStack(alignment: .leading, spacing: 32) {
             FamilyLoadNotice(state: store.storyState, subject: "poveștile", palette: .stories) { await store.refresh() }
             shortcuts
             if store.stories.isEmpty {
                 if store.storyState == .ready { emptyState }
             } else {
-                tonight(onTop: Set(slides.prefix(1).map(\.story.id)))
+                tonight(onTop: Set(slides.map(\.story.id)))
             }
             if !kid.active {
                 HStack(spacing: 16) {
                     AlbumButton()
                     Text("Insigne").font(.headline)
-                    Spacer()
-                    ProfileButton()
                 }
                 .foregroundStyle(palette.ink)
             }
         }
-        .familyPanel(palette)
     }
 
     private func openLibrary() {
@@ -121,28 +124,40 @@ struct StoriesHomeView: View {
                     .disabled(store.stories.isEmpty)
             }
         } else {
-            FamilyLayout.row(size) {
-                sectionLink(.library, title: "Bibliotecă", icon: "books.vertical")
-                sectionLink(.favorites, title: "Favorite", icon: "heart")
+            VStack(spacing: 0) {
+                NavigationLink(value: StorySection.library) {
+                    shortcut("books.vertical", "Bibliotecă", count(store.stories.count))
+                }
+                NotebookDivider(inset: size.isAccessibilitySize ? 0 : 60, palette: .stories)
+                NavigationLink(value: StorySection.favorites) {
+                    shortcut("heart", "Favorite", count(store.stories.filter(\.favorite).count))
+                }
+                NotebookDivider(inset: size.isAccessibilitySize ? 0 : 60, palette: .stories)
+                Button { Bedtime.shared.open() } label: { bedtimeShortcut }
             }
-            Button { Bedtime.shared.open() } label: {
-                let bedtime = Bedtime.shared.settings
-                FamilyShortcut(palette: .stories, icon: "moon.stars", title: "Noapte bună",
-                               subtitle: bedtime.enabled ? Self.subtitle(bedtime) : "Rutina de seară")
-            }.buttonStyle(PressableStyle())
+            .padding(.horizontal, 16)
+            .padding(.vertical, 4)
+            .background(palette.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.sheet, style: .continuous))
+            .softShadow()
+            .buttonStyle(PressableStyle())
         }
     }
 
-    private func sectionLink(_ section: StorySection, title: String, icon: String) -> some View {
-        NavigationLink(value: section) {
-            Label(title, systemImage: icon)
-                .font(.body)
-                .foregroundStyle(palette.accent)
-                .frame(maxWidth: .infinity, minHeight: 52)
-                .background(palette.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.card))
-                .overlay(RoundedRectangle(cornerRadius: Theme.Radius.card).strokeBorder(palette.ink.opacity(0.12)))
-        }
-        .buttonStyle(PressableStyle())
+    private var bedtimeShortcut: some View {
+        let bedtime = Bedtime.shared.settings
+        return shortcut("moon.stars", "Noapte bună", bedtime.enabled ? Self.subtitle(bedtime) : "Rutina de seară")
+    }
+
+    private func count(_ n: Int) -> String {
+        n == 0 ? "Nicio poveste încă" : n.ro("poveste", "povești")
+    }
+
+    /// VoiceOver reads the name first and the line under it as its value.
+    private func shortcut(_ icon: String, _ title: String, _ line: String) -> some View {
+        FamilyShortcut(palette: .stories, icon: icon, title: title, subtitle: line)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(title)
+            .accessibilityValue(line)
     }
 
     /// "diseară la 20:30, culcarea", or today's date when no bedtime is set.
@@ -230,56 +245,106 @@ struct FolderRow: View {
     }
 }
 
-private struct StoryLeadActions: View {
-    @Environment(KidMode.self) private var kid
+/// A story as one large cover with its name on it. A tap grows the cover into the story's page;
+/// the round button starts it.
+private struct StorySlideCard: View {
     let slide: StoryHomePlan.Slide
     let queue: [Story]
+    let width: CGFloat
     @Environment(StoryStore.self) private var store
     @Environment(StoryPlayer.self) private var player
     @Environment(\.dynamicTypeSize) private var size
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.accessibilityReduceTransparency) private var opaque
+
+    private var isCurrent: Bool { player.current?.id == slide.story.id }
+    private var playing: Bool { isCurrent && player.isPlaying }
+    private var stacked: Bool { size.isAccessibilitySize }
 
     var body: some View {
-        let story = slide.story
-        let isCurrent = player.current?.id == story.id
-        let playing = isCurrent && player.isPlaying
-        FamilyLayout.row(size) {
-            StoryOpenLink(story: story, queue: queue) {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text(slide.kicker).font(.footnote.bold()).textCase(.uppercase)
-                    Text(story.title).font(.ktTitle)
-                    if isCurrent, player.duration > 0 {
-                        ProgressView(value: min(1, max(0, player.position / player.duration)))
-                            .tint(FamilyPalette.coverGold)
-                        Text("\(clockTime(player.remaining)) rămase").font(.footnote.monospacedDigit())
-                    } else if let progress = slide.progress {
-                        ProgressView(value: progress).tint(FamilyPalette.coverGold)
-                    } else if let quote = StoryQuote.opening(story) {
-                        Text(quote).font(.subheadline).lineLimit(size.isAccessibilitySize ? nil : 2)
-                    } else if let minutes = story.minutesLabel {
-                        Text(minutes).font(.subheadline)
-                    }
-                }
-                .multilineTextAlignment(.leading)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(PressableStyle())
-            .storyContextMenu(story)
-            HStack(spacing: 4) {
-                if !kid.active { FavoriteButton(story: story).environment(\.colorScheme, .dark) }
-                Button {
-                    if isCurrent { player.togglePlay() }
-                    else {
-                        Task { await player.play(story, queue: queue, store: store) }
-                        player.showsPlayer = true
-                    }
-                } label: {
-                    Image(systemName: playing ? "pause.fill" : "play.fill").familyCircle(.stories, size: 48)
-                }
+        VStack(alignment: .leading, spacing: 8) {
+            StoryOpenLink(story: slide.story, queue: queue, place: "deck") { face }
                 .buttonStyle(PressableStyle())
-                .accessibilityLabel((playing ? "Pauză" : slide.action) + ", " + story.title)
+                .storyContextMenu(slide.story)
+                .overlay(alignment: .bottomTrailing) {
+                    if !stacked { playButton.padding(16) }
+                }
+            if stacked { playButton }
+        }
+        .frame(width: width)
+    }
+
+    private var face: some View {
+        let shape = RoundedRectangle(cornerRadius: Theme.Radius.sheet, style: .continuous)
+        return words
+            .padding(16)
+            .padding(.trailing, stacked ? 0 : 68)
+            .frame(width: width, alignment: .leading)
+            .frame(minHeight: width, alignment: .bottom)
+            .background { picture }
+            .clipShape(shape)
+            .contentShape(shape)
+            .zoomPicture(cornerRadius: Theme.Radius.sheet)
+            .softShadow()
+            .accessibilityElement(children: .combine)
+    }
+
+    private var words: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(slide.kicker).font(.footnote.bold()).foregroundStyle(FamilyPalette.coverGold)
+            Text(slide.story.title).font(.ktTitle).lineLimit(stacked ? nil : 3)
+            if isCurrent, player.duration > 0 {
+                progress(min(1, max(0, player.position / player.duration)))
+            } else if let part = slide.progress {
+                progress(part)
             }
         }
+        .multilineTextAlignment(.leading)
+        .foregroundStyle(.white)
+    }
+
+    private func progress(_ value: Double) -> some View {
+        ProgressView(value: value).tint(FamilyPalette.coverGold).padding(.top, 4)
+    }
+
+    private var picture: some View {
+        FamilyPalette.stories.photoInk
+            .overlay { StoryCover(story: slide.story, cornerRadius: 0) }
+            .overlay {
+                if opaque || contrast == .increased || stacked {
+                    FamilyPalette.stories.photoInk.opacity(0.88)
+                } else {
+                    shade
+                }
+            }
+            .accessibilityHidden(true)
+    }
+
+    /// Dark only behind the words.
+    private var shade: some View {
+        LinearGradient(stops: [.init(color: .clear, location: 0.36),
+                               .init(color: .black.opacity(0.62), location: 0.66),
+                               .init(color: .black.opacity(0.86), location: 1)],
+                       startPoint: .top, endPoint: .bottom)
+    }
+
+    private var playButton: some View {
+        Button {
+            if isCurrent { player.togglePlay() }
+            else {
+                Task { await player.play(slide.story, queue: queue, store: store) }
+                player.showsPlayer = true
+            }
+        } label: {
+            Image(systemName: playing ? "pause.fill" : "play.fill")
+                .font(.system(size: 20, weight: .semibold))
+                .foregroundStyle(FamilyPalette.stories.photoInk)
+                .frame(width: 56, height: 56)
+                .background(FamilyPalette.coverGold, in: Circle())
+                .contentShape(Circle())
+        }
+        .buttonStyle(PressableStyle())
+        .accessibilityLabel((playing ? "Pauză" : slide.action) + ", " + slide.story.title)
     }
 }
 
@@ -396,7 +461,7 @@ struct StoryCoverRow: View {
                 ScrollView(.horizontal) {
                     LazyHStack(alignment: .top, spacing: FamilyLayout.gap) {
                         ForEach(stories) { story in
-                            StoryOpenLink(story: story, queue: stories) {
+                            StoryOpenLink(story: story, queue: stories, place: title) {
                                 tile(story)
                                     .containerRelativeFrame(.horizontal) { [size] width, _ in
                                         FamilyLayout.tileWidth(in: width, size: size)
@@ -418,6 +483,7 @@ struct StoryCoverRow: View {
         VStack(alignment: .leading, spacing: 8) {
             Color.clear.aspectRatio(1.2, contentMode: .fit)
                 .overlay { StoryCover(story: story, cornerRadius: Theme.Radius.card) }
+                .zoomPicture(cornerRadius: Theme.Radius.card)
                 .padding(.bottom, 4)
                 .overlay(alignment: .bottom) {
                     if let progress = StoryProgress.of(story) { StoryProgressLine(value: progress) }

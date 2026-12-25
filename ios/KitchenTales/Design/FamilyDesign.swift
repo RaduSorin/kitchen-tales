@@ -86,64 +86,6 @@ private struct LeadBackdrop: ViewModifier {
     func body(content: Content) -> some View { content.padding(.top, -inset) }
 }
 
-/// Let foreground content determine the height, including at the largest text sizes.
-struct FamilyLead<Art: View, Tools: View, Detail: View>: View {
-    let palette: FamilyPalette
-    let title: String
-    var date: String? = nil
-    @ViewBuilder var art: () -> Art
-    @ViewBuilder var tools: () -> Tools
-    @ViewBuilder var detail: () -> Detail
-    @Environment(\.dynamicTypeSize) private var size
-    @Environment(\.colorSchemeContrast) private var contrast
-    @Environment(\.accessibilityReduceTransparency) private var opaque
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            FamilyLayout.row(size) {
-                VStack(alignment: .leading, spacing: 4) {
-                    if let date { Text(date).font(.subheadline.bold()) }
-                    Text(title).font(.ktLargeTitle).accessibilityAddTraits(.isHeader)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                HStack(spacing: 8) { tools() }.buttonStyle(PressableStyle())
-            }
-            .padding(.vertical, 16)
-            Spacer(minLength: palette == .stories ? 96 : 56)
-            detail()
-        }
-        .foregroundStyle(.white)
-        .padding(.horizontal, FamilyLayout.gutter)
-        .padding(.bottom, FamilyLayout.overlap + 24)
-        .frame(maxWidth: .infinity, minHeight: palette == .stories ? 330 : 350)
-        .background {
-            palette.photoInk.overlay { art() }
-                .overlay {
-                    if opaque || contrast == .increased || size.isAccessibilitySize {
-                        palette.photoInk
-                    } else {
-                        photoShade
-                    }
-                }
-                .clipped().leadBackdrop().accessibilityHidden(true)
-        }
-    }
-}
-
-private extension FamilyLead {
-    /// Dark only behind the greeting and the name, so the picture stays visible in between. The
-    /// story lead has more lines under its title, so its lower shade starts higher.
-    var photoShade: some View {
-        let story = palette == .stories
-        return LinearGradient(stops: [.init(color: .black.opacity(0.66), location: 0),
-                                      .init(color: .black.opacity(0.52), location: story ? 0.22 : 0.28),
-                                      .init(color: .black.opacity(story ? 0.3 : 0.12), location: story ? 0.32 : 0.44),
-                                      .init(color: .black.opacity(story ? 0.62 : 0.58), location: story ? 0.42 : 0.66),
-                                      .init(color: .black.opacity(0.88), location: 1)],
-                              startPoint: .top, endPoint: .bottom)
-    }
-}
-
 /// Keep section headings aligned with the artwork, even when the action wraps below.
 struct FamilyHeading<Action: View>: View {
     let title: String

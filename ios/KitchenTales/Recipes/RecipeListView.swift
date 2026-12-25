@@ -38,6 +38,7 @@ struct RecipeListView: View {
     var category: String?
     @Environment(RecipeStore.self) private var store
     @Environment(\.dynamicTypeSize) private var size
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var query = ""
     @State private var chosen: String?
     @State private var showsNew = false
@@ -104,14 +105,14 @@ struct RecipeListView: View {
                         switch mode {
                         case .list:
                             LazyVStack(spacing: 0) {
-                                ForEach(list) { r in link(r) { RecipeRow(recipe: r) } }
+                                ForEach(list) { r in link(r, "row") { RecipeRow(recipe: r) } }
                             }
                         case .magazine:
                             LazyVStack(spacing: 24) {
-                                ForEach(list) { r in RecipeMagazineCard(recipe: r) { opened = r.id } }
+                                ForEach(list) { r in RecipeMagazineCard(recipe: r) }
                             }
                         default:
-                            RecipeGrid(recipes: list)
+                            RecipeGrid(recipes: list, place: "grid-" + (category ?? ""))
                         }
                     }
                 }
@@ -145,8 +146,10 @@ struct RecipeListView: View {
         }
     }
 
-    private func link<Label: View>(_ r: Recipe, @ViewBuilder _ label: () -> Label) -> some View {
-        NavigationLink(value: RecipeRoute.recipe(r.id)) { label() }
+    /// `place` tells apart the photos of a dish shown more than once on this page.
+    private func link<Label: View>(_ r: Recipe, _ place: String, @ViewBuilder _ label: () -> Label) -> some View {
+        let key = place + "-" + (category ?? "") + "-" + r.id
+        return NavigationLink(value: RecipeRoute.recipe(r.id, from: key)) { label().environment(\.zoomKey, key) }
             .buttonStyle(.plain)
             .recipeContextMenu(r)
     }
@@ -196,7 +199,8 @@ struct RecipeListView: View {
     private func tab(_ title: String, _ value: String?) -> some View {
         FamilyFilter(title: title, selected: chosen == value) {
             Haptics.select()
-            chosen = value
+            // The dishes that stay move to their new places.
+            withAnimation(reduceMotion ? nil : .snappy(duration: 0.34)) { chosen = value }
         }
         .accessibilityHint(value == Self.quick ? "Cel mult 30 de minute" : "")
     }
@@ -250,7 +254,7 @@ struct RecipeListView: View {
             ScrollView(.horizontal) {
                 HStack(alignment: .top, spacing: FamilyLayout.gap) {
                     ForEach(xs) { recipe in
-                        link(recipe) {
+                        link(recipe, title) {
                             RecipeTile(recipe: recipe)
                                 .containerRelativeFrame(.horizontal) { [size] width, _ in
                                     FamilyLayout.tileWidth(in: width, size: size)
@@ -280,12 +284,14 @@ struct RecipeListView: View {
 
 struct RecipeGrid: View {
     let recipes: [Recipe]
+    /// Names these photos for the zoom, unique in the navigation stack.
+    let place: String
     @Environment(\.dynamicTypeSize) private var size
 
     var body: some View {
         LazyVGrid(columns: FamilyLayout.columns(size), alignment: .leading, spacing: 24) {
             ForEach(recipes) { recipe in
-                RecipeGridCard(recipe: recipe)
+                RecipeGridCard(recipe: recipe, place: place)
             }
         }
     }
@@ -293,14 +299,16 @@ struct RecipeGrid: View {
 
 struct RecipeGridCard: View {
     let recipe: Recipe
+    let place: String
     @Environment(RecipeStore.self) private var store
     @State private var saving = false
 
     var body: some View {
         let favorite = store.isFavorite(recipe.id)
+        let key = place + "-" + recipe.id
         ZStack(alignment: .topTrailing) {
-            NavigationLink(value: RecipeRoute.recipe(recipe.id)) {
-                RecipeTile(recipe: recipe)
+            NavigationLink(value: RecipeRoute.recipe(recipe.id, from: key)) {
+                RecipeTile(recipe: recipe).environment(\.zoomKey, key)
             }
             .buttonStyle(PressableStyle())
             .recipeContextMenu(recipe)
@@ -343,6 +351,7 @@ struct RecipeTile: View {
         VStack(alignment: .leading, spacing: 8) {
             Color.clear.aspectRatio(1.15, contentMode: .fit)
                 .overlay { RecipePhoto(recipe: recipe, cornerRadius: Theme.Radius.card) }
+                .zoomPicture(cornerRadius: Theme.Radius.card)
             Text(recipe.title)
                 .font(.system(.headline, weight: .bold))
                 .foregroundStyle(Theme.text)
@@ -370,17 +379,18 @@ struct RecipeTile: View {
 /// One reading target for the photograph and title, followed by separate actions.
 struct RecipeMagazineCard: View {
     let recipe: Recipe
-    let open: () -> Void
     @Environment(RecipeStore.self) private var store
     @Environment(KitchenModel.self) private var kitchen
     @Environment(\.dynamicTypeSize) private var size
 
     var body: some View {
+        let key = "magazine-" + recipe.id
         VStack(alignment: .leading, spacing: 8) {
-            Button(action: open) {
+            NavigationLink(value: RecipeRoute.recipe(recipe.id, from: key)) {
                 VStack(alignment: .leading, spacing: 8) {
                     Color.clear.aspectRatio(1.6, contentMode: .fit)
                         .overlay { RecipePhoto(recipe: recipe, cornerRadius: Theme.Radius.card) }
+                        .recipeZoomSource(key, cornerRadius: Theme.Radius.card)
                         .softShadow()
                         .padding(.bottom, 4)
                     if !recipe.category.isEmpty {
@@ -447,6 +457,7 @@ struct RecipeRow: View {
             if !size.isAccessibilitySize {
                 RecipePhoto(recipe: recipe, cornerRadius: 12)
                     .frame(width: 64, height: 64)
+                    .zoomPicture(cornerRadius: 12)
             }
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 8) {

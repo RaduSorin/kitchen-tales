@@ -38,7 +38,7 @@ The native iPhone app, built next to the web app in the same repo and on the sam
 
 ## C3 family navigation
 
-The adult app uses three native tabs with independent navigation stacks. Acasă contains
+The adult app uses three native tabs with independent navigation stacks. Azi contains
 the meal plan and shopping shortcuts. Rețete owns browsing, filtering and creation.
 Povești owns listening, the library and bedtime. Child mode has a separate listening shell.
 The three landing pages follow the system appearance. The catalog under Profil shows
@@ -75,6 +75,9 @@ Every screen uses the same few values (`Design/Theme.swift`, `AppFont.swift`, `F
 - Movement: springs without bounce, a little of it only after a flick. What a finger drags stays under it and
   can be caught on its way (`CoverSwipe`, `PlayerQueue`, `PlayerSlide`), a page leaves the way it came, and dish
   photos grow into their recipe (`recipeZoomSource`). With Reduce Motion these fade or jump.
+- Links set `zoomKey` on their label and the picture inside calls `zoomPicture`. A key is unique in the whole
+  navigation stack, not only on its page. What a gesture removes or moves can be undone from the message
+  (`KitchenModel.say(_:undo:)`).
 - SF Symbols for interface icons, `basket` for shopping, and the word "Dosar" for a story folder.
 
 ## Building on a Mac (optional)

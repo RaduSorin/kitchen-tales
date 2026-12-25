@@ -1,6 +1,8 @@
 import Accessibility
 import SwiftUI
 
+/// What is still to buy, by aisle or by recipe. A ticked product flies into the basket at the
+/// bottom, which opens over the list.
 struct ShoppingView: View {
     @Environment(RecipeStore.self) private var store
     @Environment(KitchenModel.self) private var kitchen
@@ -9,6 +11,13 @@ struct ShoppingView: View {
     @State private var confirm: Clear?
     @State private var basketOpen = false
     @State private var editing: ShoppingRow?
+    @State private var editingInBasket: ShoppingRow?
+    @State private var confirmsBasket = false
+    /// Ticked a moment ago: the row shows its tick before it leaves.
+    @State private var ticking = Set<String>()
+    @State private var flights: [ShoppingFlight] = []
+    @State private var places = ShoppingPlaces()
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var pending = Set<String>()
     @State private var failed = Set<String>()
     @State private var writing = false
@@ -25,6 +34,38 @@ struct ShoppingView: View {
     var body: some View {
         let openRows = ShoppingMerge.rows(open)
         let doneRows = ShoppingMerge.rows(basket)
+        list(openRows, doneRows)
+        .navigationTitle("Cumpărături")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            if !openRows.isEmpty {
+                ToolbarItem(placement: .topBarTrailing) {
+                    ShareLink(item: shareText) { Image(systemName: "square.and.arrow.up") }
+                        .accessibilityLabel("Trimite lista")
+                }
+            }
+            if !store.shopping.isEmpty {
+                ToolbarItem(placement: .topBarTrailing) { moreMenu.disabled(busy) }
+            }
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) { addBar(inBasket: doneRows.count) }
+        .overlay { flying }
+        .sheet(item: $editing) { row in ShoppingEditor(row: row) }
+        .sheet(isPresented: $basketOpen) { basketSheet(doneRows) }
+        .onChange(of: doneRows.isEmpty) { _, none in if none { basketOpen = false } }
+        .confirmationDialog(confirm == .all ? "Golești toată lista?" : "Golești coșul (\(doneRows.count))?",
+                            isPresented: Binding(get: { confirm != nil }, set: { if !$0 { confirm = nil } }),
+                            titleVisibility: .visible, presenting: confirm) { action in
+            Button(action == .all ? "Da, golește tot" : "Da, golește", role: .destructive) {
+                remove((action == .all ? store.shopping : basket).map(\.id),
+                       message: action == .all ? "Am golit lista" : "Am golit coșul")
+            }
+        } message: { action in
+            Text(action == .all ? "Se șterge toată lista, pe toate telefoanele." : "Se șterge ce ai bifat.")
+        }
+    }
+
+    private func list(_ openRows: [ShoppingRow], _ doneRows: [ShoppingRow]) -> some View {
         List {
             if store.shoppingState != .ready {
                 FamilyLoadNotice(state: store.shoppingState, subject: "lista de cumpărături") { await store.refresh() }
@@ -39,52 +80,25 @@ struct ShoppingView: View {
                     if !group.title.isEmpty { groupTitle(group.title) }
                     cardRows(group.rows, showsSources: !byRecipe)
                 }
-                if !doneRows.isEmpty { basketSection(doneRows) }
             }
         }
         // Plain, with the cards drawn here: the system's grouped list has its own margins and corners.
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
         .scrollDismissesKeyboard(.interactively)
+        .animation(reduceMotion ? nil : .snappy(duration: 0.3), value: openRows.map(\.id))
         .paperGround()
         .refreshable { if !busy { await store.refresh() } }
-        .navigationTitle("Cumpărături")
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            if !openRows.isEmpty {
-                ToolbarItem(placement: .topBarTrailing) {
-                    ShareLink(item: shareText) { Image(systemName: "square.and.arrow.up") }
-                        .accessibilityLabel("Trimite lista")
-                }
-            }
-            if !store.shopping.isEmpty {
-                ToolbarItem(placement: .topBarTrailing) { moreMenu.disabled(busy) }
-            }
-        }
-        .safeAreaInset(edge: .bottom, spacing: 0) { addBar }
-        .sheet(item: $editing) { row in ShoppingEditor(row: row) }
-        .confirmationDialog(confirm == .all ? "Golești toată lista?" : "Golești coșul (\(doneRows.count))?",
-                            isPresented: Binding(get: { confirm != nil }, set: { if !$0 { confirm = nil } }),
-                            titleVisibility: .visible, presenting: confirm) { action in
-            Button(action == .all ? "Da, golește tot" : "Da, golește", role: .destructive) {
-                remove((action == .all ? store.shopping : basket).map(\.id),
-                       message: action == .all ? "Am golit lista" : "Am golit coșul")
-            }
-        } message: { action in
-            Text(action == .all ? "Se șterge toată lista, pe toate telefoanele." : "Se șterge ce ai bifat.")
-        }
     }
 
-    /// "6 de luat · 3 în coș" as a title, with a line that fills as the basket does.
+    /// "6 de luat" as a title, with a line that fills as the basket does.
     private func summary(_ toBuy: Int, _ inBasket: Int) -> some View {
         VStack(alignment: .leading, spacing: 24) {
             VStack(alignment: .leading, spacing: 8) {
-                HStack(alignment: .firstTextBaseline, spacing: 16) {
-                    Text(Self.summaryTitle(toBuy)).font(.ktLargeTitle).foregroundStyle(Theme.text)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    Text("\(inBasket) în coș").font(.ktFootnote).foregroundStyle(Theme.muted)
-                }
-                .monospacedDigit()
+                Text(Self.summaryTitle(toBuy)).font(.ktLargeTitle).foregroundStyle(Theme.text)
+                    .monospacedDigit()
+                    .contentTransition(reduceMotion ? .identity : .numericText(value: Double(toBuy)))
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 Capsule().fill(Theme.surface2).frame(height: 4)
                     .overlay {
                         Theme.accent.scaleEffect(x: Self.progress(toBuy: toBuy, inBasket: inBasket), anchor: .leading)
@@ -92,6 +106,7 @@ struct ShoppingView: View {
                     .clipShape(Capsule())
                     .accessibilityHidden(true)
             }
+            .animation(reduceMotion ? nil : .snappy(duration: 0.4), value: toBuy)
             .accessibilityElement(children: .combine)
             if toBuy > 0 {
                 FamilySections(items: [false, true], selection: byRecipe, label: { $0 ? "Pe rețete" : "Pe raioane" }) {
@@ -124,85 +139,143 @@ struct ShoppingView: View {
         }
     }
 
-    private var addBar: some View {
+    private func addBar(inBasket: Int) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             if addFailed {
                 Text("Produsul nu s-a salvat. Încearcă din nou.")
                     .font(.ktFootnote).foregroundStyle(Theme.danger)
             }
-            HStack(spacing: 4) {
-                if typing {
-                    Button { typing = false } label: {
-                        Image(systemName: "keyboard.chevron.compact.down")
-                            .frame(width: 44, height: 44)
-                            .contentShape(Rectangle())
-                    }
-                    .accessibilityLabel("Ascunde tastatura")
-                    .accessibilityIdentifier("shopping.dismissKeyboard")
-                } else {
-                    Image(systemName: "plus")
-                        .foregroundStyle(Theme.accent)
-                        .padding(.horizontal, 8)
-                        .accessibilityHidden(true)
-                }
-                TextField("Adaugă un produs", text: $newText)
-                    .accessibilityLabel("Adaugă un produs")
-                    .accessibilityIdentifier("shopping.newProduct")
-                    .font(.ktBody).foregroundStyle(Theme.text)
-                    .focused($typing)
-                    .frame(minHeight: 44)
-                    .contentShape(Rectangle())
-                    .submitLabel(.done)
-                    .onSubmit {
-                        if canAdd { add() } else { typing = false }
-                    }
-                    .onChange(of: newText) { addFailed = false }
-                if canAdd {
-                    Button(action: add) {
-                        Image(systemName: "arrow.up.circle.fill")
-                            .font(.system(size: 34)).frame(width: 44, height: 44)
-                            .contentShape(Rectangle())
-                    }
-                    .disabled(busy)
-                    .accessibilityLabel(addFailed ? "Reîncearcă" : "Adaugă")
-                    .accessibilityIdentifier("shopping.add")
-                }
+            HStack(spacing: 8) {
+                addField
+                if inBasket > 0 && !typing { basketPill(inBasket) }
             }
-            .padding(.horizontal, 4)
-            .frame(minHeight: 52)
-            .background(Theme.surface, in: RoundedRectangle(cornerRadius: 16))
-            .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Theme.border).allowsHitTesting(false))
         }
         .padding(.horizontal, FamilyLayout.gutter)
         .padding(.vertical, 8)
-        .background(Theme.background)
+        // The list fades out under the floating field instead of stopping at a bar.
+        .background {
+            LinearGradient(colors: [Theme.background.opacity(0), Theme.background], startPoint: .top, endPoint: .center)
+                .ignoresSafeArea(edges: .bottom)
+                .allowsHitTesting(false)
+        }
     }
 
-    @ViewBuilder private func basketSection(_ rows: [ShoppingRow]) -> some View {
-        Button { basketOpen.toggle() } label: {
-            HStack {
-                Text("În coș · \(rows.count)").font(.ktTitle2)
-                Spacer()
-                Image(systemName: basketOpen ? "chevron.up" : "chevron.down")
+    private var addField: some View {
+        HStack(spacing: 4) {
+            if typing {
+                Button { typing = false } label: {
+                    Image(systemName: "keyboard.chevron.compact.down")
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .accessibilityLabel("Ascunde tastatura")
+                .accessibilityIdentifier("shopping.dismissKeyboard")
+            } else {
+                Image(systemName: "plus")
+                    .foregroundStyle(Theme.accent)
+                    .padding(.horizontal, 8)
+                    .accessibilityHidden(true)
             }
-            .foregroundStyle(Theme.text)
-            .frame(minHeight: 44).contentShape(Rectangle())
+            TextField("Adaugă un produs", text: $newText)
+                .accessibilityLabel("Adaugă un produs")
+                .accessibilityIdentifier("shopping.newProduct")
+                .font(.ktBody).foregroundStyle(Theme.text)
+                .focused($typing)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+                .submitLabel(.done)
+                .onSubmit {
+                    if canAdd { add() } else { typing = false }
+                }
+                .onChange(of: newText) { addFailed = false }
+            if canAdd {
+                Button(action: add) {
+                    Image(systemName: "arrow.up.circle.fill")
+                        .font(.system(size: 34)).frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .disabled(busy)
+                .accessibilityLabel(addFailed ? "Reîncearcă" : "Adaugă")
+                .accessibilityIdentifier("shopping.add")
+            }
+        }
+        .padding(.horizontal, 4)
+        .frame(minHeight: 52)
+        .background(Theme.surface, in: Capsule())
+        .overlay(Capsule().strokeBorder(Theme.border).allowsHitTesting(false))
+        .softShadow()
+    }
+
+    /// "În coș · 3" as a round button by the thumb. A tap or a pull upwards opens the basket.
+    private func basketPill(_ count: Int) -> some View {
+        Button { basketOpen = true } label: {
+            HStack(spacing: 8) {
+                Image(systemName: "basket.fill")
+                Text("\(count)").monospacedDigit()
+                    .contentTransition(reduceMotion ? .identity : .numericText(value: Double(count)))
+            }
+            .font(.headline)
+            .foregroundStyle(Theme.accent)
+            .padding(.horizontal, 16)
+            .frame(minHeight: 52)
+            .background(Theme.surface, in: Capsule())
+            .overlay(Capsule().strokeBorder(Theme.border).allowsHitTesting(false))
+            .softShadow()
+            .contentShape(Capsule())
         }
         .buttonStyle(PressableStyle())
-        .accessibilityValue(basketOpen ? "deschis" : "închis")
-        .bareRow(top: 16, bottom: 0)
-        if basketOpen {
-            cardRows(rows, showsSources: false)
-            Button("Golește coșul") { confirm = .basket }
-                .buttonStyle(.ktSecondaryWide).disabled(busy)
-                .bareRow(top: 8, bottom: 8)
+        .animation(reduceMotion ? nil : .bouncy(duration: 0.35), value: count)
+        .simultaneousGesture(DragGesture(minimumDistance: 12).onChanged { drag in
+            if drag.translation.height < -16 { basketOpen = true }
+        })
+        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { places.basket = $0 }
+        .accessibilityLabel("În coș · \(count)")
+        .accessibilityHint("Arată ce ai luat")
+    }
+
+    private func basketSheet(_ rows: [ShoppingRow]) -> some View {
+        NavigationStack {
+            List {
+                cardRows(rows, showsSources: false)
+                Button("Golește coșul") { confirmsBasket = true }
+                    .buttonStyle(.ktSecondaryWide).disabled(busy)
+                    .bareRow(top: 16, bottom: 8)
+            }
+            .listStyle(.plain)
+            .scrollContentBackground(.hidden)
+            .animation(reduceMotion ? nil : .snappy(duration: 0.3), value: rows.map(\.id))
+            .paperGround()
+            .navigationTitle("În coș")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Gata") { basketOpen = false } }
+            }
+            .sheet(item: $editingInBasket) { row in ShoppingEditor(row: row) }
+            .confirmationDialog("Golești coșul (\(rows.count))?", isPresented: $confirmsBasket, titleVisibility: .visible) {
+                Button("Da, golește", role: .destructive) { remove(basket.map(\.id), message: "Am golit coșul") }
+            } message: { Text("Se șterge ce ai bifat.") }
         }
+        .presentationDetents([.medium, .large])
+        .presentationDragIndicator(.visible)
+    }
+
+    /// The names on their way to the basket, over the list.
+    private var flying: some View {
+        GeometryReader { geo in
+            let page = geo.frame(in: .global)
+            ForEach(flights) { flight in
+                ShoppingFlightView(flight: flight, page: page) { flights.removeAll { $0.id == flight.id } }
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 
     private func row(_ row: ShoppingRow, showsSources: Bool) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
+        let checked = row.checked || !ticking.isDisjoint(with: row.ids)
+        return VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 4) {
-                FamilyCheck(checked: row.checked, label: row.text,
+                FamilyCheck(checked: checked, label: row.text,
                             hint: row.checked ? "Scoate din coș" : "Pune în coș") { tick(row) }
                     .accessibilityValue(row.checked ? "În coș" : "De luat")
                     .disabled(writing || !pending.isDisjoint(with: row.ids))
@@ -216,6 +289,7 @@ struct ShoppingView: View {
                     .accessibilityHint(row.text)
             }
         }
+        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { places.rows[row.id] = $0 }
         // The 24 pt circle sits in a 44 pt target, 10 pt from its edge: 22 puts it 16 pt into the card.
         .listRowInsets(EdgeInsets(top: 8, leading: 22, bottom: 8, trailing: 32))
         .listRowSeparator(.hidden)
@@ -317,12 +391,21 @@ struct ShoppingView: View {
         pending.formUnion(row.ids)
         Task {
             defer { pending.subtract(row.ids) }
+            await leave(row)
             if !(await store.setChecked(row.ids, !row.checked)) {
-                if row.checked { basketOpen = true }
                 failed.formUnion(row.ids)
                 AccessibilityNotification.Announcement("Bifa pentru \(row.text) nu s-a salvat. Poți reîncerca.").post()
             }
         }
+    }
+
+    /// The tick shows for a moment, then the name flies off as the row closes.
+    private func leave(_ row: ShoppingRow) async {
+        guard !row.checked, !reduceMotion else { return }
+        ticking.formUnion(row.ids)
+        try? await Task.sleep(for: .milliseconds(220))
+        ticking.subtract(row.ids)
+        if let from = places.rows[row.id] { flights.append(ShoppingFlight(text: row.text, from: from, to: places.basket)) }
     }
 
     private func add() {
@@ -350,25 +433,75 @@ struct ShoppingView: View {
     private func edit(_ row: ShoppingRow) {
         guard !busy else { return }
         typing = false
-        editing = row
+        if basketOpen { editingInBasket = row } else { editing = row }
     }
 
     private func delete(_ row: ShoppingRow) {
-        remove(row.ids, message: "Am șters \(row.text)")
+        let lines = store.shopping.filter { row.ids.contains($0.id) }
+        let at = store.shopping.firstIndex { row.ids.contains($0.id) } ?? 0
+        remove(row.ids, message: "Am șters \(row.text)") {
+            Task {
+                if !(await store.restoreShopping(lines, at: at)) { kitchen.say("Nu am putut aduce înapoi \(row.text).") }
+            }
+        }
     }
 
-    private func remove(_ ids: [String], message: String) {
+    private func remove(_ ids: [String], message: String, undo: (@MainActor () -> Void)? = nil) {
         guard !busy else { return }
         writing = true
         Task {
             defer { writing = false }
             if await store.removeShopping(ids) {
                 failed.subtract(ids)
-                kitchen.say(message)
+                kitchen.say(message, undo: undo)
             } else {
                 kitchen.say("Nu am putut șterge. Verifică internetul.")
             }
         }
+    }
+}
+
+/// Where the rows and the basket are on screen. Not observed: only a flight reads it.
+@MainActor private final class ShoppingPlaces {
+    var rows: [String: CGRect] = [:]
+    var basket: CGRect?
+}
+
+private struct ShoppingFlight: Identifiable {
+    let id = UUID()
+    let text: String
+    let from: CGRect
+    /// Nil before anything was in the basket: then the corner where the basket shows up.
+    let to: CGRect?
+}
+
+/// A product's name on its way into the basket: quicker down than across, so the path bends.
+private struct ShoppingFlightView: View {
+    let flight: ShoppingFlight
+    let page: CGRect
+    let landed: () -> Void
+    @State private var across = false
+    @State private var down = false
+
+    var body: some View {
+        let start = CGPoint(x: flight.from.midX - page.minX, y: flight.from.midY - page.minY)
+        let end = flight.to.map { CGPoint(x: $0.midX - page.minX, y: $0.midY - page.minY) }
+            ?? CGPoint(x: page.width - 56, y: page.height - 36)
+        Text(flight.text)
+            .font(.ktBodyEmphasis).foregroundStyle(Theme.text).lineLimit(1)
+            .padding(.horizontal, 16).padding(.vertical, 8)
+            .background(Theme.surface, in: Capsule())
+            .softShadow()
+            .frame(maxWidth: 260)
+            .scaleEffect(down ? 0.3 : 1)
+            .opacity(down ? 0.2 : 1)
+            .offset(x: across ? end.x - start.x : 0)
+            .offset(y: down ? end.y - start.y : 0)
+            .position(start)
+            .onAppear {
+                withAnimation(.easeOut(duration: 0.45)) { across = true }
+                withAnimation(.easeIn(duration: 0.45)) { down = true } completion: { landed() }
+            }
     }
 }
 

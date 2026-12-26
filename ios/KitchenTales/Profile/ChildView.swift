@@ -267,11 +267,12 @@ struct NewPinSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var first: String?
     @State private var message: String?
+    @State private var shakes = 0
 
     var body: some View {
         NavigationStack {
             ScrollView {
-                PinPad(title: first == nil ? "Alege un PIN de 4 cifre" : "Scrie-l încă o dată", message: message) { pin in
+                PinPad(title: first == nil ? "Alege un PIN de 4 cifre" : "Scrie-l încă o dată", message: message, shakes: shakes) { pin in
                     if let first {
                         if first == pin {
                             onDone(pin)
@@ -279,6 +280,7 @@ struct NewPinSheet: View {
                             dismiss()
                         } else {
                             self.first = nil
+                            shakes += 1
                             message = "Nu se potrivesc. Începe din nou."
                             Haptics.warning()
                         }
@@ -303,35 +305,43 @@ struct PinPad: View {
     var disabled = false
     /// Kid mode: the empty key bottom left tries Face ID again.
     var faceAction: (() -> Void)?
+    var palette: FamilyPalette = .kitchen
+    /// Each wrong PIN adds one and the dots shake.
+    var shakes = 0
     let onPin: (String) -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var digits = ""
 
     var body: some View {
         VStack(spacing: 24) {
-            Text(title).font(.ktTitle2).foregroundStyle(Theme.text).multilineTextAlignment(.center)
+            Text(title).font(.ktTitle2).foregroundStyle(palette.ink).multilineTextAlignment(.center)
             HStack(spacing: 16) {
                 ForEach(0..<4, id: \.self) { i in
                     Circle()
-                        .strokeBorder(Theme.accent, lineWidth: 2)
-                        .background(Circle().fill(i < digits.count ? Theme.accent : .clear))
+                        .strokeBorder(palette.accent, lineWidth: 2)
+                        .background(Circle().fill(i < digits.count ? palette.accent : .clear))
                         .frame(width: 16, height: 16)
                 }
             }
+            .animation(.snappy(duration: 0.18), value: digits.count)
+            .phaseAnimator([CGFloat(0), -12, 10, -7, 4, 0], trigger: reduceMotion ? 0 : shakes) { dots, x in
+                dots.offset(x: x)
+            } animation: { _ in .easeInOut(duration: 0.07) }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("PIN")
             .accessibilityValue("\(digits.count) din 4 cifre introduse")
-            Text(message ?? " ").font(.ktFootnote).foregroundStyle(Theme.muted).multilineTextAlignment(.center).frame(minHeight: 34)
+            Text(message ?? " ").font(.ktFootnote).foregroundStyle(palette.muted).multilineTextAlignment(.center).frame(minHeight: 34)
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(minimum: 44), spacing: 16), count: 3), spacing: 16) {
                 ForEach(["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "⌫"], id: \.self) { key in
                     if key.isEmpty, let faceAction {
                         Button { faceAction() } label: {
                             Image(systemName: ParentCheck.symbol)
                                 .font(.system(size: 30, weight: .regular))
-                                .foregroundStyle(Theme.accent)
+                                .foregroundStyle(palette.accent)
                                 .frame(maxWidth: .infinity, minHeight: 64)
                                 .contentShape(Rectangle())
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(PressableStyle())
                         .accessibilityLabel(ParentCheck.biometryName ?? "Face ID")
                     } else if key.isEmpty {
                         Color.clear.frame(maxWidth: .infinity, minHeight: 64)
@@ -341,12 +351,12 @@ struct PinPad: View {
                                 .font(.system(.title, design: .rounded))
                                 .minimumScaleFactor(0.6)
                                 .lineLimit(1)
-                                .foregroundStyle(Theme.text)
+                                .foregroundStyle(palette.ink)
                                 .frame(maxWidth: .infinity, minHeight: 64)
-                                .background(Circle().fill(key == "⌫" ? Color.clear : Theme.accent.opacity(0.12)))
+                                .background(Circle().fill(key == "⌫" ? Color.clear : palette.accent.opacity(0.12)))
                                 .contentShape(Rectangle())
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(PressableStyle())
                         .accessibilityLabel(key == "⌫" ? "Șterge" : key)
                     }
                 }

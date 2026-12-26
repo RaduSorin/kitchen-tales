@@ -86,6 +86,8 @@ Every screen uses the same few values (`Design/Theme.swift`, `AppFont.swift`, `F
   never group one or rotate it in 3D: its white square would show.
 - Cook mode keeps its plain ground and big text. Its steps lie side by side (`CookPages`), the clock grows out of
   the timer's button, and the ingredients are pulled up from the buttons (`PullUpPanel`).
+- The night screen and the end of kid mode share `NightSky` and `NightMoon`; the moon rises with the routine's
+  steps. The parent's PIN grows out of the lock (`KidPinOverlay`), and rows with a grip use `DragSlots`.
 - SF Symbols for interface icons, `basket` for shopping, and the word "Dosar" for a story folder.
 
 ## Building on a Mac (optional)

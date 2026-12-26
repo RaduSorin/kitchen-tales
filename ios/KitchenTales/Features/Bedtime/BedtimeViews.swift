@@ -118,103 +118,135 @@ extension Bedtime {
     }
 }
 
-/// The night screen (concept part B, screen 3): the moon, "Noapte bună, Ana", three big steps the
-/// child ticks, tonight's stories and one button. The light goes down while it shows.
+/// The night screen: the moon rises with each of the three big steps the child ticks, then
+/// tonight's stories and one button. The light goes down while it shows.
 struct BedtimeNightView: View {
     @Environment(StoryStore.self) private var stories
     @Environment(ProfileStore.self) private var profile
     @Environment(KidMode.self) private var kid
     @Environment(AreaModel.self) private var area
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var size
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Bindable private var bedtime = Bedtime.shared
+    /// The order chosen by dragging, for this evening.
+    @State private var order: [String] = []
 
     private static let steps = [("Pijama", "tshirt.fill"), ("Dinți", "mouth.fill"), ("În pat", "bed.double.fill")]
-
-    @Environment(\.dynamicTypeSize) private var size
 
     var body: some View {
         let list = tonight
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    if let first = list.first {
-                        let edge: CGFloat = size.isAccessibilitySize ? 118 : 198
-                        StoryCover(story: first, cornerRadius: 24)
-                            .frame(width: edge, height: edge)
-                            .frame(maxWidth: .infinity)
-                            .accessibilityHidden(true)
-                    }
-                    Text(greeting).font(.ktTitle).accessibilityAddTraits(.isHeader)
-                    routine
-                    if list.isEmpty {
-                        Text("Nu sunt povești disponibile pentru seara asta.")
-                            .foregroundStyle(FamilyPalette.stories.muted)
-                    } else {
-                        Text("Poveștile de seară").font(.ktTitle2).accessibilityAddTraits(.isHeader)
-                        Text(subtitle(list)).font(.ktCallout).foregroundStyle(FamilyPalette.stories.muted)
-                        ForEach(Array(list.enumerated()), id: \.element.id) { index, story in
-                            plannedStory(story, number: index + 1)
-                        }
-                        Button { start(list) } label: { Label("Pornește poveștile", systemImage: "play.fill") }
-                            .buttonStyle(StoryActionStyle())
+            ScrollView { page(list) }
+                .background { NightSky() }
+                .safeAreaInset(edge: .bottom) { if !list.isEmpty { startButton(list) } }
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button(action: close) { Label("Închide", systemImage: "xmark") }
                     }
                 }
-                .foregroundStyle(FamilyPalette.stories.ink)
-                .padding(FamilyLayout.gutter)
-                .frame(maxWidth: 620, alignment: .leading)
-                .frame(maxWidth: .infinity)
-            }
-            .storyPaper()
-            .navigationTitle("Noapte bună")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button(action: close) { Label("Închide", systemImage: "xmark") }
-                }
-            }
         }
         .environment(\.colorScheme, .dark)
         .onAppear { bedtime.dim(true) }
         .onDisappear { if !StoryPlayer.shared.isPlaying { bedtime.dim(false) } }
     }
 
+    private func page(_ list: [Story]) -> some View {
+        VStack(spacing: 24) {
+            moon
+            VStack(spacing: 4) {
+                Text(greeting).font(.ktTitle).accessibilityAddTraits(.isHeader)
+                Text(Self.progress(ticked)).font(.ktCallout).foregroundStyle(FamilyPalette.stories.muted)
+                    .contentTransition(.opacity)
+            }
+            .multilineTextAlignment(.center)
+            routine
+            if list.isEmpty {
+                Text("Nu sunt povești disponibile pentru seara asta.")
+                    .foregroundStyle(FamilyPalette.stories.muted)
+            } else {
+                planned(list)
+            }
+        }
+        .foregroundStyle(FamilyPalette.stories.ink)
+        .padding(.horizontal, FamilyLayout.gutter)
+        .padding(.bottom, 24)
+        .frame(maxWidth: 620)
+        .frame(maxWidth: .infinity)
+    }
+
+    private var ticked: Int { bedtime.ticked.count }
+
+    /// Low at the left before the first step, full and in the middle after the last one.
+    private var moon: some View {
+        let risen = CGFloat(ticked) / CGFloat(Self.steps.count)
+        let edge: CGFloat = size.isAccessibilitySize ? 80 : 124
+        let across: CGFloat = reduceMotion ? 0 : (risen - 1) * 120
+        let down: CGFloat = reduceMotion ? 0 : (1 - risen) * 44
+        return NightMoon(size: edge)
+            .scaleEffect(0.62 + 0.38 * risen)
+            .opacity(0.4 + 0.6 * Double(risen))
+            .offset(x: across, y: down)
+            .animation(.spring(response: 0.9, dampingFraction: reduceMotion ? 1 : 0.74), value: ticked)
+            .padding(.top, 8)
+            .padding(.bottom, 16)
+    }
+
+    static func progress(_ ticked: Int) -> String {
+        switch ticked {
+        case ..<1: "Luna răsare pe măsură ce vă pregătiți."
+        case 1: "Încă doi pași."
+        case 2: "Mai e un pas."
+        default: "Gata, luna e sus."
+        }
+    }
+
     private var routine: some View {
         FamilyLayout.row(size) {
             ForEach(Array(Self.steps.enumerated()), id: \.offset) { i, step in
-                let on = bedtime.ticked.contains(i)
-                Button {
-                    if on { bedtime.ticked.remove(i) } else { bedtime.ticked.insert(i); Haptics.success() }
-                } label: {
-                    Label(step.0, systemImage: on ? "checkmark" : step.1)
-                        .font(.subheadline.bold())
-                        .foregroundStyle(on ? FamilyPalette.stories.onAccent : FamilyPalette.stories.ink)
-                        .padding(.horizontal, 4)
-                        .frame(maxWidth: .infinity, minHeight: 48)
-                        .background(on ? FamilyPalette.stories.accent : FamilyPalette.stories.secondarySurface,
-                                    in: RoundedRectangle(cornerRadius: 16))
-                }
-                .buttonStyle(PressableStyle())
-                .accessibilityAddTraits(on ? .isSelected : [])
+                NightStepButton(title: step.0, symbol: step.1, on: bedtime.ticked.contains(i)) { tick(i) }
             }
         }
     }
 
-    private func plannedStory(_ story: Story, number: Int) -> some View {
-        HStack(spacing: 16) {
-            if !size.isAccessibilitySize {
-                StoryCover(story: story, cornerRadius: 12).frame(width: 56, height: 56)
-                    .accessibilityHidden(true)
-            }
-            VStack(alignment: .leading, spacing: 4) {
-                Text(story.title).font(.headline)
-                let meta = detail(story)
-                if !meta.isEmpty { Text(meta).font(.ktFootnote).foregroundStyle(FamilyPalette.stories.muted) }
-            }
-            Spacer(minLength: 0)
-            Text("\(number)").font(.headline.monospacedDigit()).foregroundStyle(FamilyPalette.stories.accent)
+    private func tick(_ step: Int) {
+        if bedtime.ticked.contains(step) {
+            bedtime.ticked.remove(step)
+        } else {
+            bedtime.ticked.insert(step)
+            Haptics.success()
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(number), \(story.title), \(detail(story))")
+    }
+
+    private func planned(_ list: [Story]) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Poveștile de seară").font(.ktTitle2).accessibilityAddTraits(.isHeader)
+            Text(subtitle(list)).font(.ktCallout).foregroundStyle(FamilyPalette.stories.muted)
+            NightStories(list: list, detail: detail) { from, to in
+                var ids = list.map(\.id)
+                ids.insert(ids.remove(at: from), at: to)
+                order = ids
+            }
+            .padding(.top, 8)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func startButton(_ list: [Story]) -> some View {
+        let ready = ticked == Self.steps.count
+        return Button { start(list) } label: { Label("Pornește poveștile", systemImage: "play.fill") }
+            .buttonStyle(StoryActionStyle())
+            .shadow(color: FamilyPalette.stories.accent.opacity(ready ? 0.45 : 0), radius: 20)
+            .animation(.easeOut(duration: 0.4), value: ready)
+            .padding(.horizontal, FamilyLayout.gutter)
+            .padding(.vertical, 8)
+            .frame(maxWidth: 620)
+            .frame(maxWidth: .infinity)
+            .background {
+                LinearGradient(colors: [.clear, FamilyPalette.stories.paper], startPoint: .top, endPoint: UnitPoint(x: 0.5, y: 0.6))
+                    .ignoresSafeArea()
+                    .allowsHitTesting(false)
+            }
     }
 
     private var startsKidMode: Bool { bedtime.settings.kidMode && profile.settings.hasPin && !kid.active }
@@ -224,7 +256,8 @@ struct BedtimeNightView: View {
         let available = StoryLibrary.permitted(stories.stories, folders: folders)
         let plan = Bedtime.tonight(available, folder: bedtime.settings.folder, count: bedtime.settings.stories,
                                    last: PlaybackMemory.lastStoryId, played: PlaybackMemory.played, position: PlaybackMemory.position)
-        return Bedtime.playbackOrder(plan, queuedIDs: StoryPlayer.shared.upNext.ids, available: available)
+        let queued = Bedtime.playbackOrder(plan, queuedIDs: StoryPlayer.shared.upNext.ids, available: available)
+        return Bedtime.arranged(queued, order: order)
     }
 
     private var greeting: String {
@@ -271,5 +304,35 @@ struct BedtimeNightView: View {
         bedtime.dim(false)
         bedtime.showsNight = false
         dismiss()
+    }
+}
+
+/// One step of the evening routine, big enough for small fingers.
+private struct NightStepButton: View {
+    let title: String
+    let symbol: String
+    let on: Bool
+    let action: () -> Void
+    @Environment(\.dynamicTypeSize) private var size
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: Theme.Radius.sheet, style: .continuous)
+        Button(action: action) {
+            VStack(spacing: 8) {
+                Image(systemName: on ? "checkmark" : symbol)
+                    .font(.title2.weight(.semibold))
+                    .contentTransition(.symbolEffect(.replace))
+                    .frame(height: 32)
+                Text(title).font(.headline)
+            }
+            .foregroundStyle(on ? FamilyPalette.stories.onAccent : FamilyPalette.stories.ink)
+            .padding(8)
+            .frame(maxWidth: .infinity, minHeight: size.isAccessibilitySize ? 80 : 104)
+            .background(on ? FamilyPalette.stories.accent : FamilyPalette.stories.surface.opacity(0.85), in: shape)
+            .contentShape(shape)
+            .animation(.snappy(duration: 0.25), value: on)
+        }
+        .buttonStyle(PressableStyle())
+        .accessibilityAddTraits(on ? .isSelected : [])
     }
 }

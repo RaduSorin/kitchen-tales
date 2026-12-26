@@ -171,6 +171,13 @@ final class Bedtime {
         return result
     }
 
+    /// The plan in the order chosen on the night screen; stories that came since go last.
+    nonisolated static func arranged(_ plan: [Story], order: [String]) -> [Story] {
+        var result: [Story] = order.compactMap { id in plan.first { $0.id == id } }
+        for story in plan where !order.contains(story.id) { result.append(story) }
+        return result
+    }
+
     /// "aproape 25 de minute".
     nonisolated static func lengthLabel(_ stories: [Story]) -> String {
         let minutes = Int((stories.compactMap(\.durationSec).reduce(0, +) / 60).rounded())

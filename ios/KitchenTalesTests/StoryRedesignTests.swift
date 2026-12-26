@@ -126,6 +126,28 @@ struct StoryRedesignTests {
         #expect(Bedtime.playbackOrder([], queuedIDs: ids, available: visible).isEmpty)
     }
 
+    @Test func nightOrderKeepsNewStoriesLast() {
+        let plan: [Story] = ["a", "b", "c"].map { Story(id: $0, title: $0, emoji: "") }
+        #expect(Bedtime.arranged(plan, order: []).map(\.id) == ["a", "b", "c"])
+        #expect(Bedtime.arranged(plan, order: ["c", "gone", "a"]).map(\.id) == ["c", "a", "b"])
+    }
+
+    @Test func draggedRowLandsPastTheMiddleOfItsNeighbour() {
+        let heights: [CGFloat] = [60, 60, 100]
+        #expect(DragSlots.target(from: 0, heights: heights, drag: 50) == 0)
+        #expect(DragSlots.target(from: 0, heights: heights, drag: 70) == 1)
+        #expect(DragSlots.target(from: 2, heights: heights, drag: -400) == 0)
+        #expect(DragSlots.offset(of: 1, from: 0, to: 1, height: 60) == -60)
+        #expect(DragSlots.offset(of: 2, from: 0, to: 1, height: 60) == 0)
+        #expect(DragSlots.offset(of: 0, from: 2, to: 0, height: 100) == 100)
+    }
+
+    @Test @MainActor func kidRingEmptiesWithTheTime() {
+        #expect(KidTimeRing.fill(left: 15, total: 30) == 0.5)
+        #expect(KidTimeRing.fill(left: 40, total: 30) == 1)
+        #expect(KidTimeRing.fill(left: 5, total: 0) == 0)
+    }
+
     @Test func folderCardShowsPicturesFirst() {
         let plain = Story(id: "plain", title: "Luna", emoji: "🌙")
         var painted: [Story] = []

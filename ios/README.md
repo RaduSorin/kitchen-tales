@@ -84,6 +84,8 @@ Every screen uses the same few values (`Design/Theme.swift`, `AppFont.swift`, `F
 - Settings used often open under their row (`ProfileFold`) and link to the full page. A badge page grows from its
   pin (`pinZoomSource`), and an earned pin turns under the finger (`PinTurntable`). Pins blend into the paper, so
   never group one or rotate it in 3D: its white square would show.
+- Cook mode keeps its plain ground and big text. Its steps lie side by side (`CookPages`), the clock grows out of
+  the timer's button, and the ingredients are pulled up from the buttons (`PullUpPanel`).
 - SF Symbols for interface icons, `basket` for shopping, and the word "Dosar" for a story folder.
 
 ## Building on a Mac (optional)

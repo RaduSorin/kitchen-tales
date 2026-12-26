@@ -1,7 +1,7 @@
 import SwiftUI
 
 private enum StorySection: Hashable {
-    case library, favorites, search
+    case library, favorites
 }
 
 extension View {
@@ -41,19 +41,18 @@ struct StoriesHomeView: View {
                     switch section {
                     case .library: LibraryView(path: $path)
                     case .favorites: FavoritesView()
-                    case .search: SearchView(scope: .stories).recipeDestinations()
                     }
                 }
             }
         }
         .recipeZoomSpace()
+        .tabBarForPages()
         .task {
             guard !kid.active, !handledLaunch, LaunchOptions.area == .stories else { return }
             handledLaunch = true
             switch LaunchOptions.tab.flatMap(StoryTab.init(rawValue:)) {
             case .library: path.append(StorySection.library)
             case .favorites: path.append(StorySection.favorites)
-            case .search: path.append(StorySection.search)
             default: break
             }
         }
@@ -64,8 +63,6 @@ struct StoriesHomeView: View {
             if kid.active {
                 AlbumButton()
             } else {
-                NavigationLink(value: StorySection.search) { Image(systemName: "magnifyingglass") }
-                    .accessibilityLabel("Caută o poveste")
                 AddStoryBarButton()
                 ProfileBarButton()
             }

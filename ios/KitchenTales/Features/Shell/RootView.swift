@@ -172,9 +172,10 @@ private struct SignedInRoot: View {
 /// Each destination keeps its own NavigationStack. Opening a list never
 /// changes the selected tab to a value that the TabView cannot represent.
 enum FamilyTab: Hashable, CaseIterable {
-    case home, recipes, stories
+    case home, recipes, stories, search
 
     static func initial(area: AppArea, tab: AppTab?) -> Self {
+        if tab == .search { return .search }
         if area == .stories { return .stories }
         return tab == .recipes ? .recipes : .home
     }
@@ -182,13 +183,22 @@ enum FamilyTab: Hashable, CaseIterable {
 
 @MainActor @Observable
 final class AreaModel {
-    var selection = FamilyTab.initial(area: LaunchOptions.area ?? .recipes,
-                                      tab: LaunchOptions.tab.flatMap(AppTab.init(rawValue:)))
-    var current: AppArea {
-        get { selection == .stories ? .stories : .recipes }
-        set {
-            if current != newValue { selection = newValue == .stories ? .stories : .home }
+    var selection = FamilyTab.initial(area: LaunchOptions.area ?? .recipes, tab: AreaModel.launchTab) {
+        didSet {
+            if selection != .search { section = selection == .stories ? .stories : .recipes }
         }
+    }
+    /// The side of the app. Caută belongs to the side it was opened from.
+    private var section = LaunchOptions.area ?? .recipes
+    var current: AppArea {
+        get { section }
+        set {
+            if section != newValue { selection = newValue == .stories ? .stories : .home }
+        }
+    }
+    private static var launchTab: AppTab? {
+        if ["search", "search-results"].contains(LaunchOptions.screen) { return .search }
+        return LaunchOptions.tab.flatMap(AppTab.init(rawValue:))
     }
     var storyPath = NavigationPath()
     var profileOpen = LaunchOptions.tab == "profile"
@@ -222,10 +232,15 @@ private struct FamilyTabs: View {
             Tab("Povești", systemImage: "headphones", value: FamilyTab.stories) {
                 StoriesHomeView(path: $area.storyPath).miniPlayerInset()
             }
+            // iOS 26 shows this one as a round button of its own, to the right of the tab bar.
+            Tab("Caută", systemImage: "magnifyingglass", value: FamilyTab.search, role: .search) {
+                SearchTabRoot().miniPlayerInset(bottomSearch: true)
+            }
         }
         .appShell()
+        .modifier(SearchTabTyping())
         .sheet(isPresented: $area.profileOpen) {
-            ProfileView(night: area.selection == .stories).presentationDragIndicator(.visible)
+            ProfileView(night: area.current == .stories).presentationDragIndicator(.visible)
         }
         .sheet(isPresented: $area.addingStory) {
             AddStoryView(onAdded: { area.addingStory = false })
@@ -235,6 +250,17 @@ private struct FamilyTabs: View {
             CookModeView(session: session).environment(store)
         }
         .task { await store.refresh() }
+    }
+}
+
+/// A tap on Caută goes straight to typing.
+private struct SearchTabTyping: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *) {
+            content.tabViewSearchActivation(.searchTabSelection)
+        } else {
+            content
+        }
     }
 }
 

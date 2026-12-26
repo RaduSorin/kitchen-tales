@@ -67,9 +67,12 @@ final class KeyboardQATests: QABase {
         shot("search-typing")
         guard keyboardReady("search") else { return }
         let open = app.buttons["mini.open.dark.ax3"]
-        let play = app.buttons["mini.play"]
-        checkControls([open, play], name: "search")
+        check(!open.exists || !open.isHittable, "the mini player makes room for the search field while typing")
         check(audit("search-typing"), "search accessibility audit ran")
+        field.typeText("\n")
+        check(app.keyboards.firstMatch.waitForNonExistence(timeout: 4), "Search closes the keyboard")
+        check(open.waitForExistence(timeout: 4) && open.isHittable, "the mini player is back")
+        shot("search-results")
         guard open.exists && open.isHittable else { return }
         open.tap()
         expect("Minimizează playerul", .button)

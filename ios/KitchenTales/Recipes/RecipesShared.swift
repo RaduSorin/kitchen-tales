@@ -4,7 +4,6 @@ import SwiftUI
 /// Shared navigation, cooking session and transient feedback.
 @MainActor @Observable
 final class KitchenModel {
-    /// Search can push both RecipeRoute and StoryRoute on either stack.
     var homePath = NavigationPath(LaunchOptions.area == .stories ? [] : RecipeRoute.initialHomePath(LaunchOptions.tab.flatMap(AppTab.init(rawValue:))))
     var recipePath = NavigationPath()
     var cooking: CookSession?
@@ -52,7 +51,6 @@ enum RecipeRoute: Hashable {
     /// `from` names the photo the page grows out of (`recipeZoomSource`), nil for a plain push.
     case recipe(String, from: String? = nil)
     case category(String)
-    case search
     case week
     case list
 
@@ -60,7 +58,6 @@ enum RecipeRoute: Hashable {
         switch tab {
         case .week: [.week]
         case .list: [.list]
-        case .search: [.search]
         default: []
         }
     }
@@ -73,7 +70,6 @@ extension View {
             switch route {
             case .recipe(let id, let from): RecipeDetailView(recipeId: id).recipeZoomPage(from)
             case .category(let name): RecipeListView(category: name)
-            case .search: SearchView().storyDetailDestination()
             case .week: WeekView()
             case .list: ShoppingView()
             }

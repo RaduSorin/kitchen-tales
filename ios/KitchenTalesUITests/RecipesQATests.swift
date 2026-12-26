@@ -25,6 +25,36 @@ final class RecipesQATests: QABase {
         expect("Săptămâna mea", .staticText)
     }
 
+    /// Only looks: with something always moving, every tap would wait for the page to come to rest.
+    func testR01d_PicturesChange() {
+        for area in ["recipes", "stories"] {
+            launch(area: area, tab: "home", still: false)
+            for step in 1...5 {
+                shot("\(area)-\(step)")
+                Thread.sleep(forTimeInterval: 2.5)
+            }
+        }
+        // Reached with a tap on the tab, not at launch.
+        launch(area: "recipes", tab: "recipes", still: false)
+        for name in ["Povești", "Azi"] {
+            tab(name)
+            settle(2)
+            shot("tapped-\(name)-before")
+            let before = topPicture()
+            Thread.sleep(forTimeInterval: 8)
+            shot("tapped-\(name)-after")
+            check(before != nil && before != topPicture(), "\(name): the top picture changes after a tap on the tab")
+        }
+    }
+
+    /// The middle of the top picture, without the clock and the dots.
+    private func topPicture() -> Data? {
+        guard let image = app.screenshot().image.cgImage else { return nil }
+        let height = CGFloat(image.height)
+        let part = CGRect(x: 0, y: height * 0.15, width: CGFloat(image.width), height: height * 0.25)
+        return image.cropping(to: part).flatMap { UIImage(cgImage: $0).pngData() }
+    }
+
     func testR01b_SearchAcrossCollections() {
         launch(area: "recipes", tab: "home", screen: "search")
         enter("Aladdin")
@@ -43,7 +73,7 @@ final class RecipesQATests: QABase {
         audit("home-azi")
         dumpTree("home-azi")
         unlabeledButtons("home-azi")
-        expect("Caută o rețetă", .button)
+        expect("Caută", .button)
         check(!el("Noapte bună", .button, exact: false).exists, "no bedtime shortcut on the cooking home")
         log("texts: " + screenTexts())
 
@@ -65,14 +95,14 @@ final class RecipesQATests: QABase {
         tap("Cumpărături", .button, exact: false)
         expect("Cumpărături", .staticText)
         goBack()
-        expect("Caută o rețetă", .button)
+        expect("Caută", .button)
         if tap("Ciorbe și supe", .any, exact: false, optional: true) {
             shot("category-page")
             expect("Supă cremă de cartofi", .any, exact: false, "category page lists its recipes")
             goBack()
         }
         app.swipeDown(); app.swipeDown(); app.swipeDown(); app.swipeDown()
-        tap("Caută o rețetă", .button)
+        tab("Caută")
         shot("search-empty")
         dumpTree("search")
         enter("cartofi")
@@ -221,6 +251,97 @@ final class RecipesQATests: QABase {
     }
 
     /// A recipe from another account: no edit or delete.
+    /// The recipe page hides the tab bar; every way back must bring it back.
+    func testR02d_TabBarReturns() {
+        openRecipe("Ciorbă de perișoare")
+        tabBar(shown: false, "on the recipe page")
+        goBack()
+        tabBar(shown: true, "after the back button")
+        shot("tab-bar-after-back")
+
+        tap("Ciorbă de perișoare", .any, exact: false)
+        settle(1)
+        let left = app.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0.5))
+        left.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)))
+        settle(1.5)
+        tabBar(shown: true, "after the edge swipe")
+
+        tap("Ciorbă de perișoare", .any, exact: false)
+        settle(1)
+        let photo = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25))
+        photo.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9)))
+        settle(1.5)
+        tabBar(shown: true, "after dragging the page down")
+        shot("tab-bar-after-drag")
+
+        // From a list that was scrolled.
+        app.swipeUp()
+        settle(1)
+        tabBar(shown: true, "after scrolling down")
+        if tap("Plăcinta Anei", .any, exact: false) {
+            settle(1.5)
+            goBack()
+            settle(1)
+            tabBar(shown: true, "back in a scrolled list")
+            shot("tab-bar-scrolled-list")
+        }
+
+        // With a story in the mini player above the tab bar.
+        launch(area: "recipes", tab: "recipes", screen: "mini-player")
+        for round in 1...2 {
+            tap("Ciorbă de perișoare", .any, exact: false)
+            settle(1.5)
+            goBack()
+            settle(1)
+            tabBar(shown: true, "with the mini player, round \(round)")
+        }
+        shot("tab-bar-mini-player")
+
+        // From the results of Caută.
+        tab("Caută")
+        settle(1)
+        shot("search-tab")
+        enter("chifle")
+        settle(1)
+        shot("search-tab-results")
+        tap("Chifle de casă", .any, exact: false)
+        settle(1.5)
+        shot("recipe-from-search")
+        goBack()
+        settle(1)
+        shot("search-tab-after-back")
+
+        // Azi, where the photo fills the top of the page.
+        launch(area: "recipes", tab: "home")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)).tap()
+        settle(1.5)
+        shot("recipe-from-azi")
+        tabBar(shown: false, "on the recipe opened from Azi")
+        goBack()
+        settle(1)
+        tabBar(shown: true, "back on Azi")
+        shot("tab-bar-azi")
+
+        // A story's page keeps the bar, and it is there after going back.
+        launch(area: "stories", tab: "home")
+        shot("stories-top")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25)).tap()
+        settle(1.5)
+        shot("story-from-top")
+        goBack()
+        settle(1)
+        tabBar(shown: true, "back on Povești")
+    }
+
+    /// The whole bar: when iOS shrinks it, only the current tab is left.
+    private func tabBar(shown: Bool, _ when: String) {
+        let bar = app.tabBars.firstMatch
+        let names = ["Azi", "Rețete", "Povești"]
+        let there = names.filter { bar.buttons[$0].exists && bar.buttons[$0].isHittable }
+        let visible = shown ? there.count == names.count : !there.isEmpty
+        check(visible == shown, shown ? "the tab bar is there \(when)" : "the tab bar is hidden \(when)")
+    }
+
     func testR02b_OtherAccountRecipe() {
         openRecipe("Plăcinta Anei")
         shot("other-recipe")
@@ -495,13 +616,7 @@ final class RecipesQATests: QABase {
         unlabeledButtons("recipes-grid")
         expect("Rețete", .staticText)
 
-        enter("cartofi")
-        settle(1)
-        shot("recipes-search")
-        expect("Cartofi țărănești", .any, exact: false)
-        check(!el("Ciorbă de perișoare", .any, exact: false).exists, "search hides recipes without 'cartofi'")
-        app.searchFields.firstMatch.clearAndType("")
-        hideKeyboard()
+        check(!app.searchFields.firstMatch.exists, "no search field on Rețete, the Caută tab has it")
 
         tap("Rapide", .button)
         expect("Suc de portocale", .any, exact: false)

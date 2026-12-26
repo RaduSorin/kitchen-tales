@@ -20,15 +20,13 @@ struct RecipesHomeView: View {
                 .recipeDestinations()
         }
         .recipeZoomSpace()
+        .tabBarForPages()
         .task {
             guard !handledLaunch else { return }
             handledLaunch = true
             if ["recipe", "cook", "cook-ingredients", "recipe-delete", "recipe-steps", "recipe-notes", "recipe-facts"].contains(LaunchOptions.screen),
                let first = store.recipes.first, kitchen.homePath.isEmpty {
                 kitchen.homePath.append(RecipeRoute.recipe(first.id))
-            }
-            if ["search", "search-results"].contains(LaunchOptions.screen), kitchen.homePath.isEmpty {
-                kitchen.homePath.append(RecipeRoute.search)
             }
         }
     }
@@ -47,11 +45,7 @@ struct RecipesHomeView: View {
                             .accessibilityLabel("Alte idei")
                     }
                 }
-                ToolbarItemGroup(placement: .topBarTrailing) {
-                    NavigationLink(value: RecipeRoute.search) { Image(systemName: "magnifyingglass") }
-                        .accessibilityLabel("Caută o rețetă")
-                    ProfileBarButton()
-                }
+                ToolbarItem(placement: .topBarTrailing) { ProfileBarButton() }
             }
     }
 

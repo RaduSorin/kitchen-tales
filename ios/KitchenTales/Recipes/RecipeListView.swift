@@ -11,6 +11,7 @@ struct RecipesTabRoot: View {
                 .recipeDestinations()
         }
         .recipeZoomSpace()
+        .tabBarForPages()
     }
 }
 
@@ -126,8 +127,7 @@ struct RecipeListView: View {
         .refreshable { await store.refresh() }
         .navigationTitle(category == Self.favorites ? "Favorite" : (category ?? "Rețete"))
         .navigationBarTitleDisplayMode(.large)
-        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always),
-                    prompt: Self.searchPrompt(store.recipes.count))
+        .modifier(SearchInside(query: $query, prompt: Self.searchPrompt(store.recipes.count), shows: category != nil))
         .toolbar { toolbar }
         .fullScreenCover(isPresented: $showsNew) {
             RecipeEditorScreen(recipe: nil, server: store.server) { saved in
@@ -278,6 +278,21 @@ struct RecipeListView: View {
             EmptyStateView(symbol: "magnifyingglass", title: query.isEmpty ? "Nicio rețetă aici" : "Nimic găsit",
                            message: query.isEmpty ? "Adaugă una cu +." : "Nicio rețetă nu se potrivește cu „\(query)”.")
                 .padding(.top, 40)
+        }
+    }
+}
+
+/// The search field of a category or of Favorite. All recipes are searched from the Caută tab.
+private struct SearchInside: ViewModifier {
+    @Binding var query: String
+    let prompt: String
+    let shows: Bool
+
+    func body(content: Content) -> some View {
+        if shows {
+            content.searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: prompt)
+        } else {
+            content
         }
     }
 }

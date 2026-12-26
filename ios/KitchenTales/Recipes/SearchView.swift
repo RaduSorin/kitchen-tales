@@ -1,15 +1,34 @@
 import SwiftUI
 
-/// Start in the current section. Only adults reach this cross-library search.
+/// The Caută tab: one search for both sides, starting with the side it was opened from.
+struct SearchTabRoot: View {
+    @Environment(AreaModel.self) private var area
+
+    var body: some View {
+        NavigationStack {
+            SearchView(scope: SearchView.Scope(area.current))
+                .recipeDestinations()
+                .storyDetailDestination()
+        }
+        .recipeZoomSpace()
+        // No `tabBarForPages`: the search field lives in the tab bar, and hiding it for a recipe made
+        // the field jump on the way back.
+    }
+}
+
+/// Only adults reach this cross-library search.
 struct SearchView: View {
     enum Scope: String, CaseIterable {
         case recipes = "Rețete", stories = "Povești", all = "Toate"
+
+        init(_ area: AppArea) { self = area == .stories ? .stories : .recipes }
     }
     @State private var scope: Scope
 
     init(scope: Scope = .recipes) {
         _scope = State(initialValue: scope)
     }
+    @Environment(AreaModel.self) private var area
     @Environment(RecipeStore.self) private var store
     @Environment(StoryStore.self) private var stories
     @State private var query = LaunchOptions.screen == "search-results" ? "cartofi" : ""
@@ -74,12 +93,14 @@ struct SearchView: View {
         .tint(palette.accent)
         .navigationTitle("Caută")
         .navigationBarTitleDisplayMode(.inline)
-        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: prompt)
+        .searchable(text: $query, prompt: prompt)
         .searchFocused($focused)
         .onAppear {
-            if !didFocus && LaunchOptions.screen == nil { focused = true }
+            // iOS 26 does this itself (`tabViewSearchActivation`).
+            if #unavailable(iOS 26.0), !didFocus, LaunchOptions.screen == nil { focused = true }
             didFocus = true
         }
+        .onChange(of: area.current) { _, now in scope = Scope(now) }
         .fullScreenCover(isPresented: $fridge) {
             RecipeEditorScreen(recipe: nil, server: store.server, startMode: .ai) { _ in fridge = false }
         }

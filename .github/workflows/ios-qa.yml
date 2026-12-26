@@ -15,9 +15,13 @@ on:
         description: "Only the key screens on the Pro iPhone (about 15 minutes, for a quick look at a redesign)"
         type: boolean
         default: false
+      only:
+        description: "Only these flows, separated by spaces (e.g. RecipesQATests/testR02d_TabBarReturns)"
+        type: string
+        default: ""
 
 concurrency:
-  group: ios-qa-${{ github.ref }}
+  group: ios-qa-${{ github.ref }}-${{ inputs.only }}
   cancel-in-progress: true
 
 jobs:
@@ -86,16 +90,21 @@ jobs:
 
       - name: Run the QA flows (iPhone Pro)
         timeout-minutes: 80
+        env:
+          ONLY: ${{ inputs.only }}
         run: |
           UDID=${{ steps.sim.outputs.pro }}
           xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 || true
           # Microphone for "Citește tu" (the simulator has no real microphone; this only skips the alert).
           xcrun simctl privacy "$UDID" grant microphone app.kitchentales.ios || true
           mkdir -p build/qa/pro
-          if [ "${{ inputs.keys_only }}" = "true" ]; then
-            PICK=-only-testing:KitchenTalesUITests/SystemQATests/testX07_KeyScreens
+          PICK=()
+          if [ -n "$ONLY" ]; then
+            for flow in $ONLY; do PICK+=("-only-testing:KitchenTalesUITests/$flow"); done
+          elif [ "${{ inputs.keys_only }}" = "true" ]; then
+            PICK+=(-only-testing:KitchenTalesUITests/SystemQATests/testX07_KeyScreens)
           else
-            PICK=-skip-testing:KitchenTalesUITests/SystemQATests/testX07_KeyScreens
+            PICK+=(-skip-testing:KitchenTalesUITests/SystemQATests/testX07_KeyScreens)
           fi
           TEST_RUNNER_QA_OUT="$PWD/build/qa/pro" xcodebuild test-without-building \
             -project KitchenTales.xcodeproj -scheme KitchenTalesQA \
@@ -103,13 +112,13 @@ jobs:
             -derivedDataPath build/DerivedData \
             -resultBundlePath build/QA-pro.xcresult \
             -parallel-testing-enabled NO \
-            "$PICK" \
+            "${PICK[@]}" \
             > build/qa/pro/xcodebuild.log 2>&1 || true
           tail -5 build/qa/pro/xcodebuild.log
           grep -c "FAIL" build/qa/pro/qa-log.txt || true
 
       - name: Key screens on a small iPhone and an iPad
-        if: always() && steps.build.outcome == 'success' && !inputs.keys_only
+        if: always() && steps.build.outcome == 'success' && !inputs.keys_only && inputs.only == ''
         timeout-minutes: 25
         run: |
           for kind in small ipad; do

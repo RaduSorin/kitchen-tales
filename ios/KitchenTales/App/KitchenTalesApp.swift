@@ -66,6 +66,9 @@ enum LaunchOptions {
     /// `-area recipes|stories`: the side to open.
     static var area: AppArea? { UserDefaults.standard.string(forKey: "area").flatMap(AppArea.init(rawValue:)) }
     static var screen: String? { UserDefaults.standard.string(forKey: "screen") }
+    /// `-still YES`: the pictures on top of Azi and Povești do not change by themselves, so a UI
+    /// test does not wait for them.
+    static var still: Bool { UserDefaults.standard.bool(forKey: "still") }
 
     #if DEBUG
     /// Optional simulator override. Ordinary launches follow the system.

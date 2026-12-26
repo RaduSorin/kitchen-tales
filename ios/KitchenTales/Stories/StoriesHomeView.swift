@@ -89,7 +89,7 @@ struct StoriesHomeView: View {
             Group {
                 if lead {
                     VStack(spacing: 0) {
-                        deck(slides, lead: true).leadStretch()
+                        deck(slides, lead: true).overlay(alignment: .top) { LeadBarShade(shown: !scrolled) }
                         rest(slides).familyPanel(.stories, melted: melts)
                     }
                 } else {

@@ -57,7 +57,7 @@ struct RecipesHomeView: View {
             Group {
                 if lead {
                     VStack(spacing: 0) {
-                        today(lead: true).leadStretch()
+                        today(lead: true).overlay(alignment: .top) { LeadBarShade(shown: !scrolled) }
                         rest.familyPanel(.kitchen, melted: melts)
                     }
                 } else {

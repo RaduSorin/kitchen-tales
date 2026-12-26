@@ -268,8 +268,7 @@ extension View {
     /// title only once the picture is gone. Without pictures it is the usual large title.
     func leadBar(_ title: String, lead: Bool, scrolled: Bool, accent: Color = Theme.accent) -> some View {
         let clear = lead && !scrolled
-        return self.modifier(LeadBarShade(shown: clear))
-            .modifier(ClearTopEdge(clear: clear))
+        return self.modifier(ClearTopEdge(clear: clear))
             .navigationTitle(clear ? "" : title)
             .navigationBarTitleDisplayMode(lead ? .inline : .large)
             .toolbarBackground(clear ? .hidden : .automatic, for: .navigationBar)

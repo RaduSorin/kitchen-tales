@@ -34,6 +34,15 @@ final class RecipesQATests: QABase {
                 Thread.sleep(forTimeInterval: 2.5)
             }
         }
+        // Reached with a tap on the tab, not at launch.
+        launch(area: "recipes", tab: "recipes", still: false)
+        for name in ["Povești", "Azi"] {
+            tab(name)
+            for step in 1...5 {
+                shot("tapped-\(name)-\(step)")
+                Thread.sleep(forTimeInterval: 2.5)
+            }
+        }
     }
 
     func testR01b_SearchAcrossCollections() {
@@ -259,9 +268,7 @@ final class RecipesQATests: QABase {
         app.swipeUp()
         settle(1)
         tabBar(shown: true, "after scrolling down")
-        let tiles = app.buttons.allElementsBoundByIndex.filter { $0.isHittable && $0.frame.width > 120 && $0.frame.height > 120 }
-        if let tile = tiles.first {
-            tile.tap()
+        if tap("Plăcinta Anei", .any, exact: false) {
             settle(1.5)
             goBack()
             settle(1)

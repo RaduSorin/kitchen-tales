@@ -66,7 +66,7 @@ final class SystemQATests: QABase {
         tab("Azi")
         expect("Cumpărături", .button, exact: false)
         openLink("kitchentales://stories")
-        expect("Caută o poveste", .button)
+        expect("Poveste nouă", .button)
         expect("Bibliotecă", .button)
         check(!el("Minimizează playerul", .button).exists, "empty widget did not start a player")
         shot("empty-widget-stories")
@@ -265,7 +265,7 @@ final class SystemQATests: QABase {
     func testX06_LaunchTime() {
         let start = Date()
         launch(area: "recipes", tab: "home")
-        let ready = el("Caută o rețetă", .button).waitForExistence(timeout: 20)
+        let ready = el("Cumpărături", .button, exact: false).waitForExistence(timeout: 20)
         let seconds = Date().timeIntervalSince(start)
         log(String(format: "launch to Acasă ready: %.1f s (demo data, simulator)", seconds))
         check(ready, "Acasă is ready after launch")

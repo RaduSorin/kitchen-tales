@@ -56,7 +56,7 @@ final class StoriesQATests: QABase {
         expect("Bibliotecă", .staticText, "the story stack survives tab switches")
         goBack()
         expect("Noapte bună", .button, exact: false)
-        tap("Caută o poveste", .button)
+        tab("Caută")
         check(app.searchFields.firstMatch.waitForExistence(timeout: 4), "native story search opens")
         settle(1)
         shot("stories-search-button")

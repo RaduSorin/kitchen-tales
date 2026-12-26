@@ -54,7 +54,7 @@ final class RecipesQATests: QABase {
         audit("home-azi")
         dumpTree("home-azi")
         unlabeledButtons("home-azi")
-        expect("Caută o rețetă", .button)
+        expect("Caută", .button)
         check(!el("Noapte bună", .button, exact: false).exists, "no bedtime shortcut on the cooking home")
         log("texts: " + screenTexts())
 
@@ -76,14 +76,14 @@ final class RecipesQATests: QABase {
         tap("Cumpărături", .button, exact: false)
         expect("Cumpărături", .staticText)
         goBack()
-        expect("Caută o rețetă", .button)
+        expect("Caută", .button)
         if tap("Ciorbe și supe", .any, exact: false, optional: true) {
             shot("category-page")
             expect("Supă cremă de cartofi", .any, exact: false, "category page lists its recipes")
             goBack()
         }
         app.swipeDown(); app.swipeDown(); app.swipeDown(); app.swipeDown()
-        tap("Caută o rețetă", .button)
+        tab("Caută")
         shot("search-empty")
         dumpTree("search")
         enter("cartofi")
@@ -267,6 +267,31 @@ final class RecipesQATests: QABase {
             tabBar(shown: true, "back in a scrolled list")
             shot("tab-bar-scrolled-list")
         }
+
+        // With a story in the mini player above the tab bar.
+        launch(area: "recipes", tab: "recipes", screen: "mini-player")
+        for round in 1...2 {
+            tap("Ciorbă de perișoare", .any, exact: false)
+            settle(1.5)
+            goBack()
+            settle(1)
+            tabBar(shown: true, "with the mini player, round \(round)")
+        }
+        shot("tab-bar-mini-player")
+
+        // From the results of Caută.
+        tab("Caută")
+        settle(1)
+        shot("search-tab")
+        enter("chifle")
+        settle(1)
+        shot("search-tab-results")
+        tap("Chifle de casă", .any, exact: false)
+        settle(1.5)
+        shot("recipe-from-search")
+        goBack()
+        settle(1)
+        shot("search-tab-after-back")
 
         // Azi, where the photo fills the top of the page.
         launch(area: "recipes", tab: "home")
@@ -571,13 +596,7 @@ final class RecipesQATests: QABase {
         unlabeledButtons("recipes-grid")
         expect("Rețete", .staticText)
 
-        enter("cartofi")
-        settle(1)
-        shot("recipes-search")
-        expect("Cartofi țărănești", .any, exact: false)
-        check(!el("Ciorbă de perișoare", .any, exact: false).exists, "search hides recipes without 'cartofi'")
-        app.searchFields.firstMatch.clearAndType("")
-        hideKeyboard()
+        check(!app.searchFields.firstMatch.exists, "no search field on Rețete, the Caută tab has it")
 
         tap("Rapide", .button)
         expect("Suc de portocale", .any, exact: false)

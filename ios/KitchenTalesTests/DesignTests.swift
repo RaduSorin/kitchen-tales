@@ -102,14 +102,14 @@ struct DesignTests {
     }
 
     @Test func familyNavigationKeepsLegacyLinks() {
-        #expect(FamilyTab.allCases == [.home, .recipes, .stories])
+        #expect(FamilyTab.allCases == [.home, .recipes, .stories, .search])
         #expect(FamilyTab.initial(area: .recipes, tab: .recipes) == .recipes)
         #expect(FamilyTab.initial(area: .recipes, tab: .week) == .home)
         #expect(FamilyTab.initial(area: .recipes, tab: .list) == .home)
-        #expect(FamilyTab.initial(area: .stories, tab: .search) == .stories)
+        #expect(FamilyTab.initial(area: .stories, tab: .search) == .search)
         #expect(RecipeRoute.initialHomePath(.list) == [.list])
         #expect(RecipeRoute.initialHomePath(.week) == [.week])
-        #expect(RecipeRoute.initialHomePath(.search) == [.search])
+        #expect(RecipeRoute.initialHomePath(.search).isEmpty)
         #expect(RecipeRoute.initialHomePath(.profile).isEmpty)
         let area = AreaModel()
         area.selection = .recipes
@@ -117,6 +117,11 @@ struct DesignTests {
         #expect(area.selection == .recipes)
         area.current = .stories
         #expect(area.selection == .stories)
+        // Caută stays on the side it was opened from.
+        area.selection = .search
+        #expect(area.current == .stories)
+        area.current = .recipes
+        #expect(area.selection == .home)
     }
 
     @Test func quickFilterRequiresAKnownPositiveTime() {

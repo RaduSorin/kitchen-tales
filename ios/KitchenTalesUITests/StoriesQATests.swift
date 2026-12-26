@@ -457,12 +457,12 @@ final class StoriesQATests: QABase {
 
     func testS07_Bedtime() {
         launch(area: "recipes", tab: "profile")
-        tap("Copil și ora de culcare", .button)
+        tap("Ora de culcare", .button)
         settle(1)
-        shot("child")
-        audit("child")
-        dumpTree("child")
-        tap("Ora de culcare", .any, exact: false)
+        shot("bedtime-unfolded")
+        audit("bedtime-unfolded")
+        dumpTree("bedtime-unfolded")
+        tap("Toate setările de seară", .any)
         settle(1)
         shot("bedtime-settings")
         audit("bedtime-settings")

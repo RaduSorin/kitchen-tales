@@ -125,6 +125,14 @@ struct EnamelPin: View {
     }
 }
 
+extension View {
+    /// A tapped pin's page grows from here. The mark sits behind the pin, because the pin blends into
+    /// the paper and nothing may group it.
+    func pinZoomSource(_ key: String) -> some View {
+        background { Color.clear.recipeZoomSource(key, cornerRadius: 42) }
+    }
+}
+
 struct PinCover: View {
     let book: InsigneBook
 
@@ -145,6 +153,8 @@ struct PinCover: View {
 struct PinGrid: View {
     let items: [Badge]
     var highlighted: String? = nil
+    /// Before the badge's id in the key its page grows from: the same badge can be on a screen twice.
+    var zoom = "pin-"
     let select: (Badge) -> Void
     @Environment(BadgeStore.self) private var badges
     @Environment(\.dynamicTypeSize) private var size
@@ -159,6 +169,7 @@ struct PinGrid: View {
                     VStack(spacing: 8) {
                         EnamelPin(key: status.picture,
                                   saturation: status.saturation, opacity: status.opacity)
+                            .pinZoomSource(zoom + badge.id)
                             .frame(maxWidth: 84)
                         Text(status.name).font(.subheadline.bold()).foregroundStyle(palette.ink)
                         if status.counting {

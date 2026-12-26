@@ -123,15 +123,15 @@ struct PinDisplay: View {
     var award = false
     /// A surprise not found yet: grey, with no glow.
     var locked = false
+    /// With the day it was earned, a finger can turn the pin around: the day is on its back.
+    var day: Date? = nil
 
     var body: some View {
         ZStack {
             RadialGradient(colors: [FamilyPalette.coverGold.opacity(0.43), .clear],
                            center: .center, startRadius: 10, endRadius: 165)
                 .opacity(locked ? 0 : 1)
-            EnamelPin(key: key, medallion: award, saturation: locked ? 0.12 : 1, opacity: locked ? 0.5 : 1)
-                .rotationEffect(.degrees(-5))
-                .padding(award ? 40 : 54)
+            pin.padding(award ? 40 : 54)
             ForEach(0..<(locked ? 0 : 10), id: \.self) { i in
                 Image(systemName: "sparkle")
                     .font(.system(size: CGFloat([20, 10, 15, 9][i % 4])))
@@ -143,6 +143,12 @@ struct PinDisplay: View {
         .aspectRatio(1, contentMode: .fit)
         .frame(maxWidth: 320)
         .accessibilityHidden(true)
+    }
+
+    @ViewBuilder private var pin: some View {
+        let front = EnamelPin(key: key, medallion: award, saturation: locked ? 0.12 : 1, opacity: locked ? 0.5 : 1)
+            .rotationEffect(.degrees(-5))
+        if let day { PinTurntable(day: day) { front } } else { front }
     }
 }
 
@@ -178,13 +184,15 @@ struct BadgeSheet: View {
                               systemImage: status.earned ? "checkmark.circle" : status.hidden ? "lock" : "target")
                             .textCase(.uppercase).tracking(1.3).font(.footnote.bold()).foregroundStyle(palette.accent)
                             .padding(.top, 16)
-                        PinDisplay(key: status.picture, locked: status.hidden)
+                        PinDisplay(key: status.picture, locked: status.hidden, day: badges.earnedDate(badge))
                         Text(status.name).font(.ktLargeTitle).accessibilityAddTraits(.isHeader)
                         Text(status.hidden ? "Darul rămâne împachetat până îl descoperi." : badge.how)
                             .font(.ktBody).fixedSize(horizontal: false, vertical: true)
                         if status.hidden { secretHow }
                         if let day = badges.earnedDate(badge) {
                             PinDate(date: day).foregroundStyle(palette.muted)
+                            Text("Întoarce insigna cu degetul.").font(.ktFootnote).foregroundStyle(palette.muted)
+                                .accessibilityHidden(true)
                         } else if !status.hidden && status.need > 1 {
                             Text(status.progress).font(.headline.monospacedDigit())
                             ProgressView(value: status.fraction).tint(palette.accent).accessibilityHidden(true)

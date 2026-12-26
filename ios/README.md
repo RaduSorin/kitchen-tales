@@ -81,6 +81,9 @@ Every screen uses the same few values (`Design/Theme.swift`, `AppFont.swift`, `F
 - Adding keeps one place: the ways to add a recipe open under their own row, the page shown while a recipe is
   read (`RecipeReadingView`) is laid out like the editor, the editor like the recipe page, and the picture over a
   new story grows to the whole screen while it is written (`StoryWorkshopPicture`).
+- Settings used often open under their row (`ProfileFold`) and link to the full page. A badge page grows from its
+  pin (`pinZoomSource`), and an earned pin turns under the finger (`PinTurntable`). Pins blend into the paper, so
+  never group one or rotate it in 3D: its white square would show.
 - SF Symbols for interface icons, `basket` for shopping, and the word "Dosar" for a story folder.
 
 ## Building on a Mac (optional)

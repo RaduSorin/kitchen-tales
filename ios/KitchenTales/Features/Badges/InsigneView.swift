@@ -4,6 +4,11 @@ enum PinPage: Identifiable {
     case book(InsigneBook), recent, close, search
 
     var id: String { title }
+    /// Only the two books grow from their covers.
+    var zoomKey: String? {
+        if case .book(let book) = self { return "book-" + book.rawValue }
+        return nil
+    }
     var isSearch: Bool {
         if case .search = self { return true }
         return false
@@ -28,6 +33,9 @@ struct InsigneView: View {
     @State private var open: Badge?
     @State private var focus: Badge?
     @State private var launched = false
+    @State private var zoomKey: String?
+    @State private var ringFilled = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private var palette: FamilyPalette { night ? .stories : .kitchen }
 
     var body: some View {
@@ -42,26 +50,20 @@ struct InsigneView: View {
                             .font(.ktCallout).foregroundStyle(palette.muted)
                     }
                     Spacer()
-                    ZStack {
-                        Circle().stroke(palette.muted.opacity(0.18), lineWidth: 5)
-                        Circle().trim(from: 0, to: CGFloat(badges.count(BadgeCatalog.all)) / CGFloat(BadgeCatalog.all.count))
-                            .stroke(palette.accent, lineWidth: 5).rotationEffect(.degrees(-90))
-                        Image(systemName: "rosette").font(.title).foregroundStyle(palette.accent)
-                    }
-                    .frame(width: 56, height: 56).accessibilityHidden(true)
-                }
-                VStack(spacing: 16) {
-                    cover(.passport)
-                    cover(.album)
+                    ring
                 }
                 if !recent.isEmpty {
                     VStack(alignment: .leading, spacing: 8) {
                         FamilyHeading(title: PinPage.recent.title, palette: palette) { all(.recent) }
-                        PinGrid(items: recent) { open = $0 }
+                        PinGrid(items: recent, zoom: "recent-") { show($0, from: "recent-") }
                     }
                 } else {
                     Text("Scrie prima rețetă sau ascultă o poveste până la capăt pentru a primi o insignă.")
                         .font(.ktBody).foregroundStyle(palette.muted)
+                }
+                VStack(spacing: 16) {
+                    cover(.passport)
+                    cover(.album)
                 }
                 if !closest.isEmpty {
                     nearest(Array(closest.prefix(3)))
@@ -82,15 +84,17 @@ struct InsigneView: View {
             }
         }
         .tint(palette.accent)
-        .sheet(item: $open, onDismiss: {
+        .fullScreenCover(item: $open, onDismiss: {
             if let focus { page = .book(focus.book) }
         }) { badge in
-            BadgeSheet(badge: badge) { focus = badge }
+            BadgeSheet(badge: badge) { focus = badge }.recipeZoomPage(zoomKey)
         }
         .fullScreenCover(item: $page, onDismiss: { focus = nil }) { selected in
-            PinGallery(page: selected, initial: focus)
+            PinGallery(page: selected, initial: focus).recipeZoomPage(selected.zoomKey)
         }
+        .recipeZoomSpace()
         .onAppear {
+            withAnimation(reduceMotion ? nil : .easeOut(duration: 0.9)) { ringFilled = true }
             guard !launched else { return }
             launched = true
             if LaunchOptions.screen == "passport" { page = .book(.passport) }
@@ -98,22 +102,40 @@ struct InsigneView: View {
         }
     }
 
+    private func show(_ badge: Badge, from prefix: String) {
+        zoomKey = prefix + badge.id
+        open = badge
+    }
+
+    private var ring: some View {
+        let earned = CGFloat(badges.count(BadgeCatalog.all)) / CGFloat(BadgeCatalog.all.count)
+        return ZStack {
+            Circle().stroke(palette.muted.opacity(0.18), lineWidth: 5)
+            Circle().trim(from: 0, to: ringFilled ? earned : 0)
+                .stroke(palette.accent, style: StrokeStyle(lineWidth: 5, lineCap: .round)).rotationEffect(.degrees(-90))
+            Image(systemName: "rosette").font(.title).foregroundStyle(palette.accent)
+        }
+        .frame(width: 56, height: 56).accessibilityHidden(true)
+    }
+
     private func nearest(_ items: [Badge]) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             FamilyHeading(title: PinPage.close.title, palette: palette) { all(.close) }
             VStack(spacing: 16) {
                 ForEach(items) { badge in
-                    Button { open = badge } label: { nearestRow(badge) }
+                    Button { show(badge, from: "near-") } label: { nearestRow(badge) }
                         .buttonStyle(PressableStyle())
                 }
             }
+            .padding(16)
+            .background(palette.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous))
         }
     }
 
     private func nearestRow(_ badge: Badge) -> some View {
         let status = PinStatus(badge, badges.state)
         return HStack(spacing: 16) {
-            EnamelPin(key: badge.id).frame(width: 58, height: 58)
+            EnamelPin(key: badge.id).pinZoomSource("near-" + badge.id).frame(width: 58, height: 58)
             VStack(alignment: .leading, spacing: 8) {
                 FamilyLayout.row(size) {
                     Text(badge.name).font(.headline).frame(maxWidth: .infinity, alignment: .leading)
@@ -155,6 +177,7 @@ struct InsigneView: View {
             .padding(16).frame(minHeight: 144)
             .background { PinCover(book: book) }
             .clipShape(RoundedRectangle(cornerRadius: 24))
+            .recipeZoomSource("book-" + book.rawValue, cornerRadius: 24)
         }
         .buttonStyle(PressableStyle())
         .accessibilityIdentifier("insigne." + book.rawValue)
@@ -176,6 +199,7 @@ struct PinGallery: View {
     @State private var nested: Badge?
     @State private var scrolled = false
     @State private var highlighted: String?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var book: InsigneBook? {
         if case .book(let value) = page { return value }
@@ -212,7 +236,9 @@ struct PinGallery: View {
                             .background(palette.secondarySurface, in: RoundedRectangle(cornerRadius: 16))
                         } else if book != nil {
                             FamilySections(palette: palette, items: [0, 1, 2], selection: filter,
-                                           label: { ["Toate", "Obținute", "De obținut"][$0] }) { filter = $0 }
+                                           label: { ["Toate", "Obținute", "De obținut"][$0] }) { choice in
+                                withAnimation(reduceMotion ? nil : .snappy) { filter = choice }
+                            }
                         }
                         groups
                     }
@@ -252,7 +278,7 @@ struct PinGallery: View {
                 try? await Task.sleep(for: .seconds(2))
                 if !Task.isCancelled { self.highlighted = nil }
             }
-            .sheet(item: $open, onDismiss: {
+            .fullScreenCover(item: $open, onDismiss: {
                 guard let target = jump else { return }
                 if book == nil { nested = target }
                 else {
@@ -263,7 +289,7 @@ struct PinGallery: View {
                 }
                 jump = nil
             }) { badge in
-                BadgeSheet(badge: badge) { jump = badge }
+                BadgeSheet(badge: badge) { jump = badge }.recipeZoomPage("pin-" + badge.id)
             }
             .fullScreenCover(item: $nested) { badge in
                 PinGallery(page: .book(badge.book), initial: badge)
@@ -274,6 +300,7 @@ struct PinGallery: View {
                 }.environment(\.colorScheme, .dark)
             }
         }
+        .recipeZoomSpace()
         .onChange(of: kid.locked) { if kid.locked { dismiss() } }
         .onChange(of: kid.active) { if kid.active && book != .album { dismiss() } }
     }

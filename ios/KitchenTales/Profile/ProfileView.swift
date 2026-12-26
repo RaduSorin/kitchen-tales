@@ -17,6 +17,11 @@ struct ProfileView: View {
     @State private var confirmSignOut = false
     @State private var renaming = false
     @State private var newName = ""
+    @FocusState private var writingName: Bool
+    /// The row whose settings are open under it.
+    @State private var unfolded: ProfileRoute?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var size
     @State private var makingCookbook = false
     @State private var renameFailed = false
     @AppStorage(PhoneSettings.shelfClickKey) private var shelfClick = true
@@ -43,7 +48,10 @@ struct ProfileView: View {
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .confirmationAction) {
-                        Button("Gata") { area.profileOpen = false }
+                        Button("Gata") {
+                            endRename()
+                            area.profileOpen = false
+                        }
                     }
                 }
                 .navigationDestination(for: ProfileRoute.self) { route in
@@ -53,13 +61,6 @@ struct ProfileView: View {
                     Button("Ieși din cont", role: .destructive) { Task { await auth.signOut() } }
                 } message: {
                     Text("Pe acest telefon va trebui să intri din nou cu e-mailul și parola.")
-                }
-                .alert("Numele tău", isPresented: $renaming) {
-                    TextField("Prenume", text: $newName).textContentType(.givenName)
-                    Button("Renunță", role: .cancel) {}
-                    Button("Salvează") { rename() }
-                } message: {
-                    Text("Așa te văd ceilalți în familie și pe caietul de rețete.")
                 }
                 .refreshable { await profile.refresh(isAdmin: auth.account?.isAdmin ?? false) }
         }
@@ -90,6 +91,7 @@ struct ProfileView: View {
             VStack(alignment: .leading, spacing: FamilyLayout.section) {
                 you
                 family
+                if profile.settings.hasPin { handOver }
                 collections
                 settings
                 Button("Ieși din cont", role: .destructive) { confirmSignOut = true }
@@ -98,6 +100,7 @@ struct ProfileView: View {
             .padding(.horizontal, FamilyLayout.gutter)
             .padding(.vertical, FamilyLayout.section)
         }
+        .scrollDismissesKeyboard(.interactively)
         .background { FamilyPaper(palette: palette).ignoresSafeArea() }
         .sheet(isPresented: $makingCookbook) { CookbookSheet() }
     }
@@ -126,18 +129,53 @@ struct ProfileView: View {
 
     private var family: some View {
         group("Familia mea") {
-            link(.family, "person.2", familyTitle, familyLine)
-            divider
-            link(.child, "figure.child", "Copil și ora de culcare", childLine)
-            if profile.settings.hasPin {
-                Button { giveToChild() } label: {
-                    Label("Dă-i telefonul copilului", systemImage: "lock.fill")
+            NavigationLink(value: ProfileRoute.family) {
+                HStack(spacing: 8) {
+                    FamilyShortcut(palette: palette, icon: "person.2", title: familyTitle, subtitle: familyLine, showsChevron: false)
+                    if !size.isAccessibilitySize { faces }
+                    RowChevron(palette: palette)
                 }
-                .buttonStyle(SecondaryButtonStyle(fullWidth: true, palette: palette))
-                .padding(.vertical, 8)
+            }
+            .buttonStyle(PressableStyle())
+            .accessibilityIdentifier(familyTitle)
+            divider
+            ProfileFold(palette: palette, icon: "figure.child", title: "Copilul", line: childLine,
+                        opened: unfolded == .child, toggle: { fold(.child) }) {
+                ChildQuickSettings(palette: palette)
             }
             divider
-            link(.bedtime, "moon.zzz", "Ora de culcare", "Program și povești de seară")
+            ProfileFold(palette: palette, icon: "moon.zzz", title: "Ora de culcare", line: bedtimeLine,
+                        opened: unfolded == .bedtime, toggle: { fold(.bedtime) }) {
+                BedtimeQuickSettings(palette: palette)
+            }
+        }
+    }
+
+    private var handOver: some View {
+        Button { giveToChild() } label: {
+            Label("Dă-i telefonul copilului", systemImage: "lock.fill")
+        }
+        .buttonStyle(PrimaryButtonStyle(fullWidth: true, palette: palette))
+    }
+
+    /// The first letters of who shares the space, overlapping.
+    private var faces: some View {
+        let names = profile.members.filter(\.sameSpace).prefix(3).map(\.name)
+        return HStack(spacing: -8) {
+            ForEach(Array(names.enumerated()), id: \.offset) { _, name in
+                Text(Self.initial(name)).font(.footnote.bold()).foregroundStyle(palette.accent)
+                    .frame(width: 32, height: 32)
+                    .background(palette.secondarySurface, in: Circle())
+                    .overlay(Circle().strokeBorder(palette.surface, lineWidth: 2))
+            }
+        }
+        .accessibilityHidden(true)
+    }
+
+    private func fold(_ route: ProfileRoute) {
+        Haptics.select()
+        withAnimation(reduceMotion ? nil : .spring(response: 0.4, dampingFraction: 0.9)) {
+            unfolded = unfolded == route ? nil : route
         }
     }
 
@@ -164,30 +202,16 @@ struct ProfileView: View {
     @ViewBuilder private var you: some View {
         if let account = auth.account {
             VStack(spacing: 8) {
-                Button {
-                    newName = account.name ?? ""
-                    renaming = true
-                } label: {
-                    VStack(spacing: 8) {
-                        Text(Self.initial(account.displayName))
-                            .font(.title.bold())
-                            .foregroundStyle(palette.accent)
-                            .frame(minWidth: 72, minHeight: 72)
-                            .background(palette.accent.opacity(0.13), in: Circle())
-                            .accessibilityHidden(true)
-                        HStack {
-                            Text(Self.nameTitle(account)).font(.ktTitle2).foregroundStyle(palette.ink)
-                            Image(systemName: "pencil").foregroundStyle(palette.accent).accessibilityHidden(true)
-                        }
-                    }
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityHint("Schimbă-ți numele")
-                .accessibilityIdentifier("Schimbă-ți numele")
+                Text(Self.initial(renaming && !newName.isEmpty ? newName : account.displayName))
+                    .font(.title.bold())
+                    .foregroundStyle(palette.accent)
+                    .frame(minWidth: 72, minHeight: 72)
+                    .background(palette.accent.opacity(0.13), in: Circle())
+                    .accessibilityHidden(true)
+                if renaming { nameField } else { nameButton(account) }
                 Text(emailLine(account)).font(.ktFootnote).foregroundStyle(palette.muted)
                 if renameFailed {
-                    Button("Numele nu s-a salvat. Încearcă din nou.") { renaming = true }
+                    Button("Numele nu s-a salvat. Încearcă din nou.") { startRename(newName) }
                         .frame(minHeight: FamilyLayout.target)
                 }
                 if auth.isOffline {
@@ -206,6 +230,38 @@ struct ProfileView: View {
             .multilineTextAlignment(.center)
             .frame(maxWidth: .infinity)
         }
+    }
+
+    private func nameButton(_ account: Account) -> some View {
+        Button { startRename(account.name ?? "") } label: {
+            HStack {
+                Text(Self.nameTitle(account)).font(.ktTitle2).foregroundStyle(palette.ink)
+                Image(systemName: "pencil").foregroundStyle(palette.accent).accessibilityHidden(true)
+            }
+            .frame(minHeight: FamilyLayout.target)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint("Schimbă-ți numele")
+        .accessibilityIdentifier("Schimbă-ți numele")
+    }
+
+    /// The name is written where it stands; Gata or a tap elsewhere saves it.
+    private var nameField: some View {
+        TextField("Prenume", text: $newName)
+            .font(.ktTitle2).foregroundStyle(palette.ink)
+            .multilineTextAlignment(.center)
+            .textContentType(.givenName)
+            .submitLabel(.done)
+            .focused($writingName)
+            .onSubmit { endRename() }
+            .onChange(of: writingName) { if !writingName { endRename() } }
+            .onAppear { writingName = true }
+            .frame(maxWidth: 260, minHeight: FamilyLayout.target)
+            .background(palette.secondarySurface, in: RoundedRectangle(cornerRadius: Theme.Radius.small))
+            .accessibilityLabel("Numele tău")
+            .accessibilityHint("Așa te văd ceilalți în familie și pe caietul de rețete.")
+            .accessibilityIdentifier("profile.name")
     }
 
     static func initial(_ name: String) -> String { String(name.prefix(1)).uppercased() }
@@ -239,6 +295,11 @@ struct ProfileView: View {
         return [Self.childTitle(s.childName), s.childAge.map { $0 == 1 ? "1 an" : "\($0) ani" }, mode].compactMap { $0 }.joined(separator: " · ")
     }
 
+    private var bedtimeLine: String {
+        let s = Bedtime.shared.settings
+        return s.enabled ? "\(Bedtime.timeLabel(s)) · \(Bedtime.daysLabel(s.days))" : "Oprită"
+    }
+
     private var familyLine: String {
         let people = auth.account?.isAdmin == true && !profile.members.isEmpty ? profile.members.count.ro("persoană", "persoane") : nil
         let shared = SharingView.summary(recipes: recipes, stories: stories)
@@ -258,8 +319,21 @@ struct ProfileView: View {
 
     // MARK: Actions
 
+    private func startRename(_ name: String) {
+        newName = name
+        renaming = true
+    }
+
+    private func endRename() {
+        guard renaming else { return }
+        renaming = false
+        rename()
+    }
+
     private func rename() {
-        let name = newName
+        let name = newName.trimmingCharacters(in: .whitespacesAndNewlines)
+        newName = name
+        guard !name.isEmpty, name != auth.account?.name else { return }
         Task {
             renameFailed = false
             do { try await auth.rename(name) } catch {

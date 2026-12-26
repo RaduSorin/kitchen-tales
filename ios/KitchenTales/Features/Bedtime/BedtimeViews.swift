@@ -17,10 +17,10 @@ struct BedtimeSettingsView: View {
             Section {
                 Toggle("Rutina de seară", isOn: Binding(get: { bedtime.settings.enabled }, set: { on in turn(on) }))
                 if bedtime.settings.enabled {
-                    DatePicker("Ora", selection: timeBinding, displayedComponents: .hourAndMinute)
+                    DatePicker("Ora", selection: bedtime.clock, displayedComponents: .hourAndMinute)
                     VStack(alignment: .leading, spacing: 8) {
                         Text("Zilele").font(.ktBody)
-                        dayRow
+                        BedtimeDays(palette: palette)
                     }
                     .padding(.vertical, 4)
                     Picker("Memento înainte", selection: $bedtime.settings.reminderMinutes) {
@@ -65,8 +65,23 @@ struct BedtimeSettingsView: View {
         }
     }
 
-    /// The seven days share the row, so each one keeps a full 44 pt target on a small phone too.
-    private var dayRow: some View {
+    private func turn(_ on: Bool) {
+        bedtime.settings.enabled = on
+        guard on else { return }
+        Task { denied = !(await bedtime.requestPermission()) }
+    }
+
+    private func header(_ text: String) -> some View {
+        Text(text).textCase(nil).font(.ktTitle3).foregroundStyle(palette.ink)
+    }
+}
+
+/// The seven days share the row, so each one keeps a full 44 pt target on a small phone too.
+struct BedtimeDays: View {
+    var palette: FamilyPalette = .kitchen
+    private let bedtime = Bedtime.shared
+
+    var body: some View {
         HStack(spacing: 0) {
             ForEach(Bedtime.dayLetters, id: \.weekday) { day in
                 let on = bedtime.settings.days.contains(day.weekday)
@@ -88,25 +103,18 @@ struct BedtimeSettingsView: View {
             }
         }
     }
+}
 
-    private func turn(_ on: Bool) {
-        bedtime.settings.enabled = on
-        guard on else { return }
-        Task { denied = !(await bedtime.requestPermission()) }
-    }
-
-    private var timeBinding: Binding<Date> {
+extension Bedtime {
+    /// The hour and minute as the date a time picker works with.
+    var clock: Binding<Date> {
         Binding(get: {
-            Calendar.current.date(bySettingHour: bedtime.settings.hour, minute: bedtime.settings.minute, second: 0, of: Date()) ?? Date()
+            Calendar.current.date(bySettingHour: self.settings.hour, minute: self.settings.minute, second: 0, of: Date()) ?? Date()
         }, set: { date in
             let c = Calendar.current.dateComponents([.hour, .minute], from: date)
-            bedtime.settings.hour = c.hour ?? 20
-            bedtime.settings.minute = c.minute ?? 30
+            self.settings.hour = c.hour ?? 20
+            self.settings.minute = c.minute ?? 30
         })
-    }
-
-    private func header(_ text: String) -> some View {
-        Text(text).textCase(nil).font(.ktTitle3).foregroundStyle(palette.ink)
     }
 }
 

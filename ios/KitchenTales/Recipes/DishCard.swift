@@ -144,6 +144,9 @@ struct DishDeck<Item: Identifiable, Card: View>: View where Item.ID == String {
     /// Changes made by hand, for the tick; the timer's own changes are silent.
     @State private var turns = 0
     @State private var open = false
+    /// Counts the starts, so coming back to the page always begins a new wait and a new dot.
+    @State private var round = 0
+    @State private var timer: Task<Void, Never>?
     @State private var onScreen = true
     @Environment(\.leadMelts) private var melts
     @Environment(\.scenePhase) private var scenePhase
@@ -165,6 +168,7 @@ struct DishDeck<Item: Identifiable, Card: View>: View where Item.ID == String {
         let id: String?
         let runs: Bool
         let count: Int
+        let round: Int
     }
 
     /// One dish fills the page; with more, the next one shows at the edge.
@@ -198,13 +202,30 @@ struct DishDeck<Item: Identifiable, Card: View>: View where Item.ID == String {
             if let shown, !ids.contains(shown) { self.shown = ids.first }
         }
         .onChange(of: current) { if held { turns += 1 } }
-        .onAppear { open = true }
-        .onDisappear { open = false }
+        .onAppear {
+            open = true
+            round += 1
+        }
+        .onDisappear {
+            open = false
+            timer?.cancel()
+        }
         .onScrollVisibilityChange(threshold: 0.5) { onScreen = $0 }
-        .task(id: Turn(id: current, runs: runs, count: items.count)) {
-            guard runs else { return }
+        .onChange(of: Turn(id: current, runs: runs, count: items.count, round: round), initial: true) { startTimer() }
+    }
+
+    /// Not `.task(id:)`: on iOS 27 a tap on the tab cancelled it while the page came in, and it never
+    /// started again.
+    private func startTimer() {
+        timer?.cancel()
+        guard runs else { return }
+        timer = Task {
             try? await Task.sleep(for: .seconds(LeadTimer.seconds))
-            if !Task.isCancelled { next() }
+            guard !Task.isCancelled else { return }
+            next()
+            // A new picture has started its own wait by now. If the row did not move, try again.
+            try? await Task.sleep(for: .seconds(1))
+            if !Task.isCancelled { round += 1 }
         }
     }
 
@@ -222,7 +243,7 @@ struct DishDeck<Item: Identifiable, Card: View>: View where Item.ID == String {
                 Capsule().fill(ink.opacity(on && !timed ? 0.9 : timed ? 0.35 : 0.25))
                     .frame(width: width, height: 6)
                     .overlay(alignment: .leading) {
-                        if timed { TimerFill(ink: ink, width: width) }
+                        if timed { TimerFill(ink: ink, width: width).id(round) }
                     }
             }
         }

@@ -11,7 +11,8 @@ struct SearchTabRoot: View {
                 .storyDetailDestination()
         }
         .recipeZoomSpace()
-        .tabBarForPages()
+        // No `tabBarForPages`: the search field lives in the tab bar, and hiding it for a recipe made
+        // the field jump on the way back.
     }
 }
 

@@ -138,7 +138,10 @@ struct KidSearchView: View {
 
 extension View {
     /// The mini-player above the tab bar while a story is open (on both sides of the app).
-    func miniPlayerInset() -> some View { modifier(MiniPlayerInset()) }
+    /// `bottomSearch`: this tab types in a field at the bottom of the screen (iOS 26).
+    func miniPlayerInset(bottomSearch: Bool = false) -> some View {
+        modifier(MiniPlayerInset(bottomSearch: bottomSearch))
+    }
 
     /// The full-page player.
     func storyPlayerPage() -> some View { modifier(PlayerPage()) }
@@ -160,13 +163,15 @@ enum MiniPlayerHost: Equatable {
 }
 
 private struct MiniPlayerInset: ViewModifier {
+    let bottomSearch: Bool
+    @Environment(\.familyKeyboardVisible) private var typing
     @Environment(\.dynamicTypeSize) private var size
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(StoryPlayer.self) private var player
 
     func body(content: Content) -> some View {
         content.safeAreaInset(edge: .bottom, spacing: 0) {
-            if MiniPlayerHost.current(size: size) == .inset, player.current != nil {
+            if MiniPlayerHost.current(size: size) == .inset, player.current != nil, !covered {
                 MiniPlayer()
                     .padding(.horizontal, 16)
                     .padding(.bottom, 8)
@@ -174,6 +179,13 @@ private struct MiniPlayerInset: ViewModifier {
             }
         }
         .animation(reduceMotion ? nil : .snappy, value: player.current?.id)
+    }
+
+    /// The search field stands above the keyboard, right over the mini player.
+    private var covered: Bool {
+        guard bottomSearch, typing else { return false }
+        if #available(iOS 26, *) { return true }
+        return false
     }
 }
 

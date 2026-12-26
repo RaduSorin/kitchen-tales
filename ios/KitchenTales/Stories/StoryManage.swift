@@ -147,46 +147,31 @@ struct MoveToFolderSheet: View {
     @State private var name = ""
     @State private var busy = false
     @State private var error: String?
+    @FocusState private var naming: Bool
 
     var body: some View {
         let targets = StoryLibrary.groupFolders(store.allStories, rows: store.folderRows).filter { !$0.builtin && $0.mine }
         let own = StoryLibrary.sourceFolder[story.source] ?? "Fișierele mele"
         NavigationStack {
             List {
-                if adding {
-                    Section {
-                        TextField("Numele dosarului", text: $name, prompt: Text("Muzică pentru copii"))
-                            .submitLabel(.done)
-                            .onSubmit(addAndMove)
-                    } header: {
-                        Text("Numele dosarului nou")
-                    } footer: {
-                        if let error { Text(error).foregroundStyle(Theme.danger) }
+                Section {
+                    Button { unfold() } label: {
+                        row(icon: nil, symbol: "plus", name: "Dosar nou", note: nil, on: false, gold: true, turned: adding)
                     }
-                    .listRowBackground(FamilyPalette.stories.surface)
-                    Section {
-                        Button(busy ? "Se mută…" : "Creează și mută", action: addAndMove)
-                            .disabled(busy || name.trimmingCharacters(in: .whitespaces).isEmpty)
-                            .foregroundStyle(FamilyPalette.stories.accent)
-                    }
-                    .listRowBackground(FamilyPalette.stories.surface)
-                } else {
-                    Section {
-                        Button { adding = true } label: { row(icon: nil, symbol: "plus", name: "Dosar nou", note: nil, on: false, gold: true) }
-                        ForEach(targets) { f in
-                            Button { move(to: f.name) } label: {
-                                row(icon: f.icon, name: f.name,
-                                    note: (f.items.count == 1 ? "1 poveste" : "\(f.items.count) povești")
-                                        + (f.shared != story.shared ? (f.shared ? " · partajat cu toate conturile" : " · doar în spațiul nostru") : ""),
-                                    on: story.collection == f.name)
-                            }
-                        }
-                        Button { move(to: nil) } label: { row(icon: nil, symbol: "house", name: own, note: nil, on: story.collection == nil) }
-                    } footer: {
-                        if let error { Text(error).foregroundStyle(Theme.danger) }
-                    }
-                    .listRowBackground(FamilyPalette.stories.surface)
+                    if adding { newFolder }
                 }
+                .listRowBackground(FamilyPalette.stories.surface)
+                Section {
+                    ForEach(targets) { f in
+                        Button { move(to: f.name) } label: {
+                            row(icon: f.icon, name: f.name, note: note(f), on: story.collection == f.name)
+                        }
+                    }
+                    Button { move(to: nil) } label: { row(icon: nil, symbol: "house", name: own, note: nil, on: story.collection == nil) }
+                } footer: {
+                    if let error, !adding { Text(error).foregroundStyle(Theme.danger) }
+                }
+                .listRowBackground(FamilyPalette.stories.surface)
             }
             .disabled(busy)
             .scrollContentBackground(.hidden)
@@ -198,10 +183,41 @@ struct MoveToFolderSheet: View {
         .presentationDetents([.medium, .large])
     }
 
-    private func row(icon: String?, symbol: String = "folder", name: String, note: String?, on: Bool, gold: Bool = false) -> some View {
+    /// The new folder's name, under its row; the other folders stay in sight.
+    @ViewBuilder private var newFolder: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            TextField("Numele dosarului", text: $name, prompt: Text("Muzică pentru copii"))
+                .submitLabel(.done)
+                .focused($naming)
+                .onSubmit(addAndMove)
+                .frame(minHeight: FamilyLayout.target)
+            if let error { Text(error).font(.ktFootnote).foregroundStyle(Theme.danger) }
+        }
+        Button(busy ? "Se mută…" : "Creează și mută", action: addAndMove)
+            .font(.headline)
+            .disabled(busy || name.trimmingCharacters(in: .whitespaces).isEmpty)
+            .foregroundStyle(FamilyPalette.stories.accent)
+            .frame(maxWidth: .infinity, minHeight: FamilyLayout.target)
+    }
+
+    private func unfold() {
+        error = nil
+        withAnimation(.snappy(duration: 0.28)) { adding.toggle() }
+        naming = adding
+    }
+
+    private func note(_ folder: StoryFolder) -> String {
+        let count = folder.items.count == 1 ? "1 poveste" : "\(folder.items.count) povești"
+        guard folder.shared != story.shared else { return count }
+        return count + (folder.shared ? " · partajat cu toate conturile" : " · doar în spațiul nostru")
+    }
+
+    private func row(icon: String?, symbol: String = "folder", name: String, note: String?, on: Bool, gold: Bool = false,
+                     turned: Bool = false) -> some View {
         HStack(spacing: 16) {
             Group { if let icon { Text(icon) } else { Image(systemName: symbol) } }
                 .font(.system(size: 21))
+                .rotationEffect(.degrees(turned ? 45 : 0))
                 .foregroundStyle(FamilyPalette.stories.accent)
                 .frame(width: 44, height: 44)
                 .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(FamilyPalette.stories.secondarySurface))
@@ -297,7 +313,7 @@ struct FolderSheet: View {
                                     .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous)
                                         .strokeBorder(FamilyPalette.stories.accent, lineWidth: x == icon ? 2 : 0))
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(PressableStyle())
                             .accessibilityAddTraits(x == icon ? .isSelected : [])
                         }
                     }
@@ -349,7 +365,7 @@ struct FolderSheet: View {
                     .font(.ktButton).foregroundStyle(Theme.danger)
                     .frame(maxWidth: .infinity, minHeight: 48)
                     .background(FamilyPalette.stories.surface, in: RoundedRectangle(cornerRadius: 16))
-                    Button("Renunță la ștergere") { confirm = false }
+                    Button("Renunță la ștergere") { withAnimation(.snappy(duration: 0.28)) { confirm = false } }
                         .buttonStyle(StoryActionStyle(primary: false))
                 }
                 .disabled(busy)
@@ -358,7 +374,7 @@ struct FolderSheet: View {
             .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Theme.danger.opacity(0.08)))
             .padding(.top, 16)
         } else {
-            Button("Șterge dosarul") { confirm = true }
+            Button("Șterge dosarul") { withAnimation(.snappy(duration: 0.28)) { confirm = true } }
                 .font(.ktButton).foregroundStyle(Theme.danger)
                 .frame(maxWidth: .infinity, minHeight: 44)
                 .padding(.top, 16)

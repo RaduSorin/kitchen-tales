@@ -54,6 +54,11 @@ struct PlanWeekView: View {
     @State private var savedDays: [String: Recipe] = [:]
     @State private var shopped = Set<String>()
     @State private var added = 0
+    /// Which way the steps are walked, so a page leaves the way it came.
+    @State private var forward = true
+    /// The evening whose times are unfolded.
+    @State private var opened: String?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var startedSaving: Bool { !created.isEmpty || !savedDays.isEmpty }
 
@@ -89,6 +94,7 @@ struct PlanWeekView: View {
             }
             .scrollDismissesKeyboard(.interactively)
             .id(step)
+            .transition(reduceMotion ? .opacity : .push(from: forward ? .trailing : .leading))
             if !size.isAccessibilitySize { footer.hiddenWhileTyping() }
         }
         .paperGround()
@@ -115,6 +121,7 @@ struct PlanWeekView: View {
                         .frame(width: i == step ? 22 : 7, height: 7)
                 }
             }
+            .animation(.snappy(duration: 0.3), value: step)
             .accessibilityElement()
             .accessibilityLabel("Pasul \(step + 1) din 3")
             Spacer()
@@ -148,7 +155,13 @@ struct PlanWeekView: View {
             VStack(spacing: 0) {
                 ForEach(Array(evenings.enumerated()), id: \.element.id) { i, e in
                     if i > 0 { Rectangle().fill(Theme.border).frame(height: 0.5) }
-                    eveningRow(e)
+                    PlanEveningRow(evening: e, opened: opened == e.key) {
+                        withAnimation(.snappy(duration: 0.28)) { opened = opened == e.key ? nil : e.key }
+                    } choose: { time in
+                        prefs.times[e.weekday] = time
+                        prefs.save()
+                        withAnimation(.snappy(duration: 0.28)) { opened = nil }
+                    }
                 }
             }
             .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Theme.surface))
@@ -167,42 +180,6 @@ struct PlanWeekView: View {
                 .background(RoundedRectangle(cornerRadius: 16).fill(Theme.surface))
             }
         }
-    }
-
-    private func eveningRow(_ e: Evening) -> some View {
-        FamilyLayout.row(size) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(e.label).font(.headline).foregroundStyle(Theme.text)
-                Text(e.planned.isEmpty ? Self.shortDate(e.date) : e.planned.joined(separator: ", "))
-                    .font(.ktFootnote).foregroundStyle(Theme.muted)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            if e.planned.isEmpty {
-                Menu {
-                    ForEach(PlanPrefs.Time.allCases, id: \.self) { time in
-                        Button {
-                            prefs.times[e.weekday] = time
-                            prefs.save()
-                        } label: {
-                            if e.time == time { Label(time.label, systemImage: "checkmark") }
-                            else { Text(time.label) }
-                        }
-                    }
-                } label: {
-                    HStack {
-                        Text(e.time.label).font(.subheadline.bold())
-                        Image(systemName: "chevron.up.chevron.down").font(.footnote)
-                    }
-                    .foregroundStyle(Theme.accent)
-                    .padding(.horizontal, 16).frame(minHeight: 44)
-                    .background(Theme.accentSoft, in: RoundedRectangle(cornerRadius: 16))
-                }
-                .accessibilityLabel("Timp pentru \(e.label.lowercased())")
-                .accessibilityValue(e.time.label)
-            }
-        }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 8)
     }
 
     private var fridgeStep: some View {
@@ -225,10 +202,19 @@ struct PlanWeekView: View {
                         .font(.ktCallout).foregroundStyle(Theme.muted)
                 }
                 .padding(.top, 8)
+                VStack(spacing: 8) {
+                    ForEach(chosen) { PlanWaitingRow(evening: $0) }
+                }
+                .transition(.opacity)
             } else if let items {
                 VStack(spacing: 8) {
-                    ForEach(items) { dinnerRow($0) }
+                    ForEach(items) { dinner in
+                        dinnerRow(dinner)
+                            .id(dinner.title)
+                            .transition(reduceMotion ? .opacity : .push(from: .trailing))
+                    }
                 }
+                .transition(.opacity)
             }
         }
     }
@@ -268,7 +254,7 @@ struct PlanWeekView: View {
                 .frame(width: 44, height: 44)
                 .background(Circle().fill(Theme.accent.opacity(0.12)))
             }
-            .buttonStyle(.plain)
+            .buttonStyle(PressableStyle())
             .disabled(swapping != nil || saving || startedSaving || store.server == nil)
             .accessibilityLabel("Altceva pentru \(e?.label ?? x.day)")
         }
@@ -301,7 +287,7 @@ struct PlanWeekView: View {
             switch step {
             case 0:
                 Button(chosen.isEmpty ? "Alege cel puțin o seară" : "Mai departe · \(chosen.count) \(chosen.count == 1 ? "seară" : "seri")") {
-                    step = 1
+                    go(to: 1)
                 }
                 .buttonStyle(EditorBigButtonStyle())
                 .disabled(chosen.isEmpty)
@@ -414,17 +400,26 @@ struct PlanWeekView: View {
     private func back() {
         error = ""
         if startedSaving { dismiss(); return }
-        if step > 0, !busy { step -= 1 } else { dismiss() }
+        if step > 0, !busy { go(to: step - 1) } else { dismiss() }
+    }
+
+    /// The direction first and the page a moment later, so the page that leaves knows it too.
+    private func go(to next: Int) {
+        guard next != step else { return }
+        forward = next > step
+        Task { @MainActor in
+            withAnimation(.spring(response: 0.42, dampingFraction: 0.94)) { step = next }
+        }
     }
 
     private func propose() async {
         guard !busy else { return }
-        step = 2
+        go(to: 2)
         busy = true
         error = ""
         items = nil
         if useFridge { UserDefaults.standard.set(fridge, forKey: PlanPrefs.fridgeKey) }
-        defer { busy = false }
+        defer { withAnimation(.easeOut(duration: 0.25)) { busy = false } }
         guard let server = store.server else {
             // Screenshots: our own recipes, one per evening.
             let mine = store.recipes.filter(\.mine)
@@ -456,7 +451,10 @@ struct PlanWeekView: View {
             let found = try await server.planWeek(days: a.days, recipes: a.recipes, recent: a.recent,
                                                   fridge: useFridge ? fridge : nil, diet: dietText, tools: profile.settings.kitchenTools,
                                                   allowNew: prefs.allowNew, swapDay: day, keep: keep)
-            if let x = found.first { self.items = items.map { $0.day == day ? x : $0 } }
+            if let x = found.first {
+                withAnimation(.spring(response: 0.42, dampingFraction: 0.9)) { self.items = items.map { $0.day == day ? x : $0 } }
+                Haptics.select()
+            }
         } catch {
             self.error = "Nu am găsit altceva: \(Self.text(error))"
         }
@@ -531,6 +529,87 @@ struct PlanWeekView: View {
         f.locale = Locale(identifier: "ro_RO")
         f.dateFormat = "d MMM"
         return f.string(from: d).replacingOccurrences(of: ".", with: "")
+    }
+}
+
+/// An evening of the first step: its time, and under it the other times when it is unfolded.
+private struct PlanEveningRow: View {
+    let evening: PlanWeekView.Evening
+    let opened: Bool
+    let toggle: () -> Void
+    let choose: (PlanPrefs.Time) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if evening.planned.isEmpty {
+                Button(action: toggle) { line }
+                    .buttonStyle(PressableStyle())
+                    .accessibilityLabel("Timp pentru \(evening.label.lowercased())")
+                    .accessibilityValue(evening.time.label)
+                if opened {
+                    FamilySections(items: PlanPrefs.Time.allCases, selection: evening.time, label: { $0.label }, select: choose)
+                        .padding(.bottom, 8)
+                        .transition(.opacity)
+                }
+            } else {
+                line
+            }
+        }
+        .padding(.horizontal, 16)
+        .clipped()
+    }
+
+    private var line: some View {
+        let free = evening.planned.isEmpty
+        let skipped = evening.time == .skip
+        return HStack(spacing: 8) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(evening.label).font(.headline).foregroundStyle(free && skipped ? Theme.muted : Theme.text)
+                Text(free ? PlanWeekView.shortDate(evening.date) : evening.planned.joined(separator: ", "))
+                    .font(.ktFootnote).foregroundStyle(Theme.muted)
+            }
+            .multilineTextAlignment(.leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if free {
+                Text(evening.time.label)
+                    .font(.subheadline.bold())
+                    .foregroundStyle(skipped ? Theme.muted : Theme.accent)
+                Image(systemName: "chevron.right")
+                    .font(.footnote.bold()).foregroundStyle(Theme.muted)
+                    .rotationEffect(.degrees(opened ? 90 : 0))
+            }
+        }
+        .frame(minHeight: 60)
+        .contentShape(Rectangle())
+    }
+}
+
+/// The evening's place in the proposal while its dinner is being chosen.
+private struct PlanWaitingRow: View {
+    let evening: PlanWeekView.Evening
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        HStack(spacing: 16) {
+            VStack(spacing: 0) {
+                Text(evening.label).font(.ktCaption).foregroundStyle(Theme.muted)
+                Text("\(Calendar.current.component(.day, from: evening.date))")
+                    .font(.ktTitle2).foregroundStyle(Theme.text)
+            }
+            .frame(minWidth: 48)
+            RoundedRectangle(cornerRadius: Theme.Radius.small).fill(Theme.surface2).frame(width: 56, height: 56)
+            VStack(alignment: .leading, spacing: 8) {
+                Capsule().fill(Theme.surface2).frame(maxWidth: 160).frame(height: 12)
+                Capsule().fill(Theme.surface2).frame(maxWidth: 96).frame(height: 10)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(16)
+        .background(RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous).fill(Theme.surface))
+        .phaseAnimator(reduceMotion ? [1.0] : [1.0, 0.55]) { row, light in
+            row.opacity(light)
+        } animation: { _ in .easeInOut(duration: 0.9) }
+        .accessibilityHidden(true)
     }
 }
 

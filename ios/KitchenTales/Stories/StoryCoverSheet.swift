@@ -34,21 +34,9 @@ struct StoryCoverSheet: View {
                             .font(.ktCallout).foregroundStyle(FamilyPalette.stories.muted)
                             .frame(maxWidth: .infinity).padding(.vertical, 40)
                     } else {
-                        StoryCover(story: preview, cornerRadius: 16)
-                            .frame(width: 150, height: 150)
-                            .frame(maxWidth: .infinity)
-
                         label("Desen")
                         scenes(s)
                         emojis(s, drawing: drawing)
-                        if drawing {
-                            Button(s.coverKey != nil ? "Folosește desenul" : "Salvează coperta") { saveDrawing(s) }
-                                .buttonStyle(StoryActionStyle())
-                            if s.coverKey != nil {
-                                Text("Poza de acum se șterge și rămâne desenul.").font(.ktFootnote).foregroundStyle(FamilyPalette.stories.muted)
-                            }
-                        }
-
                         label("Poză")
                         PhotosPicker(selection: $photo, matching: .images) {
                             Label("Alege o poză", systemImage: "photo")
@@ -67,6 +55,10 @@ struct StoryCoverSheet: View {
                 }
                 .padding(16)
             }
+            // The cover stays in sight while its colours and pictures are tried on it.
+            .safeAreaInset(edge: .top, spacing: 0) { if !busy { cover(preview) } }
+            .safeAreaInset(edge: .bottom, spacing: 0) { if drawing && !busy { saveBar(s) } }
+            .animation(.snappy(duration: 0.28), value: drawing)
             .storyPaper()
             .navigationTitle("Coperta")
             .navigationBarTitleDisplayMode(.inline)
@@ -77,6 +69,35 @@ struct StoryCoverSheet: View {
             Task { await usePhoto(item, s) }
         }
         .task { if s.coverKey != nil { await find(s) } }
+    }
+
+    private func cover(_ preview: Story) -> some View {
+        ZStack {
+            StoryCover(story: preview, cornerRadius: Theme.Radius.sheet)
+                .id("\(preview.emoji)-\(preview.scene ?? -1)-\(preview.coverKey ?? "")")
+                .transition(.opacity)
+        }
+        .frame(width: 184, height: 184)
+        .animation(.easeInOut(duration: 0.22), value: preview)
+        .softShadow()
+        .padding(.vertical, 16)
+        .frame(maxWidth: .infinity)
+        .background { FamilyPaper(palette: .stories) }
+    }
+
+    private func saveBar(_ s: Story) -> some View {
+        VStack(spacing: 8) {
+            if s.coverKey != nil {
+                Text("Poza de acum se șterge și rămâne desenul.").font(.ktFootnote).foregroundStyle(FamilyPalette.stories.muted)
+            }
+            Button(s.coverKey != nil ? "Folosește desenul" : "Salvează coperta") { saveDrawing(s) }
+                .buttonStyle(StoryActionStyle())
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 24)
+        .padding(.bottom, 8)
+        .background { FamilyFade(palette: .stories) }
+        .transition(.move(edge: .bottom).combined(with: .opacity))
     }
 
     private func scenes(_ s: Story) -> some View {
@@ -112,7 +133,7 @@ struct StoryCoverSheet: View {
                         Text(e).font(.system(size: 24)).frame(width: 44, height: 44)
                             .background(Circle().fill(on ? FamilyPalette.stories.accent.opacity(0.35) : .clear))
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(PressableStyle())
                     .accessibilityAddTraits(on ? .isSelected : [])
                 }
             }
@@ -263,9 +284,9 @@ struct DrawCoverButton: View {
             .foregroundStyle(FamilyPalette.stories.ink)
             .padding(.horizontal, 16)
             .frame(minHeight: 44)
-            .background(Capsule().fill(FamilyPalette.stories.secondarySurface))
+            .background(RoundedRectangle(cornerRadius: Theme.Radius.card).fill(FamilyPalette.stories.secondarySurface))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressableStyle())
         .disabled(busy)
     }
 }
@@ -299,23 +320,8 @@ struct RenarrateSheet: View {
                     Text("Titlul, coperta și dosarul rămân la fel. Se schimbă doar vocea.")
                 }
                 .disabled(working)
-                if let message {
-                    Section { Text(message).foregroundStyle(Theme.danger) }
-                }
-                Section {
-                    Button { renarrate() } label: {
-                        HStack {
-                            if working { ProgressView().tint(FamilyPalette.stories.onAccent) }
-                            Text(working ? "Se citește din nou… (până la un minut)" : "Recitește povestea")
-                        }
-                        .frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(StoryActionStyle())
-                    .disabled(working)
-                    .listRowBackground(Color.clear)
-                    .listRowInsets(EdgeInsets())
-                }
             }
+            .safeAreaInset(edge: .bottom, spacing: 0) { startBar }
             .scrollContentBackground(.hidden)
             .storyPaper()
             .navigationTitle("Recitește cu altă voce")
@@ -329,16 +335,45 @@ struct RenarrateSheet: View {
         }
     }
 
+    private var startBar: some View {
+        VStack(spacing: 8) {
+            if let message {
+                Text(message).font(.ktCallout).foregroundStyle(Theme.danger)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            Button { renarrate() } label: {
+                HStack {
+                    if working { ProgressView().tint(FamilyPalette.stories.onAccent) }
+                    Text(working ? "Se citește din nou… (până la un minut)" : "Recitește povestea")
+                }
+                .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(StoryActionStyle())
+            .disabled(working)
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 24)
+        .padding(.bottom, 8)
+        .background { FamilyFade(palette: .stories) }
+    }
+
     private func row(_ v: NarratorVoice?, name: String, detail: String?) -> some View {
         let on = (v?.id ?? "") == (voice?.id ?? "")
-        return Button { voice = v; picked = true; Haptics.select() } label: {
+        return Button {
+            withAnimation(.snappy(duration: 0.22)) { voice = v }
+            picked = true
+            Haptics.select()
+        } label: {
             HStack {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(name.components(separatedBy: " - ").first ?? name).font(.ktBodyEmphasis).foregroundStyle(FamilyPalette.stories.ink)
                     if let detail, !detail.isEmpty { Text(detail).font(.ktFootnote).foregroundStyle(FamilyPalette.stories.muted) }
                 }
                 Spacer()
-                if on { Image(systemName: "checkmark").foregroundStyle(FamilyPalette.stories.accent).fontWeight(.bold) }
+                if on {
+                    Image(systemName: "checkmark").foregroundStyle(FamilyPalette.stories.accent).fontWeight(.bold)
+                        .transition(.scale(scale: 0.4).combined(with: .opacity))
+                }
             }
         }
         .accessibilityAddTraits(on ? .isSelected : [])

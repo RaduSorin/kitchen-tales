@@ -16,9 +16,10 @@ struct BadgeBookFrame<Book: View>: View {
 
     @Environment(\.dismiss) private var dismiss
     @State private var pull: CGFloat = 0
+    @GestureState private var touching = false
 
     var body: some View {
-        VStack(spacing: 10) {
+        VStack(spacing: 8) {
             header
             GeometryReader { geo in
                 let w = Self.pageWidth(geo.size)
@@ -31,10 +32,13 @@ struct BadgeBookFrame<Book: View>: View {
                 .foregroundStyle(.white.opacity(0.62))
                 .contentTransition(.numericText())
                 .animation(.snappy, value: page)
-                .padding(.bottom, 10)
+                .padding(.bottom, 8)
         }
         .offset(y: pull)
-        .scaleEffect(1 - min(pull, 400) / 2400)
+        .scaleEffect(1 - max(0, min(pull, 400)) / 2000)
+        .onChange(of: touching) { _, now in
+            if !now, pull != 0 { withAnimation(.spring(response: 0.4, dampingFraction: 0.86)) { pull = 0 } }
+        }
         .background { backdrop }
         .toolbar(.hidden, for: .navigationBar)
         .statusBarHidden(false)
@@ -50,6 +54,7 @@ struct BadgeBookFrame<Book: View>: View {
             Color(hex: 0x08070B)
             RadialGradient(colors: [glow.opacity(0.5), glow.opacity(0.12), .clear], center: UnitPoint(x: 0.5, y: 0.45), startRadius: 10, endRadius: 460)
         }
+        .opacity(1 - Double(max(0, min(pull, 400))) / 900)
         .ignoresSafeArea()
         .accessibilityHidden(true)
     }
@@ -61,12 +66,13 @@ struct BadgeBookFrame<Book: View>: View {
                     .font(.system(size: 17, weight: .bold))
                     .foregroundStyle(.white.opacity(0.85))
                     .frame(width: 44, height: 44)
-                    .contentShape(Rectangle())
+                    .background(.white.opacity(0.12), in: Circle())
+                    .contentShape(Circle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(PressableStyle())
             .accessibilityLabel("Închide")
             Spacer(minLength: 0)
-            VStack(spacing: 1) {
+            VStack(spacing: 4) {
                 Text(title)
                     .font(.system(.title3, design: .serif, weight: .semibold))
                     .foregroundStyle(Color(hex: 0xFFF6E4))
@@ -80,14 +86,18 @@ struct BadgeBookFrame<Book: View>: View {
             Color.clear.frame(width: 44, height: 44)
         }
         .padding(.horizontal, 16)
-        .padding(.top, 6)
+        .padding(.top, 8)
         .contentShape(Rectangle())
         .gesture(
-            DragGesture(minimumDistance: 12)
-                .onChanged { v in pull = max(0, v.translation.height) }
+            DragGesture(minimumDistance: 8, coordinateSpace: .global)
+                .updating($touching) { _, state, _ in state = true }
+                .onChanged { v in
+                    let down = v.translation.height
+                    pull = down > 0 ? down : CoverSwipe.resisted(down, room: 40)
+                }
                 .onEnded { v in
-                    if v.translation.height > 110 || v.predictedEndTranslation.height > 260 { dismiss() }
-                    withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) { pull = 0 }
+                    // Where the finger was going decides, not only how far it got.
+                    if v.predictedEndTranslation.height > 260 { dismiss() }
                 }
         )
     }

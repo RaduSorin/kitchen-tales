@@ -123,17 +123,47 @@ struct DishPill: ViewModifier {
     }
 }
 
-/// Today's dishes side by side, the next one showing at the edge. A flick stops on a dish.
+/// How long each picture on top of Azi and Povești stays before the next one comes.
+enum LeadTimer {
+    static let seconds = 6.0
+}
+
+/// Today's dishes side by side, the next one showing at the edge. A flick stops on a dish. On top of a
+/// page (`lead`) they also change by themselves, and the current dot fills up until the next one.
 struct DishDeck<Item: Identifiable, Card: View>: View where Item.ID == String {
     let items: [Item]
     let pageWidth: CGFloat
     var ink: Color = Theme.text
-    /// One photo at a time, from edge to edge, with the dots on it.
+    /// One photo at a time, from edge to edge, with the dots on it, changing by itself.
     var lead = false
     @ViewBuilder let card: (Item, CGFloat) -> Card
     @State private var shown: String?
+    /// A finger moves the row, or it still glides from one.
+    @State private var held = false
+    /// Changes made by hand, for the tick; the timer's own changes are silent.
+    @State private var turns = 0
+    @State private var open = false
+    @State private var onScreen = true
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
+    @Environment(\.accessibilitySwitchControlEnabled) private var switchControl
 
     private var current: String? { shown ?? items.first?.id }
+
+    /// Nothing moves by itself out of sight, under a finger, or when that would get in the way.
+    private var runs: Bool {
+        let allowed = !reduceMotion && !voiceOver && !switchControl && !LaunchOptions.still
+        let seen = open && onScreen && scenePhase == .active
+        return lead && items.count > 1 && allowed && seen && !held
+    }
+
+    /// The timer starts again when one of these changes.
+    private struct Turn: Equatable {
+        let id: String?
+        let runs: Bool
+        let count: Int
+    }
 
     /// One dish fills the page; with more, the next one shows at the edge.
     static func cardWidth(page: CGFloat, count: Int) -> CGFloat {
@@ -155,7 +185,8 @@ struct DishDeck<Item: Identifiable, Card: View>: View where Item.ID == String {
             .scrollPosition(id: $shown)
             .scrollIndicators(.hidden)
             .scrollClipDisabled()
-            .sensoryFeedback(.selection, trigger: current) { old, new in old != nil && new != nil }
+            .onScrollPhaseChange { _, phase in held = phase == .tracking || phase == .interacting || phase == .decelerating }
+            .sensoryFeedback(.selection, trigger: turns)
             if items.count > 1 && !lead { dots(ink) }
         }
         .overlay(alignment: .bottom) {
@@ -164,18 +195,53 @@ struct DishDeck<Item: Identifiable, Card: View>: View where Item.ID == String {
         .onChange(of: items.map(\.id)) { _, ids in
             if let shown, !ids.contains(shown) { self.shown = ids.first }
         }
+        .onChange(of: current) { if held { turns += 1 } }
+        .onAppear { open = true }
+        .onDisappear { open = false }
+        .onScrollVisibilityChange(threshold: 0.5) { onScreen = $0 }
+        .task(id: Turn(id: current, runs: runs, count: items.count)) {
+            guard runs else { return }
+            try? await Task.sleep(for: .seconds(LeadTimer.seconds))
+            if !Task.isCancelled { next() }
+        }
+    }
+
+    private func next() {
+        guard let index = items.firstIndex(where: { $0.id == current }) else { return }
+        withAnimation(.smooth(duration: 0.6)) { shown = items[(index + 1) % items.count].id }
     }
 
     private func dots(_ ink: Color) -> some View {
         HStack(spacing: 8) {
             ForEach(items) { item in
                 let on = item.id == current
-                Capsule().fill(ink.opacity(on ? 0.9 : 0.25)).frame(width: on ? 18 : 6, height: 6)
+                let timed = on && runs
+                let width: CGFloat = on ? (lead ? 28 : 18) : 6
+                Capsule().fill(ink.opacity(on && !timed ? 0.9 : timed ? 0.35 : 0.25))
+                    .frame(width: width, height: 6)
+                    .overlay(alignment: .leading) {
+                        if timed { TimerFill(ink: ink, width: width) }
+                    }
             }
         }
         .animation(.snappy(duration: 0.25), value: current)
         .frame(height: 16)
         .accessibilityHidden(true)
+    }
+}
+
+/// Fills the current dot from left to right in the time its picture stays.
+private struct TimerFill: View {
+    let ink: Color
+    let width: CGFloat
+    @State private var full = false
+
+    var body: some View {
+        Capsule().fill(ink.opacity(0.95))
+            .frame(width: full ? width : 6, height: 6)
+            .onAppear {
+                withAnimation(.linear(duration: LeadTimer.seconds)) { full = true }
+            }
     }
 }
 

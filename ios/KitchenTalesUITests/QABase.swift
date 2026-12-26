@@ -30,7 +30,7 @@ class QABase: XCTestCase {
 
     /// Starts the app signed in with the made-up demo account (debug builds only).
     func launch(area: String? = nil, tab: String? = nil, screen: String? = nil, demo: Bool = true,
-                kid: String = "none", extra: [String] = [], file: StaticString = #filePath, line: UInt = #line) {
+                kid: String = "none", still: Bool = true, extra: [String] = [], file: StaticString = #filePath, line: UInt = #line) {
         continueAfterFailure = true
         app = XCUIApplication()
         var args: [String] = []
@@ -41,6 +41,7 @@ class QABase: XCTestCase {
         // Kid mode is saved on the phone: a flow that stopped half-way must not leave the next
         // one in kid mode. (Values passed this way only win for this launch.)
         args += ["-kt-kid", kid]
+        if still { args += ["-still", "YES"] }
         args += extra
         app.launchArguments = args
         app.launch()

@@ -25,6 +25,17 @@ final class RecipesQATests: QABase {
         expect("Săptămâna mea", .staticText)
     }
 
+    /// Only looks: with something always moving, every tap would wait for the page to come to rest.
+    func testR01d_PicturesChange() {
+        for area in ["recipes", "stories"] {
+            launch(area: area, tab: "home", still: false)
+            for step in 1...5 {
+                shot("\(area)-\(step)")
+                Thread.sleep(forTimeInterval: 2.5)
+            }
+        }
+    }
+
     func testR01b_SearchAcrossCollections() {
         launch(area: "recipes", tab: "home", screen: "search")
         enter("Aladdin")

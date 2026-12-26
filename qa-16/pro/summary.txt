@@ -1,0 +1,59 @@
+QA [R01d_PicturesChange] LAUNCH -demo YES -area recipes -tab home -kt-kid none
+QA [R01d_PicturesChange] shot R01d_PicturesChange-01-recipes-1
+QA [R01d_PicturesChange] shot R01d_PicturesChange-02-recipes-2
+QA [R01d_PicturesChange] shot R01d_PicturesChange-03-recipes-3
+QA [R01d_PicturesChange] shot R01d_PicturesChange-04-recipes-4
+QA [R01d_PicturesChange] shot R01d_PicturesChange-05-recipes-5
+QA [R01d_PicturesChange] LAUNCH -demo YES -area stories -tab home -kt-kid none
+QA [R01d_PicturesChange] shot R01d_PicturesChange-06-stories-1
+QA [R01d_PicturesChange] shot R01d_PicturesChange-07-stories-2
+QA [R01d_PicturesChange] shot R01d_PicturesChange-08-stories-3
+QA [R01d_PicturesChange] shot R01d_PicturesChange-09-stories-4
+QA [R01d_PicturesChange] shot R01d_PicturesChange-10-stories-5
+QA [R01d_PicturesChange] LAUNCH -demo YES -area recipes -tab recipes -kt-kid none
+QA [R01d_PicturesChange] tap  'Povești'
+QA [R01d_PicturesChange] shot R01d_PicturesChange-11-tapped-Povești-1
+QA [R01d_PicturesChange] shot R01d_PicturesChange-12-tapped-Povești-2
+QA [R01d_PicturesChange] shot R01d_PicturesChange-13-tapped-Povești-3
+QA [R01d_PicturesChange] shot R01d_PicturesChange-14-tapped-Povești-4
+QA [R01d_PicturesChange] shot R01d_PicturesChange-15-tapped-Povești-5
+QA [R01d_PicturesChange] tap  'Azi'
+QA [R01d_PicturesChange] shot R01d_PicturesChange-16-tapped-Azi-1
+QA [R01d_PicturesChange] shot R01d_PicturesChange-17-tapped-Azi-2
+QA [R01d_PicturesChange] shot R01d_PicturesChange-18-tapped-Azi-3
+QA [R01d_PicturesChange] shot R01d_PicturesChange-19-tapped-Azi-4
+QA [R01d_PicturesChange] shot R01d_PicturesChange-20-tapped-Azi-5
+Test Case '-[KitchenTalesUITests.RecipesQATests testR01d_PicturesChange]' passed (169.360 seconds).
+QA [X07_KeyScreens] LAUNCH -demo YES -area recipes -tab home -kt-kid none -still YES
+QA [X07_KeyScreens] shot X07_KeyScreens-01-key-home
+QA [X07_KeyScreens] LAUNCH -demo YES -area recipes -tab home -screen recipe -kt-kid none -still YES
+QA [X07_KeyScreens] shot X07_KeyScreens-02-key-recipe
+QA [X07_KeyScreens] LAUNCH -demo YES -area recipes -tab home -screen cook -kt-kid none -still YES
+QA [X07_KeyScreens] shot X07_KeyScreens-03-key-cook
+QA [X07_KeyScreens] LAUNCH -demo YES -area recipes -tab recipes -kt-kid none -still YES
+QA [X07_KeyScreens] shot X07_KeyScreens-04-key-recipes
+QA [X07_KeyScreens] LAUNCH -demo YES -area recipes -tab week -kt-kid none -still YES
+QA [X07_KeyScreens] shot X07_KeyScreens-05-key-week
+QA [X07_KeyScreens] LAUNCH -demo YES -area recipes -tab list -kt-kid none -still YES
+QA [X07_KeyScreens] shot X07_KeyScreens-06-key-list
+QA [X07_KeyScreens] LAUNCH -demo YES -area recipes -tab recipes -screen editor-edit -kt-kid none -still YES
+QA [X07_KeyScreens] shot X07_KeyScreens-07-key-editor
+QA [X07_KeyScreens] LAUNCH -demo YES -area recipes -tab profile -kt-kid none -still YES
+QA [X07_KeyScreens] shot X07_KeyScreens-08-key-profile
+QA [X07_KeyScreens] LAUNCH -demo YES -area stories -tab home -kt-kid none -still YES
+QA [X07_KeyScreens] shot X07_KeyScreens-09-key-stories-home
+QA [X07_KeyScreens] LAUNCH -demo YES -area stories -tab library -kt-kid none -still YES
+QA [X07_KeyScreens] shot X07_KeyScreens-10-key-library
+QA [X07_KeyScreens] LAUNCH -demo YES -area stories -tab library -screen folder -kt-kid none -still YES
+QA [X07_KeyScreens] shot X07_KeyScreens-11-key-folder
+QA [X07_KeyScreens] LAUNCH -demo YES -area stories -tab home -screen player -kt-kid none -still YES
+QA [X07_KeyScreens] shot X07_KeyScreens-12-key-player
+QA [X07_KeyScreens] LAUNCH -demo YES -area stories -tab add -kt-kid none -still YES
+QA [X07_KeyScreens] shot X07_KeyScreens-13-key-add
+QA [X07_KeyScreens] LAUNCH -demo YES -area stories -tab home -screen kid -kt-kid none -still YES
+QA [X07_KeyScreens] shot X07_KeyScreens-14-key-kid
+QA [X07_KeyScreens] LAUNCH -demo YES -area stories -tab home -screen bedtime-night -kt-kid none -still YES
+QA [X07_KeyScreens] shot X07_KeyScreens-15-key-bedtime-night
+QA [X07_KeyScreens] LAUNCH -kt-kid none -still YES
+QA [X07_KeyScreens] shot X07_KeyScreens-16-key-login
+Test Case '-[KitchenTalesUITests.SystemQATests testX07_KeyScreens]' passed (185.100 seconds).

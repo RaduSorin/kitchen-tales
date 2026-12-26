@@ -1,0 +1,227 @@
+Command line invocation:
+    /Applications/Xcode_26.3.app/Contents/Developer/usr/bin/xcodebuild test-without-building -project KitchenTales.xcodeproj -scheme KitchenTalesQA -destination id=364BE462-64FB-4DF8-8207-68405537E436,arch=arm64 -derivedDataPath build/DerivedData -resultBundlePath build/QA-pro.xcresult -parallel-testing-enabled NO "-only-testing:KitchenTalesUITests/SystemQATests/testX07_KeyScreens" "-only-testing:KitchenTalesUITests/RecipesQATests/testR01c_UnplannedDay"
+
+Writing result bundle at path:
+	/Users/runner/work/kitchen-tales/kitchen-tales/ios/build/QA-pro.xcresult
+
+2026-12-26 18:11:07.190481+0000 KitchenTalesUITests-Runner[16940:51821] [Default] Running tests...
+    t =      nans Interface orientation changed to Portrait
+Test Suite 'Selected tests' started at 2026-12-26 18:11:16.317.
+Test Suite 'KitchenTalesUITests.xctest' started at 2026-12-26 18:11:16.318.
+Test Suite 'RecipesQATests' started at 2026-12-26 18:11:16.319.
+Test Case '-[KitchenTalesUITests.RecipesQATests testR01c_UnplannedDay]' started.
+    t =     0.00s Start Test at 2026-12-26 18:11:16.321
+    t =     0.92s Set Up
+    t =     0.93s Open app.kitchentales.ios
+    t =     0.93s     Launch app.kitchentales.ios
+    t =    27.64s         Setting up automation session
+    t =    31.18s         Wait for app.kitchentales.ios to idle
+QA [R01c_UnplannedDay] LAUNCH -demo YES -area recipes -tab home -screen home-unplanned -kt-kid none -still YES -kt-cook-last none
+    t =    35.27s Wait for app.kitchentales.ios to become Running Foreground
+    t =    36.78s Waiting 4.0s for Button (First Match) to exist
+    t =    37.83s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    37.83s         Checking existence of `Button (First Match)`
+QA [R01c_UnplannedDay] ok   shows 'Alte idei'
+    t =    38.02s Waiting 4.0s for Button (First Match) to exist
+    t =    39.05s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    39.06s         Checking existence of `Button (First Match)`
+QA [R01c_UnplannedDay] ok   shows 'în meniul de azi'
+    t =    39.30s Waiting 4.0s for Button (First Match) to exist
+    t =    40.32s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    40.32s         Checking existence of `Button (First Match)`
+QA [R01c_UnplannedDay] ok   shows 'Cumpărături'
+    t =    40.77s Added attachment named 'R01c_UnplannedDay-01-home-unplanned'
+QA [R01c_UnplannedDay] shot R01c_UnplannedDay-01-home-unplanned
+QA [R01c_UnplannedDay] A11Y home-unplanned: Contrast failed · -
+QA [R01c_UnplannedDay] A11Y home-unplanned: Contrast failed · -
+QA [R01c_UnplannedDay] A11Y home-unplanned: Text clipped · -
+    t =    46.53s Waiting 4.0s for Button (First Match) to exist
+    t =    47.59s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    47.59s         Checking existence of `Button (First Match)`
+    t =    47.73s Checking existence of `Button (First Match)`
+    t =    47.88s Find the Button (First Match)
+    t =    48.07s Find the "Săptămâna mea, Alege meniul de mâine" Button
+    t =    48.22s Find the "Săptămâna mea, Alege meniul de mâine" Button
+    t =    48.43s Checking existence of `"Săptămâna mea, Alege meniul de mâine" Button`
+    t =    48.63s Find the "Săptămâna mea, Alege meniul de mâine" Button
+    t =    48.83s Tap "Săptămâna mea, Alege meniul de mâine" Button
+    t =    48.83s     Wait for app.kitchentales.ios to idle
+    t =    48.84s     Find the "Săptămâna mea, Alege meniul de mâine" Button
+    t =    49.24s     Check for interrupting elements affecting "Săptămâna mea, Alege meniul de mâine" Button
+    t =    49.42s     Synthesize event
+    t =    49.86s     Wait for app.kitchentales.ios to idle
+QA [R01c_UnplannedDay] tap  'Săptămâna mea'
+    t =    51.59s Waiting 4.0s for StaticText (First Match) to exist
+    t =    52.64s     Checking `Expect predicate `existsNoRetry == 1` for object StaticText (First Match)`
+    t =    52.64s         Checking existence of `StaticText (First Match)`
+QA [R01c_UnplannedDay] ok   shows 'Săptămâna mea'
+    t =    52.84s Tear Down
+Test Case '-[KitchenTalesUITests.RecipesQATests testR01c_UnplannedDay]' passed (53.375 seconds).
+Test Suite 'RecipesQATests' passed at 2026-12-26 18:12:09.696.
+	 Executed 1 test, with 0 failures (0 unexpected) in 53.375 (53.377) seconds
+Test Suite 'SystemQATests' started at 2026-12-26 18:12:09.697.
+Test Case '-[KitchenTalesUITests.SystemQATests testX07_KeyScreens]' started.
+    t =     0.00s Start Test at 2026-12-26 18:12:09.702
+    t =     0.14s Set Up
+    t =     0.14s Open app.kitchentales.ios
+    t =     0.14s     Launch app.kitchentales.ios
+    t =     0.14s         Terminate app.kitchentales.ios:18665
+    t =     2.91s         Setting up automation session
+    t =     7.31s         Wait for app.kitchentales.ios to idle
+QA [X07_KeyScreens] LAUNCH -demo YES -area recipes -tab home -kt-kid none -still YES
+    t =    11.86s Wait for app.kitchentales.ios to become Running Foreground
+    t =    14.85s Added attachment named 'X07_KeyScreens-01-key-home'
+QA [X07_KeyScreens] shot X07_KeyScreens-01-key-home
+    t =    14.85s Open app.kitchentales.ios
+    t =    14.85s     Launch app.kitchentales.ios
+    t =    14.85s         Terminate app.kitchentales.ios:19936
+    t =    17.09s         Setting up automation session
+    t =    18.83s         Wait for app.kitchentales.ios to idle
+QA [X07_KeyScreens] LAUNCH -demo YES -area recipes -tab home -screen recipe -kt-kid none -still YES
+    t =    22.30s Wait for app.kitchentales.ios to become Running Foreground
+    t =    25.16s Added attachment named 'X07_KeyScreens-02-key-recipe'
+QA [X07_KeyScreens] shot X07_KeyScreens-02-key-recipe
+    t =    25.16s Open app.kitchentales.ios
+    t =    25.16s     Launch app.kitchentales.ios
+    t =    25.16s         Terminate app.kitchentales.ios:20495
+    t =    27.19s         Setting up automation session
+    t =    29.14s         Wait for app.kitchentales.ios to idle
+QA [X07_KeyScreens] LAUNCH -demo YES -area recipes -tab home -screen cook -kt-kid none -still YES
+    t =    32.28s Wait for app.kitchentales.ios to become Running Foreground
+    t =    34.97s Added attachment named 'X07_KeyScreens-03-key-cook'
+QA [X07_KeyScreens] shot X07_KeyScreens-03-key-cook
+    t =    34.97s Open app.kitchentales.ios
+    t =    34.97s     Launch app.kitchentales.ios
+    t =    34.97s         Terminate app.kitchentales.ios:21056
+    t =    37.00s         Setting up automation session
+    t =    38.55s         Wait for app.kitchentales.ios to idle
+QA [X07_KeyScreens] LAUNCH -demo YES -area recipes -tab recipes -kt-kid none -still YES
+    t =    41.10s Wait for app.kitchentales.ios to become Running Foreground
+    t =    43.95s Added attachment named 'X07_KeyScreens-04-key-recipes'
+QA [X07_KeyScreens] shot X07_KeyScreens-04-key-recipes
+    t =    43.96s Open app.kitchentales.ios
+    t =    43.96s     Launch app.kitchentales.ios
+    t =    43.96s         Terminate app.kitchentales.ios:21465
+    t =    49.81s         Setting up automation session
+    t =    51.93s         Wait for app.kitchentales.ios to idle
+QA [X07_KeyScreens] LAUNCH -demo YES -area recipes -tab week -kt-kid none -still YES
+    t =    54.85s Wait for app.kitchentales.ios to become Running Foreground
+    t =    57.58s Added attachment named 'X07_KeyScreens-05-key-week'
+QA [X07_KeyScreens] shot X07_KeyScreens-05-key-week
+    t =    57.59s Open app.kitchentales.ios
+    t =    57.59s     Launch app.kitchentales.ios
+    t =    57.59s         Terminate app.kitchentales.ios:21752
+    t =    59.06s         Setting up automation session
+    t =    61.87s         Wait for app.kitchentales.ios to idle
+QA [X07_KeyScreens] LAUNCH -demo YES -area recipes -tab list -kt-kid none -still YES
+    t =    65.00s Wait for app.kitchentales.ios to become Running Foreground
+    t =    67.80s Added attachment named 'X07_KeyScreens-06-key-list'
+QA [X07_KeyScreens] shot X07_KeyScreens-06-key-list
+    t =    67.81s Open app.kitchentales.ios
+    t =    67.81s     Launch app.kitchentales.ios
+    t =    67.81s         Terminate app.kitchentales.ios:22366
+    t =    70.54s         Setting up automation session
+    t =    72.25s         Wait for app.kitchentales.ios to idle
+QA [X07_KeyScreens] LAUNCH -demo YES -area recipes -tab recipes -screen editor-edit -kt-kid none -still YES
+    t =    75.98s Wait for app.kitchentales.ios to become Running Foreground
+    t =    78.79s Added attachment named 'X07_KeyScreens-07-key-editor'
+QA [X07_KeyScreens] shot X07_KeyScreens-07-key-editor
+    t =    78.80s Open app.kitchentales.ios
+    t =    78.80s     Launch app.kitchentales.ios
+    t =    78.80s         Terminate app.kitchentales.ios:22798
+    t =    80.89s         Setting up automation session
+    t =    82.42s         Wait for app.kitchentales.ios to idle
+QA [X07_KeyScreens] LAUNCH -demo YES -area recipes -tab profile -kt-kid none -still YES
+    t =    86.90s Wait for app.kitchentales.ios to become Running Foreground
+    t =    89.68s Added attachment named 'X07_KeyScreens-08-key-profile'
+QA [X07_KeyScreens] shot X07_KeyScreens-08-key-profile
+    t =    89.69s Open app.kitchentales.ios
+    t =    89.69s     Launch app.kitchentales.ios
+    t =    89.69s         Terminate app.kitchentales.ios:23211
+    t =    91.32s         Setting up automation session
+    t =    93.02s         Wait for app.kitchentales.ios to idle
+QA [X07_KeyScreens] LAUNCH -demo YES -area stories -tab home -kt-kid none -still YES
+    t =    95.94s Wait for app.kitchentales.ios to become Running Foreground
+    t =    98.78s Added attachment named 'X07_KeyScreens-09-key-stories-home'
+QA [X07_KeyScreens] shot X07_KeyScreens-09-key-stories-home
+    t =    98.78s Open app.kitchentales.ios
+    t =    98.78s     Launch app.kitchentales.ios
+    t =    98.78s         Terminate app.kitchentales.ios:23482
+    t =   100.99s         Setting up automation session
+    t =   103.07s         Wait for app.kitchentales.ios to idle
+QA [X07_KeyScreens] LAUNCH -demo YES -area stories -tab library -kt-kid none -still YES
+    t =   106.14s Wait for app.kitchentales.ios to become Running Foreground
+    t =   108.88s Added attachment named 'X07_KeyScreens-10-key-library'
+QA [X07_KeyScreens] shot X07_KeyScreens-10-key-library
+    t =   108.88s Open app.kitchentales.ios
+    t =   108.88s     Launch app.kitchentales.ios
+    t =   108.88s         Terminate app.kitchentales.ios:24053
+    t =   110.64s         Setting up automation session
+    t =   112.77s         Wait for app.kitchentales.ios to idle
+QA [X07_KeyScreens] LAUNCH -demo YES -area stories -tab library -screen folder -kt-kid none -still YES
+    t =   116.16s Wait for app.kitchentales.ios to become Running Foreground
+    t =   118.88s Added attachment named 'X07_KeyScreens-11-key-folder'
+QA [X07_KeyScreens] shot X07_KeyScreens-11-key-folder
+    t =   118.88s Open app.kitchentales.ios
+    t =   118.88s     Launch app.kitchentales.ios
+    t =   118.88s         Terminate app.kitchentales.ios:24586
+    t =   120.84s         Setting up automation session
+    t =   122.36s         Wait for app.kitchentales.ios to idle
+QA [X07_KeyScreens] LAUNCH -demo YES -area stories -tab home -screen player -kt-kid none -still YES
+    t =   126.53s Wait for app.kitchentales.ios to become Running Foreground
+    t =   129.38s Added attachment named 'X07_KeyScreens-12-key-player'
+QA [X07_KeyScreens] shot X07_KeyScreens-12-key-player
+    t =   129.38s Open app.kitchentales.ios
+    t =   129.39s     Launch app.kitchentales.ios
+    t =   129.39s         Terminate app.kitchentales.ios:25269
+    t =   131.42s         Setting up automation session
+    t =   133.62s         Wait for app.kitchentales.ios to idle
+QA [X07_KeyScreens] LAUNCH -demo YES -area stories -tab add -kt-kid none -still YES
+    t =   138.49s Wait for app.kitchentales.ios to become Running Foreground
+    t =   141.49s Added attachment named 'X07_KeyScreens-13-key-add'
+QA [X07_KeyScreens] shot X07_KeyScreens-13-key-add
+    t =   141.49s Open app.kitchentales.ios
+    t =   141.49s     Launch app.kitchentales.ios
+    t =   141.49s         Terminate app.kitchentales.ios:25570
+    t =   144.08s         Setting up automation session
+    t =   147.01s         Wait for app.kitchentales.ios to idle
+QA [X07_KeyScreens] LAUNCH -demo YES -area stories -tab home -screen kid -kt-kid none -still YES
+    t =   150.52s Wait for app.kitchentales.ios to become Running Foreground
+    t =   153.42s Added attachment named 'X07_KeyScreens-14-key-kid'
+QA [X07_KeyScreens] shot X07_KeyScreens-14-key-kid
+    t =   153.42s Open app.kitchentales.ios
+    t =   153.42s     Launch app.kitchentales.ios
+    t =   153.43s         Terminate app.kitchentales.ios:26026
+    t =   156.00s         Setting up automation session
+    t =   157.81s         Wait for app.kitchentales.ios to idle
+QA [X07_KeyScreens] LAUNCH -demo YES -area stories -tab home -screen bedtime-night -kt-kid none -still YES
+    t =   164.30s Wait for app.kitchentales.ios to become Running Foreground
+    t =   167.18s Added attachment named 'X07_KeyScreens-15-key-bedtime-night'
+QA [X07_KeyScreens] shot X07_KeyScreens-15-key-bedtime-night
+    t =   167.19s Open app.kitchentales.ios
+    t =   167.19s     Launch app.kitchentales.ios
+    t =   167.19s         Terminate app.kitchentales.ios:26233
+    t =   169.32s         Setting up automation session
+    t =   171.08s         Wait for app.kitchentales.ios to idle
+QA [X07_KeyScreens] LAUNCH -kt-kid none -still YES
+    t =   172.87s Wait for app.kitchentales.ios to become Running Foreground
+    t =   174.64s Added attachment named 'X07_KeyScreens-16-key-login'
+QA [X07_KeyScreens] shot X07_KeyScreens-16-key-login
+    t =   174.66s Tear Down
+Test Case '-[KitchenTalesUITests.SystemQATests testX07_KeyScreens]' passed (175.373 seconds).
+Test Suite 'SystemQATests' passed at 2026-12-26 18:15:05.073.
+	 Executed 1 test, with 0 failures (0 unexpected) in 175.373 (175.377) seconds
+Test Suite 'KitchenTalesUITests.xctest' passed at 2026-12-26 18:15:05.074.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 228.748 (228.756) seconds
+Test Suite 'Selected tests' passed at 2026-12-26 18:15:05.075.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 228.748 (228.758) seconds
+2026-12-26 18:15:07.473 xcodebuild[14749:43390] [MT] IDETestOperationsObserverDebug: 295.054 elapsed -- Testing started completed.
+2026-12-26 18:15:07.474 xcodebuild[14749:43390] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-26 18:15:07.474 xcodebuild[14749:43390] [MT] IDETestOperationsObserverDebug: 295.054 sec, +295.054 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/runner/work/kitchen-tales/kitchen-tales/ios/build/QA-pro.xcresult
+
+** TEST EXECUTE SUCCEEDED **
+
+Testing started

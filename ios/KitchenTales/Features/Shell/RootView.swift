@@ -234,7 +234,7 @@ private struct FamilyTabs: View {
             }
             // iOS 26 shows this one as a round button of its own, to the right of the tab bar.
             Tab("Caută", systemImage: "magnifyingglass", value: FamilyTab.search, role: .search) {
-                SearchTabRoot().miniPlayerInset()
+                SearchTabRoot().miniPlayerInset(bottomSearch: true)
             }
         }
         .appShell()

@@ -266,6 +266,7 @@ struct RecipeListView: View {
             }
             .scrollTargetBehavior(.viewAligned)
             .scrollIndicators(.hidden)
+            .scrollClipDisabled()
         }
     }
 
@@ -304,7 +305,7 @@ struct RecipeGrid: View {
     @Environment(\.dynamicTypeSize) private var size
 
     var body: some View {
-        LazyVGrid(columns: FamilyLayout.columns(size), alignment: .leading, spacing: 24) {
+        LazyVGrid(columns: FamilyLayout.columns(size), alignment: .leading, spacing: FamilyLayout.gap) {
             ForEach(recipes) { recipe in
                 RecipeGridCard(recipe: recipe, place: place)
             }
@@ -337,7 +338,7 @@ struct RecipeGridCard: View {
                 Image(systemName: favorite ? "heart.fill" : "heart")
                     .recipeCornerCircle(favorite ? 0x984425 : 0x402619)
             }
-            .padding(4)
+            .padding(8)
             .buttonStyle(PressableStyle())
             .disabled(saving)
             .accessibilityLabel((favorite ? "Scoate din favorite, " : "Adaugă la favorite, ") + recipe.title)
@@ -357,7 +358,7 @@ extension View {
     }
 }
 
-/// A recipe photo with its name (at most two lines) and, when known, the cooking time.
+/// A card with a recipe photo, its name (at most two lines) and, when known, the cooking time.
 struct RecipeTile: View {
     let recipe: Recipe
     @Environment(\.dynamicTypeSize) private var size
@@ -367,20 +368,9 @@ struct RecipeTile: View {
             Color.clear.aspectRatio(1.15, contentMode: .fit)
                 .overlay { RecipePhoto(recipe: recipe, cornerRadius: Theme.Radius.card) }
                 .zoomPicture(cornerRadius: Theme.Radius.card)
-            Text(recipe.title)
-                .font(.system(.headline, weight: .bold))
-                .foregroundStyle(Theme.text)
-                .lineLimit(size.isAccessibilitySize ? nil : 2)
-                .multilineTextAlignment(.leading)
-            if let time = Self.time(recipe) {
-                HStack(spacing: 4) {
-                    Image(systemName: "clock").accessibilityHidden(true)
-                    Text(time)
-                }
-                .font(.subheadline).foregroundStyle(Theme.text)
-            }
+            PhotoCardWords(title: recipe.title, time: Self.time(recipe), lines: size.isAccessibilitySize ? nil : 2)
         }
-        .contentShape(Rectangle())
+        .photoCard()
         .accessibilityElement(children: .combine)
     }
 

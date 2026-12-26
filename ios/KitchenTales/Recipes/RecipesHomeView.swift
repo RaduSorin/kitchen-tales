@@ -6,6 +6,7 @@ struct RecipesHomeView: View {
     @Environment(RecipeStore.self) private var store
     @Environment(KitchenModel.self) private var kitchen
     @Environment(\.dynamicTypeSize) private var size
+    @Environment(\.leadMelts) private var melts
     @State private var handledLaunch = false
     /// How many times "Alte idei" was tapped.
     @State private var ideaRound = 0
@@ -51,13 +52,13 @@ struct RecipesHomeView: View {
 
     private func scroll(lead: Bool) -> some View {
         let edges: Edge.Set = lead ? .top : []
-        let limit = max(50, DishCard<EmptyView>.leadHeight(pageWidth) - 130)
+        let limit = LeadBarLimit.offset(height: DishCard<EmptyView>.leadHeight(pageWidth), melted: melts)
         return ScrollView {
             Group {
                 if lead {
                     VStack(spacing: 0) {
                         today(lead: true)
-                        rest.familyPanel(.kitchen)
+                        rest.familyPanel(.kitchen, melted: melts)
                     }
                 } else {
                     VStack(alignment: .leading, spacing: 24) {
@@ -121,7 +122,7 @@ struct RecipesHomeView: View {
         return DishCard(recipe: r, width: width, place: "deck", note: idea.why, lead: lead,
                         hint: "Idee pentru azi. Deschide rețeta") {
             Button { planToday(r) } label: {
-                Label("Adaugă azi", systemImage: "plus").modifier(DishPill())
+                Label("Adaugă azi", systemImage: "plus").modifier(DishPill(onPaper: lead && melts))
             }
             .accessibilityLabel("Pune \(r.title) în meniul de azi")
         }
@@ -132,7 +133,7 @@ struct RecipesHomeView: View {
         return DishCard(recipe: slide.recipe, width: width, place: "deck", note: slide.cardNote, lead: lead,
                         hint: hint) {
             if !slide.recipe.steps.isEmpty {
-                Button { kitchen.cook(slide.recipe) } label: { Text(slide.shortAction).modifier(DishPill()) }
+                Button { kitchen.cook(slide.recipe) } label: { Text(slide.shortAction).modifier(DishPill(onPaper: lead && melts)) }
                     .accessibilityLabel("\(slide.primary), \(slide.recipe.title)")
             }
         }
@@ -234,7 +235,7 @@ struct RecipesHomeView: View {
                     }
                         .accessibilityLabel("Toate rețetele favorite")
                 }
-                favoriteCards(Array(favorites.prefix(2)))
+                RecipeGrid(recipes: Array(favorites.prefix(2)), place: "favorite")
             }
         }
         let excluded = Set(favorites.prefix(2).map(\.id))
@@ -243,15 +244,6 @@ struct RecipesHomeView: View {
             VStack(alignment: .leading, spacing: 16) {
                 Text("Adăugate recent").font(.ktTitle2).foregroundStyle(Theme.text).accessibilityAddTraits(.isHeader)
                 RecipeGrid(recipes: Array(recent.prefix(4)), place: "recent")
-            }
-        }
-    }
-
-    private func favoriteCards(_ recipes: [Recipe]) -> some View {
-        let width = FamilyLayout.tileWidth(in: pageWidth - 2 * FamilyLayout.gutter, size: size)
-        return LazyVGrid(columns: FamilyLayout.columns(size), alignment: .leading, spacing: FamilyLayout.gap) {
-            ForEach(recipes) { r in
-                DishCard(recipe: r, width: width, place: "favorite", note: RecipeTile.time(r), large: false)
             }
         }
     }
@@ -380,7 +372,7 @@ private struct TodayIdeasGroup: View {
                     }
                     .foregroundStyle(Theme.accent)
                 }
-                LazyVGrid(columns: FamilyLayout.columns(size), alignment: .leading, spacing: 24) {
+                LazyVGrid(columns: FamilyLayout.columns(size), alignment: .leading, spacing: FamilyLayout.gap) {
                     ForEach(ideas) { idea in card(idea.recipe) }
                 }
             }
@@ -395,7 +387,7 @@ private struct TodayIdeasGroup: View {
                 .buttonStyle(PressableStyle())
                 .recipeContextMenu(recipe)
             Button { add(recipe) } label: { Image(systemName: "plus").recipeCornerCircle() }
-                .padding(4)
+                .padding(8)
                 .buttonStyle(PressableStyle())
                 .accessibilityLabel("Pune \(recipe.title) în meniul de azi")
         }

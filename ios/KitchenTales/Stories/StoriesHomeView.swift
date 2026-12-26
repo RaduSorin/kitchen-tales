@@ -23,6 +23,7 @@ struct StoriesHomeView: View {
     @Environment(ProfileStore.self) private var profile
     @Environment(StoryPlayer.self) private var player
     @Environment(\.dynamicTypeSize) private var size
+    @Environment(\.leadMelts) private var melts
     @Binding var path: NavigationPath
     @State private var handledLaunch = false
     @State private var pageWidth: CGFloat = 0
@@ -83,13 +84,13 @@ struct StoriesHomeView: View {
 
     private func scroll(_ slides: [StoryHomePlan.Slide], lead: Bool) -> some View {
         let edges: Edge.Set = lead ? .top : []
-        let limit = max(50, StorySlideCard.leadHeight(pageWidth) - 130)
+        let limit = LeadBarLimit.offset(height: StorySlideCard.leadHeight(pageWidth), melted: melts)
         return ScrollView {
             Group {
                 if lead {
                     VStack(spacing: 0) {
                         deck(slides, lead: true)
-                        rest(slides).familyPanel(.stories)
+                        rest(slides).familyPanel(.stories, melted: melts)
                     }
                 } else {
                     VStack(alignment: .leading, spacing: FamilyLayout.section) {
@@ -282,7 +283,9 @@ private struct StorySlideCard: View {
     @Environment(\.dynamicTypeSize) private var size
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.accessibilityReduceTransparency) private var opaque
+    @Environment(\.leadMelts) private var canMelt
 
+    private var melts: Bool { lead && canMelt }
     private var isCurrent: Bool { player.current?.id == slide.story.id }
     private var playing: Bool { isCurrent && player.isPlaying }
     private var stacked: Bool { size.isAccessibilitySize }
@@ -313,18 +316,20 @@ private struct StorySlideCard: View {
             .padding(.bottom, foot)
             .padding(.trailing, stacked ? 0 : 68)
             .frame(width: width, alignment: .leading)
+            .background { if melts { LeadMelt(paper: FamilyPalette.stories.paper) } }
             .frame(minHeight: height, alignment: .bottom)
             .background { picture }
             .clipShape(shape)
             .contentShape(shape)
             .zoomPicture(cornerRadius: radius)
-            .softShadow()
+            .softShadow(!melts)
             .accessibilityElement(children: .combine)
     }
 
     private var words: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(slide.kicker).font(.footnote.bold()).foregroundStyle(FamilyPalette.coverGold)
+            Text(slide.kicker).font(.footnote.bold())
+                .foregroundStyle(melts ? FamilyPalette.stories.accent : FamilyPalette.coverGold)
             Text(slide.story.title).font(.ktTitle).lineLimit(stacked ? nil : 3)
             if isCurrent, player.duration > 0 {
                 progress(min(1, max(0, player.position / player.duration)))
@@ -333,18 +338,20 @@ private struct StorySlideCard: View {
             }
         }
         .multilineTextAlignment(.leading)
-        .foregroundStyle(.white)
+        .foregroundStyle(melts ? FamilyPalette.stories.ink : .white)
     }
 
     private func progress(_ value: Double) -> some View {
-        ProgressView(value: value).tint(FamilyPalette.coverGold).padding(.top, 4)
+        ProgressView(value: value).tint(melts ? FamilyPalette.stories.accent : FamilyPalette.coverGold).padding(.top, 4)
     }
 
     private var picture: some View {
-        FamilyPalette.stories.photoInk
-            .overlay { StoryCover(story: slide.story, cornerRadius: 0) }
+        (melts ? FamilyPalette.stories.paper : FamilyPalette.stories.photoInk)
+            .overlay { StoryCover(story: slide.story, cornerRadius: 0).padding(.bottom, melts ? 104 : 0) }
             .overlay {
-                if opaque || contrast == .increased || stacked {
+                if melts {
+                    LeadShade(soft: true)
+                } else if opaque || contrast == .increased || stacked {
                     FamilyPalette.stories.photoInk.opacity(0.88)
                 } else {
                     shade
@@ -372,9 +379,9 @@ private struct StorySlideCard: View {
         } label: {
             Image(systemName: playing ? "pause.fill" : "play.fill")
                 .font(.system(size: 20, weight: .semibold))
-                .foregroundStyle(FamilyPalette.stories.photoInk)
+                .foregroundStyle(melts ? FamilyPalette.stories.onAccent : FamilyPalette.stories.photoInk)
                 .frame(width: 56, height: 56)
-                .background(FamilyPalette.coverGold, in: Circle())
+                .background(melts ? FamilyPalette.stories.accent : FamilyPalette.coverGold, in: Circle())
                 .contentShape(Circle())
         }
         .buttonStyle(PressableStyle())
@@ -512,6 +519,7 @@ struct StoryCoverRow: View {
                 }
                 .scrollTargetBehavior(.viewAligned)
                 .scrollIndicators(.hidden)
+                .scrollClipDisabled()
             }
         }
     }
@@ -525,12 +533,10 @@ struct StoryCoverRow: View {
                 .overlay(alignment: .bottom) {
                     if let progress = StoryProgress.of(story) { StoryProgressLine(value: progress) }
                 }
-            Text(story.title).font(.headline).foregroundStyle(palette.ink)
-                .lineLimit(size >= .xxLarge ? nil : 2).multilineTextAlignment(.leading)
-            if let line = CoverTile.line(story, showsFolder: false) {
-                Label(line, systemImage: "clock").font(.footnote).foregroundStyle(palette.muted)
-            }
+            PhotoCardWords(title: story.title, time: CoverTile.line(story, showsFolder: false), palette: palette,
+                           lines: size >= .xxLarge ? nil : 2)
         }
+        .photoCard(palette)
         .accessibilityElement(children: .combine)
     }
 }

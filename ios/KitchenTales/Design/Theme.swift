@@ -73,7 +73,9 @@ enum Theme {
 extension View {
     /// The one shadow of the app, wide and faint. Books, badges and sticky notes keep their own,
     /// because they imitate real objects.
-    func softShadow() -> some View { shadow(color: .black.opacity(0.1), radius: 16, y: 6) }
+    func softShadow(_ shown: Bool = true) -> some View {
+        shadow(color: .black.opacity(shown ? 0.1 : 0), radius: 16, y: 6)
+    }
 }
 
 extension Color {

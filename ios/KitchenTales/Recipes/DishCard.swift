@@ -1,14 +1,13 @@
 import SwiftUI
 
 /// A dish as one large photo with its name on it. A tap grows the photo into the recipe's page.
-/// Used by Azi: today's dishes fill the top of the page (`lead`) or stand in a row, small in Favorite.
+/// Used by Azi: today's dishes fill the top of the page (`lead`) or stand in a row.
 struct DishCard<Action: View>: View {
     let recipe: Recipe
     let width: CGFloat
     /// Names this photo for the zoom, unique on the screen.
     let place: String
     var note: String?
-    var large = true
     /// The photo reaches the screen's edges, and the page's paper lies over its bottom.
     var lead = false
     var hint = "Deschide rețeta"
@@ -17,10 +16,12 @@ struct DishCard<Action: View>: View {
     @Environment(\.dynamicTypeSize) private var size
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.accessibilityReduceTransparency) private var opaque
+    @Environment(\.leadMelts) private var canMelt
 
     private var stacked: Bool { size.isAccessibilitySize }
     private var hasAction: Bool { Action.self != EmptyView.self }
-    private var radius: CGFloat { lead ? 0 : large ? Theme.Radius.sheet : Theme.Radius.card }
+    private var radius: CGFloat { lead ? 0 : Theme.Radius.sheet }
+    private var melts: Bool { lead && canMelt }
     private var key: String { place + "-" + recipe.id }
 
     /// A little taller than wide, like the photo on top of the recipe's page.
@@ -30,7 +31,7 @@ struct DishCard<Action: View>: View {
     static var leadFoot: CGFloat { FamilyLayout.overlap + 36 }
 
     private var height: CGFloat { lead ? Self.leadHeight(width) : Self.height(width) }
-    private var foot: CGFloat { lead ? Self.leadFoot : large ? 16 : 12 }
+    private var foot: CGFloat { lead ? Self.leadFoot : 16 }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -49,42 +50,46 @@ struct DishCard<Action: View>: View {
 
     private var face: some View {
         words
-            .padding([.horizontal, .top], large ? 16 : 12)
+            .padding([.horizontal, .top], 16)
             .padding(.bottom, foot)
             .frame(width: width, alignment: .leading)
+            .background { if melts { LeadMelt(paper: Theme.background) } }
             .frame(minHeight: height, alignment: .bottom)
             .background { picture }
             .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
             .contentShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
-            .softShadow()
+            .softShadow(!melts)
             .accessibilityElement(children: .combine)
     }
 
     private var words: some View {
-        let nameLines: Int? = stacked ? nil : (large ? 3 : 2)
-        let noteHeight: CGFloat? = large && hasAction && !stacked ? 48 : nil
+        let nameLines: Int? = stacked ? nil : 3
+        let noteHeight: CGFloat? = hasAction && !stacked ? 48 : nil
         let room: CGFloat = noteHeight == nil ? 0 : 136
         return VStack(alignment: .leading, spacing: 4) {
             Text(recipe.title)
-                .font(large ? .ktTitle : .headline)
+                .font(.ktTitle)
                 .lineLimit(nameLines)
             if note != nil || noteHeight != nil {
                 Text(note ?? " ")
                     .font(.subheadline.weight(.medium))
+                    .foregroundStyle(melts ? Theme.muted : .white)
                     .lineLimit(stacked ? nil : 2)
                     .frame(minHeight: noteHeight, alignment: .leading)
                     .padding(.trailing, room)
             }
         }
         .multilineTextAlignment(.leading)
-        .foregroundStyle(.white)
+        .foregroundStyle(melts ? Theme.text : .white)
     }
 
     private var picture: some View {
-        FamilyPalette.kitchen.photoInk
-            .overlay { RecipePhoto(recipe: recipe, cornerRadius: 0) }
+        (melts ? Theme.background : FamilyPalette.kitchen.photoInk)
+            .overlay { RecipePhoto(recipe: recipe, cornerRadius: 0).padding(.bottom, melts ? 104 : 0) }
             .overlay {
-                if opaque || contrast == .increased || stacked {
+                if melts {
+                    LeadShade(soft: true)
+                } else if opaque || contrast == .increased || stacked {
                     FamilyPalette.kitchen.photoInk.opacity(0.86)
                 } else {
                     shade
@@ -103,21 +108,17 @@ struct DishCard<Action: View>: View {
     }
 }
 
-extension DishCard where Action == EmptyView {
-    init(recipe: Recipe, width: CGFloat, place: String, note: String? = nil, large: Bool = true) {
-        self.init(recipe: recipe, width: width, place: place, note: note, large: large, hint: "Deschide rețeta") { EmptyView() }
-    }
-}
-
-/// The ivory button on a dish photo.
+/// The button on a dish photo: ivory, or in the page's accent where the photo has faded into paper.
 struct DishPill: ViewModifier {
+    var onPaper = false
+
     func body(content: Content) -> some View {
         content
             .font(.subheadline.bold())
-            .foregroundStyle(FamilyPalette.kitchen.photoInk)
+            .foregroundStyle(onPaper ? Theme.onAccent : FamilyPalette.kitchen.photoInk)
             .padding(.horizontal, 16)
             .frame(minHeight: 48)
-            .background(FamilyPalette.coverIvory, in: Capsule())
+            .background(onPaper ? Theme.accent : FamilyPalette.coverIvory, in: Capsule())
             .contentShape(Capsule())
             .fixedSize()
     }
@@ -144,6 +145,7 @@ struct DishDeck<Item: Identifiable, Card: View>: View where Item.ID == String {
     @State private var turns = 0
     @State private var open = false
     @State private var onScreen = true
+    @Environment(\.leadMelts) private var melts
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
@@ -190,7 +192,7 @@ struct DishDeck<Item: Identifiable, Card: View>: View where Item.ID == String {
             if items.count > 1 && !lead { dots(ink) }
         }
         .overlay(alignment: .bottom) {
-            if items.count > 1 && lead { dots(.white).padding(.bottom, FamilyLayout.overlap + 8) }
+            if items.count > 1 && lead { dots(melts ? ink : .white).padding(.bottom, FamilyLayout.overlap + 8) }
         }
         .onChange(of: items.map(\.id)) { _, ids in
             if let shown, !ids.contains(shown) { self.shown = ids.first }

@@ -69,6 +69,9 @@ Every screen uses the same few values (`Design/Theme.swift`, `AppFont.swift`, `F
 - Corners: `Theme.Radius` (12, 16, 24); an inner shape takes the outer radius minus the padding. Covers
   of 40 pt or less use 8.
 - Buttons: `.ktPrimary` / `.ktSecondary` (stories: `StoryActionStyle`), 52 pt for the main action and 48 for the rest.
+- Small photos in a grid or a row stand with their words on an ivory card (`photoCard()`, `PhotoCardWords`).
+- In light mode the picture on top of Azi and Povești fades into clean paper and its words are in ink (`leadMelts`,
+  `LeadMelt`); dark mode keeps white words on a shade.
 - One shadow, `softShadow()`. Books, badges and sticky notes keep their own.
 - The drawn paper (`paperGround()`, stories: `storyPaper()`) is the ground of every screen. Only the cook
   mode steps sit on a plain one, and the player on the blurred colours of its cover (`PlayerGround`).

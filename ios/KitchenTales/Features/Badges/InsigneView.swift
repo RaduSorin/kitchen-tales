@@ -389,7 +389,7 @@ struct InsigneRow: View {
                     }
                 }
                 Text("Album și pașaport culinar").font(.subheadline).foregroundStyle(palette.muted)
-                Text(countLine.unbrokenParts).font(.ktFootnote).foregroundStyle(palette.muted).monospacedDigit()
+                DetailLine(text: countLine).font(.ktFootnote).foregroundStyle(palette.muted).monospacedDigit()
             }
             Spacer(minLength: 4)
             // With the largest text the words need the whole row: the stamps step aside.

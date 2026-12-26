@@ -125,12 +125,22 @@ struct FamilyHeading<Action: View>: View {
     }
 }
 
-extension String {
-    /// "3 persoane · 9 titluri" breaks between its parts, not inside one (a long part still may).
-    var unbrokenParts: String {
-        components(separatedBy: " · ")
-            .map { $0.count <= 26 ? $0.replacingOccurrences(of: " ", with: "\u{00A0}") : $0 }
-            .joined(separator: " · ")
+/// "3 persoane · 9 titluri" on one line, or on two without the dot when there is no room.
+struct DetailLine: View {
+    let text: String
+
+    var body: some View {
+        let parts = text.components(separatedBy: " · ")
+        if parts.count == 2 {
+            ViewThatFits(in: .horizontal) {
+                Text(text).lineLimit(1)
+                Text(parts.joined(separator: "\n"))
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(text)
+        } else {
+            Text(text)
+        }
     }
 }
 
@@ -154,8 +164,7 @@ struct FamilyShortcut: View {
             }
             VStack(alignment: .leading, spacing: 4) {
                 Text(title).font(.headline).foregroundStyle(palette.ink)
-                Text(subtitle.unbrokenParts).font(.subheadline).foregroundStyle(palette.muted)
-                    .accessibilityLabel(subtitle)
+                DetailLine(text: subtitle).font(.subheadline).foregroundStyle(palette.muted)
             }
             .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
@@ -310,9 +319,14 @@ struct FamilyFade: View {
     var palette: FamilyPalette = .kitchen
 
     var body: some View {
-        LinearGradient(colors: [palette.paper.opacity(0), palette.paper], startPoint: .top, endPoint: UnitPoint(x: 0.5, y: 0.35))
-            .ignoresSafeArea(edges: .bottom)
-            .allowsHitTesting(false)
+        // The same short fade under a single button and under a taller foot, whose words need solid paper.
+        VStack(spacing: 0) {
+            LinearGradient(colors: [palette.paper.opacity(0), palette.paper], startPoint: .top, endPoint: .bottom)
+                .frame(height: 24)
+            palette.paper
+        }
+        .ignoresSafeArea(edges: .bottom)
+        .allowsHitTesting(false)
     }
 }
 

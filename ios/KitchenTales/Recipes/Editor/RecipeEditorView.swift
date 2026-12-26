@@ -398,7 +398,7 @@ struct RecipeEditorView: View {
         .buttonStyle(EditorBigButtonStyle())
         .disabled(draft.saving)
         .padding(.horizontal, FamilyLayout.gutter)
-        .padding(.vertical, 8)
+        .padding(.top, 24).padding(.bottom, 8)
         .background { FamilyFade() }
     }
 }

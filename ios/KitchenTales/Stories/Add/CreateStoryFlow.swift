@@ -129,7 +129,7 @@ struct CreateStoryFlow: View {
         .buttonStyle(StoryActionStyle())
         .disabled(!loaded || !hasContent)
         .padding(.horizontal, FamilyLayout.gutter)
-        .padding(.vertical, 8)
+        .padding(.top, 24).padding(.bottom, 8)
         .background { FamilyFade(palette: .stories) }
     }
 

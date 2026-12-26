@@ -62,7 +62,8 @@ private struct HiddenWhileTyping: ViewModifier {
             .allowsHitTesting(!typing)
             .accessibilityHidden(typing)
             .frame(height: typing ? 0 : nil, alignment: .top)
-            .clipped()
+            // Only while folded: a bar's paper reaches under the home indicator, outside its frame.
+            .clipShape(Rectangle().inset(by: typing ? 0 : -200))
             .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: typing)
             .trackKeyboard($typing)
     }

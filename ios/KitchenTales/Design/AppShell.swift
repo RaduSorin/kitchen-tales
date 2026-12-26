@@ -91,17 +91,21 @@ private struct AccessoryMiniPlayer: View {
 
 /// Your initial in the navigation bar of Azi: opens Profil.
 struct ProfileBarButton: View {
+    var ink: Color?
     @Environment(AuthModel.self) private var auth
     @Environment(AreaModel.self) private var area
 
     var body: some View {
         let initial = ProfileButton.initial(auth.account?.displayName)
         Button { area.profileOpen = true } label: {
-            if initial.isEmpty {
-                Image(systemName: "person")
-            } else {
-                Text(initial).font(.headline).frame(minWidth: 24)
+            Group {
+                if initial.isEmpty {
+                    Image(systemName: "person")
+                } else {
+                    Text(initial).font(.headline).frame(minWidth: 24)
+                }
             }
+            .leadBarInk(ink)
         }
         .accessibilityLabel("Profil")
     }
@@ -133,10 +137,11 @@ struct ProfileButton: View {
 
 /// "+" in the bar of Povești: opens Poveste nouă (not in kid mode).
 struct AddStoryBarButton: View {
+    var ink: Color?
     @Environment(AreaModel.self) private var area
 
     var body: some View {
-        Button { area.addingStory = true } label: { Image(systemName: "plus") }
+        Button { area.addingStory = true } label: { Image(systemName: "plus").leadBarInk(ink) }
             .accessibilityLabel("Poveste nouă")
     }
 }

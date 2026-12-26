@@ -35,6 +35,7 @@ struct RecipesHomeView: View {
     /// Without a dish, and at the accessibility text sizes, the page keeps its title and date.
     private func page(lead: Bool) -> some View {
         let clearBar = lead && !scrolled
+        let barInk: Color? = lead && melts ? FamilyPalette.kitchen.photoInk : nil
         return scroll(lead: lead)
             .paperGround()
             .refreshable { await store.refresh() }
@@ -42,12 +43,12 @@ struct RecipesHomeView: View {
             .toolbar {
                 if clearBar && showsIdeas {
                     ToolbarItem(placement: .topBarLeading) {
-                        Button(action: anotherIdea) { Image(systemName: "arrow.clockwise") }
+                        Button(action: anotherIdea) { Image(systemName: "arrow.clockwise").leadBarInk(barInk) }
                             .accessibilityLabel("Alte idei")
-                            .leadBarButton(melts, palette: .kitchen)
+                            .leadBarButton(melts)
                     }
                 }
-                ToolbarItem(placement: .topBarTrailing) { ProfileBarButton().leadBarButton(clearBar && melts, palette: .kitchen) }
+                ToolbarItem(placement: .topBarTrailing) { ProfileBarButton(ink: barInk).leadBarButton(barInk != nil) }
             }
     }
 

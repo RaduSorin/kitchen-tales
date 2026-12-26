@@ -17,7 +17,8 @@ struct CookbookTests {
             color.setFill()
             ctx.fill(CGRect(x: 0, y: 0, width: 900, height: 700))
         }
-        return try #require(Cookbook.photo(try #require(picture.jpegData(compressionQuality: 0.9))))
+        let jpeg = try #require(picture.jpegData(compressionQuality: 0.9))
+        return try #require(Cookbook.photo(jpeg))
     }
 
     @Test func ordersCategoriesLikeTheEditor() {

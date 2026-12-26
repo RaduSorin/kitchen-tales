@@ -154,7 +154,7 @@ struct ProfileTests {
         let all = CookbookRequest(options: options, authors: "Familia", recipes: recipes, logs: logs)
         #expect(all.recipes.map(\.id) == ["a", "b"])
         #expect(all.photoSources.map(\.id) == ["b"])
-        options.favoritesOnly = true
+        options.which = .favorites
         options.photos = false
         options.a4 = true
         let favorites = CookbookRequest(options: options, authors: "Familia", recipes: recipes, logs: logs)
@@ -162,6 +162,12 @@ struct ProfileTests {
         #expect(favorites.photoSources.isEmpty)
         #expect(!all.options.a4 && all.options.photos)
         #expect(CookbookRequest(options: options, authors: "", recipes: recipes, logs: []).recipes.isEmpty)
+        options.which = .categories
+        #expect(CookbookRequest(options: options, authors: "", recipes: recipes, logs: logs).recipes.isEmpty)
+        options.categories = ["Gustări"]
+        #expect(CookbookRequest(options: options, authors: "", recipes: recipes, logs: logs).recipes.map(\.id) == ["a"])
+        let foreign = [Recipe(id: "c", title: "Cozonac", category: "Desert", mine: false)]
+        #expect(CookbookRequest(options: .init(), authors: "", recipes: foreign, logs: []).recipes.isEmpty)
         var changed = recipes
         changed[0].title = "Prăjituri"
         #expect(favorites != CookbookRequest(options: options, authors: "Familia", recipes: changed, logs: logs))

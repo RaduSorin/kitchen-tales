@@ -42,15 +42,28 @@ extension View {
             .contentShape(Circle())
     }
 
-    func familyPanel(_ palette: FamilyPalette) -> some View {
+    /// The page's paper over the foot of the picture on top. After a picture that fades into the paper
+    /// (`melted`) it has no edge, and its drawings come in slowly under the clean paper of the title.
+    func familyPanel(_ palette: FamilyPalette, melted: Bool = false) -> some View {
         self.padding(.horizontal, FamilyLayout.gutter)
             .padding(.top, 16)
             .padding(.bottom, 32)
             .frame(maxWidth: .infinity, alignment: .topLeading)
             .background {
-                FamilyPaper(palette: palette)
-                    .clipShape(UnevenRoundedRectangle(topLeadingRadius: FamilyLayout.overlap,
-                                                      topTrailingRadius: FamilyLayout.overlap))
+                if melted {
+                    palette.paper
+                    FamilyPaper(palette: palette).mask {
+                        VStack(spacing: 0) {
+                            LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom)
+                                .frame(height: 120)
+                            Color.black
+                        }
+                    }
+                } else {
+                    FamilyPaper(palette: palette)
+                        .clipShape(UnevenRoundedRectangle(topLeadingRadius: FamilyLayout.overlap,
+                                                          topTrailingRadius: FamilyLayout.overlap))
+                }
             }
             .padding(.top, -FamilyLayout.overlap)
     }
@@ -59,6 +72,87 @@ extension View {
 extension EnvironmentValues {
     /// Height of the status bar area above a scroll view marked with `leadReachesTop`.
     @Entry var leadTopInset: CGFloat = 0
+
+    /// In light mode the picture on top of Azi and Povești fades into the paper, and its words stand on
+    /// the paper in ink. Dark mode, Increase Contrast and Reduce Transparency keep white words on a dark shade.
+    var leadMelts: Bool {
+        colorScheme == .light && colorSchemeContrast == .standard && !accessibilityReduceTransparency
+    }
+}
+
+/// How far a landing page scrolls before its bar stands on paper instead of the picture.
+enum LeadBarLimit {
+    static func offset(height: CGFloat, melted: Bool) -> CGFloat {
+        max(50, height - (melted ? 275 : 130))
+    }
+}
+
+/// Behind the words of a picture that fades: the paper, coming in softly above them.
+struct LeadMelt: View {
+    let paper: Color
+    static let fade: CGFloat = 104
+    private static let steps: [(Double, CGFloat)] = [(0, 0), (0.12, 0.25), (0.45, 0.55), (0.85, 0.85), (1, 1)]
+
+    var body: some View {
+        let stops = Self.steps.map { Gradient.Stop(color: paper.opacity($0.0), location: $0.1) }
+        VStack(spacing: 0) {
+            LinearGradient(stops: stops, startPoint: .top, endPoint: .bottom)
+                .frame(height: Self.fade)
+            paper
+        }
+        .padding(.top, 12 - Self.fade)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
+extension View {
+    /// The ivory card under a small photo and its words. The photo inside takes `Theme.Radius.card`.
+    func photoCard(_ palette: FamilyPalette = .kitchen) -> some View {
+        let shape = RoundedRectangle(cornerRadius: Theme.Radius.sheet, style: .continuous)
+        return self.padding(8)
+            .background(palette.surface, in: shape)
+            .contentShape(shape)
+            .softShadow()
+    }
+}
+
+/// The name and time on a photo card. Room for two lines of name is always kept, so the cards of a row
+/// have one height, and for the time unless the photo itself shows it.
+struct PhotoCardWords: View {
+    let title: String
+    var time: String?
+    var palette: FamilyPalette = .kitchen
+    var lines: Int?
+    var timeOnPhoto = false
+    @Environment(\.dynamicTypeSize) private var size
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            if !size.isAccessibilitySize {
+                words("\n", time: timeOnPhoto ? nil : " ", lines: 2).hidden().accessibilityHidden(true)
+            }
+            words(title, time: time, lines: lines)
+        }
+        .padding([.horizontal, .bottom], 4)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func words(_ title: String, time: String?, lines: Int?) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title).font(.headline).foregroundStyle(palette.ink)
+                .lineLimit(lines)
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
+            if let time {
+                HStack(spacing: 4) {
+                    Image(systemName: "clock").accessibilityHidden(true)
+                    Text(time)
+                }
+                .font(.subheadline).foregroundStyle(palette.muted)
+            }
+        }
+    }
 }
 
 extension View {
@@ -98,6 +192,57 @@ struct LeadShade: View {
         LinearGradient(stops: Self.stops, startPoint: .top, endPoint: .bottom)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
+    }
+}
+
+/// The brown shade under the clock and the bar over a picture that fades into light paper. It lies on
+/// the picture, but stays at the top of the screen while the page scrolls, so the white
+/// clock can be read until the bar turns to paper. The buttons have their own ivory (`leadBarButton`).
+struct LeadBarShade: View {
+    let shown: Bool
+    @Environment(\.leadMelts) private var melts
+    private static let ink = Color(hex: 0x301C10)
+    private static let stops: [Gradient.Stop] = [
+        .init(color: ink.opacity(0.66), location: 0), .init(color: ink.opacity(0.48), location: 0.45),
+        .init(color: ink.opacity(0.18), location: 0.78), .init(color: ink.opacity(0), location: 1),
+    ]
+
+    var body: some View {
+        let on = shown && melts
+        LinearGradient(stops: Self.stops, startPoint: .top, endPoint: .bottom)
+            .frame(height: 170)
+            .visualEffect { content, proxy in
+                content.offset(y: max(0, -proxy.frame(in: .scrollView(axis: .vertical)).minY))
+            }
+            .opacity(on ? 1 : 0)
+            .animation(.easeOut(duration: 0.2), value: on)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+}
+
+extension View {
+    /// The bar buttons of a page whose picture fades into light paper: ivory, whatever the picture.
+    /// Plain glass takes its tone from the picture and could end up as light as its symbol. They stay
+    /// ivory on the paper too: changing their style as the bar changes makes scrolling stutter.
+    func leadBarButton(_ on: Bool) -> some View { modifier(LeadBarButton(on: on)) }
+
+    /// The symbol on an ivory bar button. It goes on the button's label, or the style paints it black.
+    @ViewBuilder func leadBarInk(_ ink: Color?) -> some View {
+        if #available(iOS 26.0, *), let ink { foregroundStyle(ink) } else { self }
+    }
+}
+
+private struct LeadBarButton: ViewModifier {
+    let on: Bool
+
+    @ViewBuilder func body(content: Content) -> some View {
+        if #available(iOS 26.0, *), on {
+            content.buttonStyle(.glassProminent)
+                .tint(FamilyPalette.coverIvory)
+        } else {
+            content
+        }
     }
 }
 

@@ -150,6 +150,12 @@ struct RecipeRedesignTests {
         #expect(DishCard<EmptyView>.height(360) == 400)
     }
 
+    @Test func theBarTurnsToPaperEarlierWhenThePictureFades() {
+        #expect(LeadBarLimit.offset(height: 560, melted: false) == 430)
+        #expect(LeadBarLimit.offset(height: 560, melted: true) == 285)
+        #expect(LeadBarLimit.offset(height: 0, melted: true) == 50)
+    }
+
     @Test func caloriesStandOnOneRow() {
         let n = Nutrition(kcal: 289.6, protein: 18, carbs: 24, fat: 13)
         #expect(RecipeFactsView.calories(n) == "290 kcal pe porție")

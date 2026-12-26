@@ -228,7 +228,7 @@ private struct LibraryStories: View {
     var body: some View {
         switch look {
         case .squares:
-            LazyVGrid(columns: FamilyLayout.columns(size), alignment: .leading, spacing: 24) {
+            LazyVGrid(columns: FamilyLayout.columns(size), alignment: .leading, spacing: FamilyLayout.gap) {
                 ForEach(items) { story in
                     StoryOpenLink(story: story, queue: items, place: shelfName) { SquareTile(story: story) }
                         .buttonStyle(PressableStyle())
@@ -769,11 +769,9 @@ private struct SquareTile: View {
                 .overlay(alignment: .topTrailing) { heart }
                 .overlay(alignment: .bottomLeading) { length }
             if let progress = StoryProgress.of(story) { StoryProgressLine(value: progress) }
-            Text(story.title).font(.headline).foregroundStyle(FamilyPalette.stories.ink)
-                .fixedSize(horizontal: false, vertical: true)
+            PhotoCardWords(title: story.title, palette: .stories, timeOnPhoto: true)
         }
-        .multilineTextAlignment(.leading)
-        .contentShape(Rectangle())
+        .photoCard(.stories)
         .accessibilityElement(children: .combine)
     }
 

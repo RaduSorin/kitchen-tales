@@ -1,0 +1,400 @@
+    t =    23.28s Find the Button (Element at index 22)
+    t =    23.43s Checking existence of `"play.fill" Button`
+    t =    23.56s Find the Button (Element at index 23)
+    t =    23.68s Checking existence of `"Tot pentru diseară, Albă ca Zăpada" Button`
+    t =    23.80s Find the Button (Element at index 24)
+    t =    23.93s Checking existence of `"Ursulețul și luna, 6 min" Button`
+    t =    24.03s Find the Button (Element at index 25)
+    t =    24.15s Checking existence of `"Steaua căzătoare, 7 min" Button`
+    t =    24.29s Find the Button (Element at index 26)
+    t =    24.41s Checking existence of `"Trenulețul curajos, 5 min" Button`
+    t =    24.54s Find the Button (Element at index 27)
+    t =    24.67s Checking existence of `"Cântec de leagăn, 3 min" Button`
+    t =    24.75s Find the Button (Element at index 28)
+    t =    24.90s Checking existence of `"Șoricelul de la bibliotecă, 9 min" Button`
+    t =    24.98s Find the Button (Element at index 29)
+    t =    25.12s Checking existence of `"Regele Leu, 9 min" Button`
+    t =    25.22s Find the Button (Element at index 30)
+    t =    25.31s Checking existence of `"Dragonul care strănuta, 7 min" Button`
+    t =    25.41s Get all elements bound by index for: Descendants matching type StaticText
+    t =    25.54s Find the StaticText (Element at index 0)
+    t =    25.64s Find the StaticText (Element at index 1)
+    t =    25.71s Find the StaticText (Element at index 2)
+    t =    25.79s Find the StaticText (Element at index 3)
+    t =    25.87s Find the StaticText (Element at index 4)
+    t =    25.97s Find the StaticText (Element at index 5)
+    t =    26.08s Find the StaticText (Element at index 6)
+    t =    26.16s Find the StaticText (Element at index 7)
+    t =    26.24s Find the StaticText (Element at index 8)
+    t =    26.31s Find the StaticText (Element at index 9)
+    t =    26.38s Find the StaticText (Element at index 10)
+    t =    26.46s Find the StaticText (Element at index 11)
+    t =    26.54s Find the StaticText (Element at index 12)
+    t =    26.64s Find the StaticText (Element at index 13)
+    t =    26.72s Find the StaticText (Element at index 14)
+    t =    26.81s Find the StaticText (Element at index 15)
+    t =    26.92s Find the StaticText (Element at index 16)
+    t =    27.01s Find the StaticText (Element at index 17)
+    t =    27.10s Find the StaticText (Element at index 18)
+    t =    27.18s Find the StaticText (Element at index 19)
+    t =    27.27s Find the StaticText (Element at index 20)
+    t =    27.38s Find the StaticText (Element at index 21)
+    t =    27.50s Find the StaticText (Element at index 22)
+    t =    27.60s Find the StaticText (Element at index 23)
+    t =    27.70s Find the StaticText (Element at index 24)
+    t =    27.79s Find the StaticText (Element at index 25)
+    t =    27.89s Find the StaticText (Element at index 26)
+    t =    27.99s Find the StaticText (Element at index 27)
+    t =    28.10s Find the StaticText (Element at index 28)
+    t =    28.20s Find the StaticText (Element at index 29)
+    t =    28.30s Find the StaticText (Element at index 30)
+    t =    28.39s Find the StaticText (Element at index 31)
+    t =    28.51s Find the StaticText (Element at index 32)
+    t =    28.61s Find the StaticText (Element at index 33)
+    t =    28.70s Find the StaticText (Element at index 34)
+    t =    28.80s Find the StaticText (Element at index 35)
+    t =    28.91s Find the StaticText (Element at index 36)
+    t =    28.99s Find the StaticText (Element at index 37)
+    t =    29.08s Find the StaticText (Element at index 38)
+    t =    29.17s Find the StaticText (Element at index 39)
+    t =    29.27s Find the StaticText (Element at index 40)
+    t =    29.37s Find the StaticText (Element at index 41)
+    t =    29.50s Find the StaticText (Element at index 42)
+    t =    29.60s Find the StaticText (Element at index 43)
+    t =    29.70s Find the StaticText (Element at index 44)
+    t =    29.82s Find the StaticText (Element at index 45)
+    t =    30.00s Find the StaticText (Element at index 46)
+    t =    30.10s Find the StaticText (Element at index 47)
+    t =    30.21s Find the StaticText (Element at index 48)
+    t =    30.31s Find the StaticText (Element at index 49)
+    t =    30.42s Find the StaticText (Element at index 50)
+    t =    30.52s Find the StaticText (Element at index 51)
+QA [S01_StoriesHome] texts: Pentru diseară | Adăugate recent | Dosare | Insigne | 🌙 Povești de seară | 2 povești · 12 min | Povești Disney | 4 povești · 39 min | Povești Hachette | 1 poveste · 9 min | Povești create de noi | 1 poveste · 6 min | Vocea noastră | 1 poveste · 3 min | Basme · Ana | 1 poveste · 7 min | Bibliotecă | Favorite | Noapte bună | 🐠 | Povestea de diseară pentru Ana | În căutarea lui Nemo | 🧞 | Adăugată recent | Aladdin | 🍎 | Tot pentru diseară | Albă ca Zăpada | 10 povești | 3 povești | Rutina de seară | 🐻 | Ursulețul și luna | 6 min | ⭐ | Steaua căzătoare | 7 min | 🚂 | Trenulețul curajos | 5 min | 🌙 | Cântec de leagăn | 3 min | 🐭 | Șoricelul de la bibliotecă | 9 min | 🦁 | Regele Leu | 9 min | 🐉 | Dragonul care strănuta | 7 min
+    t =    30.66s Waiting 4.0s for Button (First Match) to exist
+    t =    31.67s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    31.67s         Checking existence of `Button (First Match)`
+QA [S01_StoriesHome] ok   shows 'Bibliotecă'
+    t =    33.83s Waiting 4.0s for Button (First Match) to exist
+    t =    34.89s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    34.89s         Checking existence of `Button (First Match)`
+QA [S01_StoriesHome] ok   shows 'Favorite'
+    t =    35.23s Waiting 4.0s for Button (First Match) to exist
+    t =    36.24s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    36.24s         Checking existence of `Button (First Match)`
+QA [S01_StoriesHome] ok   shows 'Noapte bună'
+    t =    36.57s Checking existence of `Button (First Match)`
+QA [S01_StoriesHome] ok   stories home has no shopping shortcut
+    t =    37.29s Waiting 1.0s for StaticText (First Match) to exist
+    t =    38.30s     Checking `Expect predicate `existsNoRetry == 1` for object StaticText (First Match)`
+    t =    38.30s         Checking existence of `StaticText (First Match)`
+    t =    38.53s     Checking existence of `StaticText (First Match)`
+QA [S01_StoriesHome] ok   daily selection
+    t =    39.20s Added attachment named 'S01_StoriesHome-02-stories-tonight'
+QA [S01_StoriesHome] shot S01_StoriesHome-02-stories-tonight
+    t =    39.20s Waiting 4.0s for Button (First Match) to exist
+    t =    40.24s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    40.24s         Checking existence of `Button (First Match)`
+    t =    40.44s Checking existence of `Button (First Match)`
+    t =    40.69s Find the Button (First Match)
+    t =    40.99s Find the "Bibliotecă" Button
+    t =    41.24s Find the "Bibliotecă" Button
+    t =    41.41s Checking existence of `"Bibliotecă" Button`
+    t =    41.58s Find the "Bibliotecă" Button
+    t =    41.78s Tap "Bibliotecă" Button
+    t =    41.78s     Wait for app.kitchentales.ios to idle
+    t =    41.78s     Find the "Bibliotecă" Button
+    t =    41.98s     Check for interrupting elements affecting "Bibliotecă" Button
+    t =    42.11s     Synthesize event
+    t =    42.45s     Wait for app.kitchentales.ios to idle
+QA [S01_StoriesHome] tap  'Bibliotecă'
+    t =    44.07s Waiting 4.0s for StaticText (First Match) to exist
+    t =    45.11s     Checking `Expect predicate `existsNoRetry == 1` for object StaticText (First Match)`
+    t =    45.11s         Checking existence of `StaticText (First Match)`
+QA [S01_StoriesHome] ok   shows 'Bibliotecă'
+    t =    45.24s Waiting 4.0s for Button (First Match) to exist
+    t =    46.29s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    46.29s         Checking existence of `Button (First Match)`
+    t =    46.33s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Azi"'
+    t =    46.49s Checking existence of `Button (Element at index 0)`
+    t =    46.63s Find the Button (Element at index 0)
+    t =    46.77s Checking existence of `"sun.max" Button`
+    t =    46.87s Find the "sun.max" Button
+    t =    46.97s Checking existence of `"sun.max" Button`
+    t =    47.10s Find the "sun.max" Button
+    t =    47.24s Tap "sun.max" Button
+    t =    47.24s     Wait for app.kitchentales.ios to idle
+    t =    47.24s     Find the "sun.max" Button
+    t =    47.38s     Check for interrupting elements affecting "sun.max" Button
+    t =    47.49s     Synthesize event
+    t =    47.83s     Wait for app.kitchentales.ios to idle
+QA [S01_StoriesHome] tap  'Azi'
+    t =    51.17s Waiting 4.0s for Button (First Match) to exist
+    t =    52.17s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    52.18s         Checking existence of `Button (First Match)`
+QA [S01_StoriesHome] ok   shows 'Cumpărături'
+    t =    52.32s Waiting 4.0s for Button (First Match) to exist
+    t =    53.32s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    53.33s         Checking existence of `Button (First Match)`
+    t =    53.40s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Rețete"'
+    t =    53.52s Checking existence of `Button (Element at index 0)`
+    t =    53.64s Find the Button (Element at index 0)
+    t =    53.78s Checking existence of `Button (Element at index 1)`
+    t =    53.90s Find the Button (Element at index 1)
+    t =    54.06s Find the "book" Button
+    t =    54.21s Find the "Toate rețetele favorite" Button
+    t =    54.37s Checking existence of `"book" Button`
+    t =    54.55s Find the "book" Button
+    t =    54.67s Checking existence of `"book" Button`
+    t =    54.79s Find the "book" Button
+    t =    55.03s Tap "book" Button
+    t =    55.03s     Wait for app.kitchentales.ios to idle
+    t =    55.03s     Find the "book" Button
+    t =    55.14s     Check for interrupting elements affecting "book" Button
+    t =    55.28s     Synthesize event
+    t =    55.77s     Wait for app.kitchentales.ios to idle
+QA [S01_StoriesHome] tap  'Rețete'
+    t =    59.07s Added attachment named 'S01_StoriesHome-03-switched-to-recipes'
+QA [S01_StoriesHome] shot S01_StoriesHome-03-switched-to-recipes
+    t =    59.07s Waiting 4.0s for Button (First Match) to exist
+    t =    60.07s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    60.07s         Checking existence of `Button (First Match)`
+QA [S01_StoriesHome] ok   shows 'Rețetă nouă'
+    t =    60.37s Waiting 4.0s for Button (First Match) to exist
+    t =    61.40s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    61.40s         Checking existence of `Button (First Match)`
+    t =    61.61s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Povești"'
+    t =    61.73s Checking existence of `Button (Element at index 0)`
+    t =    61.79s Find the Button (Element at index 0)
+    t =    61.88s Checking existence of `"headphones" Button`
+    t =    61.95s Find the "headphones" Button
+    t =    62.05s Checking existence of `"headphones" Button`
+    t =    62.13s Find the "headphones" Button
+    t =    62.22s Tap "headphones" Button
+    t =    62.22s     Wait for app.kitchentales.ios to idle
+    t =    62.23s     Find the "headphones" Button
+    t =    62.29s     Check for interrupting elements affecting "headphones" Button
+    t =    62.35s     Synthesize event
+    t =    62.67s     Wait for app.kitchentales.ios to idle
+QA [S01_StoriesHome] tap  'Povești'
+    t =    65.15s Waiting 4.0s for StaticText (First Match) to exist
+    t =    66.20s     Checking `Expect predicate `existsNoRetry == 1` for object StaticText (First Match)`
+    t =    66.20s         Checking existence of `StaticText (First Match)`
+QA [S01_StoriesHome] ok   the story stack survives tab switches
+    t =    66.27s Get all elements bound by index for: Elements matching predicate 'label == "Înapoi" OR identifier == "Înapoi"'
+    t =    66.36s Checking existence of `Button (Element at index 0)`
+    t =    66.45s Find the Button (Element at index 0)
+    t =    66.57s Checking existence of `"BackButton" Button`
+    t =    66.65s Find the "BackButton" Button
+    t =    66.76s Find the "BackButton" Button
+    t =    66.86s Tap "BackButton" Button
+    t =    66.86s     Wait for app.kitchentales.ios to idle
+    t =    66.86s     Find the "BackButton" Button
+    t =    66.96s     Check for interrupting elements affecting "BackButton" Button
+    t =    67.04s     Synthesize event
+    t =    67.37s     Wait for app.kitchentales.ios to idle
+QA [S01_StoriesHome] back via 'Înapoi'
+    t =    68.99s Waiting 4.0s for Button (First Match) to exist
+    t =    70.02s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    70.02s         Checking existence of `Button (First Match)`
+QA [S01_StoriesHome] ok   shows 'Noapte bună'
+    t =    70.18s Waiting 4.0s for Button (First Match) to exist
+    t =    71.22s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    71.22s         Checking existence of `Button (First Match)`
+    t =    71.37s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Caută"'
+    t =    71.50s Checking existence of `Button (Element at index 0)`
+    t =    71.62s Find the Button (Element at index 0)
+    t =    71.76s Checking existence of `"magnifyingglass" Button`
+    t =    71.96s Find the "magnifyingglass" Button
+    t =    72.14s Checking existence of `"magnifyingglass" Button`
+    t =    72.26s Find the "magnifyingglass" Button
+    t =    72.45s Tap "magnifyingglass" Button
+    t =    72.45s     Wait for app.kitchentales.ios to idle
+    t =    72.45s     Find the "magnifyingglass" Button
+    t =    72.80s     Check for interrupting elements affecting "magnifyingglass" Button
+    t =    72.90s     Synthesize event
+    t =    73.22s     Wait for app.kitchentales.ios to idle
+QA [S01_StoriesHome] tap  'Caută'
+    t =    76.88s Waiting 4.0s for SearchField (First Match) to exist
+    t =    77.89s     Checking `Expect predicate `existsNoRetry == 1` for object SearchField (First Match)`
+    t =    77.89s         Checking existence of `SearchField (First Match)`
+QA [S01_StoriesHome] ok   native story search opens
+    t =    80.16s Added attachment named 'S01_StoriesHome-04-stories-search-button'
+QA [S01_StoriesHome] shot S01_StoriesHome-04-stories-search-button
+    t =    80.17s Get all elements bound by index for: Descendants matching type StaticText
+    t =    80.88s Find the StaticText (Element at index 0)
+    t =    81.20s Find the StaticText (Element at index 1)
+    t =    81.27s Find the StaticText (Element at index 2)
+    t =    81.41s Find the StaticText (Element at index 3)
+    t =    81.78s Find the StaticText (Element at index 4)
+    t =    82.18s Find the StaticText (Element at index 5)
+QA [S01_StoriesHome] 'Caută povești' opened: Continue | Speed up your typing by sliding your finger across the letters to compose a word. | Caută o poveste | Scrie câteva cuvinte din titlu.
+    t =    82.32s Tear Down
+Test Case '-[KitchenTalesUITests.StoriesQATests testS01_StoriesHome]' passed (83.601 seconds).
+Test Suite 'StoriesQATests' passed at 2026-12-26 17:03:28.043.
+	 Executed 1 test, with 0 failures (0 unexpected) in 83.601 (83.602) seconds
+Test Suite 'SystemQATests' started at 2026-12-26 17:03:28.045.
+Test Case '-[KitchenTalesUITests.SystemQATests testX07_KeyScreens]' started.
+    t =     0.00s Start Test at 2026-12-26 17:03:28.046
+    t =     0.09s Set Up
+    t =     0.10s Open app.kitchentales.ios
+    t =     0.10s     Launch app.kitchentales.ios
+    t =     0.10s         Terminate app.kitchentales.ios:25861
+    t =    11.28s         Setting up automation session
+    t =    14.37s         Wait for app.kitchentales.ios to idle
+QA [X07_KeyScreens] LAUNCH -demo YES -area recipes -tab home -kt-kid none -still YES
+    t =    18.14s Wait for app.kitchentales.ios to become Running Foreground
+    t =    21.01s Added attachment named 'X07_KeyScreens-01-key-home'
+QA [X07_KeyScreens] shot X07_KeyScreens-01-key-home
+    t =    21.02s Open app.kitchentales.ios
+    t =    21.02s     Launch app.kitchentales.ios
+    t =    21.02s         Terminate app.kitchentales.ios:28891
+    t =    23.03s         Setting up automation session
+    t =    24.78s         Wait for app.kitchentales.ios to idle
+QA [X07_KeyScreens] LAUNCH -demo YES -area recipes -tab home -screen recipe -kt-kid none -still YES
+    t =    28.11s Wait for app.kitchentales.ios to become Running Foreground
+    t =    30.88s Added attachment named 'X07_KeyScreens-02-key-recipe'
+QA [X07_KeyScreens] shot X07_KeyScreens-02-key-recipe
+    t =    30.88s Open app.kitchentales.ios
+    t =    30.88s     Launch app.kitchentales.ios
+    t =    30.88s         Terminate app.kitchentales.ios:29284
+    t =    32.68s         Setting up automation session
+    t =    34.31s         Wait for app.kitchentales.ios to idle
+QA [X07_KeyScreens] LAUNCH -demo YES -area recipes -tab home -screen cook -kt-kid none -still YES
+    t =    37.98s Wait for app.kitchentales.ios to become Running Foreground
+    t =    40.68s Added attachment named 'X07_KeyScreens-03-key-cook'
+QA [X07_KeyScreens] shot X07_KeyScreens-03-key-cook
+    t =    40.68s Open app.kitchentales.ios
+    t =    40.69s     Launch app.kitchentales.ios
+    t =    40.69s         Terminate app.kitchentales.ios:29709
+    t =    42.28s         Setting up automation session
+    t =    44.25s         Wait for app.kitchentales.ios to idle
+QA [X07_KeyScreens] LAUNCH -demo YES -area recipes -tab recipes -kt-kid none -still YES
+    t =    46.84s Wait for app.kitchentales.ios to become Running Foreground
+    t =    49.80s Added attachment named 'X07_KeyScreens-04-key-recipes'
+QA [X07_KeyScreens] shot X07_KeyScreens-04-key-recipes
+    t =    49.80s Open app.kitchentales.ios
+    t =    49.80s     Launch app.kitchentales.ios
+    t =    49.80s         Terminate app.kitchentales.ios:30296
+    t =    51.88s         Setting up automation session
+    t =    53.59s         Wait for app.kitchentales.ios to idle
+QA [X07_KeyScreens] LAUNCH -demo YES -area recipes -tab week -kt-kid none -still YES
+    t =    56.32s Wait for app.kitchentales.ios to become Running Foreground
+    t =    59.18s Added attachment named 'X07_KeyScreens-05-key-week'
+QA [X07_KeyScreens] shot X07_KeyScreens-05-key-week
+    t =    59.19s Open app.kitchentales.ios
+    t =    59.19s     Launch app.kitchentales.ios
+    t =    59.19s         Terminate app.kitchentales.ios:30439
+    t =    60.92s         Setting up automation session
+    t =    62.73s         Wait for app.kitchentales.ios to idle
+QA [X07_KeyScreens] LAUNCH -demo YES -area recipes -tab list -kt-kid none -still YES
+    t =    66.20s Wait for app.kitchentales.ios to become Running Foreground
+    t =    69.01s Added attachment named 'X07_KeyScreens-06-key-list'
+QA [X07_KeyScreens] shot X07_KeyScreens-06-key-list
+    t =    69.02s Open app.kitchentales.ios
+    t =    69.02s     Launch app.kitchentales.ios
+    t =    69.02s         Terminate app.kitchentales.ios:31066
+    t =    70.68s         Setting up automation session
+    t =    72.77s         Wait for app.kitchentales.ios to idle
+QA [X07_KeyScreens] LAUNCH -demo YES -area recipes -tab recipes -screen editor-edit -kt-kid none -still YES
+    t =    75.77s Wait for app.kitchentales.ios to become Running Foreground
+    t =    78.59s Added attachment named 'X07_KeyScreens-07-key-editor'
+QA [X07_KeyScreens] shot X07_KeyScreens-07-key-editor
+    t =    78.59s Open app.kitchentales.ios
+    t =    78.60s     Launch app.kitchentales.ios
+    t =    78.60s         Terminate app.kitchentales.ios:31210
+    t =    80.39s         Setting up automation session
+    t =    82.17s         Wait for app.kitchentales.ios to idle
+QA [X07_KeyScreens] LAUNCH -demo YES -area recipes -tab profile -kt-kid none -still YES
+    t =    85.63s Wait for app.kitchentales.ios to become Running Foreground
+    t =    88.39s Added attachment named 'X07_KeyScreens-08-key-profile'
+QA [X07_KeyScreens] shot X07_KeyScreens-08-key-profile
+    t =    88.39s Open app.kitchentales.ios
+    t =    88.39s     Launch app.kitchentales.ios
+    t =    88.39s         Terminate app.kitchentales.ios:31735
+    t =    89.92s         Setting up automation session
+    t =    92.61s         Wait for app.kitchentales.ios to idle
+QA [X07_KeyScreens] LAUNCH -demo YES -area stories -tab home -kt-kid none -still YES
+    t =    95.40s Wait for app.kitchentales.ios to become Running Foreground
+    t =    98.19s Added attachment named 'X07_KeyScreens-09-key-stories-home'
+QA [X07_KeyScreens] shot X07_KeyScreens-09-key-stories-home
+    t =    98.19s Open app.kitchentales.ios
+    t =    98.19s     Launch app.kitchentales.ios
+    t =    98.19s         Terminate app.kitchentales.ios:31973
+    t =    99.65s         Setting up automation session
+    t =   101.55s         Wait for app.kitchentales.ios to idle
+QA [X07_KeyScreens] LAUNCH -demo YES -area stories -tab library -kt-kid none -still YES
+    t =   104.77s Wait for app.kitchentales.ios to become Running Foreground
+    t =   107.52s Added attachment named 'X07_KeyScreens-10-key-library'
+QA [X07_KeyScreens] shot X07_KeyScreens-10-key-library
+    t =   107.52s Open app.kitchentales.ios
+    t =   107.52s     Launch app.kitchentales.ios
+    t =   107.52s         Terminate app.kitchentales.ios:32401
+    t =   109.06s         Setting up automation session
+    t =   110.53s         Wait for app.kitchentales.ios to idle
+QA [X07_KeyScreens] LAUNCH -demo YES -area stories -tab library -screen folder -kt-kid none -still YES
+    t =   114.11s Wait for app.kitchentales.ios to become Running Foreground
+    t =   116.89s Added attachment named 'X07_KeyScreens-11-key-folder'
+QA [X07_KeyScreens] shot X07_KeyScreens-11-key-folder
+    t =   116.89s Open app.kitchentales.ios
+    t =   116.89s     Launch app.kitchentales.ios
+    t =   116.89s         Terminate app.kitchentales.ios:32841
+    t =   118.84s         Setting up automation session
+    t =   120.00s         Wait for app.kitchentales.ios to idle
+QA [X07_KeyScreens] LAUNCH -demo YES -area stories -tab home -screen player -kt-kid none -still YES
+    t =   123.05s Wait for app.kitchentales.ios to become Running Foreground
+    t =   125.80s Added attachment named 'X07_KeyScreens-12-key-player'
+QA [X07_KeyScreens] shot X07_KeyScreens-12-key-player
+    t =   125.81s Open app.kitchentales.ios
+    t =   125.81s     Launch app.kitchentales.ios
+    t =   125.81s         Terminate app.kitchentales.ios:33324
+    t =   128.59s         Setting up automation session
+    t =   130.14s         Wait for app.kitchentales.ios to idle
+QA [X07_KeyScreens] LAUNCH -demo YES -area stories -tab add -kt-kid none -still YES
+    t =   134.29s Wait for app.kitchentales.ios to become Running Foreground
+    t =   137.44s Added attachment named 'X07_KeyScreens-13-key-add'
+QA [X07_KeyScreens] shot X07_KeyScreens-13-key-add
+    t =   137.44s Open app.kitchentales.ios
+    t =   137.44s     Launch app.kitchentales.ios
+    t =   137.44s         Terminate app.kitchentales.ios:34115
+    t =   139.14s         Setting up automation session
+    t =   141.09s         Wait for app.kitchentales.ios to idle
+QA [X07_KeyScreens] LAUNCH -demo YES -area stories -tab home -screen kid -kt-kid none -still YES
+    t =   143.89s Wait for app.kitchentales.ios to become Running Foreground
+    t =   146.76s Added attachment named 'X07_KeyScreens-14-key-kid'
+QA [X07_KeyScreens] shot X07_KeyScreens-14-key-kid
+    t =   146.76s Open app.kitchentales.ios
+    t =   146.76s     Launch app.kitchentales.ios
+    t =   146.76s         Terminate app.kitchentales.ios:34520
+    t =   148.76s         Setting up automation session
+    t =   151.18s         Wait for app.kitchentales.ios to idle
+QA [X07_KeyScreens] LAUNCH -demo YES -area stories -tab home -screen bedtime-night -kt-kid none -still YES
+    t =   156.37s Wait for app.kitchentales.ios to become Running Foreground
+    t =   159.45s Added attachment named 'X07_KeyScreens-15-key-bedtime-night'
+QA [X07_KeyScreens] shot X07_KeyScreens-15-key-bedtime-night
+    t =   159.45s Open app.kitchentales.ios
+    t =   159.45s     Launch app.kitchentales.ios
+    t =   159.45s         Terminate app.kitchentales.ios:35108
+    t =   161.23s         Setting up automation session
+    t =   163.69s         Wait for app.kitchentales.ios to idle
+QA [X07_KeyScreens] LAUNCH -kt-kid none -still YES
+    t =   165.52s Wait for app.kitchentales.ios to become Running Foreground
+    t =   167.28s Added attachment named 'X07_KeyScreens-16-key-login'
+QA [X07_KeyScreens] shot X07_KeyScreens-16-key-login
+    t =   167.29s Tear Down
+Test Case '-[KitchenTalesUITests.SystemQATests testX07_KeyScreens]' passed (167.905 seconds).
+Test Suite 'SystemQATests' passed at 2026-12-26 17:06:15.952.
+	 Executed 1 test, with 0 failures (0 unexpected) in 167.905 (167.906) seconds
+Test Suite 'KitchenTalesUITests.xctest' passed at 2026-12-26 17:06:15.953.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 548.838 (548.849) seconds
+Test Suite 'Selected tests' passed at 2026-12-26 17:06:15.955.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 548.838 (548.855) seconds
+2026-12-26 17:06:18.876 xcodebuild[12582:38188] [MT] IDETestOperationsObserverDebug: 597.376 elapsed -- Testing started completed.
+2026-12-26 17:06:18.876 xcodebuild[12582:38188] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-26 17:06:18.876 xcodebuild[12582:38188] [MT] IDETestOperationsObserverDebug: 597.376 sec, +597.376 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/runner/work/kitchen-tales/kitchen-tales/ios/build/QA-pro.xcresult
+
+** TEST EXECUTE SUCCEEDED **
+
+Testing started

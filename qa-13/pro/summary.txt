@@ -1,0 +1,126 @@
+QA [R01c_UnplannedDay] LAUNCH -demo YES -area recipes -tab home -screen home-unplanned -kt-kid none -still YES -kt-cook-last none
+QA [R01c_UnplannedDay] ok   shows 'Alte idei'
+QA [R01c_UnplannedDay] ok   shows 'în meniul de azi'
+QA [R01c_UnplannedDay] ok   shows 'Cumpărături'
+QA [R01c_UnplannedDay] shot R01c_UnplannedDay-01-home-unplanned
+QA [R01c_UnplannedDay] A11Y home-unplanned: Contrast failed · -
+QA [R01c_UnplannedDay] A11Y home-unplanned: Contrast failed · -
+QA [R01c_UnplannedDay] A11Y home-unplanned: Text clipped · -
+QA [R01c_UnplannedDay] tap  'Săptămâna mea'
+QA [R01c_UnplannedDay] ok   shows 'Săptămâna mea'
+Test Case '-[KitchenTalesUITests.RecipesQATests testR01c_UnplannedDay]' passed (66.188 seconds).
+QA [R06_RecipesList] LAUNCH -demo YES -area recipes -tab recipes -kt-kid none -still YES
+QA [R06_RecipesList] shot R06_RecipesList-01-recipes-grid
+QA [R06_RecipesList] A11Y recipes-grid: Dynamic Type font sizes are partially unsupported · 48 '1 h 30'
+QA [R06_RecipesList] A11Y recipes-grid: Dynamic Type font sizes are partially unsupported · 48 '40 min'
+QA [R06_RecipesList] A11Y recipes-grid: Dynamic Type font sizes are partially unsupported · 48 'Chifle de casă'
+QA [R06_RecipesList] A11Y recipes-grid: Dynamic Type font sizes are partially unsupported · 48 'Ciorbă de perișoare'
+QA [R06_RecipesList] A11Y recipes-grid: Contrast failed · 9 'Ciorbe și supe'
+QA [R06_RecipesList] A11Y recipes-grid: Contrast failed · 48 'Cartofi cu ardei la tigaie'
+QA [R06_RecipesList] A11Y recipes-grid: Contrast failed · 48 '1 h 30'
+QA [R06_RecipesList] A11Y recipes-grid: 2 button(s) without a real label: ''@308,84, ''@340,247
+QA [R06_RecipesList] ok   shows 'Rețete'
+QA [R06_RecipesList] ok   no search field on Rețete, the Caută tab has it
+QA [R06_RecipesList] tap  'Rapide'
+QA [R06_RecipesList] ok   shows 'Suc de portocale'
+QA [R06_RecipesList] tap  'Adaugă la favorite, Suc de portocale'
+QA [R06_RecipesList] ok   shows 'Scoate din favorite, Suc de portocale'
+QA [R06_RecipesList] tap  'Favorite'
+QA [R06_RecipesList] ok   shows 'Suc de portocale'
+QA [R06_RecipesList] tap  'Scoate din favorite, Suc de portocale'
+QA [R06_RecipesList] ok   'Suc de portocale' is gone
+QA [R06_RecipesList] tap  'Rapide'
+QA [R06_RecipesList] ok   quick filter excludes the 90 minute soup
+QA [R06_RecipesList] tap  'Toate'
+QA [R06_RecipesList] tap  'Deserturi'
+QA [R06_RecipesList] shot R06_RecipesList-02-recipes-category
+QA [R06_RecipesList] ok   shows 'Plăcinta Anei'
+QA [R06_RecipesList] tap  'Favorite'
+QA [R06_RecipesList] shot R06_RecipesList-03-recipes-favorites
+QA [R06_RecipesList] tap  'Toate'
+QA [R06_RecipesList] tap  'Vizualizare'
+QA [R06_RecipesList] shot R06_RecipesList-04-recipes-view-switch
+QA [R06_RecipesList] skip 'Vizualizare: Listă' not found
+QA [R06_RecipesList] tap  'Listă'
+QA [R06_RecipesList] shot R06_RecipesList-05-recipes-view-Listă
+QA [R06_RecipesList] tap  'Vizualizare'
+QA [R06_RecipesList] skip 'Vizualizare: Revistă' not found
+QA [R06_RecipesList] tap  'Revistă'
+QA [R06_RecipesList] shot R06_RecipesList-06-recipes-view-Revistă
+QA [R06_RecipesList] tap  'Vizualizare'
+QA [R06_RecipesList] skip 'Vizualizare: Categorii' not found
+QA [R06_RecipesList] tap  'Categorii'
+QA [R06_RecipesList] shot R06_RecipesList-07-recipes-view-Categorii
+QA [R06_RecipesList] tap  'Vizualizare'
+QA [R06_RecipesList] skip 'Vizualizare: Grilă' not found
+QA [R06_RecipesList] tap  'Grilă'
+QA [R06_RecipesList] shot R06_RecipesList-08-recipes-view-Grilă
+QA [R06_RecipesList] tap  'Vizualizare'
+QA [R06_RecipesList] skip 'Ordine' not found
+QA [R06_RecipesList] shot R06_RecipesList-09-recipes-context-menu
+Test Case '-[KitchenTalesUITests.RecipesQATests testR06_RecipesList]' passed (231.144 seconds).
+QA [S01_StoriesHome] LAUNCH -demo YES -area stories -tab home -kt-kid none -still YES
+QA [S01_StoriesHome] shot S01_StoriesHome-01-stories-home
+QA [S01_StoriesHome] A11Y stories-home: Contrast failed · -
+QA [S01_StoriesHome] A11Y stories-home: Contrast failed · -
+QA [S01_StoriesHome] A11Y stories-home: Contrast failed · -
+QA [S01_StoriesHome] A11Y stories-home: Contrast failed · -
+QA [S01_StoriesHome] A11Y stories-home: Contrast failed · -
+QA [S01_StoriesHome] A11Y stories-home: Contrast failed · -
+QA [S01_StoriesHome] A11Y stories-home: Text clipped · -
+QA [S01_StoriesHome] texts: Pentru diseară | Adăugate recent | Dosare | Insigne | 🌙 Povești de seară | 2 povești · 12 min | Povești Disney | 4 povești · 39 min | Povești Hachette | 1 poveste · 9 min | Povești create de noi | 1 poveste · 6 min | Vocea noastră | 1 poveste · 3 min | Basme · Ana | 1 poveste · 7 min | Bibliotecă | Favorite | Noapte bună | 🐠 | Povestea de diseară pentru Ana | În căutarea lui Nemo | 🧞 | Adăugată recent | Aladdin | 🍎 | Tot pentru diseară | Albă ca Zăpada | 10 povești | 3 povești | Rutina de seară | 🐻 | Ursulețul și luna | 6 min | ⭐ | Steaua căzătoare | 7 min | 🚂 | Trenulețul curajos | 5 min | 🌙 | Cântec de leagăn | 3 min | 🐭 | Șoricelul de la bibliotecă | 9 min | 🦁 | Regele Leu | 9 min | 🐉 | Dragonul care strănuta | 7 min
+QA [S01_StoriesHome] ok   shows 'Bibliotecă'
+QA [S01_StoriesHome] ok   shows 'Favorite'
+QA [S01_StoriesHome] ok   shows 'Noapte bună'
+QA [S01_StoriesHome] ok   stories home has no shopping shortcut
+QA [S01_StoriesHome] ok   daily selection
+QA [S01_StoriesHome] shot S01_StoriesHome-02-stories-tonight
+QA [S01_StoriesHome] tap  'Bibliotecă'
+QA [S01_StoriesHome] ok   shows 'Bibliotecă'
+QA [S01_StoriesHome] tap  'Azi'
+QA [S01_StoriesHome] ok   shows 'Cumpărături'
+QA [S01_StoriesHome] tap  'Rețete'
+QA [S01_StoriesHome] shot S01_StoriesHome-03-switched-to-recipes
+QA [S01_StoriesHome] ok   shows 'Rețetă nouă'
+QA [S01_StoriesHome] tap  'Povești'
+QA [S01_StoriesHome] ok   the story stack survives tab switches
+QA [S01_StoriesHome] back via 'Înapoi'
+QA [S01_StoriesHome] ok   shows 'Noapte bună'
+QA [S01_StoriesHome] tap  'Caută'
+QA [S01_StoriesHome] ok   native story search opens
+QA [S01_StoriesHome] shot S01_StoriesHome-04-stories-search-button
+QA [S01_StoriesHome] 'Caută povești' opened: Continue | Speed up your typing by sliding your finger across the letters to compose a word. | Caută o poveste | Scrie câteva cuvinte din titlu.
+Test Case '-[KitchenTalesUITests.StoriesQATests testS01_StoriesHome]' passed (83.601 seconds).
+QA [X07_KeyScreens] LAUNCH -demo YES -area recipes -tab home -kt-kid none -still YES
+QA [X07_KeyScreens] shot X07_KeyScreens-01-key-home
+QA [X07_KeyScreens] LAUNCH -demo YES -area recipes -tab home -screen recipe -kt-kid none -still YES
+QA [X07_KeyScreens] shot X07_KeyScreens-02-key-recipe
+QA [X07_KeyScreens] LAUNCH -demo YES -area recipes -tab home -screen cook -kt-kid none -still YES
+QA [X07_KeyScreens] shot X07_KeyScreens-03-key-cook
+QA [X07_KeyScreens] LAUNCH -demo YES -area recipes -tab recipes -kt-kid none -still YES
+QA [X07_KeyScreens] shot X07_KeyScreens-04-key-recipes
+QA [X07_KeyScreens] LAUNCH -demo YES -area recipes -tab week -kt-kid none -still YES
+QA [X07_KeyScreens] shot X07_KeyScreens-05-key-week
+QA [X07_KeyScreens] LAUNCH -demo YES -area recipes -tab list -kt-kid none -still YES
+QA [X07_KeyScreens] shot X07_KeyScreens-06-key-list
+QA [X07_KeyScreens] LAUNCH -demo YES -area recipes -tab recipes -screen editor-edit -kt-kid none -still YES
+QA [X07_KeyScreens] shot X07_KeyScreens-07-key-editor
+QA [X07_KeyScreens] LAUNCH -demo YES -area recipes -tab profile -kt-kid none -still YES
+QA [X07_KeyScreens] shot X07_KeyScreens-08-key-profile
+QA [X07_KeyScreens] LAUNCH -demo YES -area stories -tab home -kt-kid none -still YES
+QA [X07_KeyScreens] shot X07_KeyScreens-09-key-stories-home
+QA [X07_KeyScreens] LAUNCH -demo YES -area stories -tab library -kt-kid none -still YES
+QA [X07_KeyScreens] shot X07_KeyScreens-10-key-library
+QA [X07_KeyScreens] LAUNCH -demo YES -area stories -tab library -screen folder -kt-kid none -still YES
+QA [X07_KeyScreens] shot X07_KeyScreens-11-key-folder
+QA [X07_KeyScreens] LAUNCH -demo YES -area stories -tab home -screen player -kt-kid none -still YES
+QA [X07_KeyScreens] shot X07_KeyScreens-12-key-player
+QA [X07_KeyScreens] LAUNCH -demo YES -area stories -tab add -kt-kid none -still YES
+QA [X07_KeyScreens] shot X07_KeyScreens-13-key-add
+QA [X07_KeyScreens] LAUNCH -demo YES -area stories -tab home -screen kid -kt-kid none -still YES
+QA [X07_KeyScreens] shot X07_KeyScreens-14-key-kid
+QA [X07_KeyScreens] LAUNCH -demo YES -area stories -tab home -screen bedtime-night -kt-kid none -still YES
+QA [X07_KeyScreens] shot X07_KeyScreens-15-key-bedtime-night
+QA [X07_KeyScreens] LAUNCH -kt-kid none -still YES
+QA [X07_KeyScreens] shot X07_KeyScreens-16-key-login
+Test Case '-[KitchenTalesUITests.SystemQATests testX07_KeyScreens]' passed (167.905 seconds).

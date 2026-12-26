@@ -35,7 +35,7 @@ struct StoriesHomeView: View {
         let slides = StoryHomePlan.slides(store.stories, child: profile.settings.childName, currentID: player.current?.id)
         NavigationStack(path: $path) {
             page(slides, lead: showsLead(slides))
-            .toolbar { bar }
+            .toolbar { bar(onPicture: showsLead(slides) && !scrolled && melts) }
             .storyDestinations()
             .navigationDestination(for: StorySection.self) { section in
                 if !kid.active {
@@ -59,13 +59,13 @@ struct StoriesHomeView: View {
         }
     }
 
-    @ToolbarContentBuilder private var bar: some ToolbarContent {
+    @ToolbarContentBuilder private func bar(onPicture: Bool) -> some ToolbarContent {
         ToolbarItemGroup(placement: .topBarTrailing) {
             if kid.active {
                 AlbumButton()
             } else {
-                AddStoryBarButton()
-                ProfileBarButton()
+                AddStoryBarButton().leadBarButton(onPicture, palette: .stories)
+                ProfileBarButton().leadBarButton(onPicture, palette: .stories)
             }
         }
     }

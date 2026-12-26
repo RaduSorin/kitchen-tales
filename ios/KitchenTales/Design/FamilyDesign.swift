@@ -196,22 +196,21 @@ struct LeadShade: View {
 }
 
 /// The brown shade under the clock and the bar over a picture that fades into light paper. It lies on
-/// the picture, but stays at the top of the screen while the page scrolls, so the white clock and
-/// symbols can be read until the bar turns to paper. Any lighter, and the bar's glass buttons turn
-/// light under their light symbols.
+/// the picture, but stays at the top of the screen while the page scrolls, so the white
+/// clock can be read until the bar turns to paper. The buttons have their own ivory (`leadBarButton`).
 struct LeadBarShade: View {
     let shown: Bool
     @Environment(\.leadMelts) private var melts
     private static let ink = Color(hex: 0x301C10)
     private static let stops: [Gradient.Stop] = [
-        .init(color: ink.opacity(0.74), location: 0), .init(color: ink.opacity(0.64), location: 0.6),
-        .init(color: ink.opacity(0.22), location: 0.8), .init(color: ink.opacity(0), location: 1),
+        .init(color: ink.opacity(0.66), location: 0), .init(color: ink.opacity(0.48), location: 0.4),
+        .init(color: ink.opacity(0.18), location: 0.72), .init(color: ink.opacity(0), location: 1),
     ]
 
     var body: some View {
         let on = shown && melts
         LinearGradient(stops: Self.stops, startPoint: .top, endPoint: .bottom)
-            .frame(height: 170)
+            .frame(height: 190)
             .visualEffect { content, proxy in
                 content.offset(y: max(0, -proxy.frame(in: .scrollView(axis: .vertical)).minY))
             }
@@ -219,6 +218,29 @@ struct LeadBarShade: View {
             .animation(.easeOut(duration: 0.2), value: on)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
+    }
+}
+
+extension View {
+    /// A bar button over a picture that fades into light paper: brown on ivory, whatever the picture.
+    /// Plain glass takes its tone from the picture and could end up as light as its symbol.
+    func leadBarButton(_ on: Bool, palette: FamilyPalette) -> some View {
+        modifier(LeadBarButton(on: on, palette: palette))
+    }
+}
+
+private struct LeadBarButton: ViewModifier {
+    let on: Bool
+    let palette: FamilyPalette
+
+    @ViewBuilder func body(content: Content) -> some View {
+        if #available(iOS 26.0, *), on {
+            content.buttonStyle(.glassProminent)
+                .tint(FamilyPalette.coverIvory)
+                .foregroundStyle(palette.photoInk)
+        } else {
+            content
+        }
     }
 }
 

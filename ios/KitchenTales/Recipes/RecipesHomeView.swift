@@ -44,9 +44,10 @@ struct RecipesHomeView: View {
                     ToolbarItem(placement: .topBarLeading) {
                         Button(action: anotherIdea) { Image(systemName: "arrow.clockwise") }
                             .accessibilityLabel("Alte idei")
+                            .leadBarButton(melts, palette: .kitchen)
                     }
                 }
-                ToolbarItem(placement: .topBarTrailing) { ProfileBarButton() }
+                ToolbarItem(placement: .topBarTrailing) { ProfileBarButton().leadBarButton(clearBar && melts, palette: .kitchen) }
             }
     }
 

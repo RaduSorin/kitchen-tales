@@ -1,3 +1,4 @@
+import Combine
 import SwiftUI
 
 /// A dish as one large photo with its name on it. A tap grows the photo into the recipe's page.
@@ -143,9 +144,9 @@ struct DishDeck<Item: Identifiable, Card: View>: View where Item.ID == String {
     /// Changes made by hand, for the tick; the timer's own changes are silent.
     @State private var turns = 0
     @State private var open = false
-    /// Counts the starts, so coming back to the page always begins a new wait and a new dot.
-    @State private var round = 0
-    @State private var timer: Task<Void, Never>?
+    /// When the current picture started its wait. The dot reads the same clock, so the two agree.
+    @State private var began: Date?
+    @State private var ticks = Timer.publish(every: 0.25, on: .main, in: .common).autoconnect()
     @State private var onScreen = true
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -161,12 +162,11 @@ struct DishDeck<Item: Identifiable, Card: View>: View where Item.ID == String {
         return lead && items.count > 1 && allowed && seen && !held
     }
 
-    /// The timer starts again when one of these changes.
+    /// The wait starts again when one of these changes.
     private struct Turn: Equatable {
         let id: String?
         let runs: Bool
         let count: Int
-        let round: Int
     }
 
     /// One dish fills the page; with more, the next one shows at the edge.
@@ -200,30 +200,24 @@ struct DishDeck<Item: Identifiable, Card: View>: View where Item.ID == String {
             if let shown, !ids.contains(shown) { self.shown = ids.first }
         }
         .onChange(of: current) { if held { turns += 1 } }
-        .onAppear {
-            open = true
-            round += 1
-        }
-        .onDisappear {
-            open = false
-            timer?.cancel()
-        }
+        .onAppear { open = true }
+        .onDisappear { open = false }
         .onScrollVisibilityChange(threshold: 0.5) { onScreen = $0 }
-        .onChange(of: Turn(id: current, runs: runs, count: items.count, round: round), initial: true) { startTimer() }
+        .onChange(of: Turn(id: current, runs: runs, count: items.count)) { began = nil }
+        .onReceive(ticks) { tick($0) }
     }
 
-    /// Not `.task(id:)`: on iOS 27 a tap on the tab cancelled it while the page came in, and it never
-    /// started again.
-    private func startTimer() {
-        timer?.cancel()
+    /// A steady tick, not a task that sleeps: on iOS 27 a task started while the page came in after a
+    /// tap on the tab had no effect, and the first picture stayed.
+    private func tick(_ now: Date) {
         guard runs else { return }
-        timer = Task {
-            try? await Task.sleep(for: .seconds(LeadTimer.seconds))
-            guard !Task.isCancelled else { return }
+        guard let began else {
+            self.began = now
+            return
+        }
+        if now.timeIntervalSince(began) >= LeadTimer.seconds {
+            self.began = nil
             next()
-            // A new picture has started its own wait by now. If the row did not move, try again.
-            try? await Task.sleep(for: .seconds(1))
-            if !Task.isCancelled { round += 1 }
         }
     }
 
@@ -241,7 +235,7 @@ struct DishDeck<Item: Identifiable, Card: View>: View where Item.ID == String {
                 Capsule().fill(ink.opacity(on && !timed ? 0.9 : timed ? 0.35 : 0.25))
                     .frame(width: width, height: 6)
                     .overlay(alignment: .leading) {
-                        if timed { TimerFill(ink: ink, width: width).id(round) }
+                        if timed { TimerFill(ink: ink, width: width, began: began) }
                     }
             }
         }
@@ -255,14 +249,15 @@ struct DishDeck<Item: Identifiable, Card: View>: View where Item.ID == String {
 private struct TimerFill: View {
     let ink: Color
     let width: CGFloat
-    @State private var full = false
+    let began: Date?
 
     var body: some View {
-        Capsule().fill(ink.opacity(0.95))
-            .frame(width: full ? width : 6, height: 6)
-            .onAppear {
-                withAnimation(.linear(duration: LeadTimer.seconds)) { full = true }
-            }
+        TimelineView(.animation(paused: began == nil)) { context in
+            let waited = began.map { context.date.timeIntervalSince($0) } ?? 0
+            let part = min(1, max(0, waited / LeadTimer.seconds))
+            Capsule().fill(ink.opacity(0.95))
+                .frame(width: 6 + (width - 6) * part, height: 6)
+        }
     }
 }
 

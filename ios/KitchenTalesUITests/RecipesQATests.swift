@@ -38,11 +38,21 @@ final class RecipesQATests: QABase {
         launch(area: "recipes", tab: "recipes", still: false)
         for name in ["Povești", "Azi"] {
             tab(name)
-            for step in 1...5 {
-                shot("tapped-\(name)-\(step)")
-                Thread.sleep(forTimeInterval: 2.5)
-            }
+            settle(2)
+            shot("tapped-\(name)-before")
+            let before = topPicture()
+            Thread.sleep(forTimeInterval: 8)
+            shot("tapped-\(name)-after")
+            check(before != nil && before != topPicture(), "\(name): the top picture changes after a tap on the tab")
         }
+    }
+
+    /// The middle of the top picture, without the clock and the dots.
+    private func topPicture() -> Data? {
+        guard let image = app.screenshot().image.cgImage else { return nil }
+        let height = CGFloat(image.height)
+        let part = CGRect(x: 0, y: height * 0.15, width: CGFloat(image.width), height: height * 0.25)
+        return image.cropping(to: part).flatMap { UIImage(cgImage: $0).pngData() }
     }
 
     func testR01b_SearchAcrossCollections() {

@@ -1,0 +1,175 @@
+Optional(Attributes: Application, 0x108970c60, pid: 25243, label: 'Bucătăria'
+Element subtree:
+ →Application, 0x108970c60, pid: 25243, label: 'Bucătăria'
+    Window (Main), 0x108977b10, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x10896c620, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x108996b50, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x108982e20, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x10898f530, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x108996c70, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x108996d90, {{0.0, 0.0}, {402.0, 874.0}}
+                  Other, 0x108996eb0, {{0.0, 0.0}, {402.0, 874.0}}
+                    Other, 0x108996fd0, {{0.0, 0.0}, {402.0, 874.0}}
+                      Other, 0x1089970f0, {{0.0, 0.0}, {402.0, 874.0}}
+                        Other, 0x108997210, {{0.0, 0.0}, {402.0, 874.0}}
+                          Other, 0x108997330, {{0.0, 0.0}, {402.0, 874.0}}
+                            NavigationBar, 0x108997450, {{0.0, 62.0}, {402.0, 60.0}}, identifier: 'Caută'
+                              SearchField, 0x108e7e630, {{16.0, 70.0}, {315.0, 44.0}}, label: 'Rețetă sau ingredient', placeholderValue: 'Rețetă sau ingredient', Keyboard Focused
+                                Image, 0x108e78a40, {{28.0, 82.3}, {20.3, 18.7}}, identifier: 'magnifyingglass', label: 'Căutare'
+                              Button, 0x108e802f0, {{342.0, 70.0}, {44.0, 44.0}}, label: 'Închidere'
+                            Other, 0x108e80410, {{0.0, 0.0}, {402.0, 874.0}}
+                              Other, 0x108e80530, {{0.0, 0.0}, {402.0, 874.0}}
+                                Other, 0x108e80650, {{0.0, 0.0}, {402.0, 874.0}}
+                                  Other, 0x108e80770, {{0.0, 0.0}, {402.0, 874.0}}
+                                    Image, 0x108e80890, {{0.0, 0.0}, {402.0, 874.0}}
+                                    Image, 0x108e809b0, {{0.0, 0.0}, {402.0, 874.0}}
+                                    ScrollView, 0x108e80bd0, {{0.0, 0.0}, {402.0, 874.0}}
+                                      Other, 0x108e80cf0, {{0.0, 0.0}, {402.0, 874.0}}
+                                        Other, 0x108e80e10, {{0.0, 0.0}, {402.0, 178.8}}
+                                        Other, 0x108e80f30, {{0.0, 603.8}, {402.0, 122.4}}
+                                      Other, 0x108e81050, {{0.0, 0.0}, {402.0, 874.0}}
+                                      Other, 0x108e81170, {{0.0, 122.0}, {402.0, 344.0}}
+                                        Button, 0x108e81290, {{20.0, 142.0}, {118.0, 44.0}}, label: 'Rețete', Selected
+                                        Button, 0x108e813b0, {{142.0, 142.0}, {118.0, 44.0}}, label: 'Povești'
+                                        Button, 0x108e814d0, {{264.0, 142.0}, {118.0, 44.0}}, label: 'Toate'
+                                        StaticText, 0x108e815f0, {{16.0, 214.0}, {86.3, 24.0}}, label: 'Categorii'
+                                        Button, 0x108e81710, {{16.0, 246.0}, {84.0, 44.0}}, label: 'Băuturi'
+                                        Button, 0x108e81830, {{108.0, 246.0}, {134.0, 44.0}}, label: 'Ciorbe și supe'
+                                        Button, 0x108e81950, {{250.0, 246.0}, {99.0, 44.0}}, label: 'Deserturi'
+                                        Button, 0x108e81a70, {{16.0, 298.0}, {146.3, 44.0}}, label: 'Feluri principale'
+                                        Button, 0x108e81b90, {{170.3, 298.0}, {94.7, 44.0}}, label: 'Patiserie'
+                                        Button, 0x108e81cb0, {{16.0, 366.0}, {370.0, 76.0}}, label: 'Ce pot găti?, Idei cu ce ai în frigider'
+                                          Image, 0x108e81dd0, {{32.0, 382.0}, {44.0, 44.0}}, identifier: 'sparkles', label: 'Scântei'
+                                          StaticText, 0x108e81ef0, {{92.0, 382.8}, {95.3, 20.3}}, label: 'Ce pot găti?'
+                                          Other, 0x108e82010, {{92.0, 407.2}, {150.7, 18.0}}, label: 'Idei cu ce ai în frigider'
+                                            StaticText, 0x108e82130, {{92.0, 407.2}, {150.7, 18.0}}, label: 'Idei cu ce ai în frigider'
+                                          Image, 0x108e82250, {{362.7, 398.3}, {6.7, 11.7}}, identifier: 'chevron.right', label: 'Înainte'
+                                      Other, 0x108e82370, {{369.0, 122.0}, {30.0, 417.0}}, label: 'Bară de derulare verticală, 1 pagină', value: 0 %
+                                        Other, 0x108e82490, {{396.0, 198.0}, {3.0, 338.0}}
+                                      Other, 0x108e825b0, {{369.0, 122.0}, {30.0, 417.0}}, label: 'Bară de derulare verticală, 1 pagină', value: 0 %
+                                        Other, 0x108e826d0, {{396.0, 198.0}, {3.0, 338.0}}
+                                Other, 0x108e827f0, {{0.0, 0.0}, {402.0, 874.0}}
+                                  Other, 0x108e82910, {{0.0, 0.0}, {402.0, 874.0}}
+                                    Other, 0x108e82a30, {{0.0, 0.0}, {402.0, 874.0}}
+                            Other, 0x108e82b50, {{0.0, 0.0}, {402.0, 874.0}}
+                              Other, 0x108e82c70, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x108e82d90, {{0.0, 791.0}, {402.0, 83.0}}
+                  Other, 0x108e82eb0, {{0.0, 0.0}, {402.0, 874.0}}
+                    TabBar, 0x108e82fd0, {{0.0, 791.0}, {402.0, 83.0}}, label: 'Bară de file'
+                      Other, 0x108e830f0, {{64.0, 791.0}, {274.0, 62.0}}
+                        Other, 0x108e83210, {{64.0, 791.0}, {94.0, 54.0}}
+                        Other, 0x108e83330, {{64.0, 791.0}, {274.0, 62.0}}
+                          Button, 0x108e83450, {{68.0, 795.0}, {94.0, 54.0}}, identifier: 'sun.max', label: 'Azi', Selected
+                            Image, 0x108e83570, {{101.0, 800.0}, {29.0, 29.3}}, identifier: 'sun.max.fill', label: 'luminozitate mai mare'
+                          Button, 0x108e83690, {{154.0, 795.0}, {94.0, 54.0}}, identifier: 'book', label: 'Rețete'
+                            Image, 0x108e837b0, {{185.0, 802.3}, {32.3, 25.0}}, identifier: 'book.fill', label: 'semn de carte'
+                          Button, 0x108e838d0, {{240.0, 795.0}, {94.0, 54.0}}, identifier: 'headphones', label: 'Povești'
+                            Image, 0x108e839f0, {{272.0, 800.7}, {29.3, 28.3}}, identifier: 'headphones', label: 'carte audio'
+                        Other, 0x108e83b10, {{68.0, 795.0}, {94.0, 54.0}}
+                          Other, 0x108e83c30, {{68.0, 795.0}, {94.0, 54.0}}
+                            Other, 0x108e83d50, {{68.0, 795.0}, {94.0, 54.0}}
+                            Other, 0x108e83e70, {{68.0, 795.0}, {94.0, 54.0}}
+                              Other, 0x108e83f90, {{68.0, 795.0}, {94.0, 54.0}}
+                                Other, 0x108e840b0, {{68.0, 795.0}, {94.0, 54.0}}
+                                  Other, 0x108e841d0, {{68.0, 795.0}, {94.0, 54.0}}
+                                Other, 0x108e842f0, {{68.0, 795.0}, {94.0, 54.0}}
+                              Other, 0x108e84410, {{68.0, 795.0}, {94.0, 54.0}}
+                  Other, 0x108e84530, {{0.0, 791.0}, {402.0, 83.0}}
+                    Other, 0x108e84650, {{0.0, 791.0}, {402.0, 83.0}}
+                      Other, 0x108e84770, {{0.0, 791.0}, {402.0, 83.0}}
+                        Other, 0x108e84890, {{0.0, 791.0}, {402.0, 83.0}}
+                          Other, 0x108e849b0, {{0.0, 791.0}, {402.0, 83.0}}
+                            Other, 0x108e84ad0, {{0.0, 791.0}, {402.0, 83.0}}
+                        Other, 0x108e84bf0, {{0.0, 791.0}, {402.0, 83.0}}
+                          Other, 0x108e84d10, {{0.0, 791.0}, {402.0, 83.0}}
+    Window, 0x108e84e30, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x108e84f50, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x108e85070, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x108e85190, {{0.0, 539.0}, {402.0, 335.0}}
+          Other, 0x108e852b0, {{0.0, 539.0}, {402.0, 335.0}}, identifier: 'inputView'
+    Window, 0x108e853d0, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x108e854f0, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x108e85610, {{0.0, 539.0}, {402.0, 335.0}}
+          Other, 0x108e85730, {{0.0, 539.0}, {402.0, 44.0}}, identifier: 'SystemInputAssistantView'
+            Other, 0x108e85850, {{0.0, 539.0}, {402.0, 44.0}}
+              Other, 0x108e85970, {{0.0, 539.0}, {402.0, 44.0}}, identifier: 'CenterPageView'
+                Other, 0x108e85a90, {{0.0, -61.0}, {402.0, 1244.0}}
+                  ScrollView, 0x108e85bb0, {{0.0, 539.0}, {402.0, 44.0}}
+                Other, 0x108e85cd0, {{0.0, 539.0}, {402.0, 44.0}}
+                  Other, 0x108e85df0, {{0.0, 539.0}, {402.0, 44.0}}, label: 'Predicții tastare'
+                    Other, 0x108e85f10, {{0.0, 539.0}, {402.0, 44.0}}
+                      Other, 0x108e86030, {{0.0, 539.0}, {402.0, 44.0}}
+                        Other, 0x108e86150, {{0.0, 539.0}, {134.0, 44.0}}
+                        Other, 0x108e86270, {{134.0, 539.0}, {134.0, 44.0}}
+                        Other, 0x108e86390, {{268.0, 539.0}, {134.0, 44.0}}
+          Other, 0x108e864b0, {{0.0, 539.0}, {402.0, 335.0}}
+            Other, 0x108e865d0, {{0.0, 539.0}, {402.0, 335.0}}
+              Other, 0x108e866f0, {{0.0, 539.0}, {402.0, 335.0}}
+          Other, 0x108e86810, {{0.0, 539.0}, {402.0, 335.0}}, identifier: 'UIContinuousPathIntroductionView'
+            Other, 0x108e86930, {{0.0, 539.0}, {402.0, 335.0}}
+            Other, 0x108e86a50, {{41.0, 539.0}, {320.0, 301.0}}
+              Other, 0x108e86b70, {{41.0, 539.0}, {320.0, 253.0}}
+                ScrollView, 0x108e86c90, {{41.0, 539.0}, {320.0, 253.0}}
+                  Other, 0x108e86db0, {{41.0, 539.0}, {320.0, 250.7}}
+                    Other, 0x108e86ed0, {{97.7, 559.0}, {207.0, 158.3}}
+                      Other, 0x108e86ff0, {{97.7, 593.0}, {207.0, 124.3}}
+                    StaticText, 0x108e87110, {{41.0, 737.3}, {320.0, 46.3}}, label: 'Speed up your typing by sliding your finger across the letters to compose a word.'
+              Button, 0x108e87230, {{89.0, 819.0}, {224.0, 21.0}}, label: 'Continue'
+                StaticText, 0x108e87350, {{163.0, 818.3}, {76.0, 22.0}}, label: 'Continue'
+          Other, 0x108e87470, {{0.0, 583.0}, {402.0, 233.0}}
+            Keyboard, 0x108e87590, {{0.0, 583.0}, {402.0, 233.0}}
+              Other, 0x108e876b0, {{0.0, 583.0}, {402.0, 233.0}}
+                Other, 0x108e877d0, {{0.0, 583.0}, {402.0, 233.0}}, identifier: 'UIKeyboardLayoutStar Preview'
+                  Key, 0x108e878f0, {{0.0, 583.0}, {0.0, 0.0}}, label: 'Padding-Left'
+                  Key, 0x108e87a10, {{4.7, 590.0}, {39.3, 54.0}}, label: 'Q'
+                  Key, 0x108e87b30, {{44.0, 590.0}, {39.7, 54.0}}, label: 'W'
+                  Key, 0x108e87c50, {{83.7, 590.0}, {39.3, 54.0}}, label: 'E'
+                  Key, 0x108e87d70, {{123.0, 590.0}, {39.7, 54.0}}, label: 'R'
+                  Key, 0x108e87e90, {{162.7, 590.0}, {39.3, 54.0}}, label: 'T'
+                  Key, 0x108e87fb0, {{202.0, 590.0}, {39.7, 54.0}}, label: 'Y'
+                  Key, 0x108e880d0, {{241.7, 590.0}, {39.3, 54.0}}, label: 'U'
+                  Key, 0x108e881f0, {{281.0, 590.0}, {39.7, 54.0}}, label: 'I'
+                  Key, 0x108e88310, {{320.7, 590.0}, {39.3, 54.0}}, label: 'O'
+                  Key, 0x108e88430, {{360.0, 590.0}, {39.7, 54.0}}, label: 'P'
+                  Key, 0x108e88550, {{0.0, 583.0}, {0.0, 0.0}}, label: 'Padding-Right'
+                  Key, 0x108e88670, {{0.0, 583.0}, {0.0, 0.0}}, label: 'Padding-Left'
+                  Key, 0x108e88790, {{24.3, 644.0}, {39.3, 54.0}}, label: 'A'
+                  Key, 0x108e888b0, {{63.7, 644.0}, {39.7, 54.0}}, label: 'S'
+                  Key, 0x108e889d0, {{103.3, 644.0}, {39.3, 54.0}}, label: 'D'
+                  Key, 0x108e88af0, {{142.7, 644.0}, {39.7, 54.0}}, label: 'F'
+                  Key, 0x108e88c10, {{182.3, 644.0}, {39.3, 54.0}}, label: 'G'
+                  Key, 0x108e88d30, {{221.7, 644.0}, {39.7, 54.0}}, label: 'H'
+                  Key, 0x108e88e50, {{261.3, 644.0}, {39.3, 54.0}}, label: 'J'
+                  Key, 0x108e88f70, {{300.7, 644.0}, {39.7, 54.0}}, label: 'K'
+                  Key, 0x108e89090, {{340.3, 644.0}, {39.3, 54.0}}, label: 'L'
+                  Key, 0x108e891b0, {{0.0, 583.0}, {0.0, 0.0}}, label: 'Padding-Right'
+                  Button, 0x108e892d0, {{4.7, 698.0}, {51.3, 54.0}}, identifier: 'shift', label: 'shift', Selected
+                  Key, 0x108e893f0, {{0.0, 583.0}, {0.0, 0.0}}, label: 'Padding-Left'
+                  Key, 0x108e89510, {{63.7, 698.0}, {39.7, 54.0}}, label: 'Z'
+                  Key, 0x108e89630, {{103.3, 698.0}, {39.3, 54.0}}, label: 'X'
+                  Key, 0x108e898a0, {{142.7, 698.0}, {39.7, 54.0}}, label: 'C'
+                  Key, 0x108e899c0, {{182.3, 698.0}, {39.3, 54.0}}, label: 'V'
+                  Key, 0x108e89ae0, {{221.7, 698.0}, {39.7, 54.0}}, label: 'B'
+                  Key, 0x108e89c00, {{261.3, 698.0}, {39.3, 54.0}}, label: 'N'
+                  Key, 0x108e89d20, {{300.7, 698.0}, {39.7, 54.0}}, label: 'M'
+                  Key, 0x108e89e40, {{0.0, 583.0}, {0.0, 0.0}}, label: 'Padding-Right'
+                  Key, 0x108e89f60, {{348.0, 698.0}, {51.7, 54.0}}, identifier: 'delete', label: 'delete'
+                  Key, 0x108e8a080, {{4.7, 752.0}, {49.3, 54.0}}, identifier: 'more', label: 'numbers'
+                  Button, 0x108e8a1a0, {{54.0, 752.0}, {49.3, 54.0}}, identifier: 'emoji', label: 'Emoji'
+                  Key, 0x108e8a2c0, {{103.3, 752.0}, {197.3, 54.0}}, identifier: 'space', label: ' '
+                  Button, 0x108e8a3e0, {{300.7, 752.0}, {99.0, 54.0}}, identifier: 'Search', label: 'search', Disabled
+          Other, 0x108e8a700, {{0.0, 583.0}, {402.0, 291.0}}
+            Button, 0x108e8a820, {{8.5, 805.7}, {68.1, 68.7}}, label: 'Tastatura următoare', value: Română
+              StaticText, 0x108e8a940, {{8.5, 805.7}, {0.0, 0.0}}
+            Button, 0x108e8aa60, {{325.4, 805.4}, {68.1, 68.7}}, identifier: 'dictation', label: 'Dictați'
+              StaticText, 0x108e8ab80, {{325.4, 805.4}, {0.0, 0.0}}
+            Button, 0x108e8aca0, {{325.4, 805.4}, {68.1, 68.7}}, identifier: 'dictation', label: 'Dictați'
+              StaticText, 0x108e8adc0, {{325.4, 805.4}, {0.0, 0.0}}
+Path to element:
+ →Application, 0x108970c60, pid: 25243, label: 'Bucătăria'
+Query chain:
+ →Find: Target Application 'app.kitchentales.ios'
+  Output: {
+    Application, 0x1161cc010, pid: 25243, label: 'Bucătăria'
+  }
+)

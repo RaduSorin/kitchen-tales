@@ -1,0 +1,192 @@
+QA [P06_Badges] LAUNCH -demo YES -area recipes -tab profile -kt-kid none -still YES
+QA [P06_Badges] tap  'Insigne'
+QA [P06_Badges] shot P06_Badges-01-badges-1
+QA [P06_Badges] A11Y badges-1: Contrast failed · 48 'Norișorul'
+QA [P06_Badges] A11Y badges-1: Contrast failed · 48 'Ursulețul'
+QA [P06_Badges] A11Y badges-1: Contrast failed · 48 'Cheița'
+QA [P06_Badges] tap  'insigne.passport'
+QA [P06_Badges] shot P06_Badges-02-passport
+QA [P06_Badges] A11Y passport: Hit area is too small · 9 'Închide'
+QA [P06_Badges] A11Y passport: Contrast failed · 48 'Din mâna mea'
+QA [P06_Badges] A11Y passport: Contrast failed · 48 'Găsită pe net'
+QA [P06_Badges] A11Y passport: Contrast failed · 48 'Caietul bunicii'
+QA [P06_Badges] A11Y passport: Contrast failed · 48 'Ucenic'
+QA [P06_Badges] A11Y passport: Contrast failed · 48 'Bucătar'
+QA [P06_Badges] tap  'Obținute'
+QA [P06_Badges] ok   the filters stay in place on Obținute
+QA [P06_Badges] tap  'pin.scrisa'
+QA [P06_Badges] shot P06_Badges-03-passport-detail
+QA [P06_Badges] tap  'Revezi momentul'
+QA [P06_Badges] ok   shows 'Gata'
+QA [P06_Badges] shot P06_Badges-04-passport-replay
+QA [P06_Badges] tap  'Gata'
+QA [P06_Badges] tap  'Închide'
+QA [P06_Badges] tap  'De obținut'
+QA [P06_Badges] ok   'pin.scrisa' is gone
+QA [P06_Badges] ok   the filters stay in place on De obținut
+QA [P06_Badges] shot P06_Badges-05-passport-missing
+QA [P06_Badges] tap  'Închide'
+QA [P06_Badges] tap  'insigne.album'
+QA [P06_Badges] shot P06_Badges-06-album
+QA [P06_Badges] A11Y album: Hit area is too small · 9 'Închide'
+QA [P06_Badges] A11Y album: Dynamic Type font sizes are partially unsupported · 48 '14 din 100'
+QA [P06_Badges] A11Y album: Dynamic Type font sizes are partially unsupported · 48 'Norișorul'
+QA [P06_Badges] A11Y album: Dynamic Type font sizes are partially unsupported · 48 'Luna'
+QA [P06_Badges] A11Y album: Dynamic Type font sizes are partially unsupported · 48 '14 din 50'
+QA [P06_Badges] A11Y album: Dynamic Type font sizes are partially unsupported · 48 'De obținut'
+QA [P06_Badges] A11Y album: Dynamic Type font sizes are partially unsupported · 48 'Cărțulia'
+QA [P06_Badges] A11Y album: Dynamic Type font sizes are partially unsupported · 48 'Balena'
+QA [P06_Badges] A11Y album: Dynamic Type font sizes are partially unsupported · 48 '10 din 39 obținute'
+QA [P06_Badges] A11Y album: Dynamic Type font sizes are partially unsupported · 48 'Bufnița'
+QA [P06_Badges] A11Y album: Dynamic Type font sizes are partially unsupported · 9 'De obținut'
+QA [P06_Badges] A11Y album: Dynamic Type font sizes are partially unsupported · 48 'La ascultat'
+QA [P06_Badges] A11Y album: Dynamic Type font sizes are partially unsupported · 9 'Toate'
+QA [P06_Badges] A11Y album: Dynamic Type font sizes are partially unsupported · 48 'De obținut'
+QA [P06_Badges] A11Y album: Dynamic Type font sizes are partially unsupported · 9 'Obținute'
+QA [P06_Badges] A11Y album: Dynamic Type font sizes are partially unsupported · 48 'Racheta'
+QA [P06_Badges] A11Y album: Dynamic Type font sizes are partially unsupported · 48 'Steluța'
+QA [P06_Badges] A11Y album: Dynamic Type font sizes are partially unsupported · 48 'Album de povești'
+QA [P06_Badges] A11Y album: Dynamic Type font sizes are partially unsupported · 48 'Coroana'
+QA [P06_Badges] A11Y album: Dynamic Type font sizes are partially unsupported · 48 '14 din 25'
+QA [P06_Badges] A11Y album: Dynamic Type font sizes are partially unsupported · 48 '4 / 24'
+QA [P06_Badges] A11Y album: Dynamic Type font sizes are partially unsupported · 48 'Curcubeul'
+QA [P06_Badges] A11Y album: Contrast failed · 48 'Steluța'
+QA [P06_Badges] A11Y album: Contrast failed · 48 'Luna'
+QA [P06_Badges] A11Y album: Contrast failed · 48 'Cărțulia'
+QA [P06_Badges] A11Y album: Contrast failed · 48 'Norișorul'
+QA [P06_Badges] tap  'Obținute'
+QA [P06_Badges] ok   the filters stay in place on Obținute
+QA [P06_Badges] tap  'pin.k-star'
+QA [P06_Badges] shot P06_Badges-07-album-detail
+QA [P06_Badges] tap  'Revezi momentul'
+QA [P06_Badges] ok   shows 'Gata'
+QA [P06_Badges] shot P06_Badges-08-album-replay
+QA [P06_Badges] tap  'Gata'
+QA [P06_Badges] tap  'Închide'
+QA [P06_Badges] tap  'De obținut'
+QA [P06_Badges] ok   'pin.k-star' is gone
+QA [P06_Badges] ok   the filters stay in place on De obținut
+QA [P06_Badges] shot P06_Badges-09-album-missing
+QA [P06_Badges] tap  'Închide'
+QA [P06_Badges] back via nav bar
+QA [P06_Badges] LAUNCH -demo YES -area stories -tab profile -kt-kid none -still YES
+QA [P06_Badges] shot P06_Badges-10-stories-profile
+QA [P06_Badges] A11Y stories-profile: Dynamic Type font sizes are partially unsupported · 48 'Exportă în format PDF'
+QA [P06_Badges] A11Y stories-profile: Dynamic Type font sizes are partially unsupported · 9 'Gata'
+QA [P06_Badges] A11Y stories-profile: Dynamic Type font sizes are partially unsupported · 48 'Ana · 5 ani · modul copil: 30 min'
+QA [P06_Badges] A11Y stories-profile: Text clipped · 48 'Exportă în format PDF'
+QA [P06_Badges] A11Y stories-profile: Text clipped · 48 'Ana · 5 ani · modul copil: 30 min'
+Test Case '-[KitchenTalesUITests.ProfileQATests testP06_Badges]' passed (246.051 seconds).
+QA [R01_Home] LAUNCH -demo YES -area recipes -tab home -kt-kid none -still YES -kt-recipes-view grid
+QA [R01_Home] shot R01_Home-01-home-azi
+QA [R01_Home] A11Y home-azi: Contrast failed · -
+QA [R01_Home] A11Y home-azi: Contrast failed · -
+QA [R01_Home] A11Y home-azi: Text clipped · -
+QA [R01_Home] ok   shows 'Caută o rețetă'
+QA [R01_Home] ok   no bedtime shortcut on the cooking home
+QA [R01_Home] texts: Rețete favorite | Adăugate recent | Restul săptămânii | Duminică | Nimic plănuit | Luni | Nimic plănuit | Marți | Nimic plănuit | Caietul tău | Cumpărături | Săptămâna mea | Feluri principale | 3 | Ciorbe și supe | 2 | Băuturi | 1 | Deserturi | 1 | Patiserie | 1 | 2 cepe, 1 morcov și încă 5 | Alege meniul de mâine | Ciorbă de perișoare | 1 h 30 | Ciorbă de perișoare | 1 h 30 | Chifle de casă | 40 min | Suc de portocale | 5 min
+QA [R01_Home] shot R01_Home-02-home-hero-swiped
+QA [R01_Home] tap  'Săptămâna mea'
+QA [R01_Home] shot R01_Home-03-home-saptamana
+QA [R01_Home] ok   shows 'Săptămâna mea'
+QA [R01_Home] tap  'Rețete'
+QA [R01_Home] shot R01_Home-04-home-caiet
+QA [R01_Home] ok   shows 'Din colecția mea'
+QA [R01_Home] tap  'Azi'
+QA [R01_Home] ok   returning to Acasă keeps the week open
+QA [R01_Home] back via 'Înapoi'
+QA [R01_Home] tap  'Cumpărături'
+QA [R01_Home] ok   shows 'Cumpărături'
+QA [R01_Home] back via 'Înapoi'
+QA [R01_Home] ok   shows 'Caută o rețetă'
+QA [R01_Home] tap  'Ciorbe și supe'
+QA [R01_Home] shot R01_Home-05-category-page
+QA [R01_Home] ok   category page lists its recipes
+QA [R01_Home] back via nav bar
+QA [R01_Home] tap  'Caută o rețetă'
+QA [R01_Home] shot R01_Home-06-search-empty
+QA [R01_Home] type 'cartofi'
+QA [R01_Home] shot R01_Home-07-search-cartofi
+QA [R01_Home] ok   search 'cartofi' finds Cartofi țărănești
+QA [R01_Home] ok   search 'cartofi' finds the soup by title
+QA [R01_Home] shot R01_Home-08-search-ciorba-no-diacritics
+QA [R01_Home] ok   search without diacritics ('ciorba') still finds 'Ciorbă'
+QA [R01_Home] shot R01_Home-09-search-ingredient
+QA [R01_Home] ok   search by ingredient ('orez') finds Roșii umplute
+QA [R01_Home] shot R01_Home-10-search-nothing
+QA [R01_Home] ok   empty search result message
+QA [R01_Home] tap  'Chifle de casă'
+QA [R01_Home] shot R01_Home-11-search-opened-recipe
+QA [R01_Home] ok   recipe opens from search
+QA [R01_Home] back via nav bar
+QA [R01_Home] shot R01_Home-12-search-after-back
+Test Case '-[KitchenTalesUITests.RecipesQATests testR01_Home]' passed (141.584 seconds).
+QA [R01c_UnplannedDay] LAUNCH -demo YES -area recipes -tab home -screen home-unplanned -kt-kid none -still YES -kt-cook-last none
+QA [R01c_UnplannedDay] ok   shows 'Alte idei'
+QA [R01c_UnplannedDay] ok   shows 'în meniul de azi'
+QA [R01c_UnplannedDay] ok   shows 'Cumpărături'
+QA [R01c_UnplannedDay] shot R01c_UnplannedDay-01-home-unplanned
+QA [R01c_UnplannedDay] A11Y home-unplanned: Contrast failed · -
+QA [R01c_UnplannedDay] A11Y home-unplanned: Contrast failed · -
+QA [R01c_UnplannedDay] A11Y home-unplanned: Text clipped · -
+QA [R01c_UnplannedDay] tap  'Săptămâna mea'
+QA [R01c_UnplannedDay] ok   shows 'Săptămâna mea'
+Test Case '-[KitchenTalesUITests.RecipesQATests testR01c_UnplannedDay]' passed (27.910 seconds).
+QA [R02d_TabBarReturns] LAUNCH -demo YES -area recipes -tab recipes -kt-kid none -still YES
+QA [R02d_TabBarReturns] tap  'Ciorbă de perișoare'
+QA [R02d_TabBarReturns] ok   the tab bar is hidden on the recipe page
+QA [R02d_TabBarReturns] back via nav bar
+QA [R02d_TabBarReturns] ok   the tab bar is there after the back button
+QA [R02d_TabBarReturns] shot R02d_TabBarReturns-01-tab-bar-after-back
+QA [R02d_TabBarReturns] tap  'Ciorbă de perișoare'
+QA [R02d_TabBarReturns] ok   the tab bar is there after the edge swipe
+QA [R02d_TabBarReturns] tap  'Ciorbă de perișoare'
+QA [R02d_TabBarReturns] ok   the tab bar is there after dragging the page down
+QA [R02d_TabBarReturns] shot R02d_TabBarReturns-02-tab-bar-after-drag
+QA [R02d_TabBarReturns] back via nav bar
+QA [R02d_TabBarReturns] ok   the tab bar is there back in a scrolled list
+QA [R02d_TabBarReturns] shot R02d_TabBarReturns-03-tab-bar-scrolled-list
+QA [R02d_TabBarReturns] LAUNCH -demo YES -area recipes -tab home -kt-kid none -still YES
+QA [R02d_TabBarReturns] shot R02d_TabBarReturns-04-recipe-from-azi
+QA [R02d_TabBarReturns] ok   the tab bar is hidden on the recipe opened from Azi
+QA [R02d_TabBarReturns] back via 'Înapoi'
+QA [R02d_TabBarReturns] ok   the tab bar is there back on Azi
+QA [R02d_TabBarReturns] shot R02d_TabBarReturns-05-tab-bar-azi
+QA [R02d_TabBarReturns] LAUNCH -demo YES -area stories -tab home -kt-kid none -still YES
+QA [R02d_TabBarReturns] shot R02d_TabBarReturns-06-stories-top
+QA [R02d_TabBarReturns] shot R02d_TabBarReturns-07-story-from-top
+QA [R02d_TabBarReturns] back via 'Înapoi'
+QA [R02d_TabBarReturns] ok   the tab bar is there back on Povești
+Test Case '-[KitchenTalesUITests.RecipesQATests testR02d_TabBarReturns]' passed (94.584 seconds).
+QA [S01_StoriesHome] LAUNCH -demo YES -area stories -tab home -kt-kid none -still YES
+QA [S01_StoriesHome] shot S01_StoriesHome-01-stories-home
+QA [S01_StoriesHome] A11Y stories-home: Contrast failed · -
+QA [S01_StoriesHome] A11Y stories-home: Contrast failed · -
+QA [S01_StoriesHome] A11Y stories-home: Contrast failed · -
+QA [S01_StoriesHome] A11Y stories-home: Contrast failed · -
+QA [S01_StoriesHome] A11Y stories-home: Contrast failed · -
+QA [S01_StoriesHome] A11Y stories-home: Contrast failed · -
+QA [S01_StoriesHome] A11Y stories-home: Text clipped · -
+QA [S01_StoriesHome] texts: Pentru azi | Adăugate recent | Dosare | Insigne | 🌙 Povești de seară | 2 povești · 12 min | Povești Disney | 4 povești · 39 min | Povești Hachette | 1 poveste · 9 min | Povești create de noi | 1 poveste · 6 min | Vocea noastră | 1 poveste · 3 min | Basme · Ana | 1 poveste · 7 min | Bibliotecă | Favorite | Noapte bună | 🐠 | Povestea zilei | În căutarea lui Nemo | 🧞 | Adăugată recent | Aladdin | 🍎 | Tot pentru azi | Albă ca Zăpada | 10 povești | 3 povești | Rutina de seară | 🐻 | Ursulețul și luna | 6 min | ⭐ | Steaua căzătoare | 7 min | 🚂 | Trenulețul curajos | 5 min | 🌙 | Cântec de leagăn | 3 min | 🐭 | Șoricelul de la bibliotecă | 9 min | 🦁 | Regele Leu | 9 min | 🐉 | Dragonul care strănuta | 7 min
+QA [S01_StoriesHome] ok   shows 'Bibliotecă'
+QA [S01_StoriesHome] ok   shows 'Favorite'
+QA [S01_StoriesHome] ok   shows 'Noapte bună'
+QA [S01_StoriesHome] ok   stories home has no shopping shortcut
+QA [S01_StoriesHome] ok   daily selection
+QA [S01_StoriesHome] shot S01_StoriesHome-02-stories-tonight
+QA [S01_StoriesHome] tap  'Bibliotecă'
+QA [S01_StoriesHome] ok   shows 'Bibliotecă'
+QA [S01_StoriesHome] tap  'Azi'
+QA [S01_StoriesHome] ok   shows 'Cumpărături'
+QA [S01_StoriesHome] tap  'Rețete'
+QA [S01_StoriesHome] shot S01_StoriesHome-03-switched-to-recipes
+QA [S01_StoriesHome] ok   shows 'Rețetă nouă'
+QA [S01_StoriesHome] tap  'Povești'
+QA [S01_StoriesHome] ok   the story stack survives tab switches
+QA [S01_StoriesHome] back via 'Înapoi'
+QA [S01_StoriesHome] ok   shows 'Noapte bună'
+QA [S01_StoriesHome] tap  'Caută o poveste'
+QA [S01_StoriesHome] ok   native story search opens
+QA [S01_StoriesHome] shot S01_StoriesHome-04-stories-search-button
+QA [S01_StoriesHome] 'Caută povești' opened: Caută o poveste | Scrie câteva cuvinte din titlu.
+Test Case '-[KitchenTalesUITests.StoriesQATests testS01_StoriesHome]' passed (72.875 seconds).

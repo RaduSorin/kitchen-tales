@@ -163,6 +163,7 @@ struct FamilyFilter: View {
             .padding(.horizontal, palette == .stories ? 8 : 16)
             .frame(minHeight: FamilyLayout.target)
             .background(selected ? palette.accent : palette.secondarySurface, in: Capsule())
+            .animation(.snappy(duration: 0.22), value: selected)
         }
         .buttonStyle(PressableStyle())
         .accessibilityAddTraits(selected ? .isSelected : [])

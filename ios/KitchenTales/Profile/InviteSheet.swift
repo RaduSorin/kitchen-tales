@@ -110,12 +110,13 @@ struct InviteSheet: View {
         return Button {
             focused = false
             guard !selected else { return }
-            separate = separateSpace
+            withAnimation(.snappy(duration: 0.22)) { separate = separateSpace }
             error = nil
             Haptics.select()
         } label: {
             HStack(alignment: .firstTextBaseline, spacing: 16) {
                 Image(systemName: selected ? "checkmark.circle.fill" : "circle")
+                    .contentTransition(.symbolEffect(.replace))
                     .font(size.isAccessibilitySize ? .headline : .title2)
                     .foregroundStyle(selected ? palette.accent : palette.muted)
                     .accessibilityHidden(true)
@@ -130,7 +131,7 @@ struct InviteSheet: View {
             .padding(.vertical, 8)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressableStyle())
         .accessibilityLabel(title)
         .accessibilityValue(detail)
         .accessibilityAddTraits(selected ? .isSelected : [])

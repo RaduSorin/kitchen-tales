@@ -253,8 +253,12 @@ private struct KidFoldersView: View {
         HStack {
             Text(title).font(.ktBody).foregroundStyle(Theme.text)
             Spacer()
-            if on { Image(systemName: "checkmark").font(.system(size: 15, weight: .bold)).foregroundStyle(Theme.accent) }
+            if on {
+                Image(systemName: "checkmark").font(.system(size: 15, weight: .bold)).foregroundStyle(Theme.accent)
+                    .transition(.scale(scale: 0.4).combined(with: .opacity))
+            }
         }
+        .animation(.snappy(duration: 0.22), value: on)
         .frame(minHeight: FamilyLayout.target)
         .accessibilityAddTraits(on ? .isSelected : [])
         .contentShape(Rectangle())

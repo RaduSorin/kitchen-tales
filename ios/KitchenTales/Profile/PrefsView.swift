@@ -6,6 +6,7 @@ struct PrefsView: View {
     @Environment(\.dynamicTypeSize) private var size
     @State private var addingTool = false
     @State private var newTool = ""
+    @FocusState private var writingTool: Bool
     @State private var editingRule: DietRule?
     @State private var preview = VoicePreview()
     @State private var makingCookbook = false
@@ -34,12 +35,6 @@ struct PrefsView: View {
         .scrollDismissesKeyboard(.interactively)
         .task { await profile.loadVoices() }
         .onDisappear { preview.stop() }
-        .alert("Alt aparat", isPresented: $addingTool) {
-            TextField("De exemplu, wok electric", text: $newTool)
-            Button("Renunță", role: .cancel) {}
-            Button("Adaugă") { addTool() }
-                .disabled(newTool.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-        }
         .sheet(item: $editingRule) { rule in DietRuleSheet(rule: rule) }
         .sheet(isPresented: $makingCookbook) { CookbookSheet() }
     }
@@ -54,17 +49,20 @@ struct PrefsView: View {
                     }
                     .accessibilityLabel(tool)
                 }
-                Button { newTool = ""; addingTool = true } label: {
-                    Label("Alt aparat", systemImage: "plus")
-                        .font(.subheadline.weight(.semibold))
-                        .frame(minHeight: FamilyLayout.target)
-                        .padding(.horizontal, 16)
-                        .foregroundStyle(palette.accent)
+                if !addingTool {
+                    Button { startTool() } label: {
+                        Label("Alt aparat", systemImage: "plus")
+                            .font(.subheadline.weight(.semibold))
+                            .frame(minHeight: FamilyLayout.target)
+                            .padding(.horizontal, 16)
+                            .foregroundStyle(palette.accent)
+                    }
+                    .buttonStyle(PressableStyle())
+                    .accessibilityIdentifier("prefs.addTool")
                 }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("prefs.addTool")
             }
             .padding(.vertical, 8)
+            if addingTool { toolField }
         } header: {
             heading("Bucătăria mea", icon: "frying.pan")
         } footer: {
@@ -72,6 +70,24 @@ struct PrefsView: View {
                 .foregroundStyle(palette.muted)
         }
         .profileRows(night)
+    }
+
+    /// Another appliance is written in the list itself, under the ones to choose from.
+    private var toolField: some View {
+        HStack(spacing: 8) {
+            TextField("De exemplu, wok electric", text: $newTool)
+                .font(.ktBody).foregroundStyle(palette.ink)
+                .submitLabel(.done)
+                .focused($writingTool)
+                .onSubmit(addTool)
+                .frame(minHeight: FamilyLayout.target)
+                .accessibilityLabel("Alt aparat")
+                .accessibilityIdentifier("prefs.tool")
+            Button(newTool.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "Renunță" : "Adaugă", action: addTool)
+                .font(.headline).foregroundStyle(palette.accent)
+                .buttonStyle(.borderless)
+                .frame(minHeight: FamilyLayout.target)
+        }
     }
 
     private var diet: some View {
@@ -84,9 +100,11 @@ struct PrefsView: View {
                         if let existing { edit(existing) }
                         else {
                             Haptics.select()
-                            profile.update { settings in
-                                guard !settings.diet.avoid.contains(where: { $0.key == item.key }) else { return }
-                                settings.diet.avoid.append(DietRule(key: item.key, strict: false))
+                            withAnimation(.snappy(duration: 0.28)) {
+                                profile.update { settings in
+                                    guard !settings.diet.avoid.contains(where: { $0.key == item.key }) else { return }
+                                    settings.diet.avoid.append(DietRule(key: item.key, strict: false))
+                                }
                             }
                         }
                     }
@@ -143,10 +161,22 @@ struct PrefsView: View {
         }
     }
 
+    private func startTool() {
+        newTool = ""
+        withAnimation(.snappy(duration: 0.28)) { addingTool = true }
+        writingTool = true
+    }
+
+    /// Adds what was written; an empty field only closes.
     private func addTool() {
         let tool = newTool.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !tool.isEmpty else { return }
-        profile.update { s in if !s.kitchenTools.contains(tool) { s.kitchenTools.append(tool) } }
+        writingTool = false
+        withAnimation(.snappy(duration: 0.28)) {
+            addingTool = false
+            guard !tool.isEmpty else { return }
+            profile.update { s in if !s.kitchenTools.contains(tool) { s.kitchenTools.append(tool) } }
+        }
+        newTool = ""
     }
 }
 

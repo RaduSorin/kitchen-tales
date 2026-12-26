@@ -88,6 +88,8 @@ Every screen uses the same few values (`Design/Theme.swift`, `AppFont.swift`, `F
   the timer's button, and the ingredients are pulled up from the buttons (`PullUpPanel`).
 - The night screen and the end of kid mode share `NightSky` and `NightMoon`; the moon rises with the routine's
   steps. The parent's PIN grows out of the lock (`KidPinOverlay`), and rows with a grip use `DragSlots`.
+- Short things are written where they are read (a name, a new folder, another appliance), not in an alert. A rule
+  about an allergy keeps its own sheet, so a change can be given up.
 - SF Symbols for interface icons, `basket` for shopping, and the word "Dosar" for a story folder.
 
 ## Building on a Mac (optional)

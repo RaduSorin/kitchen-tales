@@ -116,8 +116,8 @@ final class ProfileQATests: QABase {
         log("texts: " + screenTexts())
         if tap("prefs.addTool", .button) {
             shot("prefs-add-tool")
-            let f = app.alerts.textFields.firstMatch
-            if f.waitForExistence(timeout: 2) { f.typeText("Wok electric"); tap("Adaugă", .button, pick: .lowest) }
+            let f = app.textFields["prefs.tool"]
+            if f.waitForExistence(timeout: 2) { f.typeText("Wok electric"); tap("Adaugă", .button) }
             settle()
             expect("Wok electric", .any, exact: false, "new kitchen tool shows")
         }

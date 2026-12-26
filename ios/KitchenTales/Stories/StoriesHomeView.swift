@@ -89,7 +89,7 @@ struct StoriesHomeView: View {
             Group {
                 if lead {
                     VStack(spacing: 0) {
-                        deck(slides, lead: true)
+                        deck(slides, lead: true).leadStretch()
                         rest(slides).familyPanel(.stories, melted: melts)
                     }
                 } else {

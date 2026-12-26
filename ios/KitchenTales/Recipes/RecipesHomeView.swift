@@ -57,7 +57,7 @@ struct RecipesHomeView: View {
             Group {
                 if lead {
                     VStack(spacing: 0) {
-                        today(lead: true)
+                        today(lead: true).leadStretch()
                         rest.familyPanel(.kitchen, melted: melts)
                     }
                 } else {

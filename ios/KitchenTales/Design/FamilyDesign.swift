@@ -80,10 +80,21 @@ extension EnvironmentValues {
     }
 }
 
+extension View {
+    /// The picture on top of a page grows when the page is pulled down, so no paper shows above it.
+    func leadStretch() -> some View {
+        visualEffect { content, proxy in
+            let height = max(1, proxy.size.height)
+            let pull = max(0, proxy.frame(in: .scrollView).minY)
+            return content.scaleEffect((height + pull) / height, anchor: .bottom)
+        }
+    }
+}
+
 /// How far a landing page scrolls before its bar stands on paper instead of the picture.
 enum LeadBarLimit {
     static func offset(height: CGFloat, melted: Bool) -> CGFloat {
-        max(50, height - (melted ? 255 : 130))
+        max(50, height - (melted ? 275 : 130))
     }
 }
 
@@ -203,15 +214,15 @@ struct LeadBarShade: ViewModifier {
     @Environment(\.leadMelts) private var melts
     private static let ink = Color(hex: 0x301C10)
     private static let stops: [Gradient.Stop] = [
-        .init(color: ink.opacity(0.74), location: 0), .init(color: ink.opacity(0.64), location: 0.4),
-        .init(color: ink.opacity(0.22), location: 0.68), .init(color: ink.opacity(0), location: 1),
+        .init(color: ink.opacity(0.74), location: 0), .init(color: ink.opacity(0.64), location: 0.6),
+        .init(color: ink.opacity(0.22), location: 0.8), .init(color: ink.opacity(0), location: 1),
     ]
 
     func body(content: Content) -> some View {
         let on = shown && melts
         content.overlay(alignment: .top) {
             VStack(spacing: 0) {
-                LinearGradient(stops: Self.stops, startPoint: .top, endPoint: .bottom).frame(height: 230)
+                LinearGradient(stops: Self.stops, startPoint: .top, endPoint: .bottom).frame(height: 170)
                 Spacer(minLength: 0)
             }
             .ignoresSafeArea(edges: .top)

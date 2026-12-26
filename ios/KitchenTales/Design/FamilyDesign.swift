@@ -125,21 +125,28 @@ struct FamilyHeading<Action: View>: View {
     }
 }
 
-/// "3 persoane · 9 titluri" on one line, or on two without the dot when there is no room.
+/// "3 persoane · 9 titluri" on one line, or on two that break between the parts, without a dot left
+/// hanging at the end of the first.
 struct DetailLine: View {
     let text: String
 
     var body: some View {
-        let parts = text.components(separatedBy: " · ")
-        if parts.count == 2 {
-            ViewThatFits(in: .horizontal) {
-                Text(text).lineLimit(1)
-                Text(parts.joined(separator: "\n"))
-            }
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(text)
-        } else {
+        let lines = Self.breaks(text)
+        ViewThatFits(in: .horizontal) {
+            Text(text).lineLimit(1)
+            ForEach(lines, id: \.self) { Text($0) }
             Text(text)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(text)
+    }
+
+    /// Every way to put the parts on two lines, the fullest first line first.
+    static func breaks(_ text: String) -> [String] {
+        let parts = text.components(separatedBy: " · ")
+        guard parts.count > 1 else { return [] }
+        return (1..<parts.count).reversed().map { cut in
+            parts[..<cut].joined(separator: " · ") + "\n" + parts[cut...].joined(separator: " · ")
         }
     }
 }

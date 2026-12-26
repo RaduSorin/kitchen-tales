@@ -142,6 +142,11 @@ struct StoryRedesignTests {
         #expect(DragSlots.offset(of: 0, from: 2, to: 0, height: 100) == 100)
     }
 
+    @Test @MainActor func detailsBreakBetweenTheirParts() {
+        #expect(DetailLine.breaks("o parte").isEmpty)
+        #expect(DetailLine.breaks("a · b · c") == ["a · b\nc", "a\nb · c"])
+    }
+
     @Test @MainActor func kidRingEmptiesWithTheTime() {
         #expect(KidTimeRing.fill(left: 15, total: 30) == 0.5)
         #expect(KidTimeRing.fill(left: 40, total: 30) == 1)

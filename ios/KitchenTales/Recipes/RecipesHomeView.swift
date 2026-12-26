@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// The Azi tab: today's dishes as large photos, then the week, the shopping list and the notebook.
+/// The Azi tab: today's dishes as photos that fill the top of the page, then the week, the shopping
+/// list and the notebook.
 struct RecipesHomeView: View {
     @Environment(RecipeStore.self) private var store
     @Environment(KitchenModel.self) private var kitchen
@@ -9,20 +10,13 @@ struct RecipesHomeView: View {
     /// How many times "Alte idei" was tapped.
     @State private var ideaRound = 0
     @State private var pageWidth: CGFloat = 0
+    /// The page has moved up far enough for the bar to stand on paper instead of the photo.
+    @State private var scrolled = false
 
     var body: some View {
         @Bindable var kitchen = kitchen
         NavigationStack(path: $kitchen.homePath) {
-            page
-                .navigationTitle("Azi")
-                .navigationBarTitleDisplayMode(.large)
-                .toolbar {
-                    ToolbarItemGroup(placement: .topBarTrailing) {
-                        NavigationLink(value: RecipeRoute.search) { Image(systemName: "magnifyingglass") }
-                            .accessibilityLabel("Caută o rețetă")
-                        ProfileBarButton()
-                    }
-                }
+            page(lead: showsLead)
                 .recipeDestinations()
         }
         .recipeZoomSpace()
@@ -39,50 +33,99 @@ struct RecipesHomeView: View {
         }
     }
 
-    private var page: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 24) {
-                Text(NotebookDate.today())
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(Theme.muted)
-                    .padding(.horizontal, FamilyLayout.gutter)
-                today
-                VStack(alignment: .leading, spacing: 32) {
-                    FamilyLoadNotice(state: store.recipeState, subject: "rețetele") { await store.refresh() }
-                    shortcuts
-                    notebook
-                }
-                .padding(.horizontal, FamilyLayout.gutter)
-            }
-            .padding(.bottom, 32)
-        }
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { pageWidth = $0 }
-        .paperGround()
-        .refreshable { await store.refresh() }
-    }
-
-    /// Today's dishes, or three ideas on a day without a plan.
-    @ViewBuilder private var today: some View {
-        let slides = store.heroSlides
-        if showsFreeDay, !shownIdeas.isEmpty {
-            VStack(alignment: .leading, spacing: 8) {
-                FamilyHeading(title: "Idei pentru azi") {
-                    Button(action: anotherIdea) {
-                        Label("Alte idei", systemImage: "arrow.clockwise")
-                            .font(.subheadline.bold()).frame(minHeight: 44)
+    /// Without a dish, and at the accessibility text sizes, the page keeps its title and date.
+    private func page(lead: Bool) -> some View {
+        let clearBar = lead && !scrolled
+        return scroll(lead: lead)
+            .paperGround()
+            .refreshable { await store.refresh() }
+            .leadBar("Azi", lead: lead, scrolled: scrolled)
+            .toolbar {
+                if clearBar && showsIdeas {
+                    ToolbarItem(placement: .topBarLeading) {
+                        Button(action: anotherIdea) { Image(systemName: "arrow.clockwise") }
+                            .accessibilityLabel("Alte idei")
                     }
                 }
-                .padding(.horizontal, FamilyLayout.gutter)
-                DishDeck(items: shownIdeas, pageWidth: pageWidth) { idea, width in ideaCard(idea, width) }
+                ToolbarItemGroup(placement: .topBarTrailing) {
+                    NavigationLink(value: RecipeRoute.search) { Image(systemName: "magnifyingglass") }
+                        .accessibilityLabel("Caută o rețetă")
+                    ProfileBarButton()
+                }
             }
-        } else if !slides.isEmpty {
-            DishDeck(items: slides, pageWidth: pageWidth) { slide, width in slideCard(slide, width) }
+    }
+
+    private func scroll(lead: Bool) -> some View {
+        let edges: Edge.Set = lead ? .top : []
+        let limit = max(50, DishCard<EmptyView>.leadHeight(pageWidth) - 130)
+        return ScrollView {
+            Group {
+                if lead {
+                    VStack(spacing: 0) {
+                        today(lead: true)
+                        rest.familyPanel(.kitchen)
+                    }
+                } else {
+                    VStack(alignment: .leading, spacing: 24) {
+                        Text(NotebookDate.today())
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(Theme.muted)
+                            .padding(.horizontal, FamilyLayout.gutter)
+                        today(lead: false)
+                        rest.padding(.horizontal, FamilyLayout.gutter)
+                    }
+                    .padding(.bottom, 32)
+                }
+            }
+            .tint(Theme.accent)
+        }
+        .ignoresSafeArea(edges: edges)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { pageWidth = $0 }
+        .onScrollGeometryChange(for: Bool.self) {
+            $0.contentOffset.y + $0.contentInsets.top > limit
+        } action: { _, now in scrolled = now }
+    }
+
+    private var rest: some View {
+        VStack(alignment: .leading, spacing: 32) {
+            FamilyLoadNotice(state: store.recipeState, subject: "rețetele") { await store.refresh() }
+            shortcuts
+            notebook
         }
     }
 
-    private func ideaCard(_ idea: TodayIdea, _ width: CGFloat) -> some View {
+    private var showsIdeas: Bool { showsFreeDay && !shownIdeas.isEmpty }
+    private var showsLead: Bool { !size.isAccessibilitySize && (showsIdeas || !store.heroSlides.isEmpty) }
+
+    /// Today's dishes, or three ideas on a day without a plan.
+    @ViewBuilder private func today(lead: Bool) -> some View {
+        let slides = store.heroSlides
+        if showsIdeas {
+            VStack(alignment: .leading, spacing: 8) {
+                if !lead {
+                    FamilyHeading(title: "Idei pentru azi") {
+                        Button(action: anotherIdea) {
+                            Label("Alte idei", systemImage: "arrow.clockwise")
+                                .font(.subheadline.bold()).frame(minHeight: 44)
+                        }
+                    }
+                    .padding(.horizontal, FamilyLayout.gutter)
+                }
+                DishDeck(items: shownIdeas, pageWidth: pageWidth, lead: lead) { idea, width in
+                    ideaCard(idea, width, lead: lead)
+                }
+            }
+        } else if !slides.isEmpty {
+            DishDeck(items: slides, pageWidth: pageWidth, lead: lead) { slide, width in
+                slideCard(slide, width, lead: lead)
+            }
+        }
+    }
+
+    private func ideaCard(_ idea: TodayIdea, _ width: CGFloat, lead: Bool) -> some View {
         let r = idea.recipe
-        return DishCard(recipe: r, width: width, place: "deck", note: idea.why, hint: "Idee pentru azi. Deschide rețeta") {
+        return DishCard(recipe: r, width: width, place: "deck", note: idea.why, lead: lead,
+                        hint: "Idee pentru azi. Deschide rețeta") {
             Button { planToday(r) } label: {
                 Label("Adaugă azi", systemImage: "plus").modifier(DishPill())
             }
@@ -90,9 +133,10 @@ struct RecipesHomeView: View {
         }
     }
 
-    private func slideCard(_ slide: HeroSlide, _ width: CGFloat) -> some View {
+    private func slideCard(_ slide: HeroSlide, _ width: CGFloat, lead: Bool) -> some View {
         let hint = slide.eyebrow + ". Deschide rețeta"
-        return DishCard(recipe: slide.recipe, width: width, place: "deck", note: slide.cardNote, hint: hint) {
+        return DishCard(recipe: slide.recipe, width: width, place: "deck", note: slide.cardNote, lead: lead,
+                        hint: hint) {
             if !slide.recipe.steps.isEmpty {
                 Button { kitchen.cook(slide.recipe) } label: { Text(slide.shortAction).modifier(DishPill()) }
                     .accessibilityLabel("\(slide.primary), \(slide.recipe.title)")

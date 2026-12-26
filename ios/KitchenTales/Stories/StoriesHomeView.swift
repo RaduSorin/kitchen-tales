@@ -13,7 +13,8 @@ extension View {
     }
 }
 
-/// The Povești tab: tonight's stories as large covers, then the library and the rows of covers.
+/// The Povești tab: tonight's stories as covers that fill the top of the page, then the library and
+/// the rows of covers.
 struct StoriesHomeView: View {
     var childLibrary: (() -> Void)? = nil
     var surprise: (() -> Void)? = nil
@@ -25,14 +26,14 @@ struct StoriesHomeView: View {
     @Binding var path: NavigationPath
     @State private var handledLaunch = false
     @State private var pageWidth: CGFloat = 0
+    /// The page has moved up far enough for the bar to stand on paper instead of the cover.
+    @State private var scrolled = false
     private let palette = FamilyPalette.stories
 
     var body: some View {
         let slides = StoryHomePlan.slides(store.stories, child: profile.settings.childName, currentID: player.current?.id)
         NavigationStack(path: $path) {
-            page(slides)
-            .navigationTitle(kid.active ? "Poveștile mele" : "Povești")
-            .navigationBarTitleDisplayMode(.large)
+            page(slides, lead: showsLead(slides))
             .toolbar { bar }
             .storyDestinations()
             .navigationDestination(for: StorySection.self) { section in
@@ -71,25 +72,51 @@ struct StoriesHomeView: View {
         }
     }
 
-    private func page(_ slides: [StoryHomePlan.Slide]) -> some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: FamilyLayout.section) {
-                if !slides.isEmpty { deck(slides) }
-                rest(slides).padding(.horizontal, FamilyLayout.gutter)
+    /// Kid mode has its own bar above the page, so there the covers stay in a row under the title.
+    private func showsLead(_ slides: [StoryHomePlan.Slide]) -> Bool {
+        !slides.isEmpty && !kid.active && !size.isAccessibilitySize
+    }
+
+    private func page(_ slides: [StoryHomePlan.Slide], lead: Bool) -> some View {
+        scroll(slides, lead: lead)
+            .storyPaper()
+            .refreshable { await store.refresh() }
+            .leadBar(kid.active ? "Poveștile mele" : "Povești", lead: lead, scrolled: scrolled, accent: palette.accent)
+    }
+
+    private func scroll(_ slides: [StoryHomePlan.Slide], lead: Bool) -> some View {
+        let edges: Edge.Set = lead ? .top : []
+        let limit = max(50, StorySlideCard.leadHeight(pageWidth) - 130)
+        return ScrollView {
+            Group {
+                if lead {
+                    VStack(spacing: 0) {
+                        deck(slides, lead: true)
+                        rest(slides).familyPanel(.stories)
+                    }
+                } else {
+                    VStack(alignment: .leading, spacing: FamilyLayout.section) {
+                        if !slides.isEmpty { deck(slides, lead: false) }
+                        rest(slides).padding(.horizontal, FamilyLayout.gutter)
+                    }
+                    .padding(.top, 8)
+                    .padding(.bottom, 32)
+                }
             }
-            .padding(.top, 8)
-            .padding(.bottom, 32)
+            .tint(palette.accent)
         }
+        .ignoresSafeArea(edges: edges)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { pageWidth = $0 }
-        .storyPaper()
-        .refreshable { await store.refresh() }
+        .onScrollGeometryChange(for: Bool.self) {
+            $0.contentOffset.y + $0.contentInsets.top > limit
+        } action: { _, now in scrolled = now }
     }
 
     /// The story to go on with, tonight's and the newest, side by side.
-    private func deck(_ slides: [StoryHomePlan.Slide]) -> some View {
+    private func deck(_ slides: [StoryHomePlan.Slide], lead: Bool) -> some View {
         let queue = slides.map(\.story)
-        return DishDeck(items: slides, pageWidth: pageWidth, ink: palette.ink) { slide, width in
-            StorySlideCard(slide: slide, queue: queue, width: width)
+        return DishDeck(items: slides, pageWidth: pageWidth, ink: palette.ink, lead: lead) { slide, width in
+            StorySlideCard(slide: slide, queue: queue, width: width, lead: lead)
         }
     }
 
@@ -251,6 +278,8 @@ private struct StorySlideCard: View {
     let slide: StoryHomePlan.Slide
     let queue: [Story]
     let width: CGFloat
+    /// The cover reaches the screen's edges, and the page's paper lies over its bottom.
+    let lead: Bool
     @Environment(StoryStore.self) private var store
     @Environment(StoryPlayer.self) private var player
     @Environment(\.dynamicTypeSize) private var size
@@ -260,6 +289,12 @@ private struct StorySlideCard: View {
     private var isCurrent: Bool { player.current?.id == slide.story.id }
     private var playing: Bool { isCurrent && player.isPlaying }
     private var stacked: Bool { size.isAccessibilitySize }
+    private var radius: CGFloat { lead ? 0 : Theme.Radius.sheet }
+    private var height: CGFloat { lead ? Self.leadHeight(width) : width }
+    private var foot: CGFloat { lead ? DishCard<EmptyView>.leadFoot : 16 }
+
+    /// Covers are square: a little taller, so the buttons on top do not hide the picture.
+    static func leadHeight(_ width: CGFloat) -> CGFloat { min((width * 1.2).rounded(), 520) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -267,7 +302,7 @@ private struct StorySlideCard: View {
                 .buttonStyle(PressableStyle())
                 .storyContextMenu(slide.story)
                 .overlay(alignment: .bottomTrailing) {
-                    if !stacked { playButton.padding(16) }
+                    if !stacked { playButton.padding(.horizontal, 16).padding(.bottom, foot) }
                 }
             if stacked { playButton }
         }
@@ -275,16 +310,17 @@ private struct StorySlideCard: View {
     }
 
     private var face: some View {
-        let shape = RoundedRectangle(cornerRadius: Theme.Radius.sheet, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
         return words
-            .padding(16)
+            .padding([.horizontal, .top], 16)
+            .padding(.bottom, foot)
             .padding(.trailing, stacked ? 0 : 68)
             .frame(width: width, alignment: .leading)
-            .frame(minHeight: width, alignment: .bottom)
+            .frame(minHeight: height, alignment: .bottom)
             .background { picture }
             .clipShape(shape)
             .contentShape(shape)
-            .zoomPicture(cornerRadius: Theme.Radius.sheet)
+            .zoomPicture(cornerRadius: radius)
             .softShadow()
             .accessibilityElement(children: .combine)
     }
@@ -315,6 +351,7 @@ private struct StorySlideCard: View {
                     FamilyPalette.stories.photoInk.opacity(0.88)
                 } else {
                     shade
+                    if lead { LeadShade() }
                 }
             }
             .accessibilityHidden(true)
@@ -459,10 +496,13 @@ struct StoryCoverRow: View {
                     }
                 }
                 ScrollView(.horizontal) {
-                    LazyHStack(alignment: .top, spacing: FamilyLayout.gap) {
+                    // Not lazy: a lazy row takes its height from the first story, and a longer title
+                    // then made its own cover smaller.
+                    HStack(alignment: .top, spacing: FamilyLayout.gap) {
                         ForEach(stories) { story in
                             StoryOpenLink(story: story, queue: stories, place: title) {
                                 tile(story)
+                                    .fixedSize(horizontal: false, vertical: true)
                                     .containerRelativeFrame(.horizontal) { [size] width, _ in
                                         FamilyLayout.tileWidth(in: width, size: size)
                                     }

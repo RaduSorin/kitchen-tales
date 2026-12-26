@@ -46,7 +46,7 @@ extension View {
         self.padding(.horizontal, FamilyLayout.gutter)
             .padding(.top, 16)
             .padding(.bottom, 32)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(maxWidth: .infinity, alignment: .topLeading)
             .background {
                 FamilyPaper(palette: palette)
                     .clipShape(UnevenRoundedRectangle(topLeadingRadius: FamilyLayout.overlap,

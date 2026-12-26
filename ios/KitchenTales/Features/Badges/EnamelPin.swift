@@ -163,7 +163,7 @@ struct PinGrid: View {
 
     var body: some View {
         let count = size.isAccessibilitySize ? 1 : size >= .xxLarge ? 2 : 3
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8, alignment: .top), count: count), spacing: 24) {
+        PinRows(count: count) {
             ForEach(items) { badge in
                 let status = PinStatus(badge, badges.state)
                 let palette = badge.book.palette
@@ -203,6 +203,47 @@ struct PinGrid: View {
                 .accessibilityIdentifier(status.hidden ? "pin.secret" : "pin." + badge.id)
                 .id(badge.id)
             }
+        }
+    }
+}
+
+/// Equal columns, each row as tall as its tallest pin. Not a `LazyVGrid`: that one guesses its height
+/// from the first rows, and on the book pages the wrong guess moved the filters above it.
+private struct PinRows: Layout {
+    let count: Int
+    private let gap: CGFloat = 8
+    private let rowGap: CGFloat = 24
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout Void) -> CGSize {
+        let width = proposal.replacingUnspecifiedDimensions().width
+        let heights = rowHeights(subviews, column: column(width))
+        let gaps = rowGap * CGFloat(max(0, heights.count - 1))
+        return CGSize(width: width, height: heights.reduce(0, +) + gaps)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout Void) {
+        let column = column(bounds.width)
+        var y = bounds.minY
+        for (row, height) in rowHeights(subviews, column: column).enumerated() {
+            let first = row * count
+            for index in first..<min(first + count, subviews.count) {
+                let x = bounds.minX + CGFloat(index - first) * (column + gap)
+                subviews[index].place(at: CGPoint(x: x, y: y), anchor: .topLeading,
+                                      proposal: ProposedViewSize(width: column, height: nil))
+            }
+            y += height + rowGap
+        }
+    }
+
+    private func column(_ width: CGFloat) -> CGFloat {
+        max(0, (width - gap * CGFloat(count - 1)) / CGFloat(count))
+    }
+
+    private func rowHeights(_ subviews: Subviews, column: CGFloat) -> [CGFloat] {
+        stride(from: 0, to: subviews.count, by: count).map { first in
+            let row = subviews[first..<min(first + count, subviews.count)]
+            let proposal = ProposedViewSize(width: column, height: nil)
+            return row.map { $0.sizeThatFits(proposal).height }.max() ?? 0
         }
     }
 }

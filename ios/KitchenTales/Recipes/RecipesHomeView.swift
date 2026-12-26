@@ -33,16 +33,13 @@ struct RecipesHomeView: View {
         }
     }
 
-    /// The photos already say what today is about, so the title comes only once they are gone. Without
-    /// a dish, and at the accessibility text sizes, the page keeps its title and date.
+    /// Without a dish, and at the accessibility text sizes, the page keeps its title and date.
     private func page(lead: Bool) -> some View {
         let clearBar = lead && !scrolled
         return scroll(lead: lead)
-            .modifier(ClearTopEdge(clear: clearBar))
             .paperGround()
             .refreshable { await store.refresh() }
-            .navigationTitle(clearBar ? "" : "Azi")
-            .navigationBarTitleDisplayMode(lead ? .inline : .large)
+            .leadBar("Azi", lead: lead, scrolled: scrolled)
             .toolbar {
                 if clearBar && showsIdeas {
                     ToolbarItem(placement: .topBarLeading) {
@@ -56,9 +53,6 @@ struct RecipesHomeView: View {
                     ProfileBarButton()
                 }
             }
-            .toolbarBackground(clearBar ? .hidden : .automatic, for: .navigationBar)
-            .toolbarColorScheme(clearBar ? .dark : nil, for: .navigationBar)
-            .tint(clearBar ? Color.white : Theme.accent)
     }
 
     private func scroll(lead: Bool) -> some View {

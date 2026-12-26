@@ -178,3 +178,17 @@ struct DishDeck<Item: Identifiable, Card: View>: View where Item.ID == String {
         .accessibilityHidden(true)
     }
 }
+
+extension View {
+    /// The bar of a landing page whose pictures fill the top: white buttons on the picture, and the
+    /// title only once the picture is gone. Without pictures it is the usual large title.
+    func leadBar(_ title: String, lead: Bool, scrolled: Bool, accent: Color = Theme.accent) -> some View {
+        let clear = lead && !scrolled
+        return self.modifier(ClearTopEdge(clear: clear))
+            .navigationTitle(clear ? "" : title)
+            .navigationBarTitleDisplayMode(lead ? .inline : .large)
+            .toolbarBackground(clear ? .hidden : .automatic, for: .navigationBar)
+            .toolbarColorScheme(clear ? .dark : nil, for: .navigationBar)
+            .tint(clear ? Color.white : accent)
+    }
+}

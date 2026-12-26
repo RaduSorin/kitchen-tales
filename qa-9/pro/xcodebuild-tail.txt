@@ -1,0 +1,64 @@
+Command line invocation:
+    /Applications/Xcode_26.3.app/Contents/Developer/usr/bin/xcodebuild test-without-building -project KitchenTales.xcodeproj -scheme KitchenTalesQA -destination id=364BE462-64FB-4DF8-8207-68405537E436,arch=arm64 -derivedDataPath build/DerivedData -resultBundlePath build/QA-pro.xcresult -parallel-testing-enabled NO "-only-testing:KitchenTalesUITests/RecipesQATests/testR01d_PicturesChange"
+
+Writing result bundle at path:
+	/Users/runner/work/kitchen-tales/kitchen-tales/ios/build/QA-pro.xcresult
+
+2026-12-26 15:57:17.280748+0000 KitchenTalesUITests-Runner[24308:66955] [Default] Running tests...
+Test Suite 'Selected tests' started at 2026-12-26 15:57:42.851.
+Test Suite 'KitchenTalesUITests.xctest' started at 2026-12-26 15:57:42.852.
+Test Suite 'RecipesQATests' started at 2026-12-26 15:57:42.852.
+Test Case '-[KitchenTalesUITests.RecipesQATests testR01d_PicturesChange]' started.
+    t =     0.00s Start Test at 2026-12-26 15:57:42.853
+    t =     0.98s Set Up
+    t =     0.99s Open app.kitchentales.ios
+    t =     0.99s     Launch app.kitchentales.ios
+    t =    14.34s         Setting up automation session
+    t =    17.28s         Wait for app.kitchentales.ios to idle
+QA [R01d_PicturesChange] LAUNCH -demo YES -area recipes -tab home -kt-kid none
+    t =    24.81s Wait for app.kitchentales.ios to become Running Foreground
+    t =    26.85s Added attachment named 'R01d_PicturesChange-01-recipes-1'
+QA [R01d_PicturesChange] shot R01d_PicturesChange-01-recipes-1
+    t =    29.81s Added attachment named 'R01d_PicturesChange-02-recipes-2'
+QA [R01d_PicturesChange] shot R01d_PicturesChange-02-recipes-2
+    t =    32.67s Added attachment named 'R01d_PicturesChange-03-recipes-3'
+QA [R01d_PicturesChange] shot R01d_PicturesChange-03-recipes-3
+    t =    35.90s Added attachment named 'R01d_PicturesChange-04-recipes-4'
+QA [R01d_PicturesChange] shot R01d_PicturesChange-04-recipes-4
+    t =    38.85s Added attachment named 'R01d_PicturesChange-05-recipes-5'
+QA [R01d_PicturesChange] shot R01d_PicturesChange-05-recipes-5
+    t =    41.38s Open app.kitchentales.ios
+    t =    41.38s     Launch app.kitchentales.ios
+    t =    41.38s         Terminate app.kitchentales.ios:24995
+    t =    76.60s         Setting up automation session
+    t =    79.99s         Wait for app.kitchentales.ios to idle
+QA [R01d_PicturesChange] LAUNCH -demo YES -area stories -tab home -kt-kid none
+    t =    90.12s Wait for app.kitchentales.ios to become Running Foreground
+    t =    91.98s Added attachment named 'R01d_PicturesChange-06-stories-1'
+QA [R01d_PicturesChange] shot R01d_PicturesChange-06-stories-1
+    t =    94.90s Added attachment named 'R01d_PicturesChange-07-stories-2'
+QA [R01d_PicturesChange] shot R01d_PicturesChange-07-stories-2
+    t =    97.83s Added attachment named 'R01d_PicturesChange-08-stories-3'
+QA [R01d_PicturesChange] shot R01d_PicturesChange-08-stories-3
+    t =   100.71s Added attachment named 'R01d_PicturesChange-09-stories-4'
+QA [R01d_PicturesChange] shot R01d_PicturesChange-09-stories-4
+    t =   103.56s Added attachment named 'R01d_PicturesChange-10-stories-5'
+QA [R01d_PicturesChange] shot R01d_PicturesChange-10-stories-5
+    t =   106.08s Tear Down
+Test Case '-[KitchenTalesUITests.RecipesQATests testR01d_PicturesChange]' passed (108.960 seconds).
+Test Suite 'RecipesQATests' passed at 2026-12-26 15:59:31.817.
+	 Executed 1 test, with 0 failures (0 unexpected) in 108.960 (108.965) seconds
+Test Suite 'KitchenTalesUITests.xctest' passed at 2026-12-26 15:59:31.817.
+	 Executed 1 test, with 0 failures (0 unexpected) in 108.960 (108.966) seconds
+Test Suite 'Selected tests' passed at 2026-12-26 15:59:31.818.
+	 Executed 1 test, with 0 failures (0 unexpected) in 108.960 (108.967) seconds
+2026-12-26 15:59:35.538 xcodebuild[13987:40834] [MT] IDETestOperationsObserverDebug: 383.252 elapsed -- Testing started completed.
+2026-12-26 15:59:35.538 xcodebuild[13987:40834] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-26 15:59:35.538 xcodebuild[13987:40834] [MT] IDETestOperationsObserverDebug: 383.252 sec, +383.252 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/runner/work/kitchen-tales/kitchen-tales/ios/build/QA-pro.xcresult
+
+** TEST EXECUTE SUCCEEDED **
+
+Testing started

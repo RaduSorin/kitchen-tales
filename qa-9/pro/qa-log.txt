@@ -1,0 +1,12 @@
+[R01d_PicturesChange] LAUNCH -demo YES -area recipes -tab home -kt-kid none
+[R01d_PicturesChange] shot R01d_PicturesChange-01-recipes-1
+[R01d_PicturesChange] shot R01d_PicturesChange-02-recipes-2
+[R01d_PicturesChange] shot R01d_PicturesChange-03-recipes-3
+[R01d_PicturesChange] shot R01d_PicturesChange-04-recipes-4
+[R01d_PicturesChange] shot R01d_PicturesChange-05-recipes-5
+[R01d_PicturesChange] LAUNCH -demo YES -area stories -tab home -kt-kid none
+[R01d_PicturesChange] shot R01d_PicturesChange-06-stories-1
+[R01d_PicturesChange] shot R01d_PicturesChange-07-stories-2
+[R01d_PicturesChange] shot R01d_PicturesChange-08-stories-3
+[R01d_PicturesChange] shot R01d_PicturesChange-09-stories-4
+[R01d_PicturesChange] shot R01d_PicturesChange-10-stories-5

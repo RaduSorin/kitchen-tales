@@ -1,0 +1,303 @@
+Command line invocation:
+    /Applications/Xcode_26.3.app/Contents/Developer/usr/bin/xcodebuild test-without-building -project KitchenTales.xcodeproj -scheme KitchenTalesQA -destination id=364BE462-64FB-4DF8-8207-68405537E436,arch=arm64 -derivedDataPath build/DerivedData -resultBundlePath build/QA-pro.xcresult -parallel-testing-enabled NO "-only-testing:KitchenTalesUITests/RecipesQATests/testR02d_TabBarReturns"
+
+Writing result bundle at path:
+	/Users/runner/work/kitchen-tales/kitchen-tales/ios/build/QA-pro.xcresult
+
+2026-12-26 15:54:09.055527+0000 KitchenTalesUITests-Runner[14361:42974] [Default] Running tests...
+    t =      nans Interface orientation changed to Portrait
+Test Suite 'Selected tests' started at 2026-12-26 15:54:17.606.
+Test Suite 'KitchenTalesUITests.xctest' started at 2026-12-26 15:54:17.606.
+Test Suite 'RecipesQATests' started at 2026-12-26 15:54:17.607.
+Test Case '-[KitchenTalesUITests.RecipesQATests testR02d_TabBarReturns]' started.
+    t =     0.00s Start Test at 2026-12-26 15:54:17.608
+    t =     0.88s Set Up
+    t =     0.90s Open app.kitchentales.ios
+    t =     0.90s     Launch app.kitchentales.ios
+    t =    15.07s         Setting up automation session
+    t =    17.01s         Wait for app.kitchentales.ios to idle
+QA [R02d_TabBarReturns] LAUNCH -demo YES -area recipes -tab recipes -kt-kid none
+    t =    21.51s Wait for app.kitchentales.ios to become Running Foreground
+    t =    23.02s Waiting 4.0s for Any (First Match) to exist
+    t =    24.07s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    24.07s         Checking existence of `Any (First Match)`
+    t =    24.32s Checking existence of `Any (First Match)`
+    t =    24.59s Find the Any (First Match)
+    t =    24.89s Find the "Ciorbă de perișoare, 1 h 30" Button
+    t =    25.07s Find the "Ciorbă de perișoare, 1 h 30" Button
+    t =    25.23s Checking existence of `"Ciorbă de perișoare, 1 h 30" Button`
+    t =    25.33s Find the "Ciorbă de perișoare, 1 h 30" Button
+    t =    25.48s Tap "Ciorbă de perișoare, 1 h 30" Button
+    t =    25.48s     Wait for app.kitchentales.ios to idle
+    t =    25.49s     Find the "Ciorbă de perișoare, 1 h 30" Button
+    t =    25.63s     Check for interrupting elements affecting "Ciorbă de perișoare, 1 h 30" Button
+    t =    25.89s     Synthesize event
+    t =    26.31s     Wait for app.kitchentales.ios to idle
+QA [R02d_TabBarReturns] tap  'Ciorbă de perișoare'
+    t =    28.76s Checking existence of `TabBar (First Match)`
+QA [R02d_TabBarReturns] ok   the tab bar is hidden on the recipe page
+    t =    28.97s Get all elements bound by index for: Elements matching predicate 'label == "Înapoi" OR identifier == "Înapoi"'
+    t =    29.09s Get all elements bound by index for: Elements matching predicate 'label == "Back" OR identifier == "Back"'
+    t =    29.18s Get all elements bound by index for: Elements matching predicate 'label == "chevron.left" OR identifier == "chevron.left"'
+    t =    29.29s Get all elements bound by index for: Elements matching predicate 'label == "Go back" OR identifier == "Go back"'
+    t =    29.40s Get all elements bound by index for: Elements matching predicate 'label == "Renunță" OR identifier == "Renunță"'
+    t =    29.51s Checking existence of `Button (First Match)`
+    t =    29.54s Find the Button (First Match)
+    t =    29.62s Tap "BackButton" Button
+    t =    29.62s     Wait for app.kitchentales.ios to idle
+    t =    29.62s     Find the "BackButton" Button
+    t =    29.68s     Check for interrupting elements affecting "BackButton" Button
+    t =    29.76s     Synthesize event
+    t =    30.11s     Wait for app.kitchentales.ios to idle
+QA [R02d_TabBarReturns] back via nav bar
+    t =    31.88s Checking existence of `TabBar (First Match)`
+    t =    31.92s Get all elements bound by index for: Descendants matching type Button
+    t =    31.96s Find the Button (Element at index 0)
+QA [R02d_TabBarReturns] ok   the tab bar is there after the back button
+    t =    32.35s Added attachment named 'R02d_TabBarReturns-01-tab-bar-after-back'
+QA [R02d_TabBarReturns] shot R02d_TabBarReturns-01-tab-bar-after-back
+    t =    32.35s Waiting 4.0s for Any (First Match) to exist
+    t =    33.40s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    33.40s         Checking existence of `Any (First Match)`
+    t =    33.50s Checking existence of `Any (First Match)`
+    t =    33.58s Find the Any (First Match)
+    t =    33.69s Find the "Ciorbă de perișoare, 1 h 30" Button
+    t =    33.79s Find the "Ciorbă de perișoare, 1 h 30" Button
+    t =    33.88s Checking existence of `"Ciorbă de perișoare, 1 h 30" Button`
+    t =    33.96s Find the "Ciorbă de perișoare, 1 h 30" Button
+    t =    34.12s Tap "Ciorbă de perișoare, 1 h 30" Button
+    t =    34.12s     Wait for app.kitchentales.ios to idle
+    t =    34.12s     Find the "Ciorbă de perișoare, 1 h 30" Button
+    t =    34.22s     Check for interrupting elements affecting "Ciorbă de perișoare, 1 h 30" Button
+    t =    34.32s     Synthesize event
+    t =    34.62s     Wait for app.kitchentales.ios to idle
+QA [R02d_TabBarReturns] tap  'Ciorbă de perișoare'
+    t =    37.53s Press Target Application 'app.kitchentales.ios'[0.00, 0.50] for 0.1 seconds, then drag to Target Application 'app.kitchentales.ios'[0.90, 0.50] with velocity of 500.00 pixels per second, and then hold for 0.0 seconds 
+    t =    37.53s     Wait for app.kitchentales.ios to idle
+    t =    37.53s     Find the Target Application 'app.kitchentales.ios'
+    t =    37.61s     Check for interrupting elements affecting "Bucătăria" Application
+    t =    37.66s     Synthesize event
+    t =    37.67s         Find the Target Application 'app.kitchentales.ios'
+    t =    37.72s         Find the Target Application 'app.kitchentales.ios'
+    t =    37.76s         Find the Target Application 'app.kitchentales.ios'
+    t =    37.83s         Find the Target Application 'app.kitchentales.ios'
+    t =    37.88s         Find the Target Application 'app.kitchentales.ios'
+    t =    38.96s     Wait for app.kitchentales.ios to idle
+    t =    41.52s Checking existence of `TabBar (First Match)`
+    t =    41.53s Get all elements bound by index for: Descendants matching type Button
+    t =    41.55s Find the Button (Element at index 0)
+QA [R02d_TabBarReturns] ok   the tab bar is there after the edge swipe
+    t =    41.59s Waiting 4.0s for Any (First Match) to exist
+    t =    42.62s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =    42.62s         Checking existence of `Any (First Match)`
+    t =    42.86s Checking existence of `Any (First Match)`
+    t =    42.99s Find the Any (First Match)
+    t =    43.30s Find the "Ciorbă de perișoare, 1 h 30" Button
+    t =    43.56s Find the "Ciorbă de perișoare, 1 h 30" Button
+    t =    43.70s Checking existence of `"Ciorbă de perișoare, 1 h 30" Button`
+    t =    43.81s Find the "Ciorbă de perișoare, 1 h 30" Button
+    t =    43.98s Tap "Ciorbă de perișoare, 1 h 30" Button
+    t =    43.98s     Wait for app.kitchentales.ios to idle
+    t =    43.98s     Find the "Ciorbă de perișoare, 1 h 30" Button
+    t =    44.09s     Check for interrupting elements affecting "Ciorbă de perișoare, 1 h 30" Button
+    t =    44.20s     Synthesize event
+    t =    44.53s     Wait for app.kitchentales.ios to idle
+QA [R02d_TabBarReturns] tap  'Ciorbă de perișoare'
+    t =    47.29s Press Target Application 'app.kitchentales.ios'[0.50, 0.25] for 0.1 seconds, then drag to Target Application 'app.kitchentales.ios'[0.50, 0.90] with velocity of 500.00 pixels per second, and then hold for 0.0 seconds 
+    t =    47.29s     Wait for app.kitchentales.ios to idle
+    t =    47.30s     Find the Target Application 'app.kitchentales.ios'
+    t =    47.44s     Check for interrupting elements affecting "Bucătăria" Application
+    t =    47.51s     Synthesize event
+    t =    47.52s         Find the Target Application 'app.kitchentales.ios'
+    t =    47.57s         Find the Target Application 'app.kitchentales.ios'
+    t =    47.66s         Find the Target Application 'app.kitchentales.ios'
+    t =    47.71s         Find the Target Application 'app.kitchentales.ios'
+    t =    47.77s         Find the Target Application 'app.kitchentales.ios'
+    t =    49.26s     Wait for app.kitchentales.ios to idle
+    t =    51.80s Checking existence of `TabBar (First Match)`
+    t =    51.86s Get all elements bound by index for: Descendants matching type Button
+    t =    51.89s Find the Button (Element at index 0)
+QA [R02d_TabBarReturns] ok   the tab bar is there after dragging the page down
+    t =    52.28s Added attachment named 'R02d_TabBarReturns-02-tab-bar-after-drag'
+QA [R02d_TabBarReturns] shot R02d_TabBarReturns-02-tab-bar-after-drag
+    t =    52.29s Swipe up Target Application 'app.kitchentales.ios'
+    t =    52.29s     Wait for app.kitchentales.ios to idle
+    t =    52.29s     Find the Target Application 'app.kitchentales.ios'
+    t =    52.44s     Check for interrupting elements affecting "Bucătăria" Application
+    t =    52.55s     Synthesize event
+    t =    53.00s     Wait for app.kitchentales.ios to idle
+    t =    55.35s Get all elements bound by index for: Descendants matching type Button
+    t =    55.48s Find the Button (Element at index 0)
+    t =    55.58s Find the "Azi" Button
+    t =    55.64s Find the Button (Element at index 1)
+    t =    55.71s Find the "Rețete" Button
+    t =    55.81s Find the Button (Element at index 2)
+    t =    56.01s Find the "Povești" Button
+    t =    56.10s Find the Button (Element at index 3)
+    t =    56.24s Find the "Vizualizare: Grilă" Button
+    t =    56.33s Find the Button (Element at index 4)
+    t =    56.48s Find the "plus" Button
+    t =    56.57s Find the Button (Element at index 5)
+    t =    56.82s Find the Button at {{288.7, 66.0}, {39.7, 36.0}}
+    t =    56.90s Find the Button (Element at index 6)
+    t =    56.96s Find the Button (Element at index 7)
+    t =    57.05s Find the Button (Element at index 8)
+    t =    57.16s Find the Button (Element at index 9)
+    t =    57.22s Find the Button (Element at index 10)
+    t =    57.28s Find the Button (Element at index 11)
+    t =    57.36s Find the Button (Element at index 12)
+    t =    57.47s Find the "Chifle de casă, 40 min" Button
+    t =    57.60s Find the "Chifle de casă, 40 min" Button
+    t =    57.70s Find the Button (Element at index 13)
+    t =    57.96s Find the Button (Element at index 14)
+    t =    58.06s Find the "Ciorbă de perișoare, 1 h 30" Button
+    t =    58.15s Find the "Ciorbă de perișoare, 1 h 30" Button
+    t =    58.23s Find the Button (Element at index 15)
+    t =    58.49s Find the Button (Element at index 16)
+    t =    58.59s Find the "Plăcinta Anei, 45 min" Button
+    t =    58.67s Find the "Plăcinta Anei, 45 min" Button
+    t =    58.74s Find the Button (Element at index 17)
+    t =    58.82s Find the "heart" Button
+    t =    58.87s Find the Button (Element at index 18)
+    t =    58.95s Find the "Roșii umplute, 1 h" Button
+    t =    59.03s Find the "Roșii umplute, 1 h" Button
+    t =    59.09s Find the Button (Element at index 19)
+    t =    59.17s Find the "heart" Button
+    t =    59.24s Find the Button (Element at index 20)
+    t =    59.38s Find the "Suc de portocale, 5 min" Button
+    t =    59.52s Find the "Suc de portocale, 5 min" Button
+    t =    59.61s Find the Button (Element at index 21)
+    t =    59.72s Find the "heart" Button
+    t =    59.83s Find the Button (Element at index 22)
+    t =    59.95s Find the "Supă cremă de cartofi, 40 min" Button
+    t =    60.07s Find the "Supă cremă de cartofi, 40 min" Button
+    t =    60.17s Find the Button (Element at index 23)
+    t =    60.25s Find the "heart" Button
+    t =    60.32s Find the Button (Element at index 24)
+    t =    60.42s Find the Button (Element at index 25)
+    t =    60.52s Find the Button (Element at index 26)
+    t =    60.60s Find the Button (Element at index 27)
+    t =    60.74s Find the Button (Element at index 28)
+    t =    60.84s Find the Button (Element at index 29)
+    t =    60.93s Find the Button (Element at index 30)
+    t =    61.02s Find the Button (Element at index 31)
+    t =    61.10s Tap "Chifle de casă, 40 min" Button
+    t =    61.10s     Wait for app.kitchentales.ios to idle
+    t =    61.11s     Find the "Chifle de casă, 40 min" Button
+    t =    61.18s     Check for interrupting elements affecting "Chifle de casă, 40 min" Button
+    t =    61.27s     Synthesize event
+    t =    61.59s     Wait for app.kitchentales.ios to idle
+    t =    64.17s Get all elements bound by index for: Elements matching predicate 'label == "Înapoi" OR identifier == "Înapoi"'
+    t =    64.33s Get all elements bound by index for: Elements matching predicate 'label == "Back" OR identifier == "Back"'
+    t =    64.40s Get all elements bound by index for: Elements matching predicate 'label == "chevron.left" OR identifier == "chevron.left"'
+    t =    64.48s Get all elements bound by index for: Elements matching predicate 'label == "Go back" OR identifier == "Go back"'
+    t =    64.55s Get all elements bound by index for: Elements matching predicate 'label == "Renunță" OR identifier == "Renunță"'
+    t =    64.61s Checking existence of `Button (First Match)`
+    t =    64.67s Find the Button (First Match)
+    t =    64.76s Tap "BackButton" Button
+    t =    64.76s     Wait for app.kitchentales.ios to idle
+    t =    64.77s     Find the "BackButton" Button
+    t =    64.94s     Check for interrupting elements affecting "BackButton" Button
+    t =    65.00s     Synthesize event
+    t =    65.32s     Wait for app.kitchentales.ios to idle
+QA [R02d_TabBarReturns] back via nav bar
+    t =    68.58s Checking existence of `TabBar (First Match)`
+    t =    68.61s Get all elements bound by index for: Descendants matching type Button
+    t =    68.63s Find the Button (Element at index 0)
+QA [R02d_TabBarReturns] ok   the tab bar is there back in a scrolled list
+    t =    69.00s Added attachment named 'R02d_TabBarReturns-03-tab-bar-scrolled-list'
+QA [R02d_TabBarReturns] shot R02d_TabBarReturns-03-tab-bar-scrolled-list
+    t =    69.00s Open app.kitchentales.ios
+    t =    69.01s     Launch app.kitchentales.ios
+    t =    69.01s         Terminate app.kitchentales.ios:15005
+    t =    72.05s         Setting up automation session
+    t =    74.83s         Wait for app.kitchentales.ios to idle
+QA [R02d_TabBarReturns] LAUNCH -demo YES -area recipes -tab home -kt-kid none
+    t =    78.25s Wait for app.kitchentales.ios to become Running Foreground
+    t =    79.75s Tap Target Application 'app.kitchentales.ios'[0.50, 0.30]
+    t =    79.76s     Wait for app.kitchentales.ios to idle
+    t =    79.76s     Find the Target Application 'app.kitchentales.ios'
+    t =    79.91s     Check for interrupting elements affecting "Bucătăria" Application
+    t =    80.01s     Synthesize event
+    t =    80.01s         Find the Target Application 'app.kitchentales.ios'
+    t =    80.09s         Find the Target Application 'app.kitchentales.ios'
+    t =    80.40s         Find the Target Application 'app.kitchentales.ios'
+    t =    80.75s     Wait for app.kitchentales.ios to idle
+    t =    83.01s Added attachment named 'R02d_TabBarReturns-04-recipe-from-azi'
+QA [R02d_TabBarReturns] shot R02d_TabBarReturns-04-recipe-from-azi
+    t =    83.02s Checking existence of `TabBar (First Match)`
+QA [R02d_TabBarReturns] ok   the tab bar is hidden on the recipe opened from Azi
+    t =    83.27s Get all elements bound by index for: Elements matching predicate 'label == "Înapoi" OR identifier == "Înapoi"'
+    t =    83.40s Checking existence of `Button (Element at index 0)`
+    t =    83.48s Find the Button (Element at index 0)
+    t =    83.65s Checking existence of `"BackButton" Button`
+    t =    83.72s Find the "BackButton" Button
+    t =    83.81s Find the "BackButton" Button
+    t =    83.90s Tap "BackButton" Button
+    t =    83.90s     Wait for app.kitchentales.ios to idle
+    t =    83.90s     Find the "BackButton" Button
+    t =    83.97s     Check for interrupting elements affecting "BackButton" Button
+    t =    84.07s     Synthesize event
+    t =    85.02s     Wait for app.kitchentales.ios to idle
+QA [R02d_TabBarReturns] back via 'Înapoi'
+    t =    87.08s Checking existence of `TabBar (First Match)`
+    t =    87.11s Get all elements bound by index for: Descendants matching type Button
+    t =    87.13s Find the Button (Element at index 0)
+QA [R02d_TabBarReturns] ok   the tab bar is there back on Azi
+    t =    87.48s Added attachment named 'R02d_TabBarReturns-05-tab-bar-azi'
+QA [R02d_TabBarReturns] shot R02d_TabBarReturns-05-tab-bar-azi
+    t =    87.50s Open app.kitchentales.ios
+    t =    87.50s     Launch app.kitchentales.ios
+    t =    87.50s         Terminate app.kitchentales.ios:17644
+    t =   106.47s         Setting up automation session
+    t =   112.38s         Wait for app.kitchentales.ios to idle
+QA [R02d_TabBarReturns] LAUNCH -demo YES -area stories -tab home -kt-kid none
+    t =   116.58s Wait for app.kitchentales.ios to become Running Foreground
+    t =   118.34s Added attachment named 'R02d_TabBarReturns-06-stories-top'
+QA [R02d_TabBarReturns] shot R02d_TabBarReturns-06-stories-top
+    t =   118.35s Tap Target Application 'app.kitchentales.ios'[0.50, 0.25]
+    t =   118.36s     Wait for app.kitchentales.ios to idle
+    t =   118.36s     Find the Target Application 'app.kitchentales.ios'
+    t =   118.61s     Check for interrupting elements affecting "Bucătăria" Application
+    t =   118.78s     Synthesize event
+    t =   118.78s         Find the Target Application 'app.kitchentales.ios'
+    t =   118.87s         Find the Target Application 'app.kitchentales.ios'
+    t =   118.97s         Find the Target Application 'app.kitchentales.ios'
+    t =   119.36s     Wait for app.kitchentales.ios to idle
+    t =   121.73s Added attachment named 'R02d_TabBarReturns-07-story-from-top'
+QA [R02d_TabBarReturns] shot R02d_TabBarReturns-07-story-from-top
+    t =   121.74s Get all elements bound by index for: Elements matching predicate 'label == "Înapoi" OR identifier == "Înapoi"'
+    t =   122.01s Checking existence of `Button (Element at index 0)`
+    t =   122.13s Find the Button (Element at index 0)
+    t =   122.32s Checking existence of `"BackButton" Button`
+    t =   122.37s Find the "BackButton" Button
+    t =   122.44s Find the "BackButton" Button
+    t =   122.50s Tap "BackButton" Button
+    t =   122.50s     Wait for app.kitchentales.ios to idle
+    t =   122.50s     Find the "BackButton" Button
+    t =   122.56s     Check for interrupting elements affecting "BackButton" Button
+    t =   122.63s     Synthesize event
+    t =   122.94s     Wait for app.kitchentales.ios to idle
+QA [R02d_TabBarReturns] back via 'Înapoi'
+    t =   125.61s Checking existence of `TabBar (First Match)`
+    t =   125.64s Get all elements bound by index for: Descendants matching type Button
+    t =   125.68s Find the Button (Element at index 0)
+QA [R02d_TabBarReturns] ok   the tab bar is there back on Povești
+    t =   125.77s Tear Down
+Test Case '-[KitchenTalesUITests.RecipesQATests testR02d_TabBarReturns]' passed (126.503 seconds).
+Test Suite 'RecipesQATests' passed at 2026-12-26 15:56:24.111.
+	 Executed 1 test, with 0 failures (0 unexpected) in 126.503 (126.505) seconds
+Test Suite 'KitchenTalesUITests.xctest' passed at 2026-12-26 15:56:24.114.
+	 Executed 1 test, with 0 failures (0 unexpected) in 126.503 (126.507) seconds
+Test Suite 'Selected tests' passed at 2026-12-26 15:56:24.114.
+	 Executed 1 test, with 0 failures (0 unexpected) in 126.503 (126.509) seconds
+2026-12-26 15:56:25.946 xcodebuild[12494:38188] [MT] IDETestOperationsObserverDebug: 164.706 elapsed -- Testing started completed.
+2026-12-26 15:56:25.946 xcodebuild[12494:38188] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-26 15:56:25.947 xcodebuild[12494:38188] [MT] IDETestOperationsObserverDebug: 164.706 sec, +164.706 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/runner/work/kitchen-tales/kitchen-tales/ios/build/QA-pro.xcresult
+
+** TEST EXECUTE SUCCEEDED **
+
+Testing started

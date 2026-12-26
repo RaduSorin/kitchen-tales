@@ -1,0 +1,26 @@
+QA [R02d_TabBarReturns] LAUNCH -demo YES -area recipes -tab recipes -kt-kid none
+QA [R02d_TabBarReturns] tap  'Ciorbă de perișoare'
+QA [R02d_TabBarReturns] ok   the tab bar is hidden on the recipe page
+QA [R02d_TabBarReturns] back via nav bar
+QA [R02d_TabBarReturns] ok   the tab bar is there after the back button
+QA [R02d_TabBarReturns] shot R02d_TabBarReturns-01-tab-bar-after-back
+QA [R02d_TabBarReturns] tap  'Ciorbă de perișoare'
+QA [R02d_TabBarReturns] ok   the tab bar is there after the edge swipe
+QA [R02d_TabBarReturns] tap  'Ciorbă de perișoare'
+QA [R02d_TabBarReturns] ok   the tab bar is there after dragging the page down
+QA [R02d_TabBarReturns] shot R02d_TabBarReturns-02-tab-bar-after-drag
+QA [R02d_TabBarReturns] back via nav bar
+QA [R02d_TabBarReturns] ok   the tab bar is there back in a scrolled list
+QA [R02d_TabBarReturns] shot R02d_TabBarReturns-03-tab-bar-scrolled-list
+QA [R02d_TabBarReturns] LAUNCH -demo YES -area recipes -tab home -kt-kid none
+QA [R02d_TabBarReturns] shot R02d_TabBarReturns-04-recipe-from-azi
+QA [R02d_TabBarReturns] ok   the tab bar is hidden on the recipe opened from Azi
+QA [R02d_TabBarReturns] back via 'Înapoi'
+QA [R02d_TabBarReturns] ok   the tab bar is there back on Azi
+QA [R02d_TabBarReturns] shot R02d_TabBarReturns-05-tab-bar-azi
+QA [R02d_TabBarReturns] LAUNCH -demo YES -area stories -tab home -kt-kid none
+QA [R02d_TabBarReturns] shot R02d_TabBarReturns-06-stories-top
+QA [R02d_TabBarReturns] shot R02d_TabBarReturns-07-story-from-top
+QA [R02d_TabBarReturns] back via 'Înapoi'
+QA [R02d_TabBarReturns] ok   the tab bar is there back on Povești
+Test Case '-[KitchenTalesUITests.RecipesQATests testR02d_TabBarReturns]' passed (126.503 seconds).

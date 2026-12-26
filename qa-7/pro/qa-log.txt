@@ -1,0 +1,25 @@
+[R02d_TabBarReturns] LAUNCH -demo YES -area recipes -tab recipes -kt-kid none
+[R02d_TabBarReturns] tap  'Ciorbă de perișoare'
+[R02d_TabBarReturns] ok   the tab bar is hidden on the recipe page
+[R02d_TabBarReturns] back via nav bar
+[R02d_TabBarReturns] ok   the tab bar is there after the back button
+[R02d_TabBarReturns] shot R02d_TabBarReturns-01-tab-bar-after-back
+[R02d_TabBarReturns] tap  'Ciorbă de perișoare'
+[R02d_TabBarReturns] ok   the tab bar is there after the edge swipe
+[R02d_TabBarReturns] tap  'Ciorbă de perișoare'
+[R02d_TabBarReturns] ok   the tab bar is there after dragging the page down
+[R02d_TabBarReturns] shot R02d_TabBarReturns-02-tab-bar-after-drag
+[R02d_TabBarReturns] back via nav bar
+[R02d_TabBarReturns] ok   the tab bar is there back in a scrolled list
+[R02d_TabBarReturns] shot R02d_TabBarReturns-03-tab-bar-scrolled-list
+[R02d_TabBarReturns] LAUNCH -demo YES -area recipes -tab home -kt-kid none
+[R02d_TabBarReturns] shot R02d_TabBarReturns-04-recipe-from-azi
+[R02d_TabBarReturns] ok   the tab bar is hidden on the recipe opened from Azi
+[R02d_TabBarReturns] back via 'Înapoi'
+[R02d_TabBarReturns] ok   the tab bar is there back on Azi
+[R02d_TabBarReturns] shot R02d_TabBarReturns-05-tab-bar-azi
+[R02d_TabBarReturns] LAUNCH -demo YES -area stories -tab home -kt-kid none
+[R02d_TabBarReturns] shot R02d_TabBarReturns-06-stories-top
+[R02d_TabBarReturns] shot R02d_TabBarReturns-07-story-from-top
+[R02d_TabBarReturns] back via 'Înapoi'
+[R02d_TabBarReturns] ok   the tab bar is there back on Povești

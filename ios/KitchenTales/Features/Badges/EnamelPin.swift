@@ -106,7 +106,8 @@ struct EnamelPin: View {
                 .compositingGroup().clipShape(Circle())
                 .saturation(saturation).opacity(opacity)
             } else {
-                art(saturation: saturation).opacity(opacity).blendMode(.multiply)
+                // Not every picture is square: it stays in the middle of a square place.
+                Color.clear.overlay { art(saturation: saturation).opacity(opacity).blendMode(.multiply) }
             }
         }
         .aspectRatio(1, contentMode: .fit)
@@ -129,7 +130,8 @@ extension View {
     /// A tapped pin's page grows from here. The mark sits behind the pin, because the pin blends into
     /// the paper and nothing may group it.
     func pinZoomSource(_ key: String) -> some View {
-        background { Color.clear.recipeZoomSource(key, cornerRadius: 42) }
+        // Not quite clear: a view that draws nothing may not count as a place to grow from.
+        background { Color.white.opacity(0.01).recipeZoomSource(key, cornerRadius: 42) }
     }
 }
 

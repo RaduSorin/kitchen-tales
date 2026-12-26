@@ -149,7 +149,7 @@ struct StoryDetailView: View {
                     .overlay { StoryCover(story: story, cornerRadius: 0) }
                     .clipped()
                     .overlay {
-                        LinearGradient(colors: [.black.opacity(0.55), .clear], startPoint: .top, endPoint: .center)
+                        LeadShade()
                     }
                     .accessibilityHidden(true)
                 details(story)

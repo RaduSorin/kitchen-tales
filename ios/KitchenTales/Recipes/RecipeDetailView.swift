@@ -108,7 +108,7 @@ struct RecipeDetailView: View {
                         .frame(maxWidth: .infinity)
                         .frame(height: tall)
                         .overlay {
-                            LinearGradient(colors: [.black.opacity(0.6), .clear], startPoint: .top, endPoint: .center)
+                            LeadShade()
                         }
                     details(r).familyPanel(.kitchen)
                 } else {

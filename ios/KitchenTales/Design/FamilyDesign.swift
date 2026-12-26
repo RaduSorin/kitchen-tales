@@ -86,6 +86,21 @@ private struct LeadBackdrop: ViewModifier {
     func body(content: Content) -> some View { content.padding(.top, -inset) }
 }
 
+/// Over a photo that reaches the top edge: dark enough under the clock that iOS writes it in white,
+/// gone by the middle of the picture.
+struct LeadShade: View {
+    private static let stops: [Gradient.Stop] = [
+        .init(color: .black.opacity(0.78), location: 0), .init(color: .black.opacity(0.55), location: 0.18),
+        .init(color: .clear, location: 0.6),
+    ]
+
+    var body: some View {
+        LinearGradient(stops: Self.stops, startPoint: .top, endPoint: .bottom)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+}
+
 /// Keep section headings aligned with the artwork, even when the action wraps below.
 struct FamilyHeading<Action: View>: View {
     let title: String

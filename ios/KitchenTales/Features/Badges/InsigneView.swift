@@ -23,6 +23,14 @@ enum PinPage: Identifiable {
     }
 }
 
+/// A badge and the pin its page grows from. The two travel together: a key kept apart is still the
+/// old one when the page is made, and the page then grows from the middle of the screen.
+private struct PinOpening: Identifiable {
+    let badge: Badge
+    let zoom: String
+    var id: String { zoom }
+}
+
 struct InsigneView: View {
     var standalone = false
     @Environment(\.dismiss) private var dismiss
@@ -30,10 +38,9 @@ struct InsigneView: View {
     @Environment(BadgeStore.self) private var badges
     @Environment(\.dynamicTypeSize) private var size
     @State private var page: PinPage?
-    @State private var open: Badge?
+    @State private var open: PinOpening?
     @State private var focus: Badge?
     @State private var launched = false
-    @State private var zoomKey: String?
     @State private var ringFilled = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private var palette: FamilyPalette { night ? .stories : .kitchen }
@@ -86,8 +93,8 @@ struct InsigneView: View {
         .tint(palette.accent)
         .fullScreenCover(item: $open, onDismiss: {
             if let focus { page = .book(focus.book) }
-        }) { badge in
-            BadgeSheet(badge: badge) { focus = badge }.recipeZoomPage(zoomKey)
+        }) { opening in
+            BadgeSheet(badge: opening.badge) { focus = opening.badge }.recipeZoomPage(opening.zoom)
         }
         .fullScreenCover(item: $page, onDismiss: { focus = nil }) { selected in
             PinGallery(page: selected, initial: focus).recipeZoomPage(selected.zoomKey)
@@ -103,8 +110,7 @@ struct InsigneView: View {
     }
 
     private func show(_ badge: Badge, from prefix: String) {
-        zoomKey = prefix + badge.id
-        open = badge
+        open = PinOpening(badge: badge, zoom: prefix + badge.id)
     }
 
     private var ring: some View {
@@ -251,6 +257,7 @@ struct PinGallery: View {
             }
             .scrollDismissesKeyboard(.immediately)
             .leadReachesTop()
+            .modifier(ClearTopEdge(clear: !scrolled))
             .paperGround(palette)
             .tint(palette.accent)
             .onScrollGeometryChange(for: Bool.self) { geometry in
@@ -332,7 +339,7 @@ struct PinGallery: View {
         .padding(.horizontal, 16).padding(.bottom, 44)
         .frame(maxWidth: .infinity, minHeight: 200, alignment: .bottomLeading)
         .background {
-            if let book { PinCover(book: book).leadBackdrop() }
+            if let book { PinCover(book: book).overlay { LeadShade() }.leadBackdrop() }
             else { palette.photoInk.leadBackdrop() }
         }
     }

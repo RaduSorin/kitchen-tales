@@ -149,7 +149,7 @@ struct RecipeEditorView: View {
                 .frame(height: EditorPicture.height(photo: hasPhoto))
                 .clipped()
                 .overlay {
-                    if hasPhoto { LinearGradient(colors: [.black.opacity(0.6), .clear], startPoint: .top, endPoint: .center) }
+                    if hasPhoto { LeadShade() }
                 }
                 .overlay(alignment: .bottomTrailing) {
                     pictureBadge

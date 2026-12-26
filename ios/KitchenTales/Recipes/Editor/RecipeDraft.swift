@@ -307,7 +307,25 @@ final class RecipeDraft {
         steps[i].text = text.prefix(1).uppercased() + text.dropFirst()
     }
 
-    func removeStep(_ id: UUID) { steps.removeAll { $0.id == id } }
+    /// The step deleted last and its place, while "Anulează" is offered.
+    struct RemovedStep: Equatable {
+        let step: Step
+        let index: Int
+    }
+    var removed: RemovedStep?
+
+    func removeStep(_ id: UUID) {
+        guard let i = steps.firstIndex(where: { $0.id == id }) else { return }
+        removed = RemovedStep(step: steps.remove(at: i), index: i)
+        if typingStep == id { typingStep = nil }
+    }
+
+    func restoreStep() {
+        guard let back = removed else { return }
+        steps.insert(back.step, at: min(back.index, steps.count))
+        openStep = back.step.id
+        removed = nil
+    }
 
     func moveStep(from: Int, to: Int) {
         guard from != to, steps.indices.contains(from), steps.indices.contains(to) else { return }

@@ -18,6 +18,29 @@ struct StoryRedesignTests {
         #expect(CreateStoryFlow.suggestedTitle(for: brief) == "Vulpița și licuriciul")
     }
 
+    @Test func ownPictureComesFirstAmongTheCovers() {
+        #expect(StoryCoverChoice.places(hasPicture: false, scenes: 3) == [0, 1, 2])
+        #expect(StoryCoverChoice.places(hasPicture: true, scenes: 2) == [StoryCoverChoice.picture, 0, 1])
+        #expect(StoryCoverChoice.name(0) == "Copertă desenată 1")
+    }
+
+    @Test func workshopPictureAlwaysCoversItsFrame() {
+        let sizes = [CGSize(width: 393, height: 276), CGSize(width: 393, height: 698), CGSize(width: 1024, height: 276)]
+        for size in sizes {
+            let frame = WorkshopFrame(width: size.width, height: size.height)
+            let right = frame.shift + frame.wide + 0.01
+            #expect(frame.tall >= size.height)
+            #expect(frame.shift <= 0)
+            #expect(right >= size.width)
+        }
+    }
+
+    @Test func waitingSaysForWhom() {
+        #expect(StoryWritingView.heading(child: "Ana", reading: false) == "Scriem povestea pentru Ana")
+        #expect(StoryWritingView.heading(child: "", reading: false) == "Scriem povestea")
+        #expect(StoryWritingView.heading(child: "Ana", reading: true) == "Pregătim lectura")
+    }
+
     @Test func excerptCutsAtAWord() {
         let text = String(repeating: "lampa fermecată ", count: 30)
         let cut = StoryDetailView.excerpt(text, limit: 40)

@@ -242,8 +242,11 @@ struct FamilySections<Item: Hashable>: View {
     let label: (Item) -> String
     let select: (Item) -> Void
     @Environment(\.dynamicTypeSize) private var size
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Namespace private var thumb
 
     var body: some View {
+        let slide: Animation? = reduceMotion ? nil : .spring(response: 0.32, dampingFraction: 0.85)
         let layout = size >= .xxLarge ? AnyLayout(VStackLayout(spacing: 4)) : AnyLayout(HStackLayout(spacing: 4))
         layout {
             ForEach(items, id: \.self) { item in
@@ -257,15 +260,33 @@ struct FamilySections<Item: Hashable>: View {
                         .foregroundStyle(palette.ink)
                         .padding(.horizontal, 4)
                         .frame(maxWidth: .infinity, minHeight: 44)
-                        .background(selected ? palette.surface : .clear, in: RoundedRectangle(cornerRadius: Theme.Radius.small))
+                        .background {
+                            if selected {
+                                RoundedRectangle(cornerRadius: Theme.Radius.small)
+                                    .fill(palette.surface)
+                                    .matchedGeometryEffect(id: "thumb", in: thumb)
+                            }
+                        }
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(PressableStyle())
                 .accessibilityAddTraits(selected ? .isSelected : [])
             }
         }
+        .animation(slide, value: selection)
         .padding(4)
         .background(palette.secondarySurface, in: RoundedRectangle(cornerRadius: Theme.Radius.card))
+    }
+}
+
+/// Behind a button that floats at the bottom: the page fades out instead of stopping at a bar.
+struct FamilyFade: View {
+    var palette: FamilyPalette = .kitchen
+
+    var body: some View {
+        LinearGradient(colors: [palette.paper.opacity(0), palette.paper], startPoint: .top, endPoint: .center)
+            .ignoresSafeArea(edges: .bottom)
+            .allowsHitTesting(false)
     }
 }
 

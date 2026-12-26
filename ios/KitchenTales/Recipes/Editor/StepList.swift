@@ -9,6 +9,7 @@ struct StepList: View {
     @State private var dragging: UUID?
     @State private var dragY: CGFloat = 0
     @State private var heights: [UUID: CGFloat] = [:]
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         let marks = draft.stepMarks
@@ -68,9 +69,13 @@ struct StepList: View {
                 if target != before { Haptics.select() }
             }
             .onEnded { _ in
-                if let from, let to = target { draft.moveStep(from: from, to: to) }
-                dragging = nil
-                dragY = 0
+                let place = from
+                let landing = target
+                withAnimation(reduceMotion ? nil : .spring(response: 0.34, dampingFraction: 0.86)) {
+                    if let place, let landing { draft.moveStep(from: place, to: landing) }
+                    dragging = nil
+                    dragY = 0
+                }
             }
     }
 }

@@ -77,7 +77,10 @@ Every screen uses the same few values (`Design/Theme.swift`, `AppFont.swift`, `F
   photos grow into their recipe (`recipeZoomSource`). With Reduce Motion these fade or jump.
 - Links set `zoomKey` on their label and the picture inside calls `zoomPicture`. A key is unique in the whole
   navigation stack, not only on its page. What a gesture removes or moves can be undone from the message
-  (`KitchenModel.say(_:undo:)`).
+  (`KitchenModel.say(_:undo:)`; the editor covers that message, so it has its own `StepUndoBar`).
+- Adding keeps one place: the ways to add a recipe open under their own row, the page shown while a recipe is
+  read (`RecipeReadingView`) is laid out like the editor, the editor like the recipe page, and the picture over a
+  new story grows to the whole screen while it is written (`StoryWorkshopPicture`).
 - SF Symbols for interface icons, `basket` for shopping, and the word "Dosar" for a story folder.
 
 ## Building on a Mac (optional)

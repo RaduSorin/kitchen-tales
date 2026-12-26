@@ -139,11 +139,7 @@ struct RecordStoryView: View {
 
     var body: some View {
         ScrollView {
-            if recorder.state == .recording || recorder.state == .paused || recorder.hasAudio {
-                recording
-            } else {
-                idle
-            }
+            recording
         }
         .defaultScrollAnchor(.center, for: .alignment)
         .storyPaper()
@@ -162,69 +158,19 @@ struct RecordStoryView: View {
         .interactiveDismissDisabled(recorder.hasAudio)
     }
 
-    /// Before the first word, like the web: the question, three tips, a quiet 0:00 and the gold mic.
-    private var idle: some View {
-        VStack(alignment: .leading, spacing: 24) {
-            StoryQuestion(kicker: "Citește tu", title: "Ia cartea și citește cu glas tare", text: nil)
-            VStack(alignment: .leading, spacing: 16) {
-                tip("mic", "Ține telefonul la o palmă de gură")
-                tip("pause", "Poți face pauză oricând și continui")
-                tip("text.alignleft", "Titlul și coperta le alegi la final")
-            }
-            .padding(16)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 16).fill(FamilyPalette.stories.surface))
-            .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(FamilyPalette.stories.ink.opacity(0.15)))
-            Spacer(minLength: 16)
-            VStack(spacing: 16) {
-                Text(clockTime(0))
-                    .font(.system(.largeTitle, design: .serif, weight: .semibold).monospacedDigit())
-                    .foregroundStyle(FamilyPalette.stories.muted)
-                Button {
-                    Task { await recorder.start() }
-                } label: {
-                    ZStack {
-                        Circle().strokeBorder(FamilyPalette.stories.accent.opacity(0.35), lineWidth: 2)
-                        Circle().fill(FamilyPalette.stories.accent.opacity(0.12)).padding(16)
-                        Circle().fill(FamilyPalette.stories.accent).frame(width: 64, height: 64)
-                            .softShadow()
-                        Image(systemName: "mic.fill")
-                            .font(.system(size: 26, weight: .semibold))
-                            .foregroundStyle(FamilyPalette.stories.onAccent)
-                    }
-                    .frame(width: 116, height: 116)
-                }
-                .buttonStyle(PressableStyle())
-                .accessibilityLabel("Începe înregistrarea")
-                Text("Începe")
-                    .font(.system(.subheadline, weight: .bold))
-                    .foregroundStyle(FamilyPalette.stories.accent)
-                    .accessibilityHidden(true)
-                if recorder.state == .denied || recorder.state == .failed {
-                    Text(status).font(.ktFootnote).foregroundStyle(Theme.danger).multilineTextAlignment(.center)
-                }
-            }
-            .frame(maxWidth: .infinity)
-            Spacer(minLength: 24)
-        }
-        .foregroundStyle(FamilyPalette.stories.ink)
-        .padding(.horizontal, 16)
-        .padding(.top, 8)
-    }
+    private var started: Bool { recorder.state == .recording || recorder.state == .paused }
+    private var failed: Bool { recorder.state == .denied || recorder.state == .failed }
 
-    private func tip(_ symbol: String, _ text: String) -> some View {
-        HStack(spacing: 16) {
-            Image(systemName: symbol)
-                .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(FamilyPalette.stories.accent)
-                .frame(width: 22)
-            Text(text).font(.ktCallout).foregroundStyle(FamilyPalette.stories.ink.opacity(0.85))
-        }
-    }
-
+    /// The same page before and after the first word: the red button turns into the stop square,
+    /// with pause and "Gata" coming out beside it.
     private var recording: some View {
         VStack(spacing: FamilyLayout.section) {
-            Text(status).font(.headline).foregroundStyle(FamilyPalette.stories.muted)
+            Text(status)
+                .font(started ? .headline : .ktTitle)
+                .foregroundStyle(failed ? Theme.danger : started ? FamilyPalette.stories.muted : FamilyPalette.stories.ink)
+                .multilineTextAlignment(.center)
+                .accessibilityAddTraits(.isHeader)
+                .padding(.horizontal, FamilyLayout.gutter)
             Text(clockTime(recorder.elapsed))
                 .font(.system(size: 60, weight: .semibold, design: .rounded).monospacedDigit())
                 .lineLimit(1).minimumScaleFactor(0.55)
@@ -234,7 +180,7 @@ struct RecordStoryView: View {
                 .frame(height: 88)
                 .padding(.horizontal, FamilyLayout.gutter)
             controls
-            Text("Ține telefonul aproape, pe masă sau în mână.")
+            Text("Ține telefonul la o palmă de gură. Poți face pauză oricând, iar titlul și coperta le alegi la final.")
                 .font(.ktCallout).foregroundStyle(FamilyPalette.stories.muted)
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, FamilyLayout.gutter)
@@ -245,7 +191,7 @@ struct RecordStoryView: View {
 
     private var status: String {
         switch recorder.state {
-        case .idle: recorder.hasAudio ? "Gata" : "Apasă butonul roșu și începe să citești"
+        case .idle: recorder.hasAudio ? "Gata" : "Ia cartea și citește cu glas tare"
         case .recording: "Se înregistrează"
         case .paused: "Pauză"
         case .denied: "Aplicația nu are voie la microfon. Dă-i voie din Configurări."
@@ -254,13 +200,14 @@ struct RecordStoryView: View {
     }
 
     private var controls: some View {
-        let started = recorder.state == .recording || recorder.state == .paused
         let layout = size.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 16)) : AnyLayout(HStackLayout(spacing: 24))
         return layout {
             RoundControl(symbol: recorder.state == .paused ? "play.fill" : "pause.fill", caption: recorder.state == .paused ? "Reia" : "Pauză") {
                 recorder.togglePause()
             }
             .opacity(started ? 1 : 0)
+            .scaleEffect(started ? 1 : 0.7)
+            .animation(.snappy, value: started)
             .disabled(!started)
             .accessibilityHidden(!started)
             Button {
@@ -276,7 +223,7 @@ struct RecordStoryView: View {
                 .frame(width: 84, height: 84)
                 .animation(.snappy, value: started)
             }
-            .accessibilityLabel(started ? "Oprește și salvează" : "Înregistrează")
+            .accessibilityLabel(started ? "Oprește și salvează" : "Începe înregistrarea")
             RoundControl(symbol: "checkmark", caption: "Gata", tint: FamilyPalette.stories.accent) { save() }
                 .opacity(started && recorder.hasAudio ? 1 : 0)
                 .disabled(!(started && recorder.hasAudio))

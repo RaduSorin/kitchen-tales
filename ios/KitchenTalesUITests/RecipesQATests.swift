@@ -614,7 +614,7 @@ final class RecipesQATests: QABase {
         if tap("Ingrediente", .button, pick: .highest) {
             shot("editor-ingredients-tab")
             dumpTree("editor-ingredients")
-            let field = app.textViews.firstMatch.exists ? app.textViews.firstMatch : app.textFields.element(boundBy: 0)
+            let field = app.textViews["Ingrediente"]
             field.tap()
             field.typeText("3 ouă\n1 lingură unt\nsare")
             shot("editor-ingredients-typed")
@@ -625,16 +625,14 @@ final class RecipesQATests: QABase {
             tap("Adaugă un pas", .any, exact: false)
             settle()
             dumpTree("editor-steps-one")
-            let first = app.textViews.firstMatch.exists ? app.textViews.firstMatch : app.textFields.firstMatch
+            let first = app.textViews["Pasul 1"]
             if check(first.waitForExistence(timeout: 2), "a step field after 'Adaugă un pas'") {
                 first.tap(); first.typeText("Bate ouăle 2 minute.")
             }
             hideKeyboard()
             tap("Adaugă un pas", .any, exact: false)
             settle()
-            let steps = app.textViews.count > 0 ? app.textViews : app.textFields
-            log("step fields after the second 'Adaugă un pas': \(steps.count)")
-            let last = steps.element(boundBy: max(0, steps.count - 1))
+            let last = app.textViews["Pasul 2"]
             if last.exists { last.tap(); last.typeText("Coace 5 minute la foc mic.") }
             shot("editor-steps-typed")
         }

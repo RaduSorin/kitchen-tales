@@ -1,0 +1,59 @@
+QA [X10_SearchWhileListening] LAUNCH -demo YES -area recipes -tab search -screen mini-player -kt-kid none -still YES -kt-qa-appearance dark -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXL
+QA [X10_SearchWhileListening] ok   recipe search appeared
+QA [X10_SearchWhileListening] shot X10_SearchWhileListening-01-search-typing
+QA [X10_SearchWhileListening] ok   search software keyboard present (disconnect the simulator hardware keyboard)
+QA [X10_SearchWhileListening] ok   the mini player makes room for the search field while typing
+QA [X10_SearchWhileListening] A11Y search-typing: no issues
+QA [X10_SearchWhileListening] ok   search accessibility audit ran
+QA [X10_SearchWhileListening] ok   Search closes the keyboard
+QA [X10_SearchWhileListening] ok   the mini player is back
+QA [X10_SearchWhileListening] shot X10_SearchWhileListening-02-search-results
+QA [X10_SearchWhileListening] ok   shows 'Minimizează playerul'
+QA [X10_SearchWhileListening] tap  'Minimizează playerul'
+QA [X10_SearchWhileListening] ok   search returns after closing player
+QA [X10_SearchWhileListening] ok   query survives the player sheet
+QA [X10_SearchWhileListening] shot X10_SearchWhileListening-03-search-return
+Test Case '-[KitchenTalesUITests.KeyboardQATests testX10_SearchWhileListening]' passed (121.971 seconds).
+QA [R02d_TabBarReturns] LAUNCH -demo YES -area recipes -tab recipes -kt-kid none -still YES
+QA [R02d_TabBarReturns] tap  'Ciorbă de perișoare'
+QA [R02d_TabBarReturns] ok   the tab bar is hidden on the recipe page
+QA [R02d_TabBarReturns] back via nav bar
+QA [R02d_TabBarReturns] ok   the tab bar is there after the back button
+QA [R02d_TabBarReturns] shot R02d_TabBarReturns-01-tab-bar-after-back
+QA [R02d_TabBarReturns] tap  'Ciorbă de perișoare'
+QA [R02d_TabBarReturns] ok   the tab bar is there after the edge swipe
+QA [R02d_TabBarReturns] tap  'Ciorbă de perișoare'
+QA [R02d_TabBarReturns] ok   the tab bar is there after dragging the page down
+QA [R02d_TabBarReturns] shot R02d_TabBarReturns-02-tab-bar-after-drag
+QA [R02d_TabBarReturns] ok   the tab bar is there after scrolling down
+QA [R02d_TabBarReturns] back via nav bar
+QA [R02d_TabBarReturns] ok   the tab bar is there back in a scrolled list
+QA [R02d_TabBarReturns] shot R02d_TabBarReturns-03-tab-bar-scrolled-list
+QA [R02d_TabBarReturns] LAUNCH -demo YES -area recipes -tab recipes -screen mini-player -kt-kid none -still YES
+QA [R02d_TabBarReturns] tap  'Ciorbă de perișoare'
+QA [R02d_TabBarReturns] back via nav bar
+QA [R02d_TabBarReturns] ok   the tab bar is there with the mini player, round 1
+QA [R02d_TabBarReturns] tap  'Ciorbă de perișoare'
+QA [R02d_TabBarReturns] back via nav bar
+QA [R02d_TabBarReturns] ok   the tab bar is there with the mini player, round 2
+QA [R02d_TabBarReturns] shot R02d_TabBarReturns-04-tab-bar-mini-player
+QA [R02d_TabBarReturns] tap  'Caută'
+QA [R02d_TabBarReturns] shot R02d_TabBarReturns-05-search-tab
+QA [R02d_TabBarReturns] type 'chifle'
+QA [R02d_TabBarReturns] shot R02d_TabBarReturns-06-search-tab-results
+QA [R02d_TabBarReturns] tap  'Chifle de casă'
+QA [R02d_TabBarReturns] shot R02d_TabBarReturns-07-recipe-from-search
+QA [R02d_TabBarReturns] back via nav bar
+QA [R02d_TabBarReturns] shot R02d_TabBarReturns-08-search-tab-after-back
+QA [R02d_TabBarReturns] LAUNCH -demo YES -area recipes -tab home -kt-kid none -still YES
+QA [R02d_TabBarReturns] shot R02d_TabBarReturns-09-recipe-from-azi
+QA [R02d_TabBarReturns] ok   the tab bar is hidden on the recipe opened from Azi
+QA [R02d_TabBarReturns] back via 'Înapoi'
+QA [R02d_TabBarReturns] ok   the tab bar is there back on Azi
+QA [R02d_TabBarReturns] shot R02d_TabBarReturns-10-tab-bar-azi
+QA [R02d_TabBarReturns] LAUNCH -demo YES -area stories -tab home -kt-kid none -still YES
+QA [R02d_TabBarReturns] shot R02d_TabBarReturns-11-stories-top
+QA [R02d_TabBarReturns] shot R02d_TabBarReturns-12-story-from-top
+QA [R02d_TabBarReturns] back via 'Înapoi'
+QA [R02d_TabBarReturns] ok   the tab bar is there back on Povești
+Test Case '-[KitchenTalesUITests.RecipesQATests testR02d_TabBarReturns]' passed (203.020 seconds).

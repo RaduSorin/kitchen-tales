@@ -496,10 +496,13 @@ struct StoryCoverRow: View {
                     }
                 }
                 ScrollView(.horizontal) {
-                    LazyHStack(alignment: .top, spacing: FamilyLayout.gap) {
+                    // Not lazy: a lazy row takes its height from the first story, and a longer title
+                    // then made its own cover smaller.
+                    HStack(alignment: .top, spacing: FamilyLayout.gap) {
                         ForEach(stories) { story in
                             StoryOpenLink(story: story, queue: stories, place: title) {
                                 tile(story)
+                                    .fixedSize(horizontal: false, vertical: true)
                                     .containerRelativeFrame(.horizontal) { [size] width, _ in
                                         FamilyLayout.tileWidth(in: width, size: size)
                                     }

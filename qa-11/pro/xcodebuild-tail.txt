@@ -1,0 +1,400 @@
+    t =   144.26s Checking existence of `Button (First Match)`
+    t =   145.14s Checking existence of `Keyboard (First Match)`
+    t =   145.81s Swipe up Target Application 'app.kitchentales.ios'
+    t =   145.81s     Wait for app.kitchentales.ios to idle
+    t =   145.82s     Find the Target Application 'app.kitchentales.ios'
+    t =   145.90s     Check for interrupting elements affecting "Bucătăria" Application
+    t =   145.98s     Synthesize event
+    t =   146.48s     Wait for app.kitchentales.ios to idle
+    t =   148.79s Checking existence of `Button (First Match)`
+    t =   150.09s Swipe up Target Application 'app.kitchentales.ios'
+    t =   150.09s     Wait for app.kitchentales.ios to idle
+    t =   150.10s     Find the Target Application 'app.kitchentales.ios'
+    t =   150.35s     Check for interrupting elements affecting "Bucătăria" Application
+    t =   150.48s     Synthesize event
+    t =   151.04s     Wait for app.kitchentales.ios to idle
+    t =   151.99s Checking existence of `Button (First Match)`
+    t =   152.41s Swipe up Target Application 'app.kitchentales.ios'
+    t =   152.41s     Wait for app.kitchentales.ios to idle
+    t =   152.41s     Find the Target Application 'app.kitchentales.ios'
+    t =   152.48s     Check for interrupting elements affecting "Bucătăria" Application
+    t =   152.57s     Synthesize event
+    t =   153.08s     Wait for app.kitchentales.ios to idle
+    t =   154.04s Checking existence of `Button (First Match)`
+    t =   154.32s Swipe up Target Application 'app.kitchentales.ios'
+    t =   154.32s     Wait for app.kitchentales.ios to idle
+    t =   154.32s     Find the Target Application 'app.kitchentales.ios'
+    t =   154.38s     Check for interrupting elements affecting "Bucătăria" Application
+    t =   154.45s     Synthesize event
+    t =   154.95s     Wait for app.kitchentales.ios to idle
+    t =   155.91s Checking existence of `Button (First Match)`
+    t =   156.10s Swipe down Target Application 'app.kitchentales.ios'
+    t =   156.10s     Wait for app.kitchentales.ios to idle
+    t =   156.10s     Find the Target Application 'app.kitchentales.ios'
+    t =   156.16s     Check for interrupting elements affecting "Bucătăria" Application
+    t =   156.22s     Synthesize event
+    t =   156.71s     Wait for app.kitchentales.ios to idle
+    t =   158.54s Checking existence of `Button (First Match)`
+    t =   158.72s Swipe down Target Application 'app.kitchentales.ios'
+    t =   158.72s     Wait for app.kitchentales.ios to idle
+    t =   158.73s     Find the Target Application 'app.kitchentales.ios'
+    t =   158.79s     Check for interrupting elements affecting "Bucătăria" Application
+    t =   158.85s     Synthesize event
+    t =   159.37s     Wait for app.kitchentales.ios to idle
+    t =   161.16s Checking existence of `Button (First Match)`
+    t =   161.38s Swipe down Target Application 'app.kitchentales.ios'
+    t =   161.38s     Wait for app.kitchentales.ios to idle
+    t =   161.38s     Find the Target Application 'app.kitchentales.ios'
+    t =   161.44s     Check for interrupting elements affecting "Bucătăria" Application
+    t =   161.50s     Synthesize event
+    t =   161.99s     Wait for app.kitchentales.ios to idle
+    t =   163.70s Checking existence of `Button (First Match)`
+QA [R06_RecipesList] skip 'Ordine' not found
+    t =   164.29s Waiting 3.0s for Any (First Match) to exist
+    t =   165.32s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   165.32s         Checking existence of `Any (First Match)`
+    t =   165.44s Press Any (First Match) for 1.2 seconds
+    t =   165.44s     Wait for app.kitchentales.ios to idle
+    t =   165.44s     Find the Any (First Match)
+    t =   165.57s     Check for interrupting elements affecting "Suc de portocale, 5 min" Button
+    t =   165.66s     Synthesize event
+    t =   165.67s         Scroll element to visible
+    t =   165.69s         Find the "Suc de portocale, 5 min" Button
+    t =   166.13s         Computed hit point {104.5, 583.16666666666674} after scrolling to visible
+    t =   167.67s     Wait for app.kitchentales.ios to idle
+    t =   169.62s Added attachment named 'R06_RecipesList-09-recipes-context-menu'
+QA [R06_RecipesList] shot R06_RecipesList-09-recipes-context-menu
+    t =   169.62s Requesting snapshot of accessibility hierarchy for app with pid 32090
+    t =   170.05s Requesting snapshot of accessibility hierarchy for app with pid 32090
+    t =   170.18s Tap Target Application 'app.kitchentales.ios'[0.50, 0.04]
+    t =   170.18s     Wait for app.kitchentales.ios to idle
+    t =   170.18s     Find the Target Application 'app.kitchentales.ios'
+    t =   170.24s     Check for interrupting elements affecting "Bucătăria" Application
+    t =   170.33s     Synthesize event
+    t =   170.33s         Find the Target Application 'app.kitchentales.ios'
+    t =   170.40s         Find the Target Application 'app.kitchentales.ios'
+    t =   170.47s         Find the Target Application 'app.kitchentales.ios'
+    t =   170.85s     Wait for app.kitchentales.ios to idle
+    t =   171.70s Tear Down
+Test Case '-[KitchenTalesUITests.RecipesQATests testR06_RecipesList]' passed (172.389 seconds).
+Test Suite 'RecipesQATests' passed at 2026-12-26 16:35:14.036.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 484.280 (484.283) seconds
+Test Suite 'StoriesQATests' started at 2026-12-26 16:35:14.037.
+Test Case '-[KitchenTalesUITests.StoriesQATests testS01_StoriesHome]' started.
+    t =     0.00s Start Test at 2026-12-26 16:35:14.038
+    t =     0.07s Set Up
+    t =     0.08s Open app.kitchentales.ios
+    t =     0.08s     Launch app.kitchentales.ios
+    t =     0.08s         Terminate app.kitchentales.ios:32090
+    t =     2.05s         Setting up automation session
+    t =     4.26s         Wait for app.kitchentales.ios to idle
+QA [S01_StoriesHome] LAUNCH -demo YES -area stories -tab home -kt-kid none -still YES
+    t =     7.55s Wait for app.kitchentales.ios to become Running Foreground
+    t =     9.27s Added attachment named 'S01_StoriesHome-01-stories-home'
+QA [S01_StoriesHome] shot S01_StoriesHome-01-stories-home
+QA [S01_StoriesHome] A11Y stories-home: Contrast failed · -
+QA [S01_StoriesHome] A11Y stories-home: Contrast failed · -
+QA [S01_StoriesHome] A11Y stories-home: Contrast failed · -
+QA [S01_StoriesHome] A11Y stories-home: Contrast failed · -
+QA [S01_StoriesHome] A11Y stories-home: Contrast failed · -
+QA [S01_StoriesHome] A11Y stories-home: Contrast failed · -
+QA [S01_StoriesHome] A11Y stories-home: Text clipped · -
+    t =    13.78s Requesting snapshot of accessibility hierarchy for app with pid 40315
+    t =    14.53s Requesting snapshot of accessibility hierarchy for app with pid 40315
+    t =    14.70s Get all elements bound by index for: Descendants matching type Button
+    t =    14.78s Find the Button (Element at index 0)
+    t =    14.85s Checking existence of `"sun.max" Button`
+    t =    14.90s Find the Button (Element at index 1)
+    t =    14.97s Checking existence of `"book" Button`
+    t =    15.04s Find the Button (Element at index 2)
+    t =    15.11s Checking existence of `"headphones" Button`
+    t =    15.17s Find the Button (Element at index 3)
+    t =    15.24s Checking existence of `"magnifyingglass" Button`
+    t =    15.30s Find the Button (Element at index 4)
+    t =    15.37s Checking existence of `"plus" Button`
+    t =    15.43s Find the Button (Element at index 5)
+    t =    15.50s Checking existence of `"Profil" Button`
+    t =    15.56s Find the Button (Element at index 6)
+    t =    15.63s Checking existence of `"Bibliotecă" Button`
+    t =    15.70s Find the Button (Element at index 7)
+    t =    15.78s Checking existence of `"Favorite" Button`
+    t =    15.85s Find the Button (Element at index 8)
+    t =    15.94s Checking existence of `"Noapte bună" Button`
+    t =    16.00s Find the Button (Element at index 9)
+    t =    16.07s Checking existence of `"Deschide biblioteca" Button`
+    t =    16.14s Find the Button (Element at index 10)
+    t =    16.20s Checking existence of `"Deschide biblioteca" Button`
+    t =    16.27s Find the Button (Element at index 11)
+    t =    16.34s Checking existence of `"🌙 Povești de seară, 2 povești · 12 min" Button`
+    t =    16.40s Find the Button (Element at index 12)
+    t =    16.48s Checking existence of `"Povești Disney, 4 povești · 39 min" Button`
+    t =    16.54s Find the Button (Element at index 13)
+    t =    16.61s Checking existence of `"Povești Hachette, 1 poveste · 9 min" Button`
+    t =    16.67s Find the Button (Element at index 14)
+    t =    16.74s Checking existence of `"Povești create de noi, 1 poveste · 6 min" Button`
+    t =    16.82s Find the Button (Element at index 15)
+    t =    16.89s Checking existence of `"Vocea noastră, 1 poveste · 3 min" Button`
+    t =    16.95s Find the Button (Element at index 16)
+    t =    17.02s Checking existence of `"Basme · Ana, 1 poveste · 7 min" Button`
+    t =    17.09s Find the Button (Element at index 17)
+    t =    17.19s Checking existence of `"Insigne" Button`
+    t =    17.27s Find the Button (Element at index 18)
+    t =    17.34s Checking existence of `"play.fill" Button`
+    t =    17.41s Find the Button (Element at index 19)
+    t =    17.48s Checking existence of `"Povestea zilei, În căutarea lui Nemo" Button`
+    t =    17.55s Find the Button (Element at index 20)
+    t =    17.62s Checking existence of `"play.fill" Button`
+    t =    17.69s Find the Button (Element at index 21)
+    t =    17.76s Checking existence of `"Adăugată recent, Aladdin" Button`
+    t =    17.82s Find the Button (Element at index 22)
+    t =    17.90s Checking existence of `"play.fill" Button`
+    t =    17.96s Find the Button (Element at index 23)
+    t =    18.03s Checking existence of `"Tot pentru azi, Albă ca Zăpada" Button`
+    t =    18.11s Find the Button (Element at index 24)
+    t =    18.18s Checking existence of `"Ursulețul și luna, 6 min" Button`
+    t =    18.25s Find the Button (Element at index 25)
+    t =    18.32s Checking existence of `"Steaua căzătoare, 7 min" Button`
+    t =    18.39s Find the Button (Element at index 26)
+    t =    18.46s Checking existence of `"Trenulețul curajos, 5 min" Button`
+    t =    18.53s Find the Button (Element at index 27)
+    t =    18.61s Checking existence of `"Cântec de leagăn, 3 min" Button`
+    t =    18.68s Find the Button (Element at index 28)
+    t =    18.75s Checking existence of `"Șoricelul de la bibliotecă, 9 min" Button`
+    t =    18.82s Find the Button (Element at index 29)
+    t =    18.89s Checking existence of `"Regele Leu, 9 min" Button`
+    t =    18.96s Find the Button (Element at index 30)
+    t =    19.05s Checking existence of `"Dragonul care strănuta, 7 min" Button`
+    t =    19.11s Get all elements bound by index for: Descendants matching type StaticText
+    t =    19.21s Find the StaticText (Element at index 0)
+    t =    19.27s Find the StaticText (Element at index 1)
+    t =    19.33s Find the StaticText (Element at index 2)
+    t =    19.39s Find the StaticText (Element at index 3)
+    t =    19.46s Find the StaticText (Element at index 4)
+    t =    19.52s Find the StaticText (Element at index 5)
+    t =    19.59s Find the StaticText (Element at index 6)
+    t =    19.64s Find the StaticText (Element at index 7)
+    t =    19.71s Find the StaticText (Element at index 8)
+    t =    19.77s Find the StaticText (Element at index 9)
+    t =    19.84s Find the StaticText (Element at index 10)
+    t =    19.90s Find the StaticText (Element at index 11)
+    t =    19.97s Find the StaticText (Element at index 12)
+    t =    20.04s Find the StaticText (Element at index 13)
+    t =    20.10s Find the StaticText (Element at index 14)
+    t =    20.17s Find the StaticText (Element at index 15)
+    t =    20.23s Find the StaticText (Element at index 16)
+    t =    20.30s Find the StaticText (Element at index 17)
+    t =    20.37s Find the StaticText (Element at index 18)
+    t =    20.44s Find the StaticText (Element at index 19)
+    t =    20.51s Find the StaticText (Element at index 20)
+    t =    20.57s Find the StaticText (Element at index 21)
+    t =    20.64s Find the StaticText (Element at index 22)
+    t =    20.72s Find the StaticText (Element at index 23)
+    t =    20.79s Find the StaticText (Element at index 24)
+    t =    20.86s Find the StaticText (Element at index 25)
+    t =    20.93s Find the StaticText (Element at index 26)
+    t =    21.00s Find the StaticText (Element at index 27)
+    t =    21.07s Find the StaticText (Element at index 28)
+    t =    21.14s Find the StaticText (Element at index 29)
+    t =    21.22s Find the StaticText (Element at index 30)
+    t =    21.29s Find the StaticText (Element at index 31)
+    t =    21.36s Find the StaticText (Element at index 32)
+    t =    21.43s Find the StaticText (Element at index 33)
+    t =    21.52s Find the StaticText (Element at index 34)
+    t =    21.65s Find the StaticText (Element at index 35)
+    t =    21.73s Find the StaticText (Element at index 36)
+    t =    21.84s Find the StaticText (Element at index 37)
+    t =    21.93s Find the StaticText (Element at index 38)
+    t =    22.03s Find the StaticText (Element at index 39)
+    t =    22.13s Find the StaticText (Element at index 40)
+    t =    22.23s Find the StaticText (Element at index 41)
+    t =    22.31s Find the StaticText (Element at index 42)
+    t =    22.43s Find the StaticText (Element at index 43)
+    t =    22.54s Find the StaticText (Element at index 44)
+    t =    22.65s Find the StaticText (Element at index 45)
+    t =    22.77s Find the StaticText (Element at index 46)
+    t =    22.89s Find the StaticText (Element at index 47)
+    t =    23.00s Find the StaticText (Element at index 48)
+    t =    23.15s Find the StaticText (Element at index 49)
+    t =    23.28s Find the StaticText (Element at index 50)
+    t =    23.37s Find the StaticText (Element at index 51)
+QA [S01_StoriesHome] texts: Pentru azi | Adăugate recent | Dosare | Insigne | 🌙 Povești de seară | 2 povești · 12 min | Povești Disney | 4 povești · 39 min | Povești Hachette | 1 poveste · 9 min | Povești create de noi | 1 poveste · 6 min | Vocea noastră | 1 poveste · 3 min | Basme · Ana | 1 poveste · 7 min | Bibliotecă | Favorite | Noapte bună | 🐠 | Povestea zilei | În căutarea lui Nemo | 🧞 | Adăugată recent | Aladdin | 🍎 | Tot pentru azi | Albă ca Zăpada | 10 povești | 3 povești | Rutina de seară | 🐻 | Ursulețul și luna | 6 min | ⭐ | Steaua căzătoare | 7 min | 🚂 | Trenulețul curajos | 5 min | 🌙 | Cântec de leagăn | 3 min | 🐭 | Șoricelul de la bibliotecă | 9 min | 🦁 | Regele Leu | 9 min | 🐉 | Dragonul care strănuta | 7 min
+    t =    23.50s Waiting 4.0s for Button (First Match) to exist
+    t =    24.50s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    24.50s         Checking existence of `Button (First Match)`
+QA [S01_StoriesHome] ok   shows 'Bibliotecă'
+    t =    24.60s Waiting 4.0s for Button (First Match) to exist
+    t =    25.62s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    25.62s         Checking existence of `Button (First Match)`
+QA [S01_StoriesHome] ok   shows 'Favorite'
+    t =    25.72s Waiting 4.0s for Button (First Match) to exist
+    t =    26.75s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    26.76s         Checking existence of `Button (First Match)`
+QA [S01_StoriesHome] ok   shows 'Noapte bună'
+    t =    26.86s Checking existence of `Button (First Match)`
+QA [S01_StoriesHome] ok   stories home has no shopping shortcut
+    t =    27.08s Waiting 1.0s for StaticText (First Match) to exist
+    t =    28.08s     Checking `Expect predicate `existsNoRetry == 1` for object StaticText (First Match)`
+    t =    28.08s         Checking existence of `StaticText (First Match)`
+    t =    28.35s         Capturing element debug description
+    t =    28.35s     Checking existence of `StaticText (First Match)`
+    t =    28.62s Collecting debug information to assist test failure triage
+    t =    28.62s     Requesting snapshot of accessibility hierarchy for app with pid 40315
+    t =    28.78s Waiting 4.0s for StaticText (First Match) to exist
+    t =    29.82s     Checking `Expect predicate `existsNoRetry == 1` for object StaticText (First Match)`
+    t =    29.82s         Checking existence of `StaticText (First Match)`
+QA [S01_StoriesHome] ok   daily selection
+    t =    30.09s Added attachment named 'S01_StoriesHome-02-stories-tonight'
+QA [S01_StoriesHome] shot S01_StoriesHome-02-stories-tonight
+    t =    30.10s Waiting 4.0s for Button (First Match) to exist
+    t =    31.15s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    31.15s         Checking existence of `Button (First Match)`
+    t =    31.29s Checking existence of `Button (First Match)`
+    t =    31.42s Find the Button (First Match)
+    t =    31.57s Find the "Bibliotecă" Button
+    t =    31.72s Find the "Bibliotecă" Button
+    t =    31.86s Checking existence of `"Bibliotecă" Button`
+    t =    31.97s Find the "Bibliotecă" Button
+    t =    32.14s Tap "Bibliotecă" Button
+    t =    32.14s     Wait for app.kitchentales.ios to idle
+    t =    32.15s     Find the "Bibliotecă" Button
+    t =    32.27s     Check for interrupting elements affecting "Bibliotecă" Button
+    t =    32.35s     Synthesize event
+    t =    32.68s     Wait for app.kitchentales.ios to idle
+QA [S01_StoriesHome] tap  'Bibliotecă'
+    t =    34.09s Waiting 4.0s for StaticText (First Match) to exist
+    t =    35.15s     Checking `Expect predicate `existsNoRetry == 1` for object StaticText (First Match)`
+    t =    35.15s         Checking existence of `StaticText (First Match)`
+QA [S01_StoriesHome] ok   shows 'Bibliotecă'
+    t =    35.30s Waiting 4.0s for Button (First Match) to exist
+    t =    36.32s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    36.32s         Checking existence of `Button (First Match)`
+    t =    36.39s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Azi"'
+    t =    36.57s Checking existence of `Button (Element at index 0)`
+    t =    36.70s Find the Button (Element at index 0)
+    t =    36.89s Checking existence of `"sun.max" Button`
+    t =    37.04s Find the "sun.max" Button
+    t =    37.19s Checking existence of `"sun.max" Button`
+    t =    37.32s Find the "sun.max" Button
+    t =    37.48s Tap "sun.max" Button
+    t =    37.48s     Wait for app.kitchentales.ios to idle
+    t =    37.48s     Find the "sun.max" Button
+    t =    37.65s     Check for interrupting elements affecting "sun.max" Button
+    t =    37.76s     Synthesize event
+    t =    38.09s     Wait for app.kitchentales.ios to idle
+QA [S01_StoriesHome] tap  'Azi'
+    t =    41.26s Waiting 4.0s for Button (First Match) to exist
+    t =    42.30s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    42.30s         Checking existence of `Button (First Match)`
+QA [S01_StoriesHome] ok   shows 'Cumpărături'
+    t =    42.47s Waiting 4.0s for Button (First Match) to exist
+    t =    43.49s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    43.49s         Checking existence of `Button (First Match)`
+    t =    43.54s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Rețete"'
+    t =    43.66s Checking existence of `Button (Element at index 0)`
+    t =    43.78s Find the Button (Element at index 0)
+    t =    43.93s Checking existence of `Button (Element at index 1)`
+    t =    44.05s Find the Button (Element at index 1)
+    t =    44.24s Find the "book" Button
+    t =    44.42s Find the "Toate rețetele favorite" Button
+    t =    44.60s Checking existence of `"book" Button`
+    t =    44.75s Find the "book" Button
+    t =    44.93s Checking existence of `"book" Button`
+    t =    45.06s Find the "book" Button
+    t =    45.19s Tap "book" Button
+    t =    45.19s     Wait for app.kitchentales.ios to idle
+    t =    45.19s     Find the "book" Button
+    t =    45.34s     Check for interrupting elements affecting "book" Button
+    t =    45.43s     Synthesize event
+    t =    45.87s     Wait for app.kitchentales.ios to idle
+QA [S01_StoriesHome] tap  'Rețete'
+    t =    49.04s Added attachment named 'S01_StoriesHome-03-switched-to-recipes'
+QA [S01_StoriesHome] shot S01_StoriesHome-03-switched-to-recipes
+    t =    49.05s Waiting 4.0s for Button (First Match) to exist
+    t =    50.05s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    50.05s         Checking existence of `Button (First Match)`
+QA [S01_StoriesHome] ok   shows 'Rețetă nouă'
+    t =    50.21s Waiting 4.0s for Button (First Match) to exist
+    t =    51.23s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    51.23s         Checking existence of `Button (First Match)`
+    t =    51.31s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Povești"'
+    t =    51.44s Checking existence of `Button (Element at index 0)`
+    t =    51.58s Find the Button (Element at index 0)
+    t =    51.75s Checking existence of `"headphones" Button`
+    t =    51.89s Find the "headphones" Button
+    t =    52.05s Checking existence of `"headphones" Button`
+    t =    52.16s Find the "headphones" Button
+    t =    52.34s Tap "headphones" Button
+    t =    52.34s     Wait for app.kitchentales.ios to idle
+    t =    52.34s     Find the "headphones" Button
+    t =    52.48s     Check for interrupting elements affecting "headphones" Button
+    t =    52.57s     Synthesize event
+    t =    52.93s     Wait for app.kitchentales.ios to idle
+QA [S01_StoriesHome] tap  'Povești'
+    t =    55.49s Waiting 4.0s for StaticText (First Match) to exist
+    t =    56.50s     Checking `Expect predicate `existsNoRetry == 1` for object StaticText (First Match)`
+    t =    56.50s         Checking existence of `StaticText (First Match)`
+QA [S01_StoriesHome] ok   the story stack survives tab switches
+    t =    56.62s Get all elements bound by index for: Elements matching predicate 'label == "Înapoi" OR identifier == "Înapoi"'
+    t =    56.78s Checking existence of `Button (Element at index 0)`
+    t =    56.91s Find the Button (Element at index 0)
+    t =    57.19s Checking existence of `"BackButton" Button`
+    t =    57.36s Find the "BackButton" Button
+    t =    57.57s Find the "BackButton" Button
+    t =    57.74s Tap "BackButton" Button
+    t =    57.74s     Wait for app.kitchentales.ios to idle
+    t =    57.74s     Find the "BackButton" Button
+    t =    57.92s     Check for interrupting elements affecting "BackButton" Button
+    t =    58.03s     Synthesize event
+    t =    58.40s     Wait for app.kitchentales.ios to idle
+QA [S01_StoriesHome] back via 'Înapoi'
+    t =    60.08s Waiting 4.0s for Button (First Match) to exist
+    t =    61.10s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    61.10s         Checking existence of `Button (First Match)`
+QA [S01_StoriesHome] ok   shows 'Noapte bună'
+    t =    61.37s Waiting 4.0s for Button (First Match) to exist
+    t =    62.40s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    62.40s         Checking existence of `Button (First Match)`
+    t =    62.54s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Caută"'
+    t =    62.71s Checking existence of `Button (Element at index 0)`
+    t =    62.91s Find the Button (Element at index 0)
+    t =    63.13s Checking existence of `"magnifyingglass" Button`
+    t =    63.33s Find the "magnifyingglass" Button
+    t =    63.52s Checking existence of `"magnifyingglass" Button`
+    t =    63.69s Find the "magnifyingglass" Button
+    t =    63.87s Tap "magnifyingglass" Button
+    t =    63.87s     Wait for app.kitchentales.ios to idle
+    t =    63.87s     Find the "magnifyingglass" Button
+    t =    64.04s     Check for interrupting elements affecting "magnifyingglass" Button
+    t =    64.13s     Synthesize event
+    t =    64.46s     Wait for app.kitchentales.ios to idle
+QA [S01_StoriesHome] tap  'Caută'
+    t =    67.98s Waiting 4.0s for SearchField (First Match) to exist
+    t =    69.02s     Checking `Expect predicate `existsNoRetry == 1` for object SearchField (First Match)`
+    t =    69.02s         Checking existence of `SearchField (First Match)`
+QA [S01_StoriesHome] ok   native story search opens
+    t =    70.37s Added attachment named 'S01_StoriesHome-04-stories-search-button'
+QA [S01_StoriesHome] shot S01_StoriesHome-04-stories-search-button
+    t =    70.37s Get all elements bound by index for: Descendants matching type StaticText
+    t =    70.42s Find the StaticText (Element at index 0)
+    t =    70.46s Find the StaticText (Element at index 1)
+    t =    70.51s Find the StaticText (Element at index 2)
+    t =    70.55s Find the StaticText (Element at index 3)
+QA [S01_StoriesHome] 'Caută povești' opened: Caută o poveste | Scrie câteva cuvinte din titlu.
+    t =    70.61s Tear Down
+Test Case '-[KitchenTalesUITests.StoriesQATests testS01_StoriesHome]' passed (70.969 seconds).
+Test Suite 'StoriesQATests' passed at 2026-12-26 16:36:25.007.
+	 Executed 1 test, with 0 failures (0 unexpected) in 70.969 (70.971) seconds
+Test Suite 'KitchenTalesUITests.xctest' failed at 2026-12-26 16:36:25.009.
+	 Executed 5 tests, with 1 failure (0 unexpected) in 594.312 (594.323) seconds
+Test Suite 'Selected tests' failed at 2026-12-26 16:36:25.009.
+	 Executed 5 tests, with 1 failure (0 unexpected) in 594.312 (594.324) seconds
+2026-12-26 16:37:07.273 xcodebuild[12388:37329] [MT] IDETestOperationsObserverDebug: 793.236 elapsed -- Testing started completed.
+2026-12-26 16:37:07.274 xcodebuild[12388:37329] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-26 16:37:07.274 xcodebuild[12388:37329] [MT] IDETestOperationsObserverDebug: 793.236 sec, +793.236 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/runner/work/kitchen-tales/kitchen-tales/ios/build/QA-pro.xcresult
+
+** TEST EXECUTE FAILED **
+
+Testing started

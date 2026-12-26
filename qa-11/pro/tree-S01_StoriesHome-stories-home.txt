@@ -1,0 +1,213 @@
+Optional(Attributes: Application, 0x106a494f0, pid: 40315, label: 'Bucătăria'
+Element subtree:
+ →Application, 0x106a494f0, pid: 40315, label: 'Bucătăria'
+    Window (Main), 0x103009340, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x10307b7c0, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x112e6b850, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x112e5beb0, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x1030736f0, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x10307d680, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x112e69b40, {{0.0, 0.0}, {402.0, 874.0}}
+                  Other, 0x112e6a380, {{0.0, 0.0}, {402.0, 874.0}}
+                    Other, 0x1030697f0, {{0.0, 0.0}, {402.0, 874.0}}
+                      Other, 0x103069c00, {{0.0, 0.0}, {402.0, 874.0}}
+                        Other, 0x103078500, {{0.0, 0.0}, {402.0, 874.0}}
+                          Other, 0x103078620, {{0.0, 0.0}, {402.0, 874.0}}
+                            NavigationBar, 0x112e64bd0, {{0.0, 62.0}, {402.0, 54.0}}, identifier: '_TtGC7SwiftUI32NavigationStackHosting'
+                              Other, 0x112e64cf0, {{290.3, 66.0}, {37.7, 36.0}}, identifier: 'plus', label: 'Poveste nouă'
+                                Other, 0x112e692e0, {{290.3, 66.0}, {37.7, 36.0}}
+                                  Button, 0x112e69400, {{290.3, 66.0}, {37.7, 36.0}}, identifier: 'plus', label: 'Poveste nouă'
+                              Other, 0x112e64390, {{344.0, 66.0}, {38.0, 36.0}}, label: 'Profil'
+                                Other, 0x112e644b0, {{344.0, 66.0}, {38.0, 36.0}}
+                                  Button, 0x112e65410, {{344.0, 66.0}, {38.0, 36.0}}, label: 'Profil'
+                            Other, 0x112e65530, {{0.0, 0.0}, {402.0, 874.0}}
+                              Other, 0x112e68ef0, {{0.0, 0.0}, {402.0, 874.0}}
+                                Other, 0x112e69010, {{0.0, 0.0}, {402.0, 874.0}}
+                                  Other, 0x112e63b20, {{0.0, 0.0}, {402.0, 874.0}}
+                                    Image, 0x112e63c40, {{0.0, 0.0}, {402.0, 874.0}}
+                                    Image, 0x112e601f0, {{0.0, 0.0}, {402.0, 874.0}}
+                                    ScrollView, 0x112e60310, {{0.0, 0.0}, {402.0, 874.0}}
+                                      Other, 0x112e4ad30, {{0.0, 0.0}, {402.0, 874.0}}
+                                        Other, 0x112e4ae50, {{0.0, 0.0}, {402.0, 170.8}}
+                                        Other, 0x112e5c5d0, {{0.0, 726.2}, {402.0, 147.8}}
+                                      Other, 0x112e5c6f0, {{0.0, 0.0}, {402.0, 874.0}}
+                                        Other, 0x112e5c810, {{0.0, 726.2}, {402.0, 147.8}}
+                                          Image, 0x1030729e0, {{-120.0, 731.0}, {642.0, 286.0}}, identifier: 'AdditionalDimmingOverlay'
+                                          Other, 0x103072b00, {{0.0, 726.2}, {402.0, 147.8}}
+                                            Other, 0x103072c20, {{0.0, 726.2}, {402.0, 147.8}}
+                                          Other, 0x10307f710, {{0.0, 726.2}, {402.0, 147.8}}
+                                            Other, 0x10307f830, {{0.0, 726.2}, {402.0, 147.8}}
+                                            Other, 0x10307f950, {{0.0, 726.2}, {402.0, 147.8}}
+                                      Other, 0x10307fa70, {{0.0, 0.0}, {402.0, 1806.7}}
+                                        ScrollView, 0x10307fb90, {{0.0, 0.0}, {402.0, 482.0}}
+                                          Other, 0x10307fcb0, {{0.0, 0.0}, {1206.0, 482.0}}
+                                            Button, 0x10307fdd0, {{330.0, 366.0}, {56.0, 56.0}}, identifier: 'play.fill', label: 'Ascultă, În căutarea lui Nemo'
+                                            Button, 0x1030801c0, {{0.0, 0.0}, {402.0, 482.0}}, label: 'Povestea zilei, În căutarea lui Nemo'
+                                              StaticText, 0x1030802e0, {{-140.7, 0.0}, {723.7, 593.0}}, label: '🐠'
+                                              Image, 0x103080400, {{-40.0, 0.0}, {482.0, 482.0}}
+                                              Other, 0x103080520, {{0.0, 0.0}, {402.0, 482.0}}
+                                              StaticText, 0x103080640, {{16.0, 368.7}, {86.3, 15.7}}, label: 'Povestea zilei'
+                                              StaticText, 0x103080760, {{16.0, 388.3}, {265.7, 33.7}}, label: 'În căutarea lui Nemo'
+                                            Button, 0x1017b6690, {{732.0, 366.0}, {56.0, 56.0}}, identifier: 'play.fill', label: 'Ascultă, Aladdin'
+                                            Button, 0x10176ea80, {{402.0, 0.0}, {402.0, 482.0}}, label: 'Adăugată recent, Aladdin'
+                                              StaticText, 0x101773e00, {{261.3, 0.0}, {723.7, 593.0}}, label: '🧞'
+                                              Image, 0x1017b7ac0, {{362.0, 0.0}, {482.0, 482.0}}
+                                              Other, 0x1017b5f60, {{402.0, 0.0}, {402.0, 482.0}}
+                                              StaticText, 0x10179b750, {{418.0, 368.7}, {104.7, 15.7}}, label: 'Adăugată recent'
+                                              StaticText, 0x1017b7760, {{418.0, 388.3}, {100.7, 33.7}}, label: 'Aladdin'
+                                            Button, 0x103168a00, {{1134.0, 366.0}, {56.0, 56.0}}, identifier: 'play.fill', label: 'Ascultă, Albă ca Zăpada'
+                                            Button, 0x10315d1a0, {{804.0, 0.0}, {402.0, 482.0}}, label: 'Tot pentru azi, Albă ca Zăpada'
+                                              StaticText, 0x10315fc20, {{663.3, 0.0}, {723.7, 593.0}}, label: '🍎'
+                                              Image, 0x10316cd20, {{764.0, 0.0}, {482.0, 482.0}}
+                                              Other, 0x10316d580, {{804.0, 0.0}, {402.0, 482.0}}
+                                              StaticText, 0x10316d6a0, {{820.0, 368.7}, {87.0, 15.7}}, label: 'Tot pentru azi'
+                                              StaticText, 0x10316d7c0, {{820.0, 388.3}, {202.3, 33.7}}, label: 'Albă ca Zăpada'
+                                        Button, 0x10316d8e0, {{32.0, 478.0}, {338.0, 60.0}}, label: 'Bibliotecă', value: 10 povești
+                                          Other, 0x10316da00, {{32.0, 478.0}, {338.0, 60.0}}, label: 'Bibliotecă, 10 povești'
+                                            Image, 0x10316db20, {{32.0, 486.0}, {44.0, 44.0}}, identifier: 'books.vertical', label: 'books.vertical'
+                                            StaticText, 0x10316dc40, {{92.0, 486.8}, {79.0, 20.3}}, label: 'Bibliotecă'
+                                            Other, 0x10316dd60, {{92.0, 511.2}, {69.7, 18.0}}, label: '10 povești'
+                                              StaticText, 0x10316de80, {{92.0, 511.2}, {69.7, 18.0}}, label: '10 povești'
+                                            Image, 0x10316dfa0, {{362.7, 502.3}, {6.7, 11.7}}, identifier: 'chevron.right', label: 'Înainte'
+                                        Button, 0x10316e0c0, {{32.0, 538.7}, {338.0, 60.0}}, label: 'Favorite', value: 3 povești
+                                          Other, 0x10316e1e0, {{32.0, 538.7}, {338.0, 60.0}}, label: 'Favorite, 3 povești'
+                                            Image, 0x10316e300, {{32.0, 546.7}, {44.0, 44.0}}, identifier: 'heart', label: 'Apreciere'
+                                            StaticText, 0x10316e420, {{92.0, 547.5}, {63.7, 20.3}}, label: 'Favorite'
+                                            Other, 0x10316e540, {{92.0, 571.8}, {62.7, 18.0}}, label: '3 povești'
+                                              StaticText, 0x10316e660, {{92.0, 571.8}, {62.7, 18.0}}, label: '3 povești'
+                                            Image, 0x10316e780, {{362.7, 563.0}, {6.7, 11.7}}, identifier: 'chevron.right', label: 'Înainte'
+                                        Button, 0x10316e8a0, {{32.0, 599.0}, {338.0, 60.0}}, label: 'Noapte bună', value: Rutina de seară
+                                          Other, 0x103080880, {{32.0, 599.0}, {338.0, 60.0}}, label: 'Noapte bună, Rutina de seară'
+                                            Image, 0x1030809a0, {{32.0, 607.0}, {44.0, 44.0}}, identifier: 'moon.stars', label: 'Noapte Senină'
+                                            StaticText, 0x103080ac0, {{92.0, 607.8}, {101.7, 20.3}}, label: 'Noapte bună'
+                                            Other, 0x103080be0, {{92.0, 632.2}, {106.3, 18.0}}, label: 'Rutina de seară'
+                                              StaticText, 0x103080d00, {{92.0, 632.2}, {106.3, 18.0}}, label: 'Rutina de seară'
+                                            Image, 0x103080e20, {{362.7, 623.3}, {6.7, 11.7}}, identifier: 'chevron.right', label: 'Înainte'
+                                        StaticText, 0x10307e490, {{16.0, 705.0}, {94.3, 24.0}}, label: 'Pentru azi'
+                                        Button, 0x10307e5b0, {{342.0, 695.0}, {44.0, 44.0}}, label: 'Deschide biblioteca'
+                                        ScrollView, 0x10307e6d0, {{16.0, 747.0}, {370.0, 225.7}}
+                                          Other, 0x103081440, {{16.0, 747.0}, {949.0, 225.7}}
+                                            Button, 0x103081560, {{-46.0, 747.0}, {318.7, 203.5}}, label: 'Ursulețul și luna, 6 min'
+                                              StaticText, 0x103081680, {{-46.0, 747.0}, {318.7, 181.3}}, label: '🐻'
+                                              StaticText, 0x1030817a0, {{16.0, 906.5}, {127.3, 20.3}}, label: 'Ursulețul și luna'
+                                              Image, 0x1030818c0, {{17.0, 936.0}, {13.0, 13.0}}, identifier: 'clock', label: 'Ceas'
+                                              StaticText, 0x1030819e0, {{17.0, 934.8}, {55.7, 15.7}}, label: '6 min'
+                                            Button, 0x103081b00, {{147.0, 732.3}, {318.7, 218.2}}, label: 'Steaua căzătoare, 7 min'
+                                              StaticText, 0x103081c20, {{147.0, 732.3}, {318.7, 196.0}}, label: '⭐'
+                                              Image, 0x103081d40, {{209.0, 732.3}, {177.0, 177.0}}
+                                              StaticText, 0x103081e60, {{209.0, 906.5}, {138.0, 20.3}}, label: 'Steaua căzătoare'
+                                              Image, 0x103081f80, {{210.0, 936.0}, {13.0, 13.0}}, identifier: 'clock', label: 'Ceas'
+                                              StaticText, 0x1030820a0, {{210.0, 934.8}, {55.0, 15.7}}, label: '7 min'
+                                            Button, 0x1030821c0, {{340.0, 747.0}, {318.7, 203.5}}, label: 'Trenulețul curajos, 5 min'
+                                              StaticText, 0x1030822e0, {{340.0, 747.0}, {318.7, 181.3}}, label: '🚂'
+                                              StaticText, 0x103082400, {{402.0, 906.5}, {142.3, 20.3}}, label: 'Trenulețul curajos'
+                                              Image, 0x103082520, {{403.0, 936.0}, {13.0, 13.0}}, identifier: 'clock', label: 'Ceas'
+                                              StaticText, 0x103082640, {{403.0, 934.8}, {55.7, 15.7}}, label: '5 min'
+                                            Button, 0x103082760, {{533.0, 747.0}, {318.7, 203.5}}, label: 'Cântec de leagăn, 3 min'
+                                              StaticText, 0x103082880, {{533.0, 747.0}, {318.7, 181.3}}, label: '🌙'
+                                              StaticText, 0x1030829a0, {{595.0, 906.5}, {137.7, 20.3}}, label: 'Cântec de leagăn'
+                                              Image, 0x103082ac0, {{596.0, 936.0}, {13.0, 13.0}}, identifier: 'clock', label: 'Ceas'
+                                              StaticText, 0x103082be0, {{596.0, 934.8}, {55.7, 15.7}}, label: '3 min'
+                                            Button, 0x103082d00, {{726.0, 732.3}, {318.7, 240.2}}, label: 'Șoricelul de la bibliotecă, 9 min'
+                                              StaticText, 0x103082e20, {{726.0, 732.3}, {318.7, 196.0}}, label: '🐭'
+                                              Image, 0x103082f40, {{788.0, 732.3}, {177.0, 177.0}}
+                                              StaticText, 0x103083060, {{788.0, 906.5}, {97.7, 42.3}}, label: 'Șoricelul de la bibliotecă'
+                                              Image, 0x103083180, {{789.0, 958.0}, {13.0, 13.0}}, identifier: 'clock', label: 'Ceas'
+                                              StaticText, 0x1030832a0, {{789.0, 956.8}, {55.7, 15.7}}, label: '9 min'
+                                        StaticText, 0x1030833c0, {{16.0, 1014.5}, {156.3, 24.0}}, label: 'Adăugate recent'
+                                        Button, 0x103083680, {{342.0, 1004.7}, {44.0, 44.0}}, label: 'Deschide biblioteca'
+                                        ScrollView, 0x1030837a0, {{16.0, 1056.7}, {370.0, 225.3}}
+                                          Other, 0x1030838c0, {{16.0, 1056.7}, {370.0, 225.3}}
+                                            Button, 0x1030839e0, {{-46.0, 1042.0}, {318.7, 218.2}}, label: 'Regele Leu, 9 min'
+                                              StaticText, 0x103083b00, {{-46.0, 1042.0}, {318.7, 196.0}}, label: '🦁'
+                                              Image, 0x103083c20, {{16.0, 1042.0}, {177.0, 177.0}}
+                                              StaticText, 0x10307ad20, {{16.0, 1216.2}, {87.3, 20.3}}, label: 'Regele Leu'
+                                              Image, 0x10307ae40, {{17.0, 1245.7}, {13.0, 13.0}}, identifier: 'clock', label: 'Ceas'
+                                              StaticText, 0x10307af60, {{17.0, 1244.5}, {55.7, 15.7}}, label: '9 min'
+                                            Button, 0x10307b080, {{147.0, 1056.7}, {318.7, 225.5}}, label: 'Dragonul care strănuta, 7 min'
+                                              StaticText, 0x10307b1a0, {{147.0, 1056.7}, {318.7, 181.3}}, label: '🐉'
+                                              StaticText, 0x10307b2c0, {{209.0, 1216.2}, {105.7, 42.3}}, label: 'Dragonul care strănuta'
+                                              Image, 0x10307b3e0, {{210.0, 1267.7}, {13.0, 13.0}}, identifier: 'clock', label: 'Ceas'
+                                              StaticText, 0x103089950, {{210.0, 1266.5}, {55.0, 15.7}}, label: '7 min'
+                                        StaticText, 0x103089a70, {{16.0, 1314.0}, {67.0, 24.0}}, label: 'Dosare'
+                                        Button, 0x103089b90, {{16.0, 1346.0}, {370.0, 58.3}}, label: '🌙 Povești de seară, 2 povești · 12 min'
+                                          Image, 0x103089cb0, {{18.0, 1355.3}, {72.0, 49.0}}
+                                          StaticText, 0x103089dd0, {{88.0, 1354.0}, {157.0, 20.3}}, label: '🌙 Povești de seară'
+                                          StaticText, 0x103089ef0, {{88.0, 1378.3}, {119.0, 18.0}}, label: '2 povești · 12 min'
+                                          Image, 0x10308a010, {{362.7, 1369.3}, {6.7, 11.7}}, identifier: 'chevron.right', label: 'Înainte'
+                                        Button, 0x10308a130, {{16.0, 1405.0}, {370.0, 58.3}}, label: 'Povești Disney, 4 povești · 39 min'
+                                          Image, 0x10308a250, {{18.0, 1414.0}, {72.0, 49.3}}
+                                          StaticText, 0x10308a370, {{88.0, 1412.8}, {116.0, 20.3}}, label: 'Povești Disney'
+                                          StaticText, 0x10308a490, {{88.0, 1437.2}, {122.3, 18.0}}, label: '4 povești · 39 min'
+                                          Image, 0x10308a5b0, {{362.7, 1428.3}, {6.7, 11.7}}, identifier: 'chevron.right', label: 'Înainte'
+                                        Button, 0x10308a6d0, {{16.0, 1463.7}, {370.0, 58.3}}, label: 'Povești Hachette, 1 poveste · 9 min'
+                                          Image, 0x10308a7f0, {{18.0, 1473.0}, {72.0, 49.0}}
+                                          StaticText, 0x10308a910, {{88.0, 1471.7}, {135.3, 20.3}}, label: 'Povești Hachette'
+                                          StaticText, 0x10308aa30, {{88.0, 1496.0}, {115.3, 18.0}}, label: '1 poveste · 9 min'
+                                          Image, 0x10308ab50, {{362.7, 1487.0}, {6.7, 11.7}}, identifier: 'chevron.right', label: 'Înainte'
+                                        Button, 0x10308ac70, {{16.0, 1522.7}, {370.0, 58.3}}, label: 'Povești create de noi, 1 poveste · 6 min'
+                                          Other, 0x10308ad90, {{18.0, 1531.7}, {72.0, 49.3}}
+                                          StaticText, 0x10308aeb0, {{88.0, 1530.5}, {165.0, 20.3}}, label: 'Povești create de noi'
+                                          StaticText, 0x10308afd0, {{88.0, 1554.8}, {115.3, 18.0}}, label: '1 poveste · 6 min'
+                                          Image, 0x10308b0f0, {{362.7, 1546.0}, {6.7, 11.7}}, identifier: 'chevron.right', label: 'Înainte'
+                                        Button, 0x10308b210, {{16.0, 1581.3}, {370.0, 58.3}}, label: 'Vocea noastră, 1 poveste · 3 min'
+                                          Other, 0x10308b330, {{18.0, 1590.7}, {72.0, 49.0}}
+                                          StaticText, 0x10308b450, {{88.0, 1589.3}, {113.3, 20.3}}, label: 'Vocea noastră'
+                                          StaticText, 0x10308b570, {{88.0, 1613.7}, {115.3, 18.0}}, label: '1 poveste · 3 min'
+                                          Image, 0x10308b690, {{362.7, 1604.7}, {6.7, 11.7}}, identifier: 'chevron.right', label: 'Înainte'
+                                        Button, 0x10308b7b0, {{16.0, 1640.0}, {370.0, 58.3}}, label: 'Basme · Ana, 1 poveste · 7 min'
+                                          Other, 0x10308b8d0, {{18.0, 1649.3}, {72.0, 49.3}}
+                                          StaticText, 0x10308b9f0, {{88.0, 1648.2}, {98.7, 20.3}}, label: 'Basme · Ana'
+                                          StaticText, 0x10308bb10, {{88.0, 1672.5}, {114.3, 18.0}}, label: '1 poveste · 7 min'
+                                          Image, 0x10308bc30, {{362.7, 1663.3}, {6.7, 11.7}}, identifier: 'chevron.right', label: 'Înainte'
+                                        Button, 0x10308bd50, {{16.0, 1730.7}, {44.0, 44.0}}, label: 'Insigne'
+                                          Image, 0x10308be70, {{16.0, 1730.7}, {44.0, 44.0}}
+                                        StaticText, 0x10308bf90, {{76.0, 1742.3}, {57.7, 20.3}}, label: 'Insigne'
+                                      Other, 0x10308c0b0, {{368.7, 62.0}, {30.0, 729.0}}, label: 'Bară de derulare verticală, 3 pagini', value: 0 %
+                                        Other, 0x10308c1d0, {{395.7, 65.0}, {3.0, 337.3}}
+                                      Other, 0x10308c2f0, {{368.7, 62.0}, {30.0, 729.0}}, label: 'Bară de derulare verticală, 3 pagini', value: 0 %
+                                        Other, 0x10308c410, {{395.7, 65.0}, {3.0, 337.3}}
+                            Other, 0x10308c530, {{0.0, 0.0}, {402.0, 874.0}}
+                              Other, 0x10308c650, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x10308c770, {{0.0, 791.0}, {402.0, 83.0}}
+                  Other, 0x10308c890, {{0.0, 0.0}, {402.0, 874.0}}
+                    TabBar, 0x10308c9b0, {{0.0, 791.0}, {402.0, 83.0}}, label: 'Bară de file'
+                      Other, 0x10308cad0, {{21.0, 791.0}, {290.0, 62.0}}
+                        Other, 0x10308cbf0, {{21.0, 791.0}, {100.7, 54.0}}
+                        Other, 0x10308cd10, {{21.0, 791.0}, {290.0, 62.0}}
+                          Button, 0x10308ce30, {{25.0, 795.0}, {100.7, 54.0}}, identifier: 'sun.max', label: 'Azi'
+                            Image, 0x10308cf50, {{61.0, 800.0}, {29.0, 29.3}}, identifier: 'sun.max.fill', label: 'luminozitate mai mare'
+                          Button, 0x10308d070, {{115.7, 795.0}, {100.7, 54.0}}, identifier: 'book', label: 'Rețete'
+                            Image, 0x10308d190, {{149.7, 802.3}, {32.3, 25.0}}, identifier: 'book.fill', label: 'semn de carte'
+                          Button, 0x10308d2b0, {{206.3, 795.0}, {100.7, 54.0}}, identifier: 'headphones', label: 'Povești', Selected
+                            Image, 0x10308d3d0, {{242.3, 800.7}, {29.3, 28.3}}, identifier: 'headphones', label: 'carte audio'
+                        Other, 0x10308d4f0, {{206.3, 795.0}, {100.7, 54.0}}
+                          Other, 0x10308d610, {{206.3, 795.0}, {100.7, 54.0}}
+                            Other, 0x10308d730, {{206.3, 795.0}, {100.7, 54.0}}
+                            Other, 0x10308d850, {{206.3, 795.0}, {100.7, 54.0}}
+                              Other, 0x10308d970, {{206.3, 795.0}, {100.7, 54.0}}
+                                Other, 0x10308da90, {{206.3, 795.0}, {100.7, 54.0}}
+                                  Other, 0x10308dbb0, {{206.3, 795.0}, {100.7, 54.0}}
+                                Other, 0x10308dcd0, {{206.3, 795.0}, {100.7, 54.0}}
+                              Other, 0x10308ddf0, {{206.3, 795.0}, {100.7, 54.0}}
+                      Other, 0x10308df10, {{319.0, 791.0}, {62.0, 62.0}}
+                        Other, 0x10308e030, {{319.0, 791.0}, {62.0, 62.0}}
+                          Other, 0x10308e150, {{319.0, 791.0}, {62.0, 62.0}}
+                            Button, 0x10308e270, {{319.0, 791.0}, {62.0, 62.0}}, identifier: 'magnifyingglass', label: 'Caută'
+                              Image, 0x10308e390, {{336.0, 808.7}, {28.0, 26.7}}, identifier: 'magnifyingglass', label: 'Căutare'
+                  Other, 0x10308e4b0, {{0.0, 791.0}, {402.0, 83.0}}
+                    Other, 0x10308e5d0, {{0.0, 791.0}, {402.0, 83.0}}
+                      Other, 0x10308e6f0, {{0.0, 791.0}, {402.0, 83.0}}
+                        Other, 0x10308e810, {{0.0, 791.0}, {402.0, 83.0}}
+                          Other, 0x10308e930, {{0.0, 791.0}, {402.0, 83.0}}
+                            Other, 0x10308ea50, {{0.0, 791.0}, {402.0, 83.0}}
+                        Other, 0x10308eb70, {{0.0, 791.0}, {402.0, 83.0}}
+                          Other, 0x10308ec90, {{0.0, 791.0}, {402.0, 83.0}}
+Path to element:
+ →Application, 0x106a494f0, pid: 40315, label: 'Bucătăria'
+Query chain:
+ →Find: Target Application 'app.kitchentales.ios'
+  Output: {
+    Application, 0x10316ee00, pid: 40315, label: 'Bucătăria'
+  }
+)

@@ -1,0 +1,163 @@
+Optional(Attributes: Application, 0x103178820, pid: 20473, label: 'Bucătăria'
+Element subtree:
+ →Application, 0x103178820, pid: 20473, label: 'Bucătăria'
+    Window (Main), 0x103178940, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x103178d00, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x103178e20, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x103178a60, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x103178b80, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x103178f40, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x103179060, {{0.0, 0.0}, {402.0, 874.0}}
+                  Other, 0x103179180, {{0.0, 0.0}, {402.0, 874.0}}
+                    Other, 0x1031792a0, {{0.0, 0.0}, {402.0, 874.0}}
+                      Other, 0x1031793c0, {{0.0, 0.0}, {402.0, 874.0}}
+                        Other, 0x1031794e0, {{0.0, 0.0}, {402.0, 874.0}}
+                          Other, 0x103179600, {{0.0, 0.0}, {402.0, 874.0}}
+                            NavigationBar, 0x103179720, {{0.0, 62.0}, {402.0, 54.0}}, identifier: '_TtGC7SwiftUI32NavigationStackHosting'
+                              Other, 0x103179840, {{334.0, 66.0}, {48.0, 36.0}}, label: 'Profil'
+                                Other, 0x103179960, {{334.0, 66.0}, {48.0, 36.0}}
+                                  Button, 0x103179a80, {{334.0, 66.0}, {48.0, 36.0}}, label: 'Profil'
+                            Other, 0x103179ba0, {{0.0, 0.0}, {402.0, 874.0}}
+                              Other, 0x103179cc0, {{0.0, 0.0}, {402.0, 874.0}}
+                                Other, 0x103179de0, {{0.0, 0.0}, {402.0, 874.0}}
+                                  Other, 0x103179f00, {{0.0, 0.0}, {402.0, 874.0}}
+                                    Image, 0x10317a020, {{0.0, 0.0}, {402.0, 874.0}}
+                                    Image, 0x10317a140, {{0.0, 0.0}, {402.0, 874.0}}
+                                    ScrollView, 0x10317a260, {{0.0, 0.0}, {402.0, 874.0}}
+                                      Other, 0x10317a380, {{0.0, 0.0}, {402.0, 874.0}}
+                                        Other, 0x10317a4a0, {{0.0, 0.0}, {402.0, 170.8}}
+                                        Other, 0x10317a5c0, {{0.0, 726.2}, {402.0, 147.8}}
+                                      Other, 0x10317a6e0, {{0.0, 0.0}, {402.0, 874.0}}
+                                        Other, 0x10317a800, {{0.0, 726.2}, {402.0, 147.8}}
+                                          Image, 0x10317a920, {{-120.0, 731.0}, {642.0, 286.0}}, identifier: 'AdditionalDimmingOverlay'
+                                          Other, 0x10317aa40, {{0.0, 726.2}, {402.0, 147.8}}
+                                            Other, 0x10317ab60, {{0.0, 726.2}, {402.0, 147.8}}
+                                          Other, 0x10317ac80, {{0.0, 726.2}, {402.0, 147.8}}
+                                            Other, 0x10317ada0, {{0.0, 726.2}, {402.0, 147.8}}
+                                            Other, 0x103178090, {{0.0, 726.2}, {402.0, 147.8}}
+                                      Other, 0x1031781b0, {{0.0, 0.0}, {402.0, 2095.7}}
+                                        ScrollView, 0x1031782d0, {{0.0, 0.0}, {402.0, 560.0}}
+                                          Other, 0x10317af60, {{0.0, 0.0}, {1206.0, 560.0}}
+                                            Button, 0x10317b080, {{298.0, 452.0}, {88.0, 48.0}}, label: 'Gătește pas cu pas, Ciorbă de perișoare'
+                                            Button, 0x10317b1a0, {{0.0, 0.0}, {402.0, 560.0}}, label: 'Ciorbă de perișoare, 1 h 30'
+                                              Image, 0x10317b2c0, {{-204.0, 0.0}, {810.0, 560.0}}
+                                              Other, 0x10317b3e0, {{0.0, 0.0}, {402.0, 560.0}}
+                                              StaticText, 0x10317b500, {{16.0, 414.3}, {255.7, 33.7}}, label: 'Ciorbă de perișoare'
+                                              StaticText, 0x10317b620, {{16.0, 467.0}, {42.7, 18.0}}, label: '1 h 30'
+                                            Button, 0x10317b740, {{700.0, 452.0}, {88.0, 48.0}}, label: 'Gătește pas cu pas, Chifle de casă'
+                                            Button, 0x10317b860, {{402.0, 0.0}, {402.0, 560.0}}, label: 'Chifle de casă, 40 min'
+                                              Image, 0x10317b980, {{99.0, 0.0}, {1008.0, 560.0}}
+                                              Other, 0x10317baa0, {{402.0, 0.0}, {402.0, 560.0}}
+                                              StaticText, 0x10317bbc0, {{418.0, 414.3}, {184.3, 33.7}}, label: 'Chifle de casă'
+                                              StaticText, 0x10317bce0, {{418.0, 467.0}, {48.7, 18.0}}, label: '40 min'
+                                            Button, 0x10317be00, {{1102.0, 452.0}, {88.0, 48.0}}, label: 'Gătește pas cu pas, Suc de portocale'
+                                            Button, 0x10317bf20, {{804.0, 0.0}, {402.0, 560.0}}, label: 'Suc de portocale, 5 min'
+                                              Image, 0x10317c040, {{748.3, 0.0}, {513.3, 560.0}}
+                                              Other, 0x10317c160, {{804.0, 0.0}, {402.0, 560.0}}
+                                              StaticText, 0x10317c280, {{820.0, 414.3}, {220.7, 33.7}}, label: 'Suc de portocale'
+                                              StaticText, 0x10317c3a0, {{820.0, 467.0}, {39.0, 18.0}}, label: '5 min'
+                                        Button, 0x10317c4c0, {{32.0, 556.0}, {338.0, 60.0}}, label: 'Cumpărături, 2 cepe, 1 morcov și încă 5', value: 7 de cumpărat
+                                          Image, 0x10317c5e0, {{32.0, 564.0}, {44.0, 44.0}}, identifier: 'basket', label: 'basket'
+                                          StaticText, 0x10317c700, {{92.0, 564.8}, {99.7, 20.3}}, label: 'Cumpărături'
+                                          Other, 0x10317c820, {{92.0, 589.2}, {177.0, 18.0}}, label: '2 cepe, 1 morcov și încă 5'
+                                            StaticText, 0x10317c940, {{92.0, 589.2}, {177.0, 18.0}}, label: '2 cepe, 1 morcov și încă 5'
+                                          Image, 0x10317ca60, {{362.7, 580.3}, {6.7, 11.7}}, identifier: 'chevron.right', label: 'Înainte'
+                                        Button, 0x10317cb80, {{32.0, 616.7}, {338.0, 60.0}}, label: 'Săptămâna mea, Alege meniul de mâine'
+                                          Image, 0x10317cca0, {{32.0, 624.7}, {44.0, 44.0}}, identifier: 'calendar', label: 'Calendar'
+                                          StaticText, 0x10317cdc0, {{92.0, 625.5}, {128.0, 20.3}}, label: 'Săptămâna mea'
+                                          Other, 0x10317cee0, {{92.0, 649.8}, {155.0, 18.0}}, label: 'Alege meniul de mâine'
+                                            StaticText, 0x10317d000, {{92.0, 649.8}, {155.0, 18.0}}, label: 'Alege meniul de mâine'
+                                          Image, 0x10317d120, {{362.7, 641.0}, {6.7, 11.7}}, identifier: 'chevron.right', label: 'Înainte'
+                                        StaticText, 0x10317d240, {{16.0, 722.5}, {138.3, 24.0}}, label: 'Rețete favorite'
+                                        Button, 0x10317d360, {{342.0, 712.7}, {44.0, 44.0}}, label: 'Toate rețetele favorite'
+                                        Other, 0x10317d480, {{16.0, 764.7}, {177.0, 197.0}}
+                                          Button, 0x10317d5a0, {{16.0, 764.7}, {177.0, 197.0}}, label: 'Ciorbă de perișoare, 1 h 30'
+                                            Image, 0x10317d6c0, {{-38.0, 764.7}, {285.0, 197.0}}
+                                            StaticText, 0x10317d7e0, {{28.0, 885.3}, {81.0, 42.3}}, label: 'Ciorbă de perișoare'
+                                            StaticText, 0x10317d900, {{28.0, 931.7}, {42.7, 18.0}}, label: '1 h 30'
+                                        StaticText, 0x10317da20, {{16.0, 993.5}, {156.3, 24.0}}, label: 'Adăugate recent'
+                                        StaticText, 0x10317db40, {{16.0, 1528.5}, {167.7, 24.0}}, label: 'Restul săptămânii'
+                                        StaticText, 0x10317dc60, {{32.0, 1576.3}, {71.0, 20.3}}, label: 'Duminică'
+                                        StaticText, 0x10317dd80, {{120.0, 1576.3}, {99.0, 20.3}}, label: 'Nimic plănuit'
+                                        Button, 0x10317dea0, {{324.3, 1576.3}, {45.7, 20.3}}, label: 'Alege ceva pentru duminică'
+                                        StaticText, 0x10317dfc0, {{32.0, 1628.8}, {32.0, 20.3}}, label: 'Luni'
+                                        StaticText, 0x10317e0e0, {{120.0, 1628.8}, {99.0, 20.3}}, label: 'Nimic plănuit'
+                                        Button, 0x10317e200, {{324.3, 1629.0}, {45.7, 20.3}}, label: 'Alege ceva pentru luni'
+                                        StaticText, 0x10317e320, {{32.0, 1681.3}, {39.3, 20.3}}, label: 'Marți'
+                                        StaticText, 0x10317e440, {{120.0, 1681.3}, {99.0, 20.3}}, label: 'Nimic plănuit'
+                                        Button, 0x10317e560, {{324.3, 1681.3}, {45.7, 20.3}}, label: 'Alege ceva pentru marți'
+                                        StaticText, 0x10317e680, {{16.0, 1749.5}, {101.3, 24.0}}, label: 'Caietul tău'
+                                        Button, 0x10317e7a0, {{16.0, 1781.7}, {370.0, 56.0}}, label: 'Feluri principale, 3'
+                                          Image, 0x10317e8c0, {{6.3, 1789.7}, {91.3, 40.0}}
+                                          StaticText, 0x10317e9e0, {{88.0, 1799.3}, {120.3, 20.3}}, label: 'Feluri principale'
+                                          StaticText, 0x10317eb00, {{335.0, 1800.5}, {9.3, 18.0}}, label: '3'
+                                          Image, 0x10317ec20, {{362.7, 1803.7}, {6.7, 11.7}}, identifier: 'chevron.right', label: 'Înainte'
+                                        Button, 0x10317ed40, {{16.0, 1838.0}, {370.0, 56.0}}, label: 'Ciorbe și supe, 2'
+                                          Image, 0x10317ee60, {{23.0, 1846.0}, {58.0, 40.0}}
+                                          StaticText, 0x10317ef80, {{88.0, 1855.8}, {108.7, 20.3}}, label: 'Ciorbe și supe'
+                                          StaticText, 0x10317f0a0, {{335.0, 1857.0}, {9.3, 18.0}}, label: '2'
+                                          Image, 0x10317f1c0, {{362.7, 1860.3}, {6.7, 11.7}}, identifier: 'chevron.right', label: 'Înainte'
+                                        Button, 0x10317f2e0, {{16.0, 1894.7}, {370.0, 56.0}}, label: 'Băuturi, 1'
+                                          Image, 0x10317f400, {{32.0, 1900.7}, {40.0, 43.7}}
+                                          StaticText, 0x10317f520, {{88.0, 1912.3}, {54.3, 20.3}}, label: 'Băuturi'
+                                          StaticText, 0x10317f640, {{335.0, 1913.5}, {9.3, 18.0}}, label: '1'
+                                          Image, 0x10317f760, {{362.7, 1916.7}, {6.7, 11.7}}, identifier: 'chevron.right', label: 'Înainte'
+                                        Button, 0x10317f880, {{16.0, 1951.0}, {370.0, 56.0}}, label: 'Deserturi, 1'
+                                          Other, 0x10317f9a0, {{32.0, 1959.0}, {40.0, 40.0}}
+                                          StaticText, 0x10317fac0, {{88.0, 1968.8}, {70.3, 20.3}}, label: 'Deserturi'
+                                          StaticText, 0x10317fbe0, {{335.0, 1970.0}, {9.3, 18.0}}, label: '1'
+                                          Image, 0x10317fd00, {{362.7, 1973.3}, {6.7, 11.7}}, identifier: 'chevron.right', label: 'Înainte'
+                                        Button, 0x10317fe20, {{16.0, 2007.7}, {370.0, 56.0}}, label: 'Patiserie, 1'
+                                          Image, 0x10317ff40, {{16.0, 2015.7}, {72.0, 40.0}}
+                                          StaticText, 0x103180060, {{88.0, 2025.3}, {65.7, 20.3}}, label: 'Patiserie'
+                                          StaticText, 0x103180180, {{335.0, 2026.5}, {9.3, 18.0}}, label: '1'
+                                          Image, 0x1031802a0, {{362.7, 2029.7}, {6.7, 11.7}}, identifier: 'chevron.right', label: 'Înainte'
+                                        Other, 0x1031803c0, {{0.0, 0.0}, {0.0, 0.0}}
+                                      Other, 0x1031804e0, {{368.7, 62.0}, {30.0, 729.0}}, label: 'Bară de derulare verticală, 3 pagini', value: 0 %
+                                        Other, 0x103180600, {{395.7, 65.0}, {3.0, 290.0}}
+                                      Other, 0x103180720, {{368.7, 62.0}, {30.0, 729.0}}, label: 'Bară de derulare verticală, 3 pagini', value: 0 %
+                                        Other, 0x103180840, {{395.7, 65.0}, {3.0, 290.0}}
+                            Other, 0x103180960, {{0.0, 0.0}, {402.0, 874.0}}
+                              Other, 0x103180a80, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x103180ba0, {{0.0, 791.0}, {402.0, 83.0}}
+                  Other, 0x103180cc0, {{0.0, 0.0}, {402.0, 874.0}}
+                    TabBar, 0x103180de0, {{0.0, 791.0}, {402.0, 83.0}}, label: 'Bară de file'
+                      Other, 0x103180f00, {{21.0, 791.0}, {290.0, 62.0}}
+                        Other, 0x103181020, {{21.0, 791.0}, {100.7, 54.0}}
+                        Other, 0x103181140, {{21.0, 791.0}, {290.0, 62.0}}
+                          Button, 0x103181260, {{25.0, 795.0}, {100.7, 54.0}}, label: 'Azi', Selected
+                            Image, 0x103181380, {{61.0, 800.0}, {29.0, 29.3}}, identifier: 'sun.max.fill', label: 'luminozitate mai mare'
+                          Button, 0x1031814a0, {{115.7, 795.0}, {100.7, 54.0}}, label: 'Rețete'
+                            Image, 0x1031815c0, {{149.7, 802.3}, {32.3, 25.0}}, identifier: 'book.fill', label: 'semn de carte'
+                          Button, 0x1031816e0, {{206.3, 795.0}, {100.7, 54.0}}, label: 'Povești'
+                            Image, 0x103181800, {{242.3, 800.7}, {29.3, 28.3}}, identifier: 'headphones', label: 'carte audio'
+                        Other, 0x103181920, {{25.0, 795.0}, {100.7, 54.0}}
+                          Other, 0x103181a40, {{25.0, 795.0}, {100.7, 54.0}}
+                            Other, 0x103181b60, {{25.0, 795.0}, {100.7, 54.0}}
+                            Other, 0x103181c80, {{25.0, 795.0}, {100.7, 54.0}}
+                              Other, 0x103181da0, {{25.0, 795.0}, {100.7, 54.0}}
+                                Other, 0x103181ec0, {{25.0, 795.0}, {100.7, 54.0}}
+                                  Other, 0x103181fe0, {{25.0, 795.0}, {100.7, 54.0}}
+                                Other, 0x103182100, {{25.0, 795.0}, {100.7, 54.0}}
+                              Other, 0x103182220, {{25.0, 795.0}, {100.7, 54.0}}
+                      Other, 0x103182340, {{319.0, 791.0}, {62.0, 62.0}}
+                        Other, 0x103182460, {{319.0, 791.0}, {62.0, 62.0}}
+                          Other, 0x103182580, {{319.0, 791.0}, {62.0, 62.0}}
+                            Button, 0x1031826a0, {{319.0, 791.0}, {62.0, 62.0}}, label: 'Caută'
+                              Image, 0x1031827c0, {{336.0, 808.7}, {28.0, 26.7}}, identifier: 'magnifyingglass', label: 'Căutare'
+                  Other, 0x1031828e0, {{0.0, 791.0}, {402.0, 83.0}}
+                    Other, 0x103182a00, {{0.0, 791.0}, {402.0, 83.0}}
+                      Other, 0x103182b20, {{0.0, 791.0}, {402.0, 83.0}}
+                        Other, 0x103182c40, {{0.0, 791.0}, {402.0, 83.0}}
+                          Other, 0x103182d60, {{0.0, 791.0}, {402.0, 83.0}}
+                            Other, 0x103182e80, {{0.0, 791.0}, {402.0, 83.0}}
+                        Other, 0x103182fa0, {{0.0, 791.0}, {402.0, 83.0}}
+                          Other, 0x1031830c0, {{0.0, 791.0}, {402.0, 83.0}}
+Path to element:
+ →Application, 0x103178820, pid: 20473, label: 'Bucătăria'
+Query chain:
+ →Find: Target Application 'app.kitchentales.ios'
+  Output: {
+    Application, 0x103087480, pid: 20473, label: 'Bucătăria'
+  }
+)

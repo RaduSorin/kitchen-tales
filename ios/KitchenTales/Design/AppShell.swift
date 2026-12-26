@@ -48,7 +48,6 @@ private struct AppShell: ViewModifier {
     @Environment(\.dynamicTypeSize) private var size
     @Environment(StoryPlayer.self) private var player
     @Environment(AreaModel.self) private var area
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var typing = false
 
     private var accent: Color { area.current == .stories ? FamilyPalette.stories.accent : Theme.accent }
@@ -59,18 +58,20 @@ private struct AppShell: ViewModifier {
             .trackKeyboard($typing)
     }
 
+    /// The tab bar keeps its size. Shrinking on scroll left one small button, also after coming back
+    /// from a recipe, and the way to the other tabs seemed gone.
     @ViewBuilder private func tabs(_ content: Content) -> some View {
         if #available(iOS 26.1, *) {
             content
                 .tint(accent)
-                .tabBarMinimizeBehavior(reduceMotion || size.isAccessibilitySize ? .never : .onScrollDown)
+                .tabBarMinimizeBehavior(.never)
                 .tabViewBottomAccessory(isEnabled: MiniPlayerHost.current(size: size) == .accessory && player.current != nil) {
                     AccessoryMiniPlayer()
                 }
         } else if #available(iOS 26, *) {
             content
                 .tint(accent)
-                .tabBarMinimizeBehavior(reduceMotion || size.isAccessibilitySize ? .never : .onScrollDown)
+                .tabBarMinimizeBehavior(.never)
         } else {
             content.tint(accent)
         }

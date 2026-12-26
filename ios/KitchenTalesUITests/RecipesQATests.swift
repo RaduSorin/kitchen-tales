@@ -255,9 +255,10 @@ final class RecipesQATests: QABase {
         tabBar(shown: true, "after dragging the page down")
         shot("tab-bar-after-drag")
 
-        // From a list that was scrolled, when iOS 26 has made the tab bar small.
+        // From a list that was scrolled.
         app.swipeUp()
         settle(1)
+        tabBar(shown: true, "after scrolling down")
         let tiles = app.buttons.allElementsBoundByIndex.filter { $0.isHittable && $0.frame.width > 120 && $0.frame.height > 120 }
         if let tile = tiles.first {
             tile.tap()
@@ -315,10 +316,12 @@ final class RecipesQATests: QABase {
         tabBar(shown: true, "back on Povești")
     }
 
-    /// Any tab counts: iOS 26 shows only the current one once the bar has shrunk.
+    /// The whole bar: when iOS shrinks it, only the current tab is left.
     private func tabBar(shown: Bool, _ when: String) {
         let bar = app.tabBars.firstMatch
-        let visible = bar.exists && bar.buttons.allElementsBoundByIndex.contains { $0.isHittable }
+        let names = ["Azi", "Rețete", "Povești"]
+        let there = names.filter { bar.buttons[$0].exists && bar.buttons[$0].isHittable }
+        let visible = shown ? there.count == names.count : !there.isEmpty
         check(visible == shown, shown ? "the tab bar is there \(when)" : "the tab bar is hidden \(when)")
     }
 

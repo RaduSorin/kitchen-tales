@@ -221,6 +221,71 @@ final class RecipesQATests: QABase {
     }
 
     /// A recipe from another account: no edit or delete.
+    /// The recipe page hides the tab bar; every way back must bring it back.
+    func testR02d_TabBarReturns() {
+        openRecipe("Ciorbă de perișoare")
+        tabBar(shown: false, "on the recipe page")
+        goBack()
+        tabBar(shown: true, "after the back button")
+        shot("tab-bar-after-back")
+
+        tap("Ciorbă de perișoare", .any, exact: false)
+        settle(1)
+        let left = app.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0.5))
+        left.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)))
+        settle(1.5)
+        tabBar(shown: true, "after the edge swipe")
+
+        tap("Ciorbă de perișoare", .any, exact: false)
+        settle(1)
+        let photo = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25))
+        photo.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9)))
+        settle(1.5)
+        tabBar(shown: true, "after dragging the page down")
+        shot("tab-bar-after-drag")
+
+        // From a list that was scrolled, when iOS 26 has made the tab bar small.
+        app.swipeUp()
+        settle(1)
+        let tiles = app.buttons.allElementsBoundByIndex.filter { $0.isHittable && $0.frame.width > 120 && $0.frame.height > 120 }
+        if let tile = tiles.first {
+            tile.tap()
+            settle(1.5)
+            goBack()
+            settle(1)
+            tabBar(shown: true, "back in a scrolled list")
+            shot("tab-bar-scrolled-list")
+        }
+
+        // Azi, where the photo fills the top of the page.
+        launch(area: "recipes", tab: "home")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)).tap()
+        settle(1.5)
+        shot("recipe-from-azi")
+        tabBar(shown: false, "on the recipe opened from Azi")
+        goBack()
+        settle(1)
+        tabBar(shown: true, "back on Azi")
+        shot("tab-bar-azi")
+
+        // A story's page keeps the bar, and it is there after going back.
+        launch(area: "stories", tab: "home")
+        shot("stories-top")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25)).tap()
+        settle(1.5)
+        shot("story-from-top")
+        goBack()
+        settle(1)
+        tabBar(shown: true, "back on Povești")
+    }
+
+    /// Any tab counts: iOS 26 shows only the current one once the bar has shrunk.
+    private func tabBar(shown: Bool, _ when: String) {
+        let bar = app.tabBars.firstMatch
+        let visible = bar.exists && bar.buttons.allElementsBoundByIndex.contains { $0.isHittable }
+        check(visible == shown, shown ? "the tab bar is there \(when)" : "the tab bar is hidden \(when)")
+    }
+
     func testR02b_OtherAccountRecipe() {
         openRecipe("Plăcinta Anei")
         shot("other-recipe")

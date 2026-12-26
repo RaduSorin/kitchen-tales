@@ -152,7 +152,7 @@ struct RecipeRedesignTests {
 
     @Test func theBarTurnsToPaperEarlierWhenThePictureFades() {
         #expect(LeadBarLimit.offset(height: 560, melted: false) == 430)
-        #expect(LeadBarLimit.offset(height: 560, melted: true) == 270)
+        #expect(LeadBarLimit.offset(height: 560, melted: true) == 305)
         #expect(LeadBarLimit.offset(height: 0, melted: true) == 50)
     }
 

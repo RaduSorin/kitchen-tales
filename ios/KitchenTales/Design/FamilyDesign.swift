@@ -83,7 +83,7 @@ extension EnvironmentValues {
 /// How far a landing page scrolls before its bar stands on paper instead of the picture.
 enum LeadBarLimit {
     static func offset(height: CGFloat, melted: Bool) -> CGFloat {
-        max(50, height - (melted ? 290 : 130))
+        max(50, height - (melted ? 255 : 130))
     }
 }
 
@@ -183,24 +183,43 @@ private struct LeadBackdrop: ViewModifier {
 /// Over a photo that reaches the top edge: dark enough under the clock that iOS writes it in white,
 /// gone by the middle of the picture.
 struct LeadShade: View {
-    /// Brown and shorter, over a picture that fades into light paper. Still dark behind the bar: on a
-    /// brighter picture its glass buttons turn light, and their light symbols cannot be read.
-    var soft = false
-    private static let softStops: [Gradient.Stop] = [
-        .init(color: Color(hex: 0x301C10).opacity(0.74), location: 0),
-        .init(color: Color(hex: 0x301C10).opacity(0.64), location: 0.16),
-        .init(color: Color(hex: 0x301C10).opacity(0.22), location: 0.28),
-        .init(color: Color(hex: 0x301C10).opacity(0), location: 0.42),
-    ]
     private static let stops: [Gradient.Stop] = [
         .init(color: .black.opacity(0.78), location: 0), .init(color: .black.opacity(0.55), location: 0.18),
         .init(color: .clear, location: 0.6),
     ]
 
     var body: some View {
-        LinearGradient(stops: soft ? Self.softStops : Self.stops, startPoint: .top, endPoint: .bottom)
+        LinearGradient(stops: Self.stops, startPoint: .top, endPoint: .bottom)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
+    }
+}
+
+/// The brown shade under the clock and the bar over a picture that fades into light paper. It stays in
+/// place while the picture scrolls, so the white clock and symbols can be read until the bar turns to
+/// paper. Any lighter, and the bar's glass buttons turn light under their light symbols.
+struct LeadBarShade: ViewModifier {
+    let shown: Bool
+    @Environment(\.leadMelts) private var melts
+    private static let ink = Color(hex: 0x301C10)
+    private static let stops: [Gradient.Stop] = [
+        .init(color: ink.opacity(0.74), location: 0), .init(color: ink.opacity(0.64), location: 0.4),
+        .init(color: ink.opacity(0.22), location: 0.68), .init(color: ink.opacity(0), location: 1),
+    ]
+
+    func body(content: Content) -> some View {
+        let on = shown && melts
+        content.overlay(alignment: .top) {
+            VStack(spacing: 0) {
+                LinearGradient(stops: Self.stops, startPoint: .top, endPoint: .bottom).frame(height: 230)
+                Spacer(minLength: 0)
+            }
+            .ignoresSafeArea(edges: .top)
+            .opacity(on ? 1 : 0)
+            .animation(.easeOut(duration: 0.2), value: on)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+        }
     }
 }
 

@@ -89,7 +89,7 @@ struct DishCard<Action: View>: View {
             .overlay { RecipePhoto(recipe: recipe, cornerRadius: 0).padding(.bottom, melts ? 104 : 0) }
             .overlay {
                 if melts {
-                    LeadShade(soft: true)
+                    EmptyView()
                 } else if opaque || contrast == .increased || stacked {
                     FamilyPalette.kitchen.photoInk.opacity(0.86)
                 } else {
@@ -268,7 +268,8 @@ extension View {
     /// title only once the picture is gone. Without pictures it is the usual large title.
     func leadBar(_ title: String, lead: Bool, scrolled: Bool, accent: Color = Theme.accent) -> some View {
         let clear = lead && !scrolled
-        return self.modifier(ClearTopEdge(clear: clear))
+        return self.modifier(LeadBarShade(shown: clear))
+            .modifier(ClearTopEdge(clear: clear))
             .navigationTitle(clear ? "" : title)
             .navigationBarTitleDisplayMode(lead ? .inline : .large)
             .toolbarBackground(clear ? .hidden : .automatic, for: .navigationBar)

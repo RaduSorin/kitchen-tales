@@ -350,7 +350,7 @@ private struct StorySlideCard: View {
             .overlay { StoryCover(story: slide.story, cornerRadius: 0).padding(.bottom, melts ? 104 : 0) }
             .overlay {
                 if melts {
-                    LeadShade(soft: true)
+                    EmptyView()
                 } else if opaque || contrast == .increased || stacked {
                     FamilyPalette.stories.photoInk.opacity(0.88)
                 } else {

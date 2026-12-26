@@ -220,7 +220,7 @@ struct MoveToFolderSheet: View {
                 .rotationEffect(.degrees(turned ? 45 : 0))
                 .foregroundStyle(FamilyPalette.stories.accent)
                 .frame(width: 44, height: 44)
-                .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(FamilyPalette.stories.secondarySurface))
+                .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(icon == nil ? FamilyPalette.stories.secondarySurface : FamilyPalette.coverIvory))
             VStack(alignment: .leading, spacing: 4) {
                 Text(name).font(.ktBody).foregroundStyle(gold ? FamilyPalette.stories.accent : FamilyPalette.stories.ink)
                 if let note { Text(note).font(.ktFootnote).foregroundStyle(FamilyPalette.stories.muted) }

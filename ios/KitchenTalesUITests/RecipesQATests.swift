@@ -300,8 +300,8 @@ final class RecipesQATests: QABase {
         tap("Salvează nota și închide", .button)
         settle(1)
         shot("cook-after-finish")
-        expect("de 2 ori", .staticText, exact: false, "recipe says it was cooked twice (once before in demo)")
         tap("Note", .button)
+        expect("de 2 ori", .staticText, exact: false, "recipe says it was cooked twice (once before in demo)")
         expect("Nota din modul de gătit", .staticText, exact: false, "note from cook mode is on the recipe")
         shot("cook-note-on-recipe")
     }

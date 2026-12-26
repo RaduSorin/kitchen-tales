@@ -23,6 +23,7 @@ struct CookModeView: View {
     @State private var pulling: Bool?
     @GestureState private var touchingDock = false
     @State private var have: Set<Int> = []
+    @FocusState private var writingNote: Bool
     @State private var note = ""
     @State private var savingNote = false
     @State private var noteFailed = false
@@ -53,7 +54,7 @@ struct CookModeView: View {
                 EmptyStateView(symbol: "list.number", title: "Fără pași", message: "Rețeta nu are pași de urmat.")
                     .overlay(alignment: .topTrailing) { closeButton.padding(.trailing, 16) }
             } else if finished {
-                ScrollView { finish }.keyboardDoneButton()
+                ScrollView { finish }.scrollDismissesKeyboard(.immediately)
                     .transition(.move(edge: .trailing))
             } else {
                 stepScreen
@@ -92,7 +93,7 @@ struct CookModeView: View {
             guard let asked = timers.requestedStep else { return }
             timers.requestedStep = nil
             guard asked >= 0, asked < recipe.steps.count else { return }
-            withAnimation(Self.glide) { finished = false; step = asked }
+            withAnimation(Self.glide) { finished = false; step = asked; shift = 0 }
             CookProgress.set(recipe.id, step: asked)
         }
         .onChange(of: finished) { if handsFree.on, finished { handsFree.say("Poftă bună! Ai terminat \(recipe.title).") } }
@@ -446,9 +447,20 @@ struct CookModeView: View {
             Text("Poftă bună!").font(.ktLargeTitle).foregroundStyle(Theme.text)
             Text("Ai terminat \(recipe.title).").font(.ktCallout).foregroundStyle(Theme.muted).multilineTextAlignment(.center)
             VStack(alignment: .leading, spacing: 8) {
-                Text("O notă pentru data viitoare? (opțional)").font(.ktFootnote).foregroundStyle(Theme.muted)
+                HStack {
+                    Text("O notă pentru data viitoare? (opțional)").font(.ktFootnote).foregroundStyle(Theme.muted)
+                    Spacer(minLength: 8)
+                    // A field of several lines has no Done key of its own.
+                    if writingNote {
+                        Button("Gata") { writingNote = false }
+                            .font(.ktBodyEmphasis).foregroundStyle(Theme.accent)
+                            .frame(minHeight: FamilyLayout.target)
+                            .accessibilityLabel("Închide tastatura")
+                    }
+                }
                 TextField("ex. mai puțină sare, copilului i-a plăcut", text: $note, axis: .vertical)
                     .lineLimit(2...4)
+                    .focused($writingNote)
                     .font(.ktBody)
                     .padding(16)
                     .background(RoundedRectangle(cornerRadius: 16).fill(Theme.surface2))

@@ -672,8 +672,8 @@ struct PickRecipeSheet: View {
                     .buttonStyle(EditorBigButtonStyle())
                     .disabled(pending != nil)
                     .padding(.horizontal, FamilyLayout.gutter)
-                    .padding(.vertical, 8)
-                    .background(Theme.background)
+                    .padding(.top, 24).padding(.bottom, 8)
+                    .background { FamilyFade() }
             }
         }
         .interactiveDismissDisabled(pending != nil)

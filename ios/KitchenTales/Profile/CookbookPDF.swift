@@ -62,6 +62,9 @@ struct CookbookSheet: View {
             }
             .ktProfileList(night: night)
             .navigationTitle("Caietul de rețete")
+            // The dark cover must not show through the title.
+            .toolbarBackground(palette.paper, for: .navigationBar)
+            .toolbarBackground(.visible, for: .navigationBar)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

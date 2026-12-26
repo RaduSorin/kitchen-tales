@@ -40,6 +40,7 @@ struct ChildView: View {
                 header("Despre copil")
             } footer: {
                 Text("Poveștile noi țin cont de vârstă și de nume.")
+                    .foregroundStyle((night ? FamilyPalette.stories : .kitchen).muted)
             }
             .profileRows(night)
 
@@ -206,6 +207,7 @@ private struct KidFoldersView: View {
                     .disabled(picked.isEmpty)
             } footer: {
                 Text("Fără dosare bifate, copilul vede toate poveștile, inclusiv din dosarele adăugate pe viitor.")
+                    .foregroundStyle((night ? FamilyPalette.stories : .kitchen).muted)
             }
             .profileRows(night)
             Section("Alege doar anumite dosare") {
@@ -223,6 +225,7 @@ private struct KidFoldersView: View {
                     Text("Dosare indisponibile")
                 } footer: {
                     Text("Aceste dosare sunt încă în selecție. Dacă sunt singurele bifate, copilul nu vede nicio poveste.")
+                    .foregroundStyle((night ? FamilyPalette.stories : .kitchen).muted)
                 }
                 .profileRows(night)
             }

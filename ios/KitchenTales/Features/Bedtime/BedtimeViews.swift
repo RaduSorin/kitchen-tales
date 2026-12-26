@@ -32,6 +32,7 @@ struct BedtimeSettingsView: View {
             } footer: {
                 Text(denied ? "Notificările sunt oprite pentru Bucătăria. Pornește-le din Configurări ca să primești mementoul."
                      : "\(name.isEmpty ? "Copilul" : name) primește un memento pe ecranul blocat, apoi ecranul de noapte cu poveștile la rând.")
+                    .foregroundStyle(palette.muted)
             }
             .profileRows(night)
 
@@ -53,6 +54,7 @@ struct BedtimeSettingsView: View {
                     Text(profile.settings.hasPin
                          ? "Pentru modul Somn: Configurări › Concentrare › Somn › Filtre de concentrare › Bucătăria."
                          : "Modul copil cere un PIN (mai sus, în Copilul). Pentru modul Somn: Configurări › Concentrare › Somn › Filtre › Bucătăria.")
+                        .foregroundStyle(palette.muted)
                 }
                 .profileRows(night)
 

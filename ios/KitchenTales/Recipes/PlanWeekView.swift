@@ -80,22 +80,29 @@ struct PlanWeekView: View {
     var body: some View {
         VStack(spacing: 0) {
             topBar
-            ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    switch step {
-                    case 0: timesStep
-                    case 1: fridgeStep
-                    default: resultStep
+            ZStack {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 16) {
+                        switch step {
+                        case 0: timesStep
+                        case 1: fridgeStep
+                        default: resultStep
+                        }
                     }
+                    .padding(.horizontal, FamilyLayout.gutter)
+                    .padding(.bottom, 24)
+                    if size.isAccessibilitySize { footer }
                 }
-                .padding(.horizontal, FamilyLayout.gutter)
-                .padding(.bottom, 24)
-                if size.isAccessibilitySize { footer }
+                .scrollDismissesKeyboard(.interactively)
+                .id(step)
+                .transition(reduceMotion ? .opacity : .push(from: forward ? .trailing : .leading))
             }
-            .scrollDismissesKeyboard(.interactively)
-            .id(step)
-            .transition(reduceMotion ? .opacity : .push(from: forward ? .trailing : .leading))
-            if !size.isAccessibilitySize { footer.hiddenWhileTyping() }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                if !size.isAccessibilitySize {
+                    footer.padding(.top, 16).background { FamilyFade() }.hiddenWhileTyping()
+                }
+            }
         }
         .paperGround()
         .keyboardDoneButton()
@@ -110,7 +117,10 @@ struct PlanWeekView: View {
     private var topBar: some View {
         HStack {
             Button { back() } label: {
-                Image(systemName: "chevron.left").familyCircle()
+                Image(systemName: "chevron.left").font(.headline).foregroundStyle(Theme.text)
+                    .frame(width: 44, height: 44)
+                    .background(Theme.surface2, in: Circle())
+                    .contentShape(Circle())
             }
             .disabled(saving || swapping != nil)
             .accessibilityLabel(step > 0 && !startedSaving ? "Pasul anterior" : "Înapoi la săptămână")
@@ -579,6 +589,7 @@ private struct PlanEveningRow: View {
                     .rotationEffect(.degrees(opened ? 90 : 0))
             }
         }
+        .padding(.vertical, 12)
         .frame(minHeight: 60)
         .contentShape(Rectangle())
     }

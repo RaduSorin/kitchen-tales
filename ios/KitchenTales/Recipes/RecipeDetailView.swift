@@ -171,13 +171,9 @@ struct RecipeDetailView: View {
         }
         .buttonStyle(PressableStyle())
         .accessibilityIdentifier("recipe.cook")
-        .padding(.horizontal, FamilyLayout.gutter).padding(.vertical, 8)
+        .padding(.horizontal, FamilyLayout.gutter).padding(.top, 24).padding(.bottom, 8)
         // The page fades out under the floating button instead of stopping at a bar.
-        .background {
-            LinearGradient(colors: [Theme.background.opacity(0), Theme.background], startPoint: .top, endPoint: .center)
-                .ignoresSafeArea(edges: .bottom)
-                .allowsHitTesting(false)
-        }
+        .background { FamilyFade() }
     }
 
     private var sections: some View {
@@ -246,7 +242,9 @@ struct RecipeDetailView: View {
     }
 
     private func cookLabel(_ r: Recipe) -> String {
-        CookProgress.step(r.id) == nil ? "Începe să gătești" : "Continuă să gătești"
+        // The step is kept in the phone's defaults, which nothing watches: closing cook mode redraws this.
+        _ = kitchen.cooking
+        return CookProgress.step(r.id) == nil ? "Începe să gătești" : "Continuă să gătești"
     }
 
     /// Only the owner can edit, publish or delete the recipe.

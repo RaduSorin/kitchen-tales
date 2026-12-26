@@ -249,7 +249,7 @@ struct PinGallery: View {
                         groups
                     }
                     .padding(16).padding(.bottom, 32)
-                    .frame(maxWidth: 650, alignment: .leading)
+                    .frame(maxWidth: 650, alignment: .topLeading)
                     .background { FamilyPaper(palette: palette).clipShape(RoundedRectangle(cornerRadius: Theme.Radius.sheet)) }
                     .padding(.top, -24)
                 }

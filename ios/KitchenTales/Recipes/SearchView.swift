@@ -109,7 +109,9 @@ struct SearchView: View {
             heading(recipes.count.ro("rețetă", "rețete"))
             LazyVStack(spacing: 0) {
                 ForEach(recipes) { r in
-                    NavigationLink(value: RecipeRoute.recipe(r.id)) { RecipeRow(recipe: r) }
+                    NavigationLink(value: RecipeRoute.recipe(r.id, from: "search-" + r.id)) {
+                        RecipeRow(recipe: r).environment(\.zoomKey, "search-" + r.id)
+                    }
                         .buttonStyle(.plain)
                         .recipeContextMenu(r)
                 }

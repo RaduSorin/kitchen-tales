@@ -12,8 +12,18 @@ struct CookModeView: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var step: Int
     @State private var finished = false
+    /// How far the steps are dragged sideways (0 at rest), and how wide the page is.
+    @State private var shift: CGFloat = 0
+    @State private var pageWidth: CGFloat = 0
+    @State private var pageHeight: CGFloat = 0
     @State private var showsIngredients = false
+    /// How far below its open place the ingredients panel is.
+    @State private var drop: CGFloat = 0
+    /// The finger is pulling the ingredients up from the buttons.
+    @State private var pulling: Bool?
+    @GestureState private var touchingDock = false
     @State private var have: Set<Int> = []
+    @FocusState private var writingNote: Bool
     @State private var note = ""
     @State private var savingNote = false
     @State private var noteFailed = false
@@ -44,12 +54,17 @@ struct CookModeView: View {
                 EmptyStateView(symbol: "list.number", title: "Fără pași", message: "Rețeta nu are pași de urmat.")
                     .overlay(alignment: .topTrailing) { closeButton.padding(.trailing, 16) }
             } else if finished {
-                ScrollView { finish }.keyboardDoneButton()
+                ScrollView { finish }.scrollDismissesKeyboard(.immediately)
+                    .transition(.move(edge: .trailing))
             } else {
                 stepScreen
+                    .transition(.move(edge: .leading))
             }
         }
-        .sheet(isPresented: $showsIngredients) { ingredientsSheet }
+        .overlay {
+            if showsIngredients { ingredientsPanel.transition(.identity) }
+        }
+        .onGeometryChange(for: CGFloat.self) { $0.size.height + $0.safeAreaInsets.top + $0.safeAreaInsets.bottom } action: { pageHeight = $0 }
         .onAppear {
             UIApplication.shared.isIdleTimerDisabled = true
             trackBadge(.cookOpened)
@@ -78,7 +93,7 @@ struct CookModeView: View {
             guard let asked = timers.requestedStep else { return }
             timers.requestedStep = nil
             guard asked >= 0, asked < recipe.steps.count else { return }
-            withAnimation(.snappy) { finished = false; step = asked }
+            withAnimation(Self.glide) { finished = false; step = asked; shift = 0 }
             CookProgress.set(recipe.id, step: asked)
         }
         .onChange(of: finished) { if handsFree.on, finished { handsFree.say("Poftă bună! Ai terminat \(recipe.title).") } }
@@ -87,26 +102,24 @@ struct CookModeView: View {
 
     // MARK: A step
 
-    nonisolated static func stepDelta(dx: CGFloat, dy: CGFloat) -> Int {
-        guard abs(dx) > 60, abs(dx) > abs(dy) * 1.5 else { return 0 }
-        return dx < 0 ? 1 : -1
-    }
+    /// Without a bounce; a little of it only after a flick.
+    private static let glide = Animation.spring(response: 0.42, dampingFraction: 0.9)
 
     private var stepScreen: some View {
         VStack(spacing: 0) {
             top
-            ScrollView {
-                panel.padding(.top, 24).padding(.bottom, 24)
+            CookPages(count: recipe.steps.count, step: step, shift: $shift, width: $pageWidth, onDrop: dropped) { index in
+                ScrollView {
+                    panel(index).padding(.top, 24).padding(.bottom, 24)
+                }
+                .scrollBounceBehavior(.basedOnSize)
             }
-            .id(step)
-            .scrollBounceBehavior(.basedOnSize)
-            .simultaneousGesture(DragGesture(minimumDistance: 30).onEnded { value in
-                let dx = value.translation.width, dy = value.translation.height
-                let delta = Self.stepDelta(dx: dx, dy: dy)
-                if delta != 0 { go(delta) }
-            })
             dock
         }
+    }
+
+    private func dropped(_ delta: Int) {
+        if delta == 0 { withAnimation(Self.glide) { shift = 0 } } else { go(delta) }
     }
 
     private var top: some View {
@@ -116,18 +129,13 @@ struct CookModeView: View {
                 Spacer(minLength: 4)
                 micButton
                 if !recipe.ingredients.isEmpty {
-                    Button { showsIngredients = true } label: { roundGlyph("list.bullet") }
+                    Button { showIngredients() } label: { roundGlyph("list.bullet") }
                         .buttonStyle(.plain)
                         .accessibilityLabel("Toate ingredientele")
                 }
             }
             if recipe.steps.count <= 30 {
-                HStack(spacing: 4) {
-                    ForEach(0..<recipe.steps.count, id: \.self) { i in
-                        Capsule().fill(i <= step ? Theme.accent : Theme.ink.opacity(0.12)).frame(height: 4)
-                    }
-                }
-                .accessibilityHidden(true)
+                CookBars(count: recipe.steps.count, step: step, shift: shift, width: pageWidth)
             } else {
                 ProgressView(value: Double(step + 1), total: Double(recipe.steps.count)).accessibilityHidden(true)
             }
@@ -137,7 +145,7 @@ struct CookModeView: View {
                         ForEach(otherTimers, id: \.self) { k in
                             let left = timers.left(k)
                             Button {
-                                step = k
+                                withAnimation(Self.glide) { step = k; shift = 0 }
                                 CookProgress.set(recipe.id, step: k)
                             } label: {
                                 Text("Pasul \(k + 1) · \(left == 0 ? "gata!" : RecipeText.clock(left))")
@@ -147,12 +155,15 @@ struct CookModeView: View {
                                     .background(Theme.surface2, in: Capsule())
                             }
                             .buttonStyle(PressableStyle())
+                            .transition(.scale(scale: 0.8).combined(with: .opacity))
                         }
                     }
                 }
                 .scrollIndicators(.hidden)
+                .transition(.opacity)
             }
         }
+        .animation(Self.glide, value: otherTimers)
         .foregroundStyle(Theme.text)
         .padding(.horizontal, FamilyLayout.gutter)
         .padding(.top, 8)
@@ -189,14 +200,14 @@ struct CookModeView: View {
         .accessibilityLabel("Închide modul de gătit")
     }
 
-    private var panel: some View {
+    private func panel(_ index: Int) -> some View {
         VStack(alignment: .leading, spacing: 16) {
             if handsFree.on || handsFree.error != nil { listenBox }
-            instruction
-            needsLine
+            instruction(index)
+            needsLine(index)
             // Very large text needs the room at the bottom, so the timer scrolls with the step.
-            if size.isAccessibilitySize { TimerBox(timers: timers, step: step) }
-            if let key = recipe.stepPhoto(step) {
+            if size.isAccessibilitySize { TimerBox(timers: timers, step: index) }
+            if let key = recipe.stepPhoto(index) {
                 RecipePhoto(recipe: recipe, key: key, cornerRadius: Theme.Radius.card).frame(height: 190)
             }
             if let note = recipe.stickyNote {
@@ -210,24 +221,24 @@ struct CookModeView: View {
         .padding(.horizontal, 16)
     }
 
-    private var instruction: some View {
-        let place = "Pasul \(step + 1) din \(recipe.steps.count)"
+    private func instruction(_ index: Int) -> some View {
+        let place = "Pasul \(index + 1) din \(recipe.steps.count)"
         return VStack(alignment: .leading, spacing: 8) {
             Text(place.uppercased(with: Locale(identifier: "ro")))
                 .font(.ktLabel).tracking(1.2).monospacedDigit()
                 .foregroundStyle(Theme.muted)
                 .accessibilityLabel(place)
                 .accessibilityAddTraits(.isHeader)
-            Text(recipe.steps[step])
-                .font(.system(Self.stepStyle(recipe.steps[step]), weight: .semibold))
+            Text(recipe.steps[index])
+                .font(.system(Self.stepStyle(recipe.steps[index]), weight: .semibold))
                 .lineSpacing(3)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
 
     /// "Îți trebuie: 2 cepe, 1 morcov, cuptor".
-    @ViewBuilder private var needsLine: some View {
-        let used = recipe.ingredients(forStep: step) + recipe.tools(forStep: step)
+    @ViewBuilder private func needsLine(_ index: Int) -> some View {
+        let used = recipe.ingredients(forStep: index) + recipe.tools(forStep: index)
         if !used.isEmpty {
             let list = Text(Self.needs(used, factor: factor)).fontWeight(.semibold).foregroundStyle(Theme.text)
             Text("Îți trebuie: \(list)")
@@ -261,10 +272,36 @@ struct CookModeView: View {
         .padding(.horizontal, FamilyLayout.gutter)
         .padding(.vertical, 8)
         .background(Theme.background)
-        .simultaneousGesture(DragGesture(minimumDistance: 40).onEnded { value in
-            if !recipe.ingredients.isEmpty, value.translation.height < -60,
-               abs(value.translation.width) < abs(value.translation.height) { showsIngredients = true }
-        })
+        .contentShape(Rectangle())
+        .simultaneousGesture(pullIngredients)
+        .onChange(of: touchingDock) { _, now in
+            // The system took the touch: the panel does not stay half way.
+            if !now, pulling != nil {
+                let ours = pulling == true
+                pulling = nil
+                if ours { settleIngredients(false) }
+            }
+        }
+    }
+
+    /// The ingredients come up with the finger, from anywhere on the buttons' strip.
+    private var pullIngredients: some Gesture {
+        DragGesture(minimumDistance: 12, coordinateSpace: .global)
+            .updating($touchingDock) { _, state, _ in state = true }
+            .onChanged { drag in
+                let move = drag.translation
+                if pulling == nil {
+                    pulling = !recipe.ingredients.isEmpty && move.height < 0 && abs(move.height) > abs(move.width)
+                }
+                guard pulling == true else { return }
+                drop = max(0, panelHeight + move.height)
+                showsIngredients = true
+            }
+            .onEnded { drag in
+                let ours = pulling == true
+                pulling = nil
+                if ours { settleIngredients(drag.predictedEndTranslation.height < -110) }
+            }
     }
 
     private var stepButtons: some View {
@@ -320,55 +357,69 @@ struct CookModeView: View {
 
     // MARK: Ingredients
 
-    private var ingredientsSheet: some View {
+    private var panelHeight: CGFloat { (pageHeight * 0.86).rounded() }
+
+    private func showIngredients() {
+        drop = panelHeight
+        showsIngredients = true
+    }
+
+    private func settleIngredients(_ open: Bool) {
+        withAnimation(Self.glide) { drop = open ? 0 : panelHeight } completion: {
+            if !open, drop > 0, pulling != true { showsIngredients = false }
+        }
+    }
+
+    /// Opened by a button, it comes up by itself; pulled, it waits for the finger.
+    private var ingredientsPanel: some View {
+        PullUpPanel(title: "Ingrediente", height: panelHeight, drop: $drop, settle: settleIngredients) {
+            ingredientsList
+        }
+        .onAppear { if pulling != true { settleIngredients(true) } }
+    }
+
+    private var ingredientsList: some View {
         let forStep = Set(recipe.ingredients(forStep: step))
         let lines = Array(recipe.ingredients.enumerated())
         let first = lines.filter { forStep.contains($0.element) }
-        return NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    if !first.isEmpty {
-                        Text("Pentru pasul \(step + 1)").font(.ktTitle2).accessibilityAddTraits(.isHeader)
-                        VStack(spacing: 0) {
-                            ForEach(first, id: \.offset) { item in
-                                checkRow(item.offset, item.element)
-                            }
+        return ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                if !first.isEmpty {
+                    Text("Pentru pasul \(step + 1)").font(.ktTitle2).accessibilityAddTraits(.isHeader)
+                    VStack(spacing: 0) {
+                        ForEach(first, id: \.offset) { item in
+                            checkRow(item.offset, item.element)
                         }
-                        .ktCard()
                     }
-                    Text("Toată rețeta").font(.ktTitle2).accessibilityAddTraits(.isHeader)
-                    if let servings = session.servings {
-                        Text(RecipeDetailView.portions(servings)).font(.subheadline).foregroundStyle(Theme.muted)
-                    }
-                    VStack(alignment: .leading, spacing: 0) {
-                        ForEach(lines, id: \.offset) { item in
-                            let line = item.element.trimmingCharacters(in: .whitespacesAndNewlines)
-                            if RecipeText.isHeading(line) {
-                                Text(String(line.dropLast())).font(.headline).padding(.top, 16)
-                            } else if !line.isEmpty {
-                                if item.offset > 0 { Divider() }
-                                checkRow(item.offset, line)
-                            }
+                    .ktCard()
+                }
+                Text("Toată rețeta").font(.ktTitle2).accessibilityAddTraits(.isHeader)
+                if let servings = session.servings {
+                    Text(RecipeDetailView.portions(servings)).font(.subheadline).foregroundStyle(Theme.muted)
+                }
+                VStack(alignment: .leading, spacing: 0) {
+                    ForEach(lines, id: \.offset) { item in
+                        let line = item.element.trimmingCharacters(in: .whitespacesAndNewlines)
+                        if RecipeText.isHeading(line) {
+                            Text(String(line.dropLast())).font(.headline).padding(.top, 16)
+                        } else if !line.isEmpty {
+                            if item.offset > 0 { Divider() }
+                            checkRow(item.offset, line)
                         }
                     }
                 }
-                .foregroundStyle(Theme.text)
-                .padding(FamilyLayout.gutter)
             }
-            .navigationTitle("Ingrediente")
-            .navigationBarTitleDisplayMode(.inline)
-            .paperGround()
-            .safeAreaInset(edge: .bottom, spacing: 0) {
-                Button { showsIngredients = false } label: {
-                    Label("Înapoi la gătit", systemImage: "arrow.left")
-                }
-                .buttonStyle(.ktSecondaryWide)
-                .padding(.horizontal, FamilyLayout.gutter).padding(.vertical, 8)
-                .background(Theme.background)
-            }
+            .foregroundStyle(Theme.text)
+            .padding(FamilyLayout.gutter)
         }
-        .presentationDetents([.large])
-        .presentationDragIndicator(.visible)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            Button { settleIngredients(false) } label: {
+                Label("Înapoi la gătit", systemImage: "arrow.left")
+            }
+            .buttonStyle(.ktSecondaryWide)
+            .padding(.horizontal, FamilyLayout.gutter).padding(.top, 8).padding(.bottom, 32)
+            .background(Theme.background)
+        }
     }
 
     private func checkRow(_ index: Int, _ line: String) -> some View {
@@ -396,9 +447,20 @@ struct CookModeView: View {
             Text("Poftă bună!").font(.ktLargeTitle).foregroundStyle(Theme.text)
             Text("Ai terminat \(recipe.title).").font(.ktCallout).foregroundStyle(Theme.muted).multilineTextAlignment(.center)
             VStack(alignment: .leading, spacing: 8) {
-                Text("O notă pentru data viitoare? (opțional)").font(.ktFootnote).foregroundStyle(Theme.muted)
+                HStack {
+                    Text("O notă pentru data viitoare? (opțional)").font(.ktFootnote).foregroundStyle(Theme.muted)
+                    Spacer(minLength: 8)
+                    // A field of several lines has no Done key of its own.
+                    if writingNote {
+                        Button("Gata") { writingNote = false }
+                            .font(.ktBodyEmphasis).foregroundStyle(Theme.accent)
+                            .frame(minHeight: FamilyLayout.target)
+                            .accessibilityLabel("Închide tastatura")
+                    }
+                }
                 TextField("ex. mai puțină sare, copilului i-a plăcut", text: $note, axis: .vertical)
                     .lineLimit(2...4)
+                    .focused($writingNote)
                     .font(.ktBody)
                     .padding(16)
                     .background(RoundedRectangle(cornerRadius: 16).fill(Theme.surface2))
@@ -421,7 +483,7 @@ struct CookModeView: View {
                 }
             }
             .buttonStyle(.ktPrimaryWide)
-            Button("Înapoi la ultimul pas") { withAnimation(.snappy) { finished = false } }
+            Button("Înapoi la ultimul pas") { withAnimation(Self.glide) { finished = false } }
                 .font(.ktButton)
                 .foregroundStyle(Theme.accent)
                 .padding(.bottom, 8)
@@ -439,16 +501,16 @@ struct CookModeView: View {
     // MARK: Moving and voice
 
     private func go(_ delta: Int) {
-        showsIngredients = false
+        if showsIngredients { settleIngredients(false) }
         let next = step + delta
         if next >= recipe.steps.count {
-            withAnimation(.snappy) { finished = true }
+            withAnimation(Self.glide) { finished = true; shift = 0 }
             Haptics.success()
             return
         }
         guard next >= 0 else { return }
         Haptics.select()
-        withAnimation(.snappy) { step = next }
+        withAnimation(Self.glide) { step = next; shift = 0 }
         CookProgress.set(recipe.id, step: next)
     }
 
@@ -499,7 +561,7 @@ struct CookModeView: View {
             go(1)
             trackBadge(.handsFree)
         case .prev:
-            if finished { withAnimation(.snappy) { finished = false } } else { go(-1) }
+            if finished { withAnimation(Self.glide) { finished = false } } else { go(-1) }
         case .repeatStep: handsFree.say(finished ? "Poftă bună!" : stepSpeech(step))
         case .ingredients:
             let forStep = recipe.ingredients(forStep: step)
@@ -519,9 +581,8 @@ struct CookModeView: View {
             if timers.isRunning(step) { timers.pause(step); handsFree.say("Am oprit timerul.") }
         case .step(let n):
             if n >= 1, n <= recipe.steps.count {
-                finished = false
-                showsIngredients = false
-                withAnimation(.snappy) { step = n - 1 }
+                if showsIngredients { settleIngredients(false) }
+                withAnimation(Self.glide) { finished = false; step = n - 1; shift = 0 }
                 CookProgress.set(recipe.id, step: n - 1)
             } else {
                 handsFree.say("Rețeta are \(recipe.steps.count) pași.")
@@ -740,23 +801,33 @@ struct TimerBox: View {
     @ScaledMetric(relativeTo: .largeTitle) private var digits: CGFloat = 50
 
     var body: some View {
-        let total = timers.duration(step)
-        if total > 0 {
-            if timers.timers[step] == nil {
-                Button { timers.start(step) } label: {
-                    Label("Pornește timerul · \(Self.durationLabel(total))", systemImage: "timer")
-                        .font(.ktButton).foregroundStyle(Theme.accent)
-                        .multilineTextAlignment(.center)
-                        .padding(16)
-                        .frame(maxWidth: .infinity, minHeight: 52)
-                        .background(Theme.surface2, in: RoundedRectangle(cornerRadius: Theme.Radius.card))
-                }
-                .buttonStyle(PressableStyle())
-                .accessibilityLabel("Pornește timerul de \(CookCommand.spokenDuration(total))")
-            } else {
-                active
+        if timers.duration(step) > 0 {
+            let started = timers.timers[step] != nil
+            let shape = RoundedRectangle(cornerRadius: started ? 24 : Theme.Radius.card, style: .continuous)
+            // One box for both, so the clock grows out of the button.
+            ZStack {
+                if started { active.transition(.opacity) } else { startButton.transition(.opacity) }
             }
+            .frame(maxWidth: .infinity)
+            .background(started ? Theme.surface : Theme.surface2)
+            .clipShape(shape)
+            .overlay(shape.strokeBorder(started ? Theme.border : .clear))
+            .animation(.spring(response: 0.42, dampingFraction: 0.9), value: started)
         }
+    }
+
+    private var startButton: some View {
+        let total = timers.duration(step)
+        return Button { timers.start(step) } label: {
+            Label("Pornește timerul · \(Self.durationLabel(total))", systemImage: "timer")
+                .font(.ktButton).foregroundStyle(Theme.accent)
+                .multilineTextAlignment(.center)
+                .padding(16)
+                .frame(maxWidth: .infinity, minHeight: 52)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(PressableStyle())
+        .accessibilityLabel("Pornește timerul de \(CookCommand.spokenDuration(total))")
     }
 
     static func durationLabel(_ seconds: Int) -> String {
@@ -772,7 +843,6 @@ struct TimerBox: View {
     private var active: some View {
         let left = timers.left(step)
         let total = timers.timers[step]?.total ?? 0
-        let shape = RoundedRectangle(cornerRadius: 24, style: .continuous)
         return VStack(alignment: .leading, spacing: 0) {
             Theme.surface2.frame(height: 5)
                 .overlay {
@@ -784,9 +854,6 @@ struct TimerBox: View {
                 NotificationsOffNote().padding(.horizontal, 16).padding(.bottom, 8)
             }
         }
-        .background(Theme.surface)
-        .clipShape(shape)
-        .overlay(shape.strokeBorder(Theme.border))
     }
 
     private func clock(left: Int) -> some View {

@@ -189,6 +189,7 @@ struct MicButton: View {
     var write: ((String) -> Void)?
     /// The session, when the box around shows its hint (MicField); otherwise the button's own.
     var shared: Dictation?
+    var palette: FamilyPalette = .kitchen
     @State private var own = Dictation()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -201,14 +202,14 @@ struct MicButton: View {
                     .font(.system(.footnote, weight: .semibold)).monospacedDigit()
                     .foregroundStyle(Theme.danger)
                     .padding(.horizontal, 8).padding(.vertical, 4)
-                    .background(Capsule().fill(Theme.surface))
+                    .background(Capsule().fill(palette.surface))
             }
             Button(action: toggle) {
                 ZStack {
-                    Circle().fill(dictation.busy ? Theme.danger : Theme.accent.opacity(0.16))
+                    Circle().fill(dictation.busy ? Theme.danger : palette.accent.opacity(0.16))
                         .scaleEffect(!reduceMotion && dictation.state == .on ? 1 + dictation.level * 0.25 : 1)
                     switch dictation.state {
-                    case .idle: Image(systemName: "mic").font(.system(size: 16, weight: .semibold)).foregroundStyle(Theme.accent)
+                    case .idle: Image(systemName: "mic").font(.system(size: 16, weight: .semibold)).foregroundStyle(palette.accent)
                     case .on: RoundedRectangle(cornerRadius: 3).fill(Theme.onAccent).frame(width: 12, height: 12)
                     default: ProgressView().tint(Theme.onAccent).controlSize(.small)
                     }

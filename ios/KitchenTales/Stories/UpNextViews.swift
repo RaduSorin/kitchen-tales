@@ -131,12 +131,14 @@ struct PlayerNextLine: View {
                     }
                 }
                 words(title, next: next != nil && left != 0)
-                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).opacity(0.85)
+                Image(systemName: "chevron.up").font(.footnote.weight(.semibold)).opacity(0.85)
             }
             .foregroundStyle(.white)
             .padding(.vertical, 8)
             .frame(minHeight: 48)
-            .overlay(alignment: .top) { Rectangle().fill(.white.opacity(0.16)).frame(height: 1) }
+            .overlay(alignment: .top) {
+                Capsule().fill(.white.opacity(0.45)).frame(width: 36, height: 5).offset(y: -4)
+            }
             .contentShape(Rectangle())
         }
         .buttonStyle(PressableStyle())
@@ -172,46 +174,64 @@ struct PlayerNextLine: View {
     }
 }
 
+/// "Urmează" as a sheet, from the stories home. In the player the same list is pulled up from its
+/// bottom line (`PlayerQueue`).
 struct UpNextSheet: View {
-    @Environment(StoryStore.self) private var store
-    @Environment(StoryPlayer.self) private var player
-    @Environment(KidMode.self) private var kid
     @Environment(\.dismiss) private var dismiss
-
-    @State private var confirmingClear = false
 
     var body: some View {
         NavigationStack {
-            List {
-                FamilySections(palette: .stories, items: [false, true], selection: player.shuffle,
-                               label: { $0 ? "Amestecat" : "La rând" }) { player.shuffle = $0 }
-                    .listRowBackground(Color.clear)
-                    .listRowInsets(EdgeInsets())
-                nowSection
-                chosenSection
-                folderSection
-            }
-            .listStyle(.insetGrouped)
-            .listSectionSpacing(.compact)
-            .scrollContentBackground(.hidden)
-            .storyPaper()
-            .navigationTitle("Urmează")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Gata") { dismiss() } }
-                if !kid.active && !player.queuedStories.isEmpty {
-                    ToolbarItem(placement: .topBarTrailing) {
-                        Button(role: .destructive) { confirmingClear = true } label: {
-                            Label("Golește coada", systemImage: "trash")
-                        }
-                    }
+            UpNextList()
+                .storyPaper()
+                .navigationTitle("Urmează")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) { Button("Gata") { dismiss() } }
+                    ToolbarItem(placement: .topBarTrailing) { ClearQueueButton() }
                 }
-            }
-            .confirmationDialog("Golești coada de redare?", isPresented: $confirmingClear, titleVisibility: .visible) {
-                Button("Golește coada", role: .destructive) { player.clearQueue() }
-            } message: { Text("Povestea de acum va continua.") }
         }
         .presentationDetents([.large])
+    }
+}
+
+/// Empties "Urmează" after a question; only for a grown-up, and only when something waits.
+struct ClearQueueButton: View {
+    @Environment(StoryPlayer.self) private var player
+    @Environment(KidMode.self) private var kid
+    @State private var confirming = false
+
+    var body: some View {
+        if !kid.active && !player.queuedStories.isEmpty {
+            Button(role: .destructive) { confirming = true } label: {
+                Label("Golește coada", systemImage: "trash").labelStyle(.iconOnly)
+            }
+            .confirmationDialog("Golești coada de redare?", isPresented: $confirming, titleVisibility: .visible) {
+                Button("Golește coada", role: .destructive) { player.clearQueue() }
+            } message: { Text("Povestea de acum va continua.") }
+        } else {
+            Color.clear.frame(width: 1, height: 1).accessibilityHidden(true)
+        }
+    }
+}
+
+struct UpNextList: View {
+    @Environment(StoryStore.self) private var store
+    @Environment(StoryPlayer.self) private var player
+    @Environment(KidMode.self) private var kid
+
+    var body: some View {
+        List {
+            FamilySections(palette: .stories, items: [false, true], selection: player.shuffle,
+                           label: { $0 ? "Amestecat" : "La rând" }) { player.shuffle = $0 }
+                .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets())
+            nowSection
+            chosenSection
+            folderSection
+        }
+        .listStyle(.insetGrouped)
+        .listSectionSpacing(.compact)
+        .scrollContentBackground(.hidden)
         .onAppear {
             if store.phase == .loaded { player.forgetMissing(Set(store.allStories.map(\.id))) }
         }

@@ -230,7 +230,7 @@ private struct LibraryStories: View {
         case .squares:
             LazyVGrid(columns: FamilyLayout.columns(size), alignment: .leading, spacing: 24) {
                 ForEach(items) { story in
-                    StoryOpenLink(story: story, queue: items) { SquareTile(story: story) }
+                    StoryOpenLink(story: story, queue: items, place: shelfName) { SquareTile(story: story) }
                         .buttonStyle(PressableStyle())
                         .storyContextMenu(story)
                 }
@@ -315,9 +315,9 @@ private struct ContinueCard: View {
 
     var body: some View {
         FamilyLayout.row(size) {
-            StoryOpenLink(story: story, queue: queue) {
+            StoryOpenLink(story: story, queue: queue, place: "continue") {
                 HStack(spacing: 16) {
-                    StoryCover(story: story, cornerRadius: 12).frame(width: 76, height: 76)
+                    StoryCover(story: story, cornerRadius: 12).frame(width: 76, height: 76).zoomPicture(cornerRadius: 12)
                     VStack(alignment: .leading, spacing: 4) {
                         Text("Continuă").font(.ktLabel).foregroundStyle(FamilyPalette.stories.accent)
                         Text(story.title).font(.ktBodyEmphasis).foregroundStyle(FamilyPalette.stories.ink)
@@ -764,6 +764,7 @@ private struct SquareTile: View {
         VStack(alignment: .leading, spacing: 8) {
             Color.clear.aspectRatio(1, contentMode: .fit)
                 .overlay { StoryCover(story: story, cornerRadius: 16) }
+                .zoomPicture(cornerRadius: 16)
                 .overlay(alignment: .topLeading) { QueuePlaceBadge(id: story.id).padding(8) }
                 .overlay(alignment: .topTrailing) { heart }
                 .overlay(alignment: .bottomLeading) { length }

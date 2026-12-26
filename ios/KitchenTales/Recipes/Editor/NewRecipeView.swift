@@ -1,8 +1,8 @@
 import Accessibility
 import SwiftUI
 
-/// The recipe editor, full screen like the web page: "Rețetă nouă · De unde vine rețeta?" and
-/// its four ways in, then the editor. `onClose` gets the saved recipe (nil: left without saving).
+/// The recipe editor, full screen: "De unde vine rețeta?" with its four ways in, the page that
+/// fills while a recipe is read, then the editor. `onClose` gets the saved recipe (nil: left without saving).
 struct RecipeEditorScreen: View {
     @State private var draft: RecipeDraft
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -14,23 +14,32 @@ struct RecipeEditorScreen: View {
     }
 
     var body: some View {
-        Group {
-            if draft.mode == .edit {
-                RecipeEditorView(draft: draft, onClose: onClose)
-                    .transition(.opacity)
-            } else {
-                NewRecipeWaysView(draft: draft, onClose: onClose)
-                    .transition(.opacity)
+        NavigationStack {
+            Group {
+                switch stage {
+                case .editor: RecipeEditorView(draft: draft, onClose: onClose)
+                case .reading: RecipeReadingView(draft: draft)
+                case .ways: NewRecipeWaysView(draft: draft, onClose: onClose)
+                }
             }
+            .transition(.opacity)
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.3), value: stage)
+            .navigationBarTitleDisplayMode(.inline)
         }
-        .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: draft.mode == .edit)
         .transaction { if reduceMotion { $0.disablesAnimations = true } }
         .interactiveDismissDisabled(draft.dirty || draft.saving || !draft.importing.isEmpty)
         .task { DemoEditor.prepare(draft) }
     }
+
+    private enum Stage { case ways, reading, editor }
+
+    private var stage: Stage {
+        if draft.mode == .edit { return .editor }
+        return draft.importing.isEmpty ? .ways : .reading
+    }
 }
 
-/// The pages before the editor: the ways in, "Din link sau text", "Din poză" and "Cu AI".
+/// Before the editor: one page with the ways in. A tapped way opens right there, under its row.
 struct NewRecipeWaysView: View {
     @Bindable var draft: RecipeDraft
     let onClose: (Recipe?) -> Void
@@ -39,31 +48,30 @@ struct NewRecipeWaysView: View {
     @State private var showsPrefs = false
     @FocusState private var focused: Bool
     @Environment(\.dynamicTypeSize) private var size
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                topBar
-                Text(heading)
-                    .font(.ktTitle)
-                    .foregroundStyle(Theme.text)
-                    .accessibilityAddTraits(.isHeader)
-                    .padding(.bottom, 24)
-                if !draft.importing.isEmpty {
-                    importProgress
-                } else {
-                    switch draft.mode {
-                    case .paste: pastePanel
-                    case .photo: photoPanel
-                    case .ai: if draft.aiKind == .fridge, let ideas = draft.ideas, !ideas.isEmpty { ideasPanel(ideas) } else { aiPanel }
-                    default: ways
-                    }
+        ScrollViewReader { proxy in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    Text(heading)
+                        .font(.ktTitle)
+                        .foregroundStyle(Theme.text)
+                        .accessibilityAddTraits(.isHeader)
+                        .padding(.vertical, 8)
+                    pasteLink.ktCard()
+                    ways
                 }
-                if !importingSource { failure.padding(.top, 16) }
+                .padding(.horizontal, 16)
+                .padding(.bottom, 32)
             }
-            .padding(.horizontal, 16)
-            .padding(.top, 8)
-            .padding(.bottom, 40)
+            .onChange(of: draft.mode) { _, mode in reveal(mode, proxy) }
+        }
+        .navigationTitle("Rețetă nouă")
+        .toolbar {
+            ToolbarItem(placement: .topBarLeading) {
+                EditorBackButton(label: draft.mode == .choose ? "Renunță" : "Alte variante", action: back)
+            }
         }
         .scrollDismissesKeyboard(.interactively)
         .paperGround()
@@ -85,49 +93,39 @@ struct NewRecipeWaysView: View {
         }
     }
 
-    private var topBar: some View {
-        HStack {
-            EditorBackButton(label: draft.mode == .choose ? "Renunță" : "Alte variante") {
-                if draft.mode == .choose { onClose(nil) } else {
-                    draft.cancelImport()
-                    draft.mode = .choose
-                    draft.pages = []
-                    draft.error = ""
-                }
-            }
-            Text("Rețetă nouă").font(.headline).frame(maxWidth: .infinity)
-            Color.clear.frame(width: 44, height: 1)
-        }
-        .padding(.bottom, 24)
+    /// Closes the open way first, then the page. What was written or photographed stays.
+    private func back() {
+        guard draft.mode != .choose else { onClose(nil); return }
+        draft.cancelImport()
+        draft.error = ""
+        unfold(.choose)
     }
 
-    @ViewBuilder private var importProgress: some View {
-        if draft.mode == .paste, let link = EditorText.asLink(draft.paste),
-           let host = URL(string: link)?.host {
-            VStack(alignment: .leading, spacing: 8) {
-                Text("Sursa rețetei").font(.footnote).foregroundStyle(Theme.muted)
-                Label(host, systemImage: "link").font(.headline)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .ktCard()
+    private func unfold(_ mode: RecipeDraft.Mode) {
+        focused = false
+        withAnimation(reduceMotion ? nil : .spring(response: 0.4, dampingFraction: 0.9)) { draft.mode = mode }
+    }
+
+    private func toggle(_ mode: RecipeDraft.Mode) {
+        Haptics.select()
+        draft.error = ""
+        let opening = draft.mode != mode
+        unfold(opening ? mode : .choose)
+        if opening, mode == .photo, draft.pages.isEmpty { pickingPages = true }
+    }
+
+    /// A tall way opened low on the page moves up, so its button is in sight.
+    private func reveal(_ mode: RecipeDraft.Mode, _ proxy: ScrollViewProxy) {
+        guard mode == .photo || mode == .ai else { return }
+        withAnimation(reduceMotion ? nil : .spring(response: 0.4, dampingFraction: 0.9)) {
+            proxy.scrollTo(mode, anchor: .top)
         }
-        VStack(spacing: 16) {
-            ProgressView().controlSize(.large).tint(Theme.accent)
-            Text(draft.importing).font(.ktTitle2)
-            Text("Vei putea verifica ingredientele și pașii înainte de salvare.")
-                .foregroundStyle(Theme.muted)
-            Button("Oprește") { draft.cancelImport() }.buttonStyle(.ktSecondary)
-        }
-        .multilineTextAlignment(.center)
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 40)
     }
 
     private var importingSource: Bool { draft.mode == .paste || draft.mode == .photo }
 
     private var heading: String {
-        if !draft.importing.isEmpty { return draft.mode == .ai ? "Pregătim sugestia" : "Se citește rețeta" }
-        return importingSource && !draft.error.isEmpty ? "Import întrerupt" : title
+        importingSource && !draft.error.isEmpty ? "Import întrerupt" : "De unde vine rețeta?"
     }
 
     @ViewBuilder private var failure: some View {
@@ -157,35 +155,58 @@ struct NewRecipeWaysView: View {
         }
     }
 
-    private var title: String {
-        switch draft.mode {
-        case .paste: "Din link sau text"
-        case .photo: "Din poză"
-        case .ai: "Cu AI"
-        default: "De unde vine rețeta?"
-        }
-    }
-
     // MARK: The four ways (the imports most used first)
 
     private var ways: some View {
-        VStack(spacing: 4) {
-            pasteLink.ktCard().padding(.bottom, 8)
-            way("link", "Din link sau text", "Site, videoclip sau text copiat") { draft.mode = .paste }
+        VStack(spacing: 0) {
+            way(.paste, "link", "Din link sau text", "Site, videoclip sau text copiat") { pastePanel }
             divider
-            way("camera", "Din poză", "O pagină sau mai multe") { pickingPages = true }
+            way(.photo, "camera", "Din poză", "O pagină sau mai multe") { photoPanel }
             divider
-            way("sparkles", "Cu AI", "O idee sau ce ai în frigider") { draft.mode = .ai }
+            way(.ai, "sparkles", "Cu AI", "O idee sau ce ai în frigider") { aiWay }
             divider
-            way("pencil", "Scriu eu", "Titlu, ingrediente și pași") { draft.mode = .edit }
+            Button { draft.mode = .edit } label: {
+                FamilyShortcut(icon: "pencil", title: "Scriu eu", subtitle: "Titlu, ingrediente și pași")
+                    .padding(.vertical, 4)
+            }
+            .buttonStyle(PressableStyle())
         }
+        .padding(.horizontal, 16)
+        .background(RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous).fill(Theme.surface))
+        .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous).strokeBorder(Theme.border))
     }
 
-    private func way(_ icon: String, _ title: String, _ detail: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            FamilyShortcut(icon: icon, title: title, subtitle: detail)
+    /// A row that opens its own fields under it.
+    private func way<Fields: View>(_ mode: RecipeDraft.Mode, _ icon: String, _ title: String, _ detail: String,
+                                   @ViewBuilder fields: () -> Fields) -> some View {
+        let opened = draft.mode == mode
+        return VStack(alignment: .leading, spacing: 0) {
+            Button { toggle(mode) } label: {
+                HStack(spacing: 8) {
+                    FamilyShortcut(icon: icon, title: title, subtitle: detail, showsChevron: false)
+                    Image(systemName: "chevron.right")
+                        .font(.footnote.bold()).foregroundStyle(Theme.muted)
+                        .rotationEffect(.degrees(opened ? 90 : 0))
+                        .accessibilityHidden(true)
+                }
+                .padding(.vertical, 4)
+            }
+            .buttonStyle(PressableStyle())
+            .accessibilityValue(opened ? "Deschis" : "")
+            if opened {
+                VStack(alignment: .leading, spacing: 16) { fields() }
+                    .padding(.top, 8)
+                    .padding(.bottom, 16)
+                    .transition(.opacity)
+            }
         }
-        .buttonStyle(PressableStyle())
+        .id(mode)
+    }
+
+    @ViewBuilder private var aiWay: some View {
+        if draft.aiKind == .fridge, let ideas = draft.ideas, !ideas.isEmpty { ideasPanel(ideas) } else { aiPanel }
+        failure
     }
 
     /// The shortest way: a link copied from a site or a video goes in with one tap. The system's
@@ -211,7 +232,7 @@ struct NewRecipeWaysView: View {
     private func pasted(_ text: String) {
         draft.paste = text
         draft.dictated = false
-        withAnimation(.snappy) { draft.mode = .paste }
+        unfold(.paste)
         if EditorText.asLink(text) != nil { draft.importText() }
     }
 
@@ -220,7 +241,7 @@ struct NewRecipeWaysView: View {
     private var pastePanel: some View {
         let link = EditorText.asLink(draft.paste)
         let site = link.flatMap(EditorText.videoSite)
-        return panel {
+        return VStack(alignment: .leading, spacing: 16) {
             Text("Un link sau textul rețetei").font(.ktBodyEmphasis).foregroundStyle(Theme.text)
             MicField(label: "Sursa rețetei", text: $draft.paste,
                      placeholder: "Lipește un link de pe un site, YouTube, TikTok sau Instagram.\n\nSau lipește, scrie ori dictează rețeta: ingredientele, cât și cum le gătești.",
@@ -242,7 +263,7 @@ struct NewRecipeWaysView: View {
     // MARK: Din poză
 
     private var photoPanel: some View {
-        panel {
+        VStack(alignment: .leading, spacing: 16) {
             Text("Pozele rețetei, în ordine").font(.ktBodyEmphasis).foregroundStyle(Theme.text)
             if !draft.pages.isEmpty {
                 ScrollView(.horizontal) {
@@ -287,7 +308,7 @@ struct NewRecipeWaysView: View {
     // MARK: Cu AI
 
     private var aiPanel: some View {
-        panel {
+        VStack(alignment: .leading, spacing: 16) {
             FamilySections(items: [RecipeDraft.AiKind.craving, .fridge], selection: draft.aiKind,
                            label: { $0 == .craving ? "Am chef de…" : "Am în frigider…" }) {
                 draft.aiKind = $0
@@ -373,7 +394,7 @@ struct NewRecipeWaysView: View {
     // MARK: Ideile din frigider
 
     private func ideasPanel(_ ideas: [RecipeIdea]) -> some View {
-        panel {
+        VStack(alignment: .leading, spacing: 16) {
             Text("Alege ce gătești").font(.ktBodyEmphasis).foregroundStyle(Theme.text)
             dietRow
             ForEach(ideas) { x in
@@ -413,12 +434,6 @@ struct NewRecipeWaysView: View {
     }
 
     // MARK: Parts
-
-    private func panel<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: 16) { content() }
-            .padding(16)
-            .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Theme.surface))
-    }
 
     private func hint(_ text: String) -> some View {
         Text(text).font(.ktFootnote).foregroundStyle(Theme.muted).fixedSize(horizontal: false, vertical: true)

@@ -67,6 +67,9 @@ private struct OfflineSection: View {
                             }
                             .accessibilityElement(children: .combine)
                             .padding(.vertical, 4)
+                            .swipeActions(edge: .trailing) {
+                                Button("Șterge de pe telefon", role: .destructive) { offline.remove([story.id]) }
+                            }
                         }
                     } label: {
                         summary(saved.count, size: offline.sizeLabel)

@@ -1,6 +1,8 @@
+import Accessibility
 import SwiftUI
 
-/// C3 recipe editing with a persistent title and a keyboard-aware save action.
+/// Editing looks like the finished recipe: the photo edge to edge, the name written right under it,
+/// then the four parts. The save button floats at the bottom.
 struct RecipeEditorView: View {
     @Bindable var draft: RecipeDraft
     let onClose: (Recipe?) -> Void
@@ -14,51 +16,17 @@ struct RecipeEditorView: View {
     @State private var newCategory = false
     @State private var categoryText = ""
     @FocusState private var focus: Field?
+    /// The page moved past the photo: the bar gets its ground and the name.
+    @State private var scrolled = false
     @Environment(\.dynamicTypeSize) private var size
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     enum Field: Hashable { case title, minutes, source, ingredients, notes }
 
+    // In steps, not one chain: Xcode 26.3 gives up on type-checking the whole page at once.
     var body: some View {
-        ScrollViewReader { proxy in
-            ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
-                    hero.padding(.horizontal, FamilyLayout.gutter)
-                    VStack(alignment: .leading, spacing: 16) {
-                        if let found = draft.found {
-                            Text(found).font(.ktCallout).foregroundStyle(Theme.accent)
-                        }
-                        tabs
-                        switch draft.tab {
-                        case .details:
-                            head
-                            details
-                        case .ingredients: ingredients
-                        case .steps: stepsPanel(proxy)
-                        case .notes: notes
-                        }
-                    }
-                    .padding(.horizontal, FamilyLayout.gutter)
-                    .padding(.top, 16)
-                }
-                .padding(.bottom, 24)
-            }
-            .scrollDismissesKeyboard(.interactively)
-        }
-        .paperGround()
-        .safeAreaInset(edge: .top, spacing: 8) { topBar }
-        .disabled(draft.saving)
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            VStack(alignment: .leading, spacing: 0) {
-                if !draft.error.isEmpty {
-                    Text(draft.error).font(.ktCallout).foregroundStyle(Theme.danger)
-                        .padding(.horizontal, FamilyLayout.gutter)
-                        .padding(.vertical, 8)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(Theme.background)
-                }
-                footer.hiddenWhileTyping()
-            }
-        }
+        barred
+        .safeAreaInset(edge: .bottom, spacing: 0) { bottom }
         .keyboardDoneButton()
         .recipePhotoSource(isPresented: $pickingPhoto, title: photoLabel) { images in
             if let image = images.first { draft.pickPhoto(image) }
@@ -81,6 +49,70 @@ struct RecipeEditorView: View {
         }
     }
 
+    private var barred: some View {
+        let clearBar = hasPhoto && !scrolled
+        let title = draft.isNew ? "Rețetă nouă" : "Editează rețeta"
+        return page
+        .modifier(ClearTopEdge(clear: clearBar))
+        .paperGround()
+        .navigationTitle(scrolled || !hasPhoto ? title : "")
+        .toolbar {
+            ToolbarItem(placement: .topBarLeading) { EditorBackButton(action: back) }
+            ToolbarItem(placement: .topBarTrailing) { photoMenu }
+        }
+        .toolbarBackground(scrolled ? .visible : .hidden, for: .navigationBar)
+        .toolbarColorScheme(clearBar ? .dark : nil, for: .navigationBar)
+        .tint(clearBar ? Color.white : Theme.accent)
+        .disabled(draft.saving)
+    }
+
+    private var page: some View {
+        let limit: CGFloat = EditorPicture.height(photo: hasPhoto) - 130
+        return ScrollViewReader { proxy in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    hero
+                    written(proxy).familyPanel(.kitchen)
+                }
+            }
+            .scrollDismissesKeyboard(.interactively)
+            .ignoresSafeArea(edges: .top)
+            .onScrollGeometryChange(for: Bool.self) {
+                $0.contentOffset.y + $0.contentInsets.top > limit
+            } action: { _, now in scrolled = now }
+        }
+    }
+
+    private func written(_ proxy: ScrollViewProxy) -> some View {
+        VStack(alignment: .leading, spacing: 16) {
+            head
+            tabs
+            switch draft.tab {
+            case .details: details
+            case .ingredients: ingredients
+            case .steps: stepsPanel(proxy)
+            case .notes: notes
+            }
+        }
+        .tint(Theme.accent)
+    }
+
+    private var bottom: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if !draft.error.isEmpty {
+                Text(draft.error).font(.ktCallout).foregroundStyle(Theme.danger)
+                    .padding(.horizontal, FamilyLayout.gutter)
+                    .padding(.vertical, 8)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(Theme.background)
+            }
+            if let gone = draft.removed { StepUndoBar(draft: draft, gone: gone) }
+            footer.hiddenWhileTyping()
+        }
+        .animation(reduceMotion ? nil : .spring(response: 0.34, dampingFraction: 0.9), value: draft.removed)
+        .disabled(draft.saving)
+    }
+
     private var hasPhoto: Bool { draft.photo != nil || draft.recipe.hasPhoto }
     private var photoLabel: String { hasPhoto ? "Schimbă poza" : "Adaugă o poză" }
 
@@ -95,78 +127,81 @@ struct RecipeEditorView: View {
 
     // MARK: Photo and name
 
-    private var topBar: some View {
-        HStack {
-            EditorBackButton { back() }
-            Text(draft.isNew ? "Rețetă nouă" : "Editează rețeta")
-                .font(.headline).multilineTextAlignment(.center)
-                .frame(maxWidth: .infinity)
-                .accessibilityAddTraits(.isHeader)
-            Menu {
-                Button { pickingPhoto = true } label: { Label(photoLabel, systemImage: "photo") }
-                if draft.recipe.title.trimmingCharacters(in: .whitespaces).isEmpty {
-                    Text("Scrie numele rețetei și îți putem desena și o poză cu AI.")
-                } else {
-                    Button { draft.makeAiPhoto() } label: { Label(hasPhoto ? "Altă poză AI" : "Poză AI", systemImage: "sparkles") }
-                        .disabled(draft.aiBusy)
-                }
-            } label: {
-                Image(systemName: "ellipsis")
-                    .font(.headline).foregroundStyle(Theme.text)
-                    .frame(width: 44, height: 44)
-                    .background(Theme.surface2, in: Circle())
+    private var photoMenu: some View {
+        Menu {
+            Button { pickingPhoto = true } label: { Label(photoLabel, systemImage: "photo") }
+            if draft.recipe.title.trimmingCharacters(in: .whitespaces).isEmpty {
+                Text("Scrie numele rețetei și îți putem desena și o poză cu AI.")
+            } else {
+                Button { draft.makeAiPhoto() } label: { Label(hasPhoto ? "Altă poză AI" : "Poză AI", systemImage: "sparkles") }
+                    .disabled(draft.aiBusy)
             }
-            .accessibilityLabel("Opțiuni pentru poză")
+        } label: {
+            Image(systemName: "ellipsis")
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 8)
-        .background(Theme.background)
+        .accessibilityLabel("Opțiuni pentru poză")
     }
 
     private var hero: some View {
         Button { pickingPhoto = true } label: {
-            Group {
-                if let image = draft.photo {
-                    Color.clear.overlay { Image(uiImage: image).resizable().scaledToFill() }.clipped()
-                } else if let key = draft.recipe.photoKey {
-                    if let original = draft.original, key == original.photoKey {
-                        RecipePhoto(recipe: original, cornerRadius: 0)
-                    } else {
-                        StoredPhoto(key: key)
-                    }
-                } else if let demo = draft.recipe.demoPhoto, let image = DemoPhotos.image(demo) {
-                    Color.clear.overlay { Image(uiImage: image).resizable().scaledToFill() }.clipped()
-                } else {
-                    RecipeLabel(category: draft.recipe.category)
+            picture
+                .frame(maxWidth: .infinity)
+                .frame(height: EditorPicture.height(photo: hasPhoto))
+                .clipped()
+                .overlay {
+                    if hasPhoto { LeadShade() }
                 }
-            }
-            .frame(height: hasPhoto ? 156 : 108)
-            .frame(maxWidth: .infinity)
-            .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.card))
-            .overlay(alignment: .bottomTrailing) {
-                if draft.aiBusy {
-                    HStack(spacing: 8) {
-                        ProgressView().tint(Theme.accent).controlSize(.small)
-                        Text("Generez o poză…").font(.system(.footnote, weight: .semibold)).foregroundStyle(Theme.text)
-                    }
-                    .padding(8)
-                    .background(Theme.surface, in: RoundedRectangle(cornerRadius: 12))
-                    .padding(8)
-                } else {
-                    Image(systemName: "camera").familyCircle().padding(8)
+                .overlay(alignment: .bottomTrailing) {
+                    pictureBadge
+                        .padding(.trailing, FamilyLayout.gutter)
+                        .padding(.bottom, FamilyLayout.overlap + 16)
                 }
-            }
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .animation(reduceMotion ? nil : .spring(response: 0.45, dampingFraction: 0.9), value: hasPhoto)
         .accessibilityLabel(photoLabel)
     }
 
+    @ViewBuilder private var picture: some View {
+        if let image = draft.photo {
+            Color.clear.overlay { Image(uiImage: image).resizable().scaledToFill() }.clipped()
+        } else if let key = draft.recipe.photoKey {
+            if let original = draft.original, key == original.photoKey {
+                RecipePhoto(recipe: original, cornerRadius: 0)
+            } else {
+                StoredPhoto(key: key)
+            }
+        } else if let demo = draft.recipe.demoPhoto, let image = DemoPhotos.image(demo) {
+            Color.clear.overlay { Image(uiImage: image).resizable().scaledToFill() }.clipped()
+        } else {
+            RecipeLabel(category: draft.recipe.category)
+        }
+    }
+
+    private var pictureBadge: some View {
+        HStack(spacing: 8) {
+            if draft.aiBusy {
+                ProgressView().tint(Theme.accent).controlSize(.small)
+                Text("Generez o poză…")
+            } else {
+                Image(systemName: "camera")
+                Text(photoLabel)
+            }
+        }
+        .font(.subheadline.weight(.semibold))
+        .foregroundStyle(Theme.text)
+        .padding(.horizontal, 16)
+        .frame(minHeight: 44)
+        .background(.regularMaterial, in: Capsule())
+    }
+
+    /// The name, written where the finished recipe shows it.
     private var head: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("Numele rețetei").font(.footnote).foregroundStyle(Theme.muted)
-            TextField("Numele rețetei", text: Binding(get: { draft.recipe.title }, set: { draft.recipe.title = $0.replacingOccurrences(of: #"\s*\n\s*"#, with: " ", options: .regularExpression) }),
-                      axis: .vertical)
-                .font(.ktTitle3)
+        let title = Binding(get: { draft.recipe.title }, set: { draft.recipe.title = Self.oneLine($0) })
+        return VStack(alignment: .leading, spacing: 8) {
+            TextField("Numele rețetei", text: title, prompt: Text("Numele rețetei").foregroundStyle(Theme.muted), axis: .vertical)
+                .font(.ktTitle)
                 .accessibilityLabel("Numele rețetei")
                 .onChange(of: draft.recipe.title) {
                     if draft.error == RecipeDraft.missingTitle { draft.error = "" }
@@ -176,8 +211,15 @@ struct RecipeEditorView: View {
                 .submitLabel(.done)
                 .onSubmit { focus = nil }
                 .frame(minHeight: 44)
+            if let found = draft.found {
+                Text(found).font(.ktCallout).foregroundStyle(Theme.accent)
+            }
         }
-        .ktCard()
+    }
+
+    /// Return in the name is not a new line.
+    private static func oneLine(_ text: String) -> String {
+        text.replacingOccurrences(of: #"\s*\n\s*"#, with: " ", options: .regularExpression)
     }
 
     private var tabs: some View {
@@ -243,7 +285,7 @@ struct RecipeEditorView: View {
                     .accessibilityLabel("Link sursă")
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
-                    .multilineTextAlignment(.leading)
+                    .multilineTextAlignment(size.isAccessibilitySize ? .leading : .trailing)
                     .foregroundStyle(Theme.text)
                     .focused($focus, equals: .source)
                 chevron
@@ -263,14 +305,14 @@ struct RecipeEditorView: View {
     }
 
     private func row<Content: View>(_ label: String, @ViewBuilder _ value: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(label).font(.footnote).foregroundStyle(Theme.muted)
+        FamilyLayout.row(size) {
+            Text(label).foregroundStyle(Theme.text)
+            Spacer(minLength: 0)
             HStack(spacing: 8) { value() }
-                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
         }
-        .padding(.vertical, 8)
+        .padding(.vertical, 4)
         .font(.ktBody)
-        .frame(minHeight: 52)
+        .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
     }
 
     private var rowDivider: some View { Rectangle().fill(Theme.border).frame(height: 0.5) }
@@ -349,7 +391,6 @@ struct RecipeEditorView: View {
                 if let saved = await draft.save(store: store, spaceName: name) {
                     onClose(saved)
                 } else if draft.recipe.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                    draft.tab = .details
                     focus = .title
                 }
             }
@@ -357,8 +398,35 @@ struct RecipeEditorView: View {
         .buttonStyle(EditorBigButtonStyle())
         .disabled(draft.saving)
         .padding(.horizontal, FamilyLayout.gutter)
+        .padding(.top, 24).padding(.bottom, 8)
+        .background { FamilyFade() }
+    }
+}
+
+/// "Am șters pasul 2 · Anulează": five seconds to bring a deleted step back.
+private struct StepUndoBar: View {
+    let draft: RecipeDraft
+    let gone: RecipeDraft.RemovedStep
+
+    var body: some View {
+        HStack(spacing: 16) {
+            Text("Am șters pasul \(gone.index + 1)").font(.ktCallout).foregroundStyle(Theme.text)
+            Spacer(minLength: 0)
+            Button("Anulează") { Haptics.select(); withAnimation(.snappy) { draft.restoreStep() } }
+                .font(.ktBodyEmphasis).foregroundStyle(Theme.accent)
+                .frame(minHeight: 44)
+        }
+        .padding(.horizontal, 16)
+        .background(.regularMaterial, in: Capsule())
+        .softShadow()
+        .padding(.horizontal, FamilyLayout.gutter)
         .padding(.vertical, 8)
-        .background(Theme.background)
+        .transition(.opacity.combined(with: .move(edge: .bottom)))
+        .task(id: gone) {
+            AccessibilityNotification.Announcement("Am șters pasul \(gone.index + 1)").post()
+            try? await Task.sleep(for: .seconds(5))
+            if !Task.isCancelled, draft.removed == gone { draft.removed = nil }
+        }
     }
 }
 

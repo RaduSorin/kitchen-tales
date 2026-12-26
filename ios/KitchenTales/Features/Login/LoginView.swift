@@ -19,14 +19,19 @@ struct LoginView: View {
     @State private var error: String?
     @State private var notice: String?
     @State private var busy = false
+    /// Which way the forms are walked, so one leaves the way it came.
+    @State private var forward = true
+    /// Each refusal adds one and the card shakes its head.
+    @State private var refusals = 0
     @FocusState private var focus: Field?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         ScrollViewReader { reader in
             ScrollView {
                 VStack(spacing: FamilyLayout.section) {
                     if mode == .signIn {
-                        brand
+                        brand.transition(.scale(scale: 0.9).combined(with: .opacity))
                     }
                     form
                 }
@@ -49,8 +54,9 @@ struct LoginView: View {
         VStack(spacing: 8) {
             Image("LoginIcon")
                 .resizable()
-                .frame(width: 84, height: 84)
-                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .frame(width: 104, height: 104)
+                .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.sheet, style: .continuous))
+                .softShadow()
                 .accessibilityHidden(true)
             Text("Bucătăria cu povești")
                 .font(.ktLargeTitle).foregroundStyle(Theme.text)
@@ -61,12 +67,15 @@ struct LoginView: View {
 
     private var form: some View {
         VStack(spacing: 16) {
-            switch mode {
-            case .signIn: signInForm
-            case .newPassword(let session, let username): newPasswordForm(session: session, username: username)
-            case .forgot: forgotForm
-            case .confirmCode: codeForm
+            Group {
+                switch mode {
+                case .signIn: signInForm
+                case .newPassword(let session, let username): newPasswordForm(session: session, username: username)
+                case .forgot: forgotForm
+                case .confirmCode: codeForm
+                }
             }
+            .transition(reduceMotion ? .opacity : .push(from: forward ? .trailing : .leading))
             if let error {
                 Text(error).font(.ktFootnote).foregroundStyle(Theme.danger)
                     .frame(maxWidth: .infinity, alignment: .leading).transition(.opacity)
@@ -74,7 +83,12 @@ struct LoginView: View {
             }
         }
         .padding(FamilyLayout.gutter)
-        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .background(Theme.surface)
+        .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.sheet, style: .continuous))
+        .softShadow()
+        .phaseAnimator([CGFloat(0), -10, 8, -5, 3, 0], trigger: reduceMotion ? 0 : refusals) { card, x in
+            card.offset(x: x)
+        } animation: { _ in .easeInOut(duration: 0.07) }
     }
 
     private var signInForm: some View {
@@ -184,8 +198,17 @@ struct LoginView: View {
     private func switchTo(_ next: Mode) {
         error = nil
         notice = nil
+        go(to: next, forward: next != .signIn)
+    }
+
+    /// The direction first and the form a moment later, so the form that leaves knows it too.
+    private func go(to next: Mode, forward: Bool = true, field: Field? = nil) {
+        self.forward = forward
         focus = nil
-        mode = next
+        Task { @MainActor in
+            withAnimation(.spring(response: 0.42, dampingFraction: 0.94)) { mode = next }
+            focus = field
+        }
     }
 
     private func run(_ work: () async throws -> Void) async {
@@ -198,7 +221,10 @@ struct LoginView: View {
         } catch {
             focus = nil
             Haptics.warning()
-            self.error = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+            refusals += 1
+            withAnimation(.snappy(duration: 0.24)) {
+                self.error = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+            }
         }
     }
 
@@ -209,8 +235,7 @@ struct LoginView: View {
                 Haptics.success()
             case .newPasswordRequired(let session, let username):
                 newPassword = ""
-                mode = .newPassword(session: session, username: username)
-                focus = .newPassword
+                go(to: .newPassword(session: session, username: username), field: .newPassword)
             }
         }
     }
@@ -227,8 +252,7 @@ struct LoginView: View {
             try await auth.forgotPassword(email: email)
             code = ""
             newPassword = ""
-            mode = .confirmCode
-            focus = .code
+            go(to: .confirmCode, field: .code)
         }
     }
 
@@ -237,9 +261,8 @@ struct LoginView: View {
             try await auth.confirmForgotPassword(email: email, code: code, newPassword: newPassword)
             Haptics.success()
             password = ""
-            mode = .signIn
             notice = "Parola a fost schimbată. Intră cu parola nouă."
-            focus = .password
+            go(to: .signIn, forward: false, field: .password)
         }
     }
 
@@ -295,6 +318,7 @@ struct LoginField: View {
             if kind != .email {
                 Button { reveal.toggle() } label: {
                     Image(systemName: reveal ? "eye.slash" : "eye").foregroundStyle(Theme.muted)
+                        .contentTransition(.symbolEffect(.replace))
                         .frame(width: 44, height: 44)
                         .contentShape(Rectangle())
                 }

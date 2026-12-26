@@ -19,11 +19,10 @@ final class ProfileQATests: QABase {
         // Rename.
         app.swipeDown()
         tap("Schimbă-ți numele", .button)
-        shot("rename-alert")
-        let field = app.alerts.textFields.firstMatch
-        if check(field.waitForExistence(timeout: 3), "rename alert has a text field") {
-            field.clearAndType("Sorin QA")
-            tap("Salvează", .button)
+        shot("rename")
+        let field = app.textFields["profile.name"]
+        if check(field.waitForExistence(timeout: 3), "the name turns into a field") {
+            field.clearAndType("Sorin QA\n")
             settle(1)
             expect("Sorin QA", .button, exact: false, "new name shows on Profil")
             shot("renamed")
@@ -117,8 +116,8 @@ final class ProfileQATests: QABase {
         log("texts: " + screenTexts())
         if tap("prefs.addTool", .button) {
             shot("prefs-add-tool")
-            let f = app.alerts.textFields.firstMatch
-            if f.waitForExistence(timeout: 2) { f.typeText("Wok electric"); tap("Adaugă", .button, pick: .lowest) }
+            let f = app.textFields["prefs.tool"]
+            if f.waitForExistence(timeout: 2) { f.typeText("Wok electric"); tap("Adaugă", .button) }
             settle()
             expect("Wok electric", .any, exact: false, "new kitchen tool shows")
         }
@@ -220,7 +219,10 @@ final class ProfileQATests: QABase {
 
     func testP05_ChildSettings() {
         launch(area: "recipes", tab: "profile")
-        tap("Copil și ora de culcare", .button)
+        tap("Copilul", .button)
+        shot("child-unfolded")
+        audit("child-unfolded")
+        tap("Toate setările copilului", .any)
         settle(1)
         shot("child")
         audit("child")
@@ -253,22 +255,22 @@ final class ProfileQATests: QABase {
         expect("Povești de seară", .any, exact: false)
     }
 
-    /// qa-1: the app stopped twice while Apple's accessibility audit ran over the "Numele tău"
-    /// rename alert (P05 and S07 tapped the profile header by mistake). Same steps, on purpose.
-    func testP05b_RenameAlertAudit() {
+    /// qa-1: the app stopped twice while Apple's accessibility audit ran while the name was being
+    /// changed (P05 and S07 tapped the profile header by mistake). Same steps, on purpose.
+    func testP05b_RenameAudit() {
         launch(area: "recipes", tab: "profile")
         tap("Schimbă-ți numele", .button)
         settle(1)
-        shot("rename-alert")
-        audit("rename-alert")
+        shot("rename")
+        audit("rename")
         settle(2)
-        crashCheck(after: "audit of the rename alert")
+        crashCheck(after: "audit of the name field")
         shot("after-audit")
-        dumpTree("rename-alert")
-        crashCheck(after: "tree of the rename alert")
-        tap("Renunță", .button, optional: true, scroll: false)
+        dumpTree("rename")
+        crashCheck(after: "tree of the name field")
+        app.textFields["profile.name"].typeText("\n")
         settle(1)
-        shot("after-cancel")
+        shot("after-done")
     }
 
     func testP06_Badges() {

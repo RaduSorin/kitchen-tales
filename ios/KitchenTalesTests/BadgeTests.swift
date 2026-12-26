@@ -194,6 +194,16 @@ struct BadgeTests {
         #expect(badgePages(Array(0..<19), max: 4).map(\.count) == [4, 4, 4, 4, 3])
     }
 
+    @Test func aTurnedPinStopsOnAFace() {
+        #expect(PinSpin.rest(from: 0, width: 20, predicted: 30) == 0)
+        #expect(PinSpin.rest(from: 0, width: 200, predicted: 200) == 180)
+        #expect(PinSpin.rest(from: 180, width: -200, predicted: -200) == 0)
+        // However hard the flick, one full turn at most.
+        #expect(PinSpin.rest(from: 0, width: 300, predicted: 4000) == 360)
+        #expect(PinSpin.rest(from: 0, width: -300, predicted: -4000) == -360)
+        #expect(PinSpin.showsFront(0) && PinSpin.showsFront(360) && !PinSpin.showsFront(180))
+    }
+
     @Test func passportLinesHaveNoDiacritics() {
         #expect(PassportView.mrz("Ștefan Iliescu") == "STEFAN<ILIESCU")
     }

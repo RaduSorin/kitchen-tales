@@ -89,7 +89,9 @@ struct SharingView: View {
                 Text("Toate conturile invitate văd ce partajezi. Persoanele din spațiul vostru văd deja tot.")
                     .font(.ktCallout).foregroundStyle(palette.muted)
                 FamilySections(palette: palette, items: [false, true], selection: sharedOnly,
-                               label: { $0 ? "Partajate" : "Toate" }) { sharedOnly = $0 }
+                               label: { $0 ? "Partajate" : "Toate" }) { only in
+                    withAnimation(.snappy(duration: 0.28)) { sharedOnly = only }
+                }
             }
             .listRowBackground(Color.clear)
             .listRowSeparator(.hidden)
@@ -132,7 +134,7 @@ struct SharingView: View {
                     .frame(minHeight: FamilyLayout.target)
             } else if sharedOnly {
                 Text("Nu ai partajat niciun titlu.")
-                Button("Arată toate titlurile") { sharedOnly = false }
+                Button("Arată toate titlurile") { withAnimation(.snappy(duration: 0.28)) { sharedOnly = false } }
                     .frame(minHeight: FamilyLayout.target)
             } else {
                 Text("Rețetele și poveștile din spațiul vostru vor apărea aici.")

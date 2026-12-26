@@ -86,61 +86,18 @@ private struct LeadBackdrop: ViewModifier {
     func body(content: Content) -> some View { content.padding(.top, -inset) }
 }
 
-/// Let foreground content determine the height, including at the largest text sizes.
-struct FamilyLead<Art: View, Tools: View, Detail: View>: View {
-    let palette: FamilyPalette
-    let title: String
-    var date: String? = nil
-    @ViewBuilder var art: () -> Art
-    @ViewBuilder var tools: () -> Tools
-    @ViewBuilder var detail: () -> Detail
-    @Environment(\.dynamicTypeSize) private var size
-    @Environment(\.colorSchemeContrast) private var contrast
-    @Environment(\.accessibilityReduceTransparency) private var opaque
+/// Over a photo that reaches the top edge: dark enough under the clock that iOS writes it in white,
+/// gone by the middle of the picture.
+struct LeadShade: View {
+    private static let stops: [Gradient.Stop] = [
+        .init(color: .black.opacity(0.78), location: 0), .init(color: .black.opacity(0.55), location: 0.18),
+        .init(color: .clear, location: 0.6),
+    ]
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            FamilyLayout.row(size) {
-                VStack(alignment: .leading, spacing: 4) {
-                    if let date { Text(date).font(.subheadline.bold()) }
-                    Text(title).font(.ktLargeTitle).accessibilityAddTraits(.isHeader)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                HStack(spacing: 8) { tools() }.buttonStyle(PressableStyle())
-            }
-            .padding(.vertical, 16)
-            Spacer(minLength: palette == .stories ? 96 : 56)
-            detail()
-        }
-        .foregroundStyle(.white)
-        .padding(.horizontal, FamilyLayout.gutter)
-        .padding(.bottom, FamilyLayout.overlap + 24)
-        .frame(maxWidth: .infinity, minHeight: palette == .stories ? 330 : 350)
-        .background {
-            palette.photoInk.overlay { art() }
-                .overlay {
-                    if opaque || contrast == .increased || size.isAccessibilitySize {
-                        palette.photoInk
-                    } else {
-                        photoShade
-                    }
-                }
-                .clipped().leadBackdrop().accessibilityHidden(true)
-        }
-    }
-}
-
-private extension FamilyLead {
-    /// Dark only behind the greeting and the name, so the picture stays visible in between. The
-    /// story lead has more lines under its title, so its lower shade starts higher.
-    var photoShade: some View {
-        let story = palette == .stories
-        return LinearGradient(stops: [.init(color: .black.opacity(0.66), location: 0),
-                                      .init(color: .black.opacity(0.52), location: story ? 0.22 : 0.28),
-                                      .init(color: .black.opacity(story ? 0.3 : 0.12), location: story ? 0.32 : 0.44),
-                                      .init(color: .black.opacity(story ? 0.62 : 0.58), location: story ? 0.42 : 0.66),
-                                      .init(color: .black.opacity(0.88), location: 1)],
-                              startPoint: .top, endPoint: .bottom)
+        LinearGradient(stops: Self.stops, startPoint: .top, endPoint: .bottom)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
     }
 }
 
@@ -168,6 +125,32 @@ struct FamilyHeading<Action: View>: View {
     }
 }
 
+/// "3 persoane · 9 titluri" on one line, or on two that break between the parts, without a dot left
+/// hanging at the end of the first.
+struct DetailLine: View {
+    let text: String
+
+    var body: some View {
+        let lines = Self.breaks(text)
+        ViewThatFits(in: .horizontal) {
+            Text(text).lineLimit(1)
+            ForEach(lines, id: \.self) { Text($0) }
+            Text(text)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(text)
+    }
+
+    /// Every way to put the parts on two lines, the fullest first line first.
+    static func breaks(_ text: String) -> [String] {
+        let parts = text.components(separatedBy: " · ")
+        guard parts.count > 1 else { return [] }
+        return (1..<parts.count).reversed().map { cut in
+            parts[..<cut].joined(separator: " · ") + "\n" + parts[cut...].joined(separator: " · ")
+        }
+    }
+}
+
 struct FamilyShortcut: View {
     var palette: FamilyPalette = .kitchen
     let icon: String
@@ -188,7 +171,7 @@ struct FamilyShortcut: View {
             }
             VStack(alignment: .leading, spacing: 4) {
                 Text(title).font(.headline).foregroundStyle(palette.ink)
-                Text(subtitle).font(.subheadline).foregroundStyle(palette.muted)
+                DetailLine(text: subtitle).font(.subheadline).foregroundStyle(palette.muted)
             }
             .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
@@ -221,6 +204,7 @@ struct FamilyFilter: View {
             .padding(.horizontal, palette == .stories ? 8 : 16)
             .frame(minHeight: FamilyLayout.target)
             .background(selected ? palette.accent : palette.secondarySurface, in: Capsule())
+            .animation(.snappy(duration: 0.22), value: selected)
         }
         .buttonStyle(PressableStyle())
         .accessibilityAddTraits(selected ? .isSelected : [])
@@ -300,8 +284,11 @@ struct FamilySections<Item: Hashable>: View {
     let label: (Item) -> String
     let select: (Item) -> Void
     @Environment(\.dynamicTypeSize) private var size
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Namespace private var thumb
 
     var body: some View {
+        let slide: Animation? = reduceMotion ? nil : .spring(response: 0.32, dampingFraction: 0.85)
         let layout = size >= .xxLarge ? AnyLayout(VStackLayout(spacing: 4)) : AnyLayout(HStackLayout(spacing: 4))
         layout {
             ForEach(items, id: \.self) { item in
@@ -315,15 +302,38 @@ struct FamilySections<Item: Hashable>: View {
                         .foregroundStyle(palette.ink)
                         .padding(.horizontal, 4)
                         .frame(maxWidth: .infinity, minHeight: 44)
-                        .background(selected ? palette.surface : .clear, in: RoundedRectangle(cornerRadius: Theme.Radius.small))
+                        .background {
+                            if selected {
+                                RoundedRectangle(cornerRadius: Theme.Radius.small)
+                                    .fill(palette.surface)
+                                    .matchedGeometryEffect(id: "thumb", in: thumb)
+                            }
+                        }
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(PressableStyle())
                 .accessibilityAddTraits(selected ? .isSelected : [])
             }
         }
+        .animation(slide, value: selection)
         .padding(4)
         .background(palette.secondarySurface, in: RoundedRectangle(cornerRadius: Theme.Radius.card))
+    }
+}
+
+/// Behind a button that floats at the bottom: the page fades out instead of stopping at a bar.
+struct FamilyFade: View {
+    var palette: FamilyPalette = .kitchen
+
+    var body: some View {
+        // The same short fade under a single button and under a taller foot, whose words need solid paper.
+        VStack(spacing: 0) {
+            LinearGradient(colors: [palette.paper.opacity(0), palette.paper], startPoint: .top, endPoint: .bottom)
+                .frame(height: 24)
+            palette.paper
+        }
+        .ignoresSafeArea(edges: .bottom)
+        .allowsHitTesting(false)
     }
 }
 

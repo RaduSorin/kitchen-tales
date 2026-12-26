@@ -2,22 +2,14 @@ import PhotosUI
 import SwiftUI
 import UIKit
 
-/// The round ‹ at the top of the editor pages (a dark glass circle, like "Poveste nouă").
+/// The ‹ in the bar of the editor pages.
 struct EditorBackButton: View {
     var label = "Renunță"
     let action: () -> Void
 
     var body: some View {
-        Button(action: action) {
-            Image(systemName: "chevron.left")
-                .font(.system(size: 17, weight: .bold))
-                .foregroundStyle(Theme.text)
-                .frame(width: 44, height: 44)
-                .background(Theme.surface2, in: Circle())
-                .overlay(Circle().strokeBorder(Theme.ink.opacity(0.12)))
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(label)
+        Button(action: action) { Image(systemName: "chevron.left") }
+            .accessibilityLabel(label)
     }
 }
 

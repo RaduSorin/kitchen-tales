@@ -1,68 +1,31 @@
 import SwiftUI
 
+/// The Azi tab: today's dishes as large photos, then the week, the shopping list and the notebook.
 struct RecipesHomeView: View {
     @Environment(RecipeStore.self) private var store
     @Environment(KitchenModel.self) private var kitchen
-    @Environment(AuthModel.self) private var auth
     @Environment(\.dynamicTypeSize) private var size
-    @State private var heroPage: String?
     @State private var handledLaunch = false
     /// How many times "Alte idei" was tapped.
     @State private var ideaRound = 0
-    /// Past the lead photo: the clock sits on paper again.
-    @State private var scrolled = false
-
-    private var greeting: String {
-        guard let first = auth.account?.name?.split(whereSeparator: \.isWhitespace).first else { return "Bună!" }
-        return "Bună, \(first)!"
-    }
+    @State private var pageWidth: CGFloat = 0
 
     var body: some View {
         @Bindable var kitchen = kitchen
-        let unplanned = showsFreeDay
-        let ideas = shownIdeas
         NavigationStack(path: $kitchen.homePath) {
-            ScrollView {
-                VStack(spacing: 0) {
-                    if unplanned, let first = ideas.first { ideaLead(first.recipe) } else { hero }
-                    VStack(alignment: .leading, spacing: 32) {
-                        FamilyLoadNotice(state: store.recipeState, subject: "rețetele") { await store.refresh() }
-                        if unplanned {
-                            TodayIdeasGroup(ideas: Array(ideas.dropFirst()), another: anotherIdea, add: planToday)
-                        }
-                        shortcuts
-                        if store.recipes.isEmpty {
-                            if store.recipeState == .ready {
-                                EmptyStateView(symbol: "fork.knife", title: "Caietul e gol",
-                                               message: "Adaugă prima rețetă din Rețete cu butonul +.")
-                            }
-                        } else {
-                            if store.phase == .loaded {
-                                FamilyLoadNotice(state: store.planState, subject: "planul de mese") { await store.refresh() }
-                            }
-                            if !unplanned {
-                                TodayIdeasGroup(ideas: Array(ideas.prefix(2)), another: anotherIdea, add: planToday)
-                            }
-                            highlights
-                            if store.planState.canDisplay { RestOfWeek() }
-                            categories
-                        }
+            page
+                .navigationTitle("Azi")
+                .navigationBarTitleDisplayMode(.large)
+                .toolbar {
+                    ToolbarItemGroup(placement: .topBarTrailing) {
+                        NavigationLink(value: RecipeRoute.search) { Image(systemName: "magnifyingglass") }
+                            .accessibilityLabel("Caută o rețetă")
+                        ProfileBarButton()
                     }
-                    .familyPanel(.kitchen)
                 }
-            }
-            .leadReachesTop()
-            .modifier(ClearTopEdge(clear: !scrolled))
-            .onScrollGeometryChange(for: Bool.self) {
-                $0.contentOffset.y + $0.contentInsets.top > 260
-            } action: { _, now in scrolled = now }
-            .background { FamilyPaper(palette: .kitchen).ignoresSafeArea() }
-            .refreshable { await store.refresh() }
-            .navigationTitle("Acasă")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar(.hidden, for: .navigationBar)
-            .recipeDestinations()
+                .recipeDestinations()
         }
+        .recipeZoomSpace()
         .task {
             guard !handledLaunch else { return }
             handledLaunch = true
@@ -73,6 +36,86 @@ struct RecipesHomeView: View {
             if ["search", "search-results"].contains(LaunchOptions.screen), kitchen.homePath.isEmpty {
                 kitchen.homePath.append(RecipeRoute.search)
             }
+        }
+    }
+
+    private var page: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 24) {
+                Text(NotebookDate.today())
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Theme.muted)
+                    .padding(.horizontal, FamilyLayout.gutter)
+                today
+                VStack(alignment: .leading, spacing: 32) {
+                    FamilyLoadNotice(state: store.recipeState, subject: "rețetele") { await store.refresh() }
+                    shortcuts
+                    notebook
+                }
+                .padding(.horizontal, FamilyLayout.gutter)
+            }
+            .padding(.bottom, 32)
+        }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { pageWidth = $0 }
+        .paperGround()
+        .refreshable { await store.refresh() }
+    }
+
+    /// Today's dishes, or three ideas on a day without a plan.
+    @ViewBuilder private var today: some View {
+        let slides = store.heroSlides
+        if showsFreeDay, !shownIdeas.isEmpty {
+            VStack(alignment: .leading, spacing: 8) {
+                FamilyHeading(title: "Idei pentru azi") {
+                    Button(action: anotherIdea) {
+                        Label("Alte idei", systemImage: "arrow.clockwise")
+                            .font(.subheadline.bold()).frame(minHeight: 44)
+                    }
+                }
+                .padding(.horizontal, FamilyLayout.gutter)
+                DishDeck(items: shownIdeas, pageWidth: pageWidth) { idea, width in ideaCard(idea, width) }
+            }
+        } else if !slides.isEmpty {
+            DishDeck(items: slides, pageWidth: pageWidth) { slide, width in slideCard(slide, width) }
+        }
+    }
+
+    private func ideaCard(_ idea: TodayIdea, _ width: CGFloat) -> some View {
+        let r = idea.recipe
+        return DishCard(recipe: r, width: width, place: "deck", note: idea.why, hint: "Idee pentru azi. Deschide rețeta") {
+            Button { planToday(r) } label: {
+                Label("Adaugă azi", systemImage: "plus").modifier(DishPill())
+            }
+            .accessibilityLabel("Pune \(r.title) în meniul de azi")
+        }
+    }
+
+    private func slideCard(_ slide: HeroSlide, _ width: CGFloat) -> some View {
+        let hint = slide.eyebrow + ". Deschide rețeta"
+        return DishCard(recipe: slide.recipe, width: width, place: "deck", note: slide.cardNote, hint: hint) {
+            if !slide.recipe.steps.isEmpty {
+                Button { kitchen.cook(slide.recipe) } label: { Text(slide.shortAction).modifier(DishPill()) }
+                    .accessibilityLabel("\(slide.primary), \(slide.recipe.title)")
+            }
+        }
+    }
+
+    @ViewBuilder private var notebook: some View {
+        if store.recipes.isEmpty {
+            if store.recipeState == .ready {
+                EmptyStateView(symbol: "fork.knife", title: "Caietul e gol",
+                               message: "Adaugă prima rețetă din Rețete cu butonul +.")
+            }
+        } else {
+            if store.phase == .loaded {
+                FamilyLoadNotice(state: store.planState, subject: "planul de mese") { await store.refresh() }
+            }
+            if !showsFreeDay {
+                TodayIdeasGroup(ideas: Array(shownIdeas.prefix(2)), another: anotherIdea, add: planToday)
+            }
+            highlights
+            if store.planState.canDisplay { RestOfWeek() }
+            categories
         }
     }
 
@@ -103,109 +146,28 @@ struct RecipesHomeView: View {
         }
     }
 
-    /// The lead of a day without a plan: the first idea, with one button.
-    private func ideaLead(_ recipe: Recipe) -> some View {
-        lead(recipe) {
-            HeroDish(recipe: recipe, hint: "Idee pentru azi. Deschide rețeta") {
-                Button { planToday(recipe) } label: {
-                    Label("Adaugă azi", systemImage: "plus").modifier(HeroPill())
-                }
-                .accessibilityLabel("Pune \(recipe.title) în meniul de azi")
-            }
-        }
-    }
-
-    @ViewBuilder private var hero: some View {
-        let slides = store.heroSlides
-        if slides.isEmpty {
-            page(nil)
-        } else {
-            ScrollView(.horizontal) {
-                HStack(spacing: 0) {
-                    ForEach(slides) { slide in
-                        page(slide)
-                            .containerRelativeFrame(.horizontal)
-                            .accessibilityHidden(slide.id != (heroPage ?? slides.first?.id))
-                    }
-                }
-                .scrollTargetLayout()
-            }
-            .scrollTargetBehavior(.paging)
-            .scrollPosition(id: $heroPage)
-            .scrollIndicators(.hidden)
-            .scrollClipDisabled()
-            .onChange(of: slides.map(\.id), initial: true) { _, ids in
-                if let heroPage, !ids.contains(heroPage) { self.heroPage = ids.first }
-            }
-            .overlay(alignment: .bottom) {
-                if slides.count > 1 {
-                    HStack(spacing: 8) {
-                        ForEach(slides) { slide in
-                            Capsule().fill(.white).frame(width: slide.id == (heroPage ?? slides.first?.id) ? 18 : 6, height: 6)
-                        }
-                    }
-                    .padding(.bottom, FamilyLayout.overlap + 8)
-                    .accessibilityHidden(true)
-                }
-            }
-        }
-    }
-
-    private func page(_ slide: HeroSlide?) -> some View {
-        lead(slide?.recipe) {
-            if let slide {
-                HeroDish(recipe: slide.recipe, hint: slide.eyebrow + ". Deschide rețeta") { slideButton(slide) }
-            } else {
-                Text("Ce gătim azi?").font(.ktTitle2)
-            }
-        }
-    }
-
-    @ViewBuilder private func slideButton(_ slide: HeroSlide) -> some View {
-        let r = slide.recipe
-        if r.steps.isEmpty {
-            NavigationLink(value: RecipeRoute.recipe(r.id)) { Text("Deschide").modifier(HeroPill()) }
-                .accessibilityLabel("Citește rețeta, \(r.title)")
-        } else {
-            Button { kitchen.cook(r) } label: { Text(slide.shortAction).modifier(HeroPill()) }
-                .accessibilityLabel("\(slide.primary), \(r.title)")
-        }
-    }
-
-    private func lead<Detail: View>(_ recipe: Recipe?, @ViewBuilder detail: @escaping () -> Detail) -> some View {
-        FamilyLead(palette: .kitchen, title: greeting) {
-            if let recipe, recipe.hasPhoto {
-                RecipePhoto(recipe: recipe, cornerRadius: 0)
-            } else {
-                Image(systemName: "fork.knife").font(.system(size: 76)).foregroundStyle(.white.opacity(0.24))
-            }
-        } tools: {
-            NavigationLink(value: RecipeRoute.search) {
-                Image(systemName: "magnifyingglass").familyCircle()
-            }.accessibilityLabel("Caută o rețetă")
-            ProfileButton()
-        } detail: {
-            detail()
-        }
-    }
-
     private var shortcuts: some View {
         let tomorrow = RestOfWeek.nextDays().first
         let planned = tomorrow.map { day in store.entries(on: day).compactMap { store.recipe($0.recipeId) } } ?? []
         let pending = ShoppingMerge.rows(store.shopping.filter { !$0.checked })
         let planPreview = planned.isEmpty ? "Alege meniul de mâine" : "Mâine · " + RestOfWeek.dishes(planned)
         let shoppingPreview = Self.preview(pending)
-        return VStack(spacing: 4) {
-            NavigationLink(value: RecipeRoute.week) {
-                FamilyShortcut(icon: "calendar", title: "Săptămâna mea",
-                               subtitle: Self.preview(planPreview, state: store.planState))
-            }
+        return VStack(spacing: 0) {
             NavigationLink(value: RecipeRoute.list) {
                 FamilyShortcut(icon: "basket", title: "Cumpărături",
                                subtitle: Self.preview(shoppingPreview, state: store.shoppingState))
                     .accessibilityValue(store.shoppingState == .ready ? "\(pending.count) de cumpărat" : "")
             }
+            NotebookDivider(inset: size.isAccessibilitySize ? 0 : 60)
+            NavigationLink(value: RecipeRoute.week) {
+                FamilyShortcut(icon: "calendar", title: "Săptămâna mea",
+                               subtitle: Self.preview(planPreview, state: store.planState))
+            }
         }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 4)
+        .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.sheet, style: .continuous))
+        .softShadow()
         .buttonStyle(PressableStyle())
     }
 
@@ -234,7 +196,7 @@ struct RecipesHomeView: View {
                     }
                         .accessibilityLabel("Toate rețetele favorite")
                 }
-                RecipeGrid(recipes: Array(favorites.prefix(2)))
+                favoriteCards(Array(favorites.prefix(2)))
             }
         }
         let excluded = Set(favorites.prefix(2).map(\.id))
@@ -242,7 +204,16 @@ struct RecipesHomeView: View {
         if !recent.isEmpty {
             VStack(alignment: .leading, spacing: 16) {
                 Text("Adăugate recent").font(.ktTitle2).foregroundStyle(Theme.text).accessibilityAddTraits(.isHeader)
-                RecipeGrid(recipes: Array(recent.prefix(4)))
+                RecipeGrid(recipes: Array(recent.prefix(4)), place: "recent")
+            }
+        }
+    }
+
+    private func favoriteCards(_ recipes: [Recipe]) -> some View {
+        let width = FamilyLayout.tileWidth(in: pageWidth - 2 * FamilyLayout.gutter, size: size)
+        return LazyVGrid(columns: FamilyLayout.columns(size), alignment: .leading, spacing: FamilyLayout.gap) {
+            ForEach(recipes) { r in
+                DishCard(recipe: r, width: width, place: "favorite", note: RecipeTile.time(r), large: false)
             }
         }
     }
@@ -352,49 +323,6 @@ private struct RestOfWeek: View {
     }
 }
 
-// MARK: - Lead
-
-/// The dish on the lead photo: its name on at most two lines and one button to its right.
-private struct HeroDish<Action: View>: View {
-    let recipe: Recipe
-    let hint: String
-    @ViewBuilder var action: () -> Action
-    @Environment(\.dynamicTypeSize) private var size
-
-    var body: some View {
-        let layout = size.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: FamilyLayout.gap))
-            : AnyLayout(HStackLayout(alignment: .bottom, spacing: 16))
-        layout {
-            NavigationLink(value: RecipeRoute.recipe(recipe.id)) {
-                Text(recipe.title).font(.ktTitle2)
-                    .lineLimit(size.isAccessibilitySize ? nil : 2)
-                    .multilineTextAlignment(.leading)
-                    .frame(maxWidth: .infinity, minHeight: FamilyLayout.target, alignment: .bottomLeading)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(PressableStyle())
-            .recipeContextMenu(recipe)
-            .accessibilityHint(hint)
-            action().buttonStyle(PressableStyle())
-        }
-    }
-}
-
-/// The ivory button on the lead photo.
-private struct HeroPill: ViewModifier {
-    func body(content: Content) -> some View {
-        content
-            .font(.subheadline.bold())
-            .foregroundStyle(FamilyPalette.kitchen.photoInk)
-            .padding(.horizontal, 16)
-            .frame(minHeight: 48)
-            .background(FamilyPalette.coverIvory, in: Capsule())
-            .contentShape(Capsule())
-            .fixedSize()
-    }
-}
-
 // MARK: - Ideas
 
 /// Nothing planned today: dishes from the notebook, each with a "+" that puts it in today's menu.
@@ -423,7 +351,9 @@ private struct TodayIdeasGroup: View {
 
     private func card(_ recipe: Recipe) -> some View {
         ZStack(alignment: .topTrailing) {
-            NavigationLink(value: RecipeRoute.recipe(recipe.id)) { RecipeTile(recipe: recipe) }
+            NavigationLink(value: RecipeRoute.recipe(recipe.id, from: "idea-" + recipe.id)) {
+                RecipeTile(recipe: recipe).environment(\.zoomKey, "idea-" + recipe.id)
+            }
                 .buttonStyle(PressableStyle())
                 .recipeContextMenu(recipe)
             Button { add(recipe) } label: { Image(systemName: "plus").recipeCornerCircle() }

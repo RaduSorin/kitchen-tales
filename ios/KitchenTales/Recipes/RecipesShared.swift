@@ -9,6 +9,8 @@ final class KitchenModel {
     var recipePath = NavigationPath()
     var cooking: CookSession?
     private(set) var toast: String?
+    /// "Anulează" on the message, while it shows.
+    private(set) var toastUndo: (@MainActor () -> Void)?
     @ObservationIgnored private var toastTask: Task<Void, Never>?
 
     func cook(_ recipe: Recipe, servings: Int? = nil) {
@@ -16,16 +18,26 @@ final class KitchenModel {
         cooking = CookSession(recipe: recipe, servings: servings ?? recipe.servings)
     }
 
-    func say(_ text: String) {
+    func say(_ text: String, undo: (@MainActor () -> Void)? = nil) {
         toastTask?.cancel()
         toast = text
+        toastUndo = undo
         AccessibilityNotification.Announcement(text).post()
-        let seconds = min(8.0, max(3.0, Double(text.count) / 12))
+        let seconds = min(8.0, max(undo == nil ? 3.0 : 6.0, Double(text.count) / 12))
         toastTask = Task { [weak self] in
             try? await Task.sleep(for: .seconds(seconds))
             guard !Task.isCancelled else { return }
             self?.toast = nil
+            self?.toastUndo = nil
         }
+    }
+
+    func undoToast() {
+        let undo = toastUndo
+        toastTask?.cancel()
+        toast = nil
+        toastUndo = nil
+        undo?()
     }
 }
 
@@ -37,7 +49,8 @@ struct CookSession: Identifiable, Hashable {
 
 /// Places inside the recipes navigation stacks.
 enum RecipeRoute: Hashable {
-    case recipe(String)
+    /// `from` names the photo the page grows out of (`recipeZoomSource`), nil for a plain push.
+    case recipe(String, from: String? = nil)
     case category(String)
     case search
     case week
@@ -58,7 +71,7 @@ extension View {
     func recipeDestinations() -> some View {
         navigationDestination(for: RecipeRoute.self) { route in
             switch route {
-            case .recipe(let id): RecipeDetailView(recipeId: id)
+            case .recipe(let id, let from): RecipeDetailView(recipeId: id).recipeZoomPage(from)
             case .category(let name): RecipeListView(category: name)
             case .search: SearchView().storyDetailDestination()
             case .week: WeekView()
@@ -83,11 +96,7 @@ private struct KitchenToast: ViewModifier {
     func body(content: Content) -> some View {
         content.overlay(alignment: .top) {
             if let text = kitchen.toast {
-                Text(text)
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(palette.ink)
-                    .multilineTextAlignment(.center)
-                    .lineLimit(3)
+                message(text)
                     .padding(.horizontal, 16)
                     .padding(.vertical, 8)
                     .frame(minHeight: 44)
@@ -97,12 +106,28 @@ private struct KitchenToast: ViewModifier {
                     .frame(maxWidth: 480)
                     .padding(.horizontal, FamilyLayout.gutter)
                     .padding(.top, 8)
-                    .allowsHitTesting(false)
-                    .accessibilityLabel(text)
+                    .allowsHitTesting(kitchen.toastUndo != nil)
                     .transition(.opacity)
             }
         }
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.18), value: kitchen.toast)
+    }
+
+    private func message(_ text: String) -> some View {
+        HStack(spacing: 16) {
+            Text(text)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(palette.ink)
+                .multilineTextAlignment(.center)
+                .lineLimit(3)
+                .accessibilityLabel(text)
+            if kitchen.toastUndo != nil {
+                Button("Anulează") { kitchen.undoToast() }
+                    .font(.subheadline.bold())
+                    .foregroundStyle(palette.accent)
+                    .frame(minHeight: 44)
+            }
+        }
     }
 }
 

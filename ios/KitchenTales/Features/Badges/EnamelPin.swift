@@ -106,7 +106,8 @@ struct EnamelPin: View {
                 .compositingGroup().clipShape(Circle())
                 .saturation(saturation).opacity(opacity)
             } else {
-                art(saturation: saturation).opacity(opacity).blendMode(.multiply)
+                // Not every picture is square: it stays in the middle of a square place.
+                Color.clear.overlay { art(saturation: saturation).opacity(opacity).blendMode(.multiply) }
             }
         }
         .aspectRatio(1, contentMode: .fit)
@@ -122,6 +123,15 @@ struct EnamelPin: View {
         } else {
             Image(systemName: "rosette").resizable().scaledToFit().foregroundStyle(Theme.accent)
         }
+    }
+}
+
+extension View {
+    /// A tapped pin's page grows from here. The mark sits behind the pin, because the pin blends into
+    /// the paper and nothing may group it.
+    func pinZoomSource(_ key: String) -> some View {
+        // Not quite clear: a view that draws nothing may not count as a place to grow from.
+        background { Color.white.opacity(0.01).recipeZoomSource(key, cornerRadius: 42) }
     }
 }
 
@@ -145,6 +155,8 @@ struct PinCover: View {
 struct PinGrid: View {
     let items: [Badge]
     var highlighted: String? = nil
+    /// Before the badge's id in the key its page grows from: the same badge can be on a screen twice.
+    var zoom = "pin-"
     let select: (Badge) -> Void
     @Environment(BadgeStore.self) private var badges
     @Environment(\.dynamicTypeSize) private var size
@@ -159,6 +171,7 @@ struct PinGrid: View {
                     VStack(spacing: 8) {
                         EnamelPin(key: status.picture,
                                   saturation: status.saturation, opacity: status.opacity)
+                            .pinZoomSource(zoom + badge.id)
                             .frame(maxWidth: 84)
                         Text(status.name).font(.subheadline.bold()).foregroundStyle(palette.ink)
                         if status.counting {

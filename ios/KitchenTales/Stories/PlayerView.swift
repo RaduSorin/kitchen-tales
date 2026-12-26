@@ -10,9 +10,16 @@ struct PlayerView: View {
     @AppStorage("kt-player-remaining") private var showsRemaining = true
     @State private var scrubbing: Double?
     @State private var reading = false
-    @State private var queueOpen = false
-    @State private var glow: CoverLight?
-    @State private var lighting: Task<Void, Never>?
+    /// The covers' distance from rest, and the story it was dragged from: with the next story on,
+    /// the same places on screen are its rest.
+    @State private var shift: CGFloat = 0
+    @State private var draggedFrom: String?
+    @State private var lights: [String: CoverLight] = [:]
+    @State private var coverStep: CGFloat = 1
+    @State private var queueShown = false
+    @State private var queueDrop: CGFloat = 0
+    @State private var queueHeld = false
+    @GestureState private var queueTouched = false
 
     @Environment(\.dynamicTypeSize) private var size
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -24,7 +31,13 @@ struct PlayerView: View {
                 // Light text on the cover's colours, whatever the phone's appearance.
                 .environment(\.colorScheme, .dark)
                 .preferredColorScheme(.dark)
-                .onChange(of: story.id) { scrubbing = nil }
+                .onChange(of: story.id) {
+                    scrubbing = nil
+                    shift = 0
+                    draggedFrom = nil
+                    let near = Set(places(story).map(\.id))
+                    lights = lights.filter { near.contains($0.key) }
+                }
                 .alert("Nu se poate reda", isPresented: .constant(player.failure != nil)) {
                     Button("Reîncearcă") { Task { await player.retry() } }
                     Button("Închide", role: .cancel) { player.close() }
@@ -43,18 +56,82 @@ struct PlayerView: View {
         .foregroundStyle(.white)
         .tint(FamilyPalette.stories.accent)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background { PlayerGround(scene: CoverScene.of(story), glow: glow) }
-        .simultaneousGesture(backSwipe)
+        .background { PlayerGround(layers: glowLayers(story), dragged: wasDragged(story)) }
         .accessibilityAction(.escape) { player.showsPlayer = false }
     }
 
-    /// From the left edge to the right, as on any page with a back arrow.
-    private var backSwipe: some Gesture {
-        DragGesture(minimumDistance: 24).onEnded { drag in
-            let across = drag.translation.width
-            guard drag.startLocation.x < 24, across > 80, across > abs(drag.translation.height) else { return }
-            player.showsPlayer = false
+    // MARK: Dragging the cover
+
+    private func places(_ story: Story) -> [CoverPlace] {
+        CoverPlace.around(story, before: player.preceding, after: player.following)
+    }
+
+    /// True in the moment the next story takes the place its cover was dragged to.
+    private func wasDragged(_ story: Story) -> Bool {
+        guard let draggedFrom else { return false }
+        return draggedFrom != story.id
+    }
+
+    private func shiftNow(_ story: Story) -> CGFloat { draggedFrom == story.id ? shift : 0 }
+
+    private func glowLayers(_ story: Story) -> [GlowLayer] {
+        let moved = shiftNow(story)
+        return places(story).map { item in
+            GlowLayer(story: item.story, light: lights[item.id],
+                      strength: GlowLayer.strength(place: item.place, shift: moved, step: coverStep),
+                      front: item.place != 0)
         }
+    }
+
+    private func drop(_ direction: Int, from story: Story) {
+        let spring: Animation = reduceMotion ? .easeOut(duration: 0.2) : .spring(response: 0.4, dampingFraction: 0.86)
+        withAnimation(spring) { shift = -CGFloat(direction) * coverStep }
+        guard direction != 0 else { return }
+        Haptics.select()
+        Task {
+            if direction > 0 { await player.next() } else { await player.goBack() }
+            // Nothing to go to after all: back to its place.
+            if player.current?.id == story.id { withAnimation(spring) { shift = 0 } }
+        }
+    }
+
+    // MARK: "Urmează", pulled up from the bottom line
+
+    private func settleQueue(_ open: Bool, height: CGFloat) {
+        let spring: Animation = reduceMotion ? .easeOut(duration: 0.2) : .spring(response: 0.36, dampingFraction: open ? 0.86 : 1)
+        withAnimation(spring) { queueDrop = open ? 0 : height } completion: {
+            if queueDrop >= height { queueShown = false }
+        }
+    }
+
+    private func openQueue(height: CGFloat) {
+        if !queueShown {
+            queueDrop = height
+            queueShown = true
+        }
+        // One turn later, so the panel is there below the page before it starts to move.
+        Task { settleQueue(true, height: height) }
+    }
+
+    private func liftQueue(height: CGFloat, bottom: CGFloat) -> some Gesture {
+        DragGesture(minimumDistance: 10, coordinateSpace: .global)
+            .updating($queueTouched) { _, state, _ in state = true }
+            .onChanged { drag in
+                let up = -drag.translation.height
+                guard queueHeld || up > 0 else { return }
+                queueHeld = true
+                queueShown = true
+                // The panel's edge comes up from the bottom and meets the finger in the first 48 pt.
+                let lift = max(0, bottom - drag.location.y) * min(1, max(0, up / 48))
+                queueDrop = max(0, height - lift)
+            }
+            .onEnded { drag in
+                guard queueHeld else { return }
+                queueHeld = false
+                let lift = bottom - drag.predictedEndLocation.y
+                let far = height - lift
+                settleQueue(drag.predictedEndTranslation.height < 0 && PlayerQueue.opens(drop: far, height: height), height: height)
+            }
     }
 
     /// The cover gives up room before the transport controls. Short screens can scroll all the way to the queue.
@@ -67,47 +144,70 @@ struct PlayerView: View {
 
     private func page(_ story: Story) -> some View {
         GeometryReader { geo in
-            let side = Self.coverSide(width: geo.size.width, height: geo.size.height, largeText: size >= .xxLarge)
-            ScrollView {
-                VStack(spacing: 0) {
-                    header(story).padding(.horizontal, FamilyLayout.gutter)
-                    cover(story, side: side)
-                    VStack(spacing: 16) {
-                        titleRow(story)
-                        timeline
-                        controls(width: geo.size.width - 2 * Self.margin)
-                        options(width: geo.size.width - 2 * Self.margin)
-                        if player.sleepTimer != .never { stopLine }
+            let bottom = geo.frame(in: .global).maxY + geo.safeAreaInsets.bottom
+            let tall = PlayerQueue.height(page: geo.size.height + geo.safeAreaInsets.top + geo.safeAreaInsets.bottom)
+            ZStack {
+                controlsPage(story, page: geo.size, queue: tall, bottom: bottom)
+                    .accessibilityHidden(queueShown)
+                    .onChange(of: queueTouched) { _, now in
+                        // The system took the touch: the panel goes back down.
+                        if !now, queueHeld {
+                            queueHeld = false
+                            settleQueue(false, height: tall)
+                        }
                     }
-                    .padding(.horizontal, Self.margin)
-                    Spacer(minLength: 16)
-                    PlayerNextLine { queueOpen = true }.padding(.horizontal, Self.margin)
+                if queueShown {
+                    PlayerQueue(height: tall, drop: $queueDrop) { settleQueue($0, height: tall) }
                 }
-                .padding(.vertical, 8)
-                .frame(maxWidth: 620, minHeight: geo.size.height)
-                .frame(maxWidth: .infinity)
             }
-            .scrollBounceBehavior(.basedOnSize)
         }
         .sheet(isPresented: $reading) { StoryTextSheet(story: story) }
-        .sheet(isPresented: $queueOpen) { UpNextSheet() }
     }
 
-    private func cover(_ story: Story, side: CGFloat) -> some View {
-        StoryCover(story: story, cornerRadius: 24, onPicture: light)
-            .frame(width: side, height: side)
-            .softShadow()
+    private func controlsPage(_ story: Story, page: CGSize, queue: CGFloat, bottom: CGFloat) -> some View {
+        let side = Self.coverSide(width: page.width, height: page.height, largeText: size >= .xxLarge)
+        let row = page.width - 2 * Self.margin
+        return ScrollView {
+            VStack(spacing: 0) {
+                header(story).padding(.horizontal, FamilyLayout.gutter)
+                covers(story, side: side, width: min(620, page.width))
+                VStack(spacing: 16) {
+                    titleRow(story)
+                    timeline
+                    controls(width: row)
+                    options(width: row) { openQueue(height: queue) }
+                    if player.sleepTimer != .never { stopLine }
+                }
+                .padding(.horizontal, Self.margin)
+                Spacer(minLength: 16)
+                PlayerNextLine { openQueue(height: queue) }
+                    .highPriorityGesture(liftQueue(height: queue, bottom: bottom))
+                    .padding(.horizontal, Self.margin)
+            }
+            .padding(.vertical, 8)
+            .frame(maxWidth: 620, minHeight: page.height)
+            .frame(maxWidth: .infinity)
+        }
+        .scrollBounceBehavior(.basedOnSize)
+    }
+
+    private func covers(_ story: Story, side: CGFloat, width: CGFloat) -> some View {
+        PlayerCovers(places: places(story), side: side, width: width, shift: shiftNow(story), dragged: wasDragged(story),
+                     onPicture: { picture, id in light(picture, for: id) },
+                     onDrag: { moved in
+                         draggedFrom = story.id
+                         shift = moved
+                     },
+                     onDrop: { direction in drop(direction, from: story) })
             .padding(.vertical, 24)
-            .accessibilityHidden(true)
+            .onChange(of: CoverSwipe.step(side: side, width: width), initial: true) { _, step in coverStep = step }
     }
 
-    /// The page takes the colours of the cover on it.
-    private func light(_ picture: UIImage?) {
-        lighting?.cancel()
-        guard let picture else { glow = nil; return }
-        lighting = Task {
-            let made = await CoverLight.make(from: picture)
-            if !Task.isCancelled { glow = made }
+    /// The page takes the colours of the cover on it; the neighbours' wait for a swipe.
+    private func light(_ picture: UIImage?, for id: String) {
+        guard let picture else { lights[id] = nil; return }
+        Task {
+            if let made = await CoverLight.make(from: picture) { lights[id] = made }
         }
     }
 
@@ -270,7 +370,7 @@ struct PlayerView: View {
         .accessibilityLabel(label)
     }
 
-    private func options(width: CGFloat) -> some View {
+    private func options(width: CGFloat, queue: @escaping () -> Void) -> some View {
         let count = size.isAccessibilitySize ? 1 : (width < 320 || size >= .xLarge ? 3 : 5)
         return LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4, alignment: .top), count: count), spacing: 16) {
             SpeedMenu()
@@ -286,7 +386,7 @@ struct PlayerView: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: size.isAccessibilitySize ? .leading : .center)
-            Button { queueOpen = true } label: {
+            Button(action: queue) {
                 OptionLabel(symbol: player.shuffle ? "shuffle" : "music.note.list", caption: "Coadă", active: player.shuffle)
             }
             .accessibilityLabel("Coadă")
@@ -350,7 +450,8 @@ struct PlayerView: View {
     }
 }
 
-/// A thin white timeline that thickens while held; drag anywhere on it.
+/// A thin white timeline that thickens while held. It moves with the finger from where the story
+/// is, so touching it never jumps; a short tap goes to that point.
 private struct SeekBar: View {
     let value: Double
     let total: Double
@@ -358,6 +459,10 @@ private struct SeekBar: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let onChange: (Double) -> Void
     let onCommit: (Double) -> Void
+    /// Where the story was when the finger came down.
+    @State private var start: Double?
+    /// How far the finger went past an end.
+    @State private var over: CGFloat = 0
 
     init(value: Double, total: Double, held: Bool, _ onChange: @escaping (Double) -> Void, onCommit: @escaping (Double) -> Void) {
         self.value = value; self.total = total; self.held = held; self.onChange = onChange; self.onCommit = onCommit
@@ -367,18 +472,19 @@ private struct SeekBar: View {
         GeometryReader { g in
             let w = max(1, g.size.width)
             let p = total > 0 ? min(1, max(0, value / total)) : 0
+            let stretch = CoverSwipe.resisted(over, room: 40)
+            let grow: Animation? = reduceMotion ? nil : .spring(response: 0.3, dampingFraction: 0.8)
             ZStack(alignment: .leading) {
                 Rectangle().fill(.white.opacity(0.28))
                 Rectangle().fill(.white).frame(width: w * p)
             }
-            .frame(height: held ? 10 : 5)
+            .frame(height: held ? 12 : 5)
             .clipShape(Capsule())
-            .animation(reduceMotion ? nil : .snappy(duration: 0.2), value: held)
+            .scaleEffect(x: 1 + abs(stretch) / w, anchor: over < 0 ? .trailing : .leading)
+            .animation(grow, value: held)
             .frame(maxHeight: .infinity)
             .contentShape(Rectangle())
-            .gesture(DragGesture(minimumDistance: 0)
-                .onChanged { v in onChange(target(v.location.x, w)) }
-                .onEnded { v in onCommit(target(v.location.x, w)) })
+            .gesture(scrub(w, grow))
         }
         .frame(height: 44)
         .disabled(total <= 0)
@@ -390,9 +496,39 @@ private struct SeekBar: View {
         }
     }
 
+    private func scrub(_ w: CGFloat, _ back: Animation?) -> some Gesture {
+        DragGesture(minimumDistance: 0)
+            .onChanged { v in
+                let from = start ?? value
+                start = from
+                let x = SeekMath.x(from: from, total: total, width: w, move: v.translation.width)
+                over = SeekMath.over(x, width: w)
+                onChange(target(x, w))
+            }
+            .onEnded { v in
+                let from = start ?? value
+                start = nil
+                let tapped = abs(v.translation.width) < 4 && abs(v.translation.height) < 10
+                let moved = SeekMath.x(from: from, total: total, width: w, move: v.translation.width)
+                onCommit(target(tapped ? v.location.x : moved, w))
+                withAnimation(back) { over = 0 }
+            }
+    }
+
     private func target(_ x: CGFloat, _ w: CGFloat) -> Double {
         Double(min(1, max(0, x / w))) * total
     }
+}
+
+/// Where the finger holds the timeline.
+enum SeekMath {
+    static func x(from start: Double, total: Double, width: CGFloat, move: CGFloat) -> CGFloat {
+        guard total > 0 else { return 0 }
+        return CGFloat(start / total) * width + move
+    }
+
+    /// Past the beginning (negative) or the end of the line; 0 on it.
+    static func over(_ x: CGFloat, width: CGFloat) -> CGFloat { x < 0 ? x : max(0, x - width) }
 }
 
 @MainActor private func optionLayout<Content: View>(_ size: DynamicTypeSize, @ViewBuilder content: () -> Content) -> some View {

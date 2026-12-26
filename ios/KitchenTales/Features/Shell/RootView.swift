@@ -213,7 +213,7 @@ private struct FamilyTabs: View {
         @Bindable var kitchen = kitchen
         @Bindable var area = area
         TabView(selection: $area.selection) {
-            Tab("Acasă", systemImage: "house", value: FamilyTab.home) {
+            Tab("Azi", systemImage: "sun.max", value: FamilyTab.home) {
                 RecipesHomeView().miniPlayerInset()
             }
             Tab("Rețete", systemImage: "book", value: FamilyTab.recipes) {

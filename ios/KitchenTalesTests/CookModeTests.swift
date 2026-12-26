@@ -29,10 +29,20 @@ struct CookModeTests {
     }
 
     @Test func stepSwipeLeavesVerticalScrollingAlone() {
-        #expect(CookModeView.stepDelta(dx: -91, dy: 20) == 1)
-        #expect(CookModeView.stepDelta(dx: 92, dy: -12) == -1)
-        #expect(CookModeView.stepDelta(dx: 72, dy: 98) == 0)
-        #expect(CookModeView.stepDelta(dx: 50, dy: 0) == 0)
+        #expect(CookSwipe.isSideways(CGSize(width: -91, height: 20)))
+        #expect(!CookSwipe.isSideways(CGSize(width: 72, height: 98)))
+        #expect(CookSwipe.target(-120, predicted: -300, width: 390, step: 0) == 1)
+        #expect(CookSwipe.target(120, predicted: 300, width: 390, step: 2) == -1)
+        #expect(CookSwipe.target(120, predicted: 300, width: 390, step: 0) == 0)
+        #expect(CookSwipe.target(-50, predicted: -60, width: 390, step: 1) == 0)
+    }
+
+    @Test func stepBarsFillUnderTheFinger() {
+        #expect(CookSwipe.fill(0, step: 1, shift: 0, width: 400) == 1)
+        #expect(CookSwipe.fill(2, step: 1, shift: 0, width: 400) == 0)
+        #expect(CookSwipe.fill(2, step: 1, shift: -100, width: 400) == 0.25)
+        #expect(CookSwipe.fill(1, step: 1, shift: 100, width: 400) == 0.75)
+        #expect(CookSwipe.fill(1, step: 1, shift: 0, width: 0) == 1)
     }
 
     @Test func timerBarFollowsTheTimer() {

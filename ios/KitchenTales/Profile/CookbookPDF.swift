@@ -35,7 +35,6 @@ struct CookbookSheet: View {
     @Environment(ProfileStore.self) private var profile
     @Environment(\.dismiss) private var dismiss
     @Environment(\.profileNight) private var night
-    @Environment(\.dynamicTypeSize) private var size
     @State private var options = CookbookRequest.Options()
     @State private var work: Task<Void, Never>?
     @State private var progress = 0
@@ -63,6 +62,9 @@ struct CookbookSheet: View {
             }
             .ktProfileList(night: night)
             .navigationTitle("Caietul de rețete")
+            // The dark cover must not show through the title.
+            .toolbarBackground(palette.paper, for: .navigationBar)
+            .toolbarBackground(.visible, for: .navigationBar)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -82,10 +84,12 @@ struct CookbookSheet: View {
             .listRowBackground(Color.clear)
     }
 
+    /// The notebook itself, changing with every choice below it.
     private func cover(_ selection: CookbookRequest) -> some View {
-        FamilyLayout.row(size) {
-            CookbookCover(evening: options.evening)
-            VStack(alignment: .leading, spacing: 5) {
+        VStack(spacing: 16) {
+            CookbookCover(evening: options.evening, a4: options.a4)
+                .animation(.spring(response: 0.42, dampingFraction: 0.82), value: options)
+            VStack(spacing: 4) {
                 Text("Rețetele noastre").font(.ktTitle2).foregroundStyle(palette.ink)
                 if !selection.authors.isEmpty {
                     Text(selection.authors).font(.ktCallout).foregroundStyle(palette.muted)
@@ -93,9 +97,13 @@ struct CookbookSheet: View {
                 Text([selection.recipes.count.ro("rețetă", "rețete"), options.a4 ? "A4" : "A5",
                       options.photos ? "Cu poze" : "Fără poze"].joined(separator: " · "))
                     .font(.ktFootnote).foregroundStyle(palette.accent)
+                    .contentTransition(.numericText())
+                    .animation(.snappy(duration: 0.28), value: options)
             }
+            .multilineTextAlignment(.center)
             .fixedSize(horizontal: false, vertical: true)
         }
+        .frame(maxWidth: .infinity)
         .accessibilityElement(children: .combine)
         .listRowBackground(Color.clear)
         .listRowSeparator(.hidden)
@@ -223,23 +231,27 @@ struct CookbookSheet: View {
 /// carries the title, author and format at the user's chosen text size.
 private struct CookbookCover: View {
     let evening: Bool
+    let a4: Bool
 
     var body: some View {
         let paper = Color(hex: evening ? 0x13100E : 0xFCF7ED)
         let foil = Color(hex: evening ? 0xF2C779 : 0x9E6B29)
         ZStack {
-            RoundedRectangle(cornerRadius: 6).fill(paper)
-            RoundedRectangle(cornerRadius: 4).strokeBorder(foil.opacity(0.65)).padding(5)
-            VStack(spacing: 7) {
-                Image(systemName: "fork.knife").font(.system(size: 15))
-                Text("Rețetele\nnoastre").font(.system(size: 12, weight: .semibold, design: .serif))
+            RoundedRectangle(cornerRadius: 8).fill(paper)
+            RoundedRectangle(cornerRadius: 4).strokeBorder(foil.opacity(0.65)).padding(8)
+            VStack(spacing: 12) {
+                Image(systemName: "fork.knife").font(.system(size: 24))
+                Text("Rețetele\nnoastre").font(.system(size: 19, weight: .semibold, design: .serif))
                     .multilineTextAlignment(.center)
-                Rectangle().frame(width: 20, height: 1)
+                Rectangle().frame(width: 32, height: 1)
             }
             .foregroundStyle(foil)
         }
-        .frame(width: 78, height: 110)
-        .shadow(color: .black.opacity(0.15), radius: 5, y: 3)
+        .frame(width: 127, height: 180)
+        .softShadow()
+        // Not the real difference, only enough to tell which one is larger.
+        .scaleEffect(a4 ? 1 : 0.86, anchor: .bottom)
+        .padding(.top, 8)
         .accessibilityHidden(true)
     }
 }

@@ -157,10 +157,13 @@ struct ShareCardView: View {
     @Bindable var model: ShareCardModel
     let onClose: () -> Void
     let onOpenRecipe: (String) -> Void
+    /// How far the card is pulled down.
+    @State private var pull: CGFloat = 0
+    @GestureState private var touching = false
 
     var body: some View {
         ZStack(alignment: .bottom) {
-            Color.black.opacity(0.45).ignoresSafeArea().onTapGesture { if isDone { onClose() } }
+            Color.black.opacity(0.45 * shade).ignoresSafeArea().onTapGesture { if isDone { onClose() } }
             ViewThatFits(in: .vertical) {
                 card.fixedSize(horizontal: false, vertical: true)
                 ScrollView { card }
@@ -169,9 +172,31 @@ struct ShareCardView: View {
             .background(Theme.background, in: RoundedRectangle(cornerRadius: 24))
             .clipShape(RoundedRectangle(cornerRadius: 24))
             .padding(16)
+            .offset(y: pull)
+            .gesture(throwDown)
+            .animation(reduceMotion ? nil : .spring(response: 0.42, dampingFraction: 0.88), value: model.phase)
         }
         .tint(Theme.accent)
         .onAppear { model.start() }
+        .onChange(of: touching) { _, now in
+            if !now, pull != 0, pull < 600 { withAnimation(.spring(response: 0.4, dampingFraction: 0.86)) { pull = 0 } }
+        }
+    }
+
+    private var shade: Double { 1 - Double(min(max(pull, 0), 400)) / 500 }
+
+    /// Pulled down, the card leaves once it has something to say; until then it only gives a little.
+    private var throwDown: some Gesture {
+        DragGesture(minimumDistance: 10, coordinateSpace: .global)
+            .updating($touching) { _, state, _ in state = true }
+            .onChanged { drag in
+                let down = drag.translation.height
+                pull = down > 0 && isDone ? down : down * 0.15
+            }
+            .onEnded { drag in
+                guard isDone, drag.predictedEndTranslation.height > 200 else { return }
+                withAnimation(.easeOut(duration: 0.22)) { pull = 700 } completion: { onClose() }
+            }
     }
 
     private var card: some View {
@@ -199,6 +224,7 @@ struct ShareCardView: View {
             header("Salvez rețeta", action: "Anulează") { model.cancel(); onClose() }
             preview(title: model.previewTitle ?? "Citesc ce ai trimis…", detail: model.input.origin)
             ProgressView(value: Double(step + 1), total: 4).tint(Theme.accent).padding(.top, 16)
+                .animation(.easeInOut(duration: 0.5), value: step)
             VStack(alignment: .leading, spacing: 4) {
                 stepLine(model.sourceURL == nil ? "Am citit ce ai trimis" : "Am citit linkul și descrierea", done: step >= 1, current: step == 0)
                 stepLine("Caut ingredientele", done: step >= 2, current: step == 1)
@@ -284,9 +310,18 @@ struct ShareCardView: View {
     }
 
     private func stepLine(_ text: String, done: Bool, current: Bool) -> some View {
-        Text(done ? "✓ \(text)" : text)
-            .font(current ? .footnote.weight(.semibold) : .footnote)
-            .foregroundStyle(current ? Theme.text : Theme.muted)
+        HStack(spacing: 8) {
+            Image(systemName: done ? "checkmark.circle.fill" : current ? "circle.dotted" : "circle")
+                .contentTransition(.symbolEffect(.replace))
+                .foregroundStyle(done || current ? Theme.accent : Theme.muted)
+                .accessibilityHidden(true)
+            Text(text)
+                .fontWeight(current ? .semibold : .regular)
+                .foregroundStyle(current ? Theme.text : Theme.muted)
+        }
+        .font(.subheadline)
+        .accessibilityElement(children: .combine)
+        .accessibilityValue(done ? "Gata" : "")
     }
 
     private func categories(_ recipe: SharedRecipe) -> some View {
@@ -300,7 +335,7 @@ struct ShareCardView: View {
                             .padding(.horizontal, 16).padding(.vertical, 8).frame(minHeight: 44)
                             .background(Capsule().fill(on ? Theme.accentSoft : Theme.surface2))
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(ShareCardPress())
                     .accessibilityAddTraits(on ? .isSelected : [])
                 }
             }
@@ -325,7 +360,7 @@ struct ShareCardView: View {
                             .padding(.horizontal, 16).frame(minHeight: 48)
                             .background(Theme.accent, in: RoundedRectangle(cornerRadius: 16))
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(ShareCardPress())
                     .disabled(model.busy)
                 }
             }
@@ -341,7 +376,7 @@ struct ShareCardView: View {
                 .background(Theme.accent, in: RoundedRectangle(cornerRadius: 16))
                 .overlay { if model.busy { ProgressView().tint(Theme.onAccent) } }
         }
-        .buttonStyle(.plain)
+        .buttonStyle(ShareCardPress())
         .disabled(model.busy)
         .padding(.top, 16)
     }
@@ -352,7 +387,19 @@ struct ShareCardView: View {
                 .padding(16).frame(maxWidth: .infinity, minHeight: 48)
                 .background(Theme.surface2, in: RoundedRectangle(cornerRadius: 16))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(ShareCardPress())
         .padding(.top, 8)
+    }
+}
+
+/// The card's buttons give a little under the finger. The extension does not carry the app's own style.
+private struct ShareCardPress: ButtonStyle {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.97 : 1)
+            .opacity(configuration.isPressed ? 0.85 : 1)
+            .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
     }
 }

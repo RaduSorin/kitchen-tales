@@ -18,6 +18,29 @@ struct StoryRedesignTests {
         #expect(CreateStoryFlow.suggestedTitle(for: brief) == "Vulpița și licuriciul")
     }
 
+    @Test func ownPictureComesFirstAmongTheCovers() {
+        #expect(StoryCoverChoice.places(hasPicture: false, scenes: 3) == [0, 1, 2])
+        #expect(StoryCoverChoice.places(hasPicture: true, scenes: 2) == [StoryCoverChoice.picture, 0, 1])
+        #expect(StoryCoverChoice.name(0) == "Copertă desenată 1")
+    }
+
+    @Test func workshopPictureAlwaysCoversItsFrame() {
+        let sizes = [CGSize(width: 393, height: 276), CGSize(width: 393, height: 698), CGSize(width: 1024, height: 276)]
+        for size in sizes {
+            let frame = WorkshopFrame(width: size.width, height: size.height)
+            let right = frame.shift + frame.wide + 0.01
+            #expect(frame.tall >= size.height)
+            #expect(frame.shift <= 0)
+            #expect(right >= size.width)
+        }
+    }
+
+    @Test func waitingSaysForWhom() {
+        #expect(StoryWritingView.heading(child: "Ana", reading: false) == "Scriem povestea pentru Ana")
+        #expect(StoryWritingView.heading(child: "", reading: false) == "Scriem povestea")
+        #expect(StoryWritingView.heading(child: "Ana", reading: true) == "Pregătim lectura")
+    }
+
     @Test func excerptCutsAtAWord() {
         let text = String(repeating: "lampa fermecată ", count: 30)
         let cut = StoryDetailView.excerpt(text, limit: 40)
@@ -103,6 +126,33 @@ struct StoryRedesignTests {
         #expect(Bedtime.playbackOrder([], queuedIDs: ids, available: visible).isEmpty)
     }
 
+    @Test func nightOrderKeepsNewStoriesLast() {
+        let plan: [Story] = ["a", "b", "c"].map { Story(id: $0, title: $0, emoji: "") }
+        #expect(Bedtime.arranged(plan, order: []).map(\.id) == ["a", "b", "c"])
+        #expect(Bedtime.arranged(plan, order: ["c", "gone", "a"]).map(\.id) == ["c", "a", "b"])
+    }
+
+    @Test func draggedRowLandsPastTheMiddleOfItsNeighbour() {
+        let heights: [CGFloat] = [60, 60, 100]
+        #expect(DragSlots.target(from: 0, heights: heights, drag: 50) == 0)
+        #expect(DragSlots.target(from: 0, heights: heights, drag: 70) == 1)
+        #expect(DragSlots.target(from: 2, heights: heights, drag: -400) == 0)
+        #expect(DragSlots.offset(of: 1, from: 0, to: 1, height: 60) == -60)
+        #expect(DragSlots.offset(of: 2, from: 0, to: 1, height: 60) == 0)
+        #expect(DragSlots.offset(of: 0, from: 2, to: 0, height: 100) == 100)
+    }
+
+    @Test @MainActor func detailsBreakBetweenTheirParts() {
+        #expect(DetailLine.breaks("o parte").isEmpty)
+        #expect(DetailLine.breaks("a · b · c") == ["a · b\nc", "a\nb · c"])
+    }
+
+    @Test @MainActor func kidRingEmptiesWithTheTime() {
+        #expect(KidTimeRing.fill(left: 15, total: 30) == 0.5)
+        #expect(KidTimeRing.fill(left: 40, total: 30) == 1)
+        #expect(KidTimeRing.fill(left: 5, total: 0) == 0)
+    }
+
     @Test func folderCardShowsPicturesFirst() {
         let plain = Story(id: "plain", title: "Luna", emoji: "🌙")
         var painted: [Story] = []
@@ -114,5 +164,48 @@ struct StoryRedesignTests {
         #expect(LibraryView.cardCovers([plain] + painted).map(\.id) == ["a", "b", "c", "d"])
         #expect(LibraryView.cardCovers([plain, painted[0]]).map(\.id) == ["a", "plain"])
         #expect(LibraryView.cardCovers([]).isEmpty)
+    }
+
+    @Test func coverSwipeGoesWhereTheFingerSendsIt() {
+        let step = CoverSwipe.step(side: 326, width: 390)
+        #expect(step == 366)
+        func target(_ move: CGFloat, _ predicted: CGFloat, next: Bool = true, back: Bool = true) -> Int {
+            CoverSwipe.target(move, predicted: predicted, step: step, hasNext: next, hasBack: back)
+        }
+        // A short flick goes on, a slow short drag falls back, and so does one that turned round.
+        #expect(target(-60, -300) == 1)
+        #expect(target(-60, -80) == 0)
+        #expect(target(-220, 40) == 0)
+        #expect(target(200, 260) == -1)
+        #expect(target(-300, -400, next: false) == 0)
+        #expect(target(300, 400, back: false) == 0)
+        // Free on both sides, soft where there is no story.
+        #expect(CoverSwipe.shift(-100, step: step, hasNext: true, hasBack: false) == -100)
+        let soft = CoverSwipe.shift(100, step: step, hasNext: true, hasBack: false)
+        #expect(soft > 0 && soft < 60)
+    }
+
+    @Test func coversAroundTheStoryAreThereOnce() {
+        let a = Story(id: "a", title: "A", emoji: ""), b = Story(id: "b", title: "B", emoji: "")
+        let c = Story(id: "c", title: "C", emoji: "")
+        #expect(CoverPlace.around(b, before: a, after: c).map(\.place) == [0, 1, -1])
+        #expect(CoverPlace.around(a, before: b, after: b).map(\.id) == ["a", "b"])
+        #expect(CoverPlace.around(a, before: nil, after: nil).map(\.id) == ["a"])
+    }
+
+    @Test func glowFollowsTheCover() {
+        #expect(GlowLayer.strength(place: 0, shift: -100, step: 200) == 1)
+        #expect(GlowLayer.strength(place: 1, shift: -100, step: 200) == 0.5)
+        #expect(GlowLayer.strength(place: -1, shift: -100, step: 200) == 0)
+        #expect(GlowLayer.strength(place: -1, shift: 200, step: 200) == 1)
+    }
+
+    @Test func queuePanelAndTimelineFollowTheFinger() {
+        #expect(PlayerQueue.opens(drop: 100, height: 600))
+        #expect(!PlayerQueue.opens(drop: 400, height: 600))
+        #expect(SeekMath.x(from: 50, total: 100, width: 300, move: 30) == 180)
+        #expect(SeekMath.over(-20, width: 300) == -20)
+        #expect(SeekMath.over(320, width: 300) == 20)
+        #expect(SeekMath.over(150, width: 300) == 0)
     }
 }

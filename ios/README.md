@@ -38,7 +38,7 @@ The native iPhone app, built next to the web app in the same repo and on the sam
 
 ## C3 family navigation
 
-The adult app uses three native tabs with independent navigation stacks. Acasă contains
+The adult app uses three native tabs with independent navigation stacks. Azi contains
 the meal plan and shopping shortcuts. Rețete owns browsing, filtering and creation.
 Povești owns listening, the library and bedtime. Child mode has a separate listening shell.
 The three landing pages follow the system appearance. The catalog under Profil shows
@@ -72,6 +72,24 @@ Every screen uses the same few values (`Design/Theme.swift`, `AppFont.swift`, `F
 - One shadow, `softShadow()`. Books, badges and sticky notes keep their own.
 - The drawn paper (`paperGround()`, stories: `storyPaper()`) is the ground of every screen. Only the cook
   mode steps sit on a plain one, and the player on the blurred colours of its cover (`PlayerGround`).
+- Movement: springs without bounce, a little of it only after a flick. What a finger drags stays under it and
+  can be caught on its way (`CoverSwipe`, `PlayerQueue`, `PlayerSlide`), a page leaves the way it came, and dish
+  photos grow into their recipe (`recipeZoomSource`). With Reduce Motion these fade or jump.
+- Links set `zoomKey` on their label and the picture inside calls `zoomPicture`. A key is unique in the whole
+  navigation stack, not only on its page. What a gesture removes or moves can be undone from the message
+  (`KitchenModel.say(_:undo:)`; the editor covers that message, so it has its own `StepUndoBar`).
+- Adding keeps one place: the ways to add a recipe open under their own row, the page shown while a recipe is
+  read (`RecipeReadingView`) is laid out like the editor, the editor like the recipe page, and the picture over a
+  new story grows to the whole screen while it is written (`StoryWorkshopPicture`).
+- Settings used often open under their row (`ProfileFold`) and link to the full page. A badge page grows from its
+  pin (`pinZoomSource`), and an earned pin turns under the finger (`PinTurntable`). Pins blend into the paper, so
+  never group one or rotate it in 3D: its white square would show.
+- Cook mode keeps its plain ground and big text. Its steps lie side by side (`CookPages`), the clock grows out of
+  the timer's button, and the ingredients are pulled up from the buttons (`PullUpPanel`).
+- The night screen and the end of kid mode share `NightSky` and `NightMoon`; the moon rises with the routine's
+  steps. The parent's PIN grows out of the lock (`KidPinOverlay`), and rows with a grip use `DragSlots`.
+- Short things are written where they are read (a name, a new folder, another appliance), not in an alert. A rule
+  about an allergy keeps its own sheet, so a change can be given up.
 - SF Symbols for interface icons, `basket` for shopping, and the word "Dosar" for a story folder.
 
 ## Building on a Mac (optional)

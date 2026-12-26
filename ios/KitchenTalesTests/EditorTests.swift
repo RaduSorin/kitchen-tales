@@ -132,6 +132,21 @@ struct EditorTests {
         #expect(Dictation.phrases(words, final: true).0 == ["două ouă", "un litru lapte"])
     }
 
+    @Test func deletedStepComesBackInItsPlace() {
+        let draft = RecipeDraft(recipe: DemoKitchen.recipes[0], server: nil)
+        let before = draft.steps
+        #expect(before.count > 1)
+        draft.removeStep(before[1].id)
+        #expect(draft.steps.count == before.count - 1)
+        #expect(draft.removed?.index == 1)
+        draft.restoreStep()
+        #expect(draft.steps == before)
+        #expect(draft.removed == nil)
+        // Nothing to bring back: nothing happens.
+        draft.restoreStep()
+        #expect(draft.steps == before)
+    }
+
     @Test func draftKnowsWhenSomethingChanged() {
         let r = DemoKitchen.recipes[0]
         let draft = RecipeDraft(recipe: r, server: nil)

@@ -59,7 +59,7 @@ final class RecipesQATests: QABase {
         tab("Rețete")
         shot("home-caiet")
         expect("Din colecția mea", .staticText)
-        tab("Acasă")
+        tab("Azi")
         expect("Săptămâna mea", .staticText, "returning to Acasă keeps the week open")
         goBack()
         tap("Cumpărături", .button, exact: false)
@@ -145,7 +145,7 @@ final class RecipesQATests: QABase {
         check(added3, "ticked ingredient is left out: expected 'Am pus 3 ingrediente' (3 new of 4, one ticked), got \(added4 ? "'Am pus 4'" : "other")")
         // The real proof: is the ticked "3 linguri orez" on the shopping list?
         goBack()
-        tab("Acasă")
+        tab("Azi")
         tap("Cumpărături", .button, exact: false)
         expect("Cumpărături", .staticText)
         settle(1)
@@ -300,8 +300,8 @@ final class RecipesQATests: QABase {
         tap("Salvează nota și închide", .button)
         settle(1)
         shot("cook-after-finish")
-        expect("de 2 ori", .staticText, exact: false, "recipe says it was cooked twice (once before in demo)")
         tap("Note", .button)
+        expect("de 2 ori", .staticText, exact: false, "recipe says it was cooked twice (once before in demo)")
         expect("Nota din modul de gătit", .staticText, exact: false, "note from cook mode is on the recipe")
         shot("cook-note-on-recipe")
     }
@@ -415,7 +415,7 @@ final class RecipesQATests: QABase {
         tap("Detergent de vase", .button)
         settle(1)
         shot("list-ticked")
-        expect("3 în coș", .any, exact: false, "basket shows 3 after ticking one")
+        expect("În coș · 3", .button, "basket shows 3 after ticking one")
 
         tap("Pe rețete", .button)
         shot("list-by-recipe")
@@ -614,7 +614,7 @@ final class RecipesQATests: QABase {
         if tap("Ingrediente", .button, pick: .highest) {
             shot("editor-ingredients-tab")
             dumpTree("editor-ingredients")
-            let field = app.textViews.firstMatch.exists ? app.textViews.firstMatch : app.textFields.element(boundBy: 0)
+            let field = app.textViews["Ingrediente"]
             field.tap()
             field.typeText("3 ouă\n1 lingură unt\nsare")
             shot("editor-ingredients-typed")
@@ -625,16 +625,14 @@ final class RecipesQATests: QABase {
             tap("Adaugă un pas", .any, exact: false)
             settle()
             dumpTree("editor-steps-one")
-            let first = app.textViews.firstMatch.exists ? app.textViews.firstMatch : app.textFields.firstMatch
+            let first = app.textViews["Pasul 1"]
             if check(first.waitForExistence(timeout: 2), "a step field after 'Adaugă un pas'") {
                 first.tap(); first.typeText("Bate ouăle 2 minute.")
             }
             hideKeyboard()
             tap("Adaugă un pas", .any, exact: false)
             settle()
-            let steps = app.textViews.count > 0 ? app.textViews : app.textFields
-            log("step fields after the second 'Adaugă un pas': \(steps.count)")
-            let last = steps.element(boundBy: max(0, steps.count - 1))
+            let last = app.textViews["Pasul 2"]
             if last.exists { last.tap(); last.typeText("Coace 5 minute la foc mic.") }
             shot("editor-steps-typed")
         }

@@ -11,6 +11,7 @@ struct FamilyView: View {
     @State private var sent = false
     @State private var renaming = false
     @State private var spaceName = ""
+    @FocusState private var naming: Bool
 
     private var admin: Bool { auth.account?.isAdmin == true }
     private var palette: FamilyPalette { night ? .stories : .kitchen }
@@ -41,20 +42,17 @@ struct FamilyView: View {
                     }
                     .buttonStyle(.plain)
                     .accessibilityIdentifier("family.invite")
-                    if sent { InvitationSent() }
+                    if sent { InvitationSent().transition(.opacity) }
                 } header: {
                     Text("Familia mea").textCase(nil).font(.ktTitle3).foregroundStyle(palette.ink)
                 }
                 .profileRows(night)
             }
             Section {
-                Button {
-                    spaceName = profile.settings.spaceName ?? ""
-                    renaming = true
-                } label: {
-                    shortcut("house", "Numele spațiului", name)
+                if renaming { nameField } else {
+                    Button { startNaming() } label: { shortcut("house", "Numele spațiului", name) }
+                        .buttonStyle(PressableStyle())
                 }
-                .buttonStyle(.plain)
                 NavigationLink(value: ProfileRoute.sharing) {
                     shortcut("square.and.arrow.up", "Ce partajez", SharingView.summary(recipes: recipes, stories: stories))
                 }
@@ -69,17 +67,47 @@ struct FamilyView: View {
         .sheet(isPresented: $inviting) {
             if admin { InviteSheet(sent: $sent) }
         }
-        .alert("Numele spațiului", isPresented: $renaming) {
+    }
+
+    /// The name is written where it is read.
+    private var nameField: some View {
+        VStack(alignment: .leading, spacing: 8) {
             TextField("Numele spațiului", text: $spaceName)
-            Button("Renunță", role: .cancel) {}
-            Button("Salvează") {
-                let name = spaceName
-                Task { await profile.renameSpace(name, recipes: recipes, stories: stories) }
-            }
-            .disabled(spaceName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-        } message: {
+                .font(.ktBodyEmphasis).foregroundStyle(palette.ink)
+                .submitLabel(.done)
+                .focused($naming)
+                .onSubmit(saveName)
+                .frame(minHeight: FamilyLayout.target)
+                .accessibilityIdentifier("family.spaceName")
             Text("Numele apare pe rețetele și poveștile partajate. Poți folosi până la 40 de caractere.")
+                .font(.ktFootnote).foregroundStyle(palette.muted)
+            HStack(spacing: 8) {
+                Button("Renunță") { endNaming() }
+                    .buttonStyle(SecondaryButtonStyle(fullWidth: true, palette: palette))
+                Button("Salvează", action: saveName)
+                    .buttonStyle(PrimaryButtonStyle(fullWidth: true, palette: palette))
+                    .disabled(spaceName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            }
         }
+        .padding(.vertical, 8)
+    }
+
+    private func startNaming() {
+        spaceName = profile.settings.spaceName ?? ""
+        withAnimation(.snappy(duration: 0.28)) { renaming = true }
+        naming = true
+    }
+
+    private func endNaming() {
+        naming = false
+        withAnimation(.snappy(duration: 0.28)) { renaming = false }
+    }
+
+    private func saveName() {
+        let name = spaceName
+        endNaming()
+        guard !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
+        Task { await profile.renameSpace(name, recipes: recipes, stories: stories) }
     }
 
     private func shortcut(_ icon: String, _ title: String, _ subtitle: String) -> some View {

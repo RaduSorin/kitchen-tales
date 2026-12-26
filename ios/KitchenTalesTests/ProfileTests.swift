@@ -12,6 +12,14 @@ struct ProfileTests {
         }
     }
 
+    @Test func quickSettingsKeepTheFamilysOwnLength() {
+        #expect(ChildQuickSettings.minutes(with: 30) == [15, 30, 45, 60])
+        #expect(ChildQuickSettings.minutes(with: 20) == [15, 20, 30, 45, 60])
+        #expect(ChildQuickSettings.minutes(with: 0) == [15, 30, 45, 60, 0])
+        #expect(ChildQuickSettings.ageLabel(nil) == "nu e aleasă")
+        #expect([0, 1, 5].map { ChildQuickSettings.ageLabel($0) } == ["sub 1 an", "1 an", "5 ani"])
+    }
+
     @Test func familyListDistinguishesEmptyAndIncompleteResponses() {
         let home: [String: Any] = ["email": "home@example.org", "pending": false, "sameSpace": true]
         let away: [String: Any] = ["email": "away@example.org", "pending": true, "sameSpace": false]

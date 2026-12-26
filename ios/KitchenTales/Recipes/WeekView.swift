@@ -20,6 +20,14 @@ struct WeekView: View {
     @State private var writing = false
     @State private var planning = LaunchOptions.screen?.hasPrefix("plan-week") == true
 
+    /// The planned dish under the finger, and the day it would land on.
+    @State private var carried: String?
+    @State private var landing: String?
+    @State private var carriedX: CGFloat = 0
+    @State private var edgeSide = 0
+    @State private var turning: Task<Void, Never>?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     private var todayKey: String { RecipeText.dayKey(today) }
     private var shownDay: Date { days.first { RecipeText.dayKey($0) == visible } ?? today }
 
@@ -126,7 +134,8 @@ struct WeekView: View {
             ScrollView(.horizontal) {
                 LazyHStack(spacing: 0) {
                     ForEach(days, id: \.self) { day in
-                        DayColumn(day: day, today: today) { adding = DayPick(day: day) }
+                        DayColumn(day: day, today: today, landing: landing == RecipeText.dayKey(day),
+                                  lift: { carried = $0 }, add: { adding = DayPick(day: day) })
                             .frame(width: width, height: geo.size.height)
                             .id(RecipeText.dayKey(day))
                     }
@@ -137,10 +146,91 @@ struct WeekView: View {
             .scrollPosition(id: $visible, anchor: .leading)
             .scrollTargetBehavior(.viewAligned)
             .scrollIndicators(.hidden)
+            .onDrop(of: [.plainText], delegate: WeekDrop(accepts: { carried != nil },
+                                                         moved: { carry(to: $0, page: geo.size.width) },
+                                                         left: letGo,
+                                                         dropped: { land($0, page: geo.size.width) }))
         }
         // The columns run on under the tab bar.
         .ignoresSafeArea(.container, edges: .bottom)
     }
+
+    // MARK: Moving a dish with the finger
+
+    /// The column under a point: 0 for the first one on screen.
+    nonisolated static func column(at x: CGFloat, page: CGFloat, count: Int) -> Int {
+        guard page > 0, count > 0 else { return 0 }
+        return min(count - 1, max(0, Int(x / (page / CGFloat(count)))))
+    }
+
+    /// -1 at the left edge, 1 at the right one: the days turn while a dish is held there.
+    nonisolated static func edgeSide(_ x: CGFloat, page: CGFloat) -> Int {
+        x < 36 ? -1 : x > page - 36 ? 1 : 0
+    }
+
+    private func day(at x: CGFloat, page: CGFloat) -> Date? {
+        guard let first = days.firstIndex(where: { RecipeText.dayKey($0) == visible }) else { return nil }
+        let i = first + Self.column(at: x, page: page, count: Self.perScreen(size))
+        return days.indices.contains(i) ? days[i] : nil
+    }
+
+    private func carry(to x: CGFloat, page: CGFloat) {
+        carriedX = x
+        let key = day(at: x, page: page).map { RecipeText.dayKey($0) }
+        if key != landing {
+            landing = key
+            Haptics.select()
+        }
+        let side = Self.edgeSide(x, page: page)
+        guard side != edgeSide else { return }
+        edgeSide = side
+        turning?.cancel()
+        turning = side == 0 ? nil : Task {
+            while true {
+                try? await Task.sleep(for: .milliseconds(600))
+                guard !Task.isCancelled else { return }
+                turn(side, page: page)
+            }
+        }
+    }
+
+    private func turn(_ side: Int, page: CGFloat) {
+        guard let first = days.firstIndex(where: { RecipeText.dayKey($0) == visible }), days.indices.contains(first + side) else { return }
+        withAnimation(reduceMotion ? nil : .snappy) { visible = RecipeText.dayKey(days[first + side]) }
+        landing = day(at: carriedX, page: page).map { RecipeText.dayKey($0) }
+    }
+
+    private func letGo() {
+        turning?.cancel()
+        turning = nil
+        edgeSide = 0
+        landing = nil
+    }
+
+    private func land(_ x: CGFloat, page: CGFloat) -> Bool {
+        let target = day(at: x, page: page)
+        let id = carried
+        letGo()
+        carried = nil
+        guard let id, let target, let entry = store.plan.first(where: { $0.id == id }),
+              entry.day != RecipeText.dayKey(target) else { return false }
+        let before = days.first { RecipeText.dayKey($0) == entry.day }
+        Haptics.tap()
+        Task { await move(id, to: target, back: before) }
+        return true
+    }
+
+    /// The message offers the way back while it shows.
+    private func move(_ id: String, to target: Date, back: Date?) async {
+        guard await store.movePlan(id, to: target) else { sayFailed(); return }
+        let text = "Mutată: " + PlanDayMenu<EmptyView>.label(target).lowercased()
+        guard let back else { kitchen.say(text); return }
+        kitchen.say(text) {
+            Task { if !(await store.movePlan(id, to: back)) { sayFailed() } }
+        }
+    }
+
+    private func sayFailed() { kitchen.say("Nu am putut salva schimbarea. Încearcă din nou.") }
 
     /// Away from today, a pill brings it back.
     @ViewBuilder private var todayPill: some View {
@@ -254,12 +344,33 @@ struct PlanShoppingButton: View {
     }
 }
 
+/// Follows a dish carried over the days.
+private struct WeekDrop: DropDelegate {
+    let accepts: () -> Bool
+    let moved: (CGFloat) -> Void
+    let left: () -> Void
+    let dropped: (CGFloat) -> Bool
+
+    func validateDrop(info: DropInfo) -> Bool { accepts() }
+    func dropEntered(info: DropInfo) { moved(info.location.x) }
+    func dropUpdated(info: DropInfo) -> DropProposal? {
+        moved(info.location.x)
+        return DropProposal(operation: .move)
+    }
+    func dropExited(info: DropInfo) { left() }
+    func performDrop(info: DropInfo) -> Bool { dropped(info.location.x) }
+}
+
 /// One day: its name and number over a line (in the accent for today), its dishes and "+ Adaugă".
 private struct DayColumn: View {
     let day: Date
     let today: Date
+    /// A carried dish would land here.
+    let landing: Bool
+    let lift: (String) -> Void
     let add: () -> Void
     @Environment(RecipeStore.self) private var store
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var isToday: Bool { Calendar.current.isDate(day, inSameDayAs: today) }
     private var name: String { isToday ? "Azi" : RecipeText.dayName(day) }
@@ -271,11 +382,12 @@ private struct DayColumn: View {
                 VStack(alignment: .leading, spacing: 24) {
                     ForEach(store.entries(on: day)) { entry in
                         if let recipe = store.recipe(entry.recipeId) {
-                            PlannedCard(entry: entry, recipe: recipe, add: add)
+                            PlannedCard(entry: entry, recipe: recipe, lift: lift, add: add)
                         }
                     }
                     addButton
                 }
+                .animation(reduceMotion ? nil : .snappy(duration: 0.34), value: store.entries(on: day).map(\.id))
                 // Room for the tab bar and the "Azi" pill.
                 .padding(.bottom, 170)
             }
@@ -283,6 +395,11 @@ private struct DayColumn: View {
             .refreshable { await store.refresh() }
         }
         .padding(.horizontal, WeekView.edge)
+        .background {
+            RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
+                .fill(Theme.accent.opacity(landing ? 0.12 : 0))
+                .animation(.easeOut(duration: 0.15), value: landing)
+        }
     }
 
     private var head: some View {
@@ -393,23 +510,31 @@ private struct PlanRecipeLabel: View {
     }
 }
 
-/// A planned dish: photo, name on at most two lines and time. Tap opens it; the dots or a long
-/// press move it, change the portions or take it out.
+/// A planned dish: photo, name on at most two lines and time. Tap opens it; held, it can be
+/// carried to another day. The dots or a long press change the portions or take it out.
 private struct PlannedCard: View {
     let entry: PlanEntry
     let recipe: Recipe
+    let lift: (String) -> Void
     let add: () -> Void
     @Environment(RecipeStore.self) private var store
     @Environment(KitchenModel.self) private var kitchen
     @Environment(\.dynamicTypeSize) private var size
 
-    private func open() { kitchen.homePath.append(RecipeRoute.recipe(recipe.id)) }
+    private var zoom: String { "plan-" + entry.id }
+    private func open() { kitchen.homePath.append(RecipeRoute.recipe(recipe.id, from: zoom)) }
 
     var body: some View {
         ZStack(alignment: .topTrailing) {
             Button(action: open) { dish }
                 .buttonStyle(PressableStyle())
                 .contextMenu { menu }
+                .onDrag {
+                    lift(entry.id)
+                    return NSItemProvider(object: recipe.title as NSString)
+                } preview: {
+                    RecipePhoto(recipe: recipe, cornerRadius: 16).frame(width: 120, height: 120)
+                }
             Menu { menu } label: {
                 Image(systemName: "ellipsis")
                     .rotationEffect(.degrees(90))
@@ -427,6 +552,7 @@ private struct PlannedCard: View {
         VStack(alignment: .leading, spacing: 4) {
             Color.clear.aspectRatio(1, contentMode: .fit)
                 .overlay { RecipePhoto(recipe: recipe, cornerRadius: 16) }
+                .recipeZoomSource(zoom, cornerRadius: 16)
                 .padding(.bottom, 4)
             Text(WeekText.cardTitle(recipe.title, leftovers: entry.leftovers))
                 .font(.subheadline.bold())
@@ -546,8 +672,8 @@ struct PickRecipeSheet: View {
                     .buttonStyle(EditorBigButtonStyle())
                     .disabled(pending != nil)
                     .padding(.horizontal, FamilyLayout.gutter)
-                    .padding(.vertical, 8)
-                    .background(Theme.background)
+                    .padding(.top, 24).padding(.bottom, 8)
+                    .background { FamilyFade() }
             }
         }
         .interactiveDismissDisabled(pending != nil)

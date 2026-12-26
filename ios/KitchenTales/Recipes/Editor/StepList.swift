@@ -9,6 +9,7 @@ struct StepList: View {
     @State private var dragging: UUID?
     @State private var dragY: CGFloat = 0
     @State private var heights: [UUID: CGFloat] = [:]
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         let marks = draft.stepMarks
@@ -35,24 +36,14 @@ struct StepList: View {
     /// Where the dragged step would land.
     private var target: Int? {
         guard let from else { return nil }
-        let hs = draft.steps.map { heights[$0.id] ?? 60 }
-        var mids: [CGFloat] = []
-        var y: CGFloat = 0
-        for h in hs { mids.append(y + h / 2); y += h }
-        let c = mids[from] + dragY
-        var to = from
-        while to < mids.count - 1 && c > mids[to + 1] { to += 1 }
-        while to > 0 && c < mids[to - 1] { to -= 1 }
-        return to
+        let all: [CGFloat] = draft.steps.map { heights[$0.id] ?? 60 }
+        return DragSlots.target(from: from, heights: all, drag: dragY)
     }
 
     private func offset(for i: Int, _ id: UUID) -> CGFloat {
         guard let from, let to = target else { return 0 }
         if id == dragging { return dragY }
-        let h = heights[draft.steps[from].id] ?? 60
-        if from < i && i <= to { return -h }
-        if to <= i && i < from { return h }
-        return 0
+        return DragSlots.offset(of: i, from: from, to: to, height: heights[draft.steps[from].id] ?? 60)
     }
 
     private func grip(_ id: UUID, index: Int) -> some Gesture {
@@ -68,9 +59,13 @@ struct StepList: View {
                 if target != before { Haptics.select() }
             }
             .onEnded { _ in
-                if let from, let to = target { draft.moveStep(from: from, to: to) }
-                dragging = nil
-                dragY = 0
+                let place = from
+                let landing = target
+                withAnimation(reduceMotion ? nil : .spring(response: 0.34, dampingFraction: 0.86)) {
+                    if let place, let landing { draft.moveStep(from: place, to: landing) }
+                    dragging = nil
+                    dragY = 0
+                }
             }
     }
 }
@@ -227,15 +222,3 @@ private struct StepRow<G: Gesture>: View {
 }
 
 /// ⠿ in six small dots.
-private struct GripDots: View {
-    var body: some View {
-        Canvas { ctx, size in
-            for x in [9.0, 15.0] {
-                for y in [6.0, 12.0, 18.0] {
-                    let p = CGPoint(x: size.width / 2 + (x - 12), y: size.height / 2 + (y - 12))
-                    ctx.fill(Path(ellipseIn: CGRect(x: p.x - 1.4, y: p.y - 1.4, width: 2.8, height: 2.8)), with: .color(Theme.muted.opacity(0.7)))
-                }
-            }
-        }
-    }
-}

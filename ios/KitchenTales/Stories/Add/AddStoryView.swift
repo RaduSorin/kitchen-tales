@@ -44,11 +44,6 @@ final class StoryDraft {
         self.source = source
         self.collection = collection
     }
-
-    /// What the story looks like with the current choices (for the cover tiles).
-    var preview: Story {
-        Story(id: "draft", title: title.isEmpty ? "Poveste" : title, emoji: emoji, scene: scene)
-    }
 }
 
 /// Open the composer directly. Recording and import remain available inside it.

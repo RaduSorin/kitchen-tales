@@ -103,18 +103,21 @@ final class RecipeStore {
         return Date().timeIntervalSince(date) < 7 * 86400
     }
 
-    /// The hero on Acasă: the recipe being cooked, today's plan, then the newest.
+    /// The dishes on top of Azi: the recipe being cooked and today's plan, else the newest.
     var heroSlides: [HeroSlide] {
         var slides: [HeroSlide] = []
         func add(_ r: Recipe?, _ kind: HeroSlide.Kind) {
-            guard let r, !slides.contains(where: { $0.recipe.id == r.id }), slides.count < 3 else { return }
+            guard let r, !slides.contains(where: { $0.recipe.id == r.id }), slides.count < 6 else { return }
             slides.append(HeroSlide(recipe: r, kind: kind))
         }
         if let last = CookProgress.last, let step = CookProgress.step(last), let r = recipe(last) {
             add(r, .cooking(step: step))
         }
-        add(today.first, .planned)
-        for r in recipes { add(r, slides.isEmpty || recipes.first?.id == r.id ? .newest : .fromBook) }
+        for r in today { add(r, .planned) }
+        // Today's menu stands alone; the notebook fills in only while there is none.
+        if today.isEmpty {
+            for r in recipes.prefix(4) where slides.count < 3 { add(r, slides.isEmpty || recipes.first?.id == r.id ? .newest : .fromBook) }
+        }
         return slides
     }
 
@@ -571,6 +574,20 @@ final class RecipeStore {
         }
     }
 
+    /// Puts back lines just deleted ("Anulează"), with their recipe and their place.
+    func restoreShopping(_ lines: [ShoppingLine], at index: Int) async -> Bool {
+        let space = mySpace()
+        return await change({ shopping.insert(contentsOf: lines, at: min(max(0, index), shopping.count)) }) {
+            guard let space else { throw BackendError.notConfigured }
+            for line in lines {
+                var input: [String: Any] = ["id": line.id, "text": line.text, "checked": line.checked, "spaceGroups": [space]]
+                if let id = line.recipeId { input["recipeId"] = id }
+                if let title = line.recipeTitle { input["recipeTitle"] = title }
+                try await mutate("createShoppingItem", "CreateShoppingItemInput", input)
+            }
+        }
+    }
+
     /// The last day each recipe was cooked ("gătită acum 2 săpt.").
     func lastCooked(_ recipeId: String) -> String? { log(recipeId)?.cooked.max() }
 
@@ -619,7 +636,7 @@ final class RecipeStore {
     }
 }
 
-/// One page of the hero on Acasă.
+/// One dish on top of Azi.
 struct HeroSlide: Identifiable, Hashable {
     enum Kind: Hashable { case cooking(step: Int), planned, newest, fromBook }
     let recipe: Recipe
@@ -634,6 +651,12 @@ struct HeroSlide: Identifiable, Hashable {
         case .newest: return "Adăugată recent" + time
         case .fromBook: return "Din caietul tău" + time
         }
+    }
+
+    /// Under the name on the photo: where cooking stopped, else the time.
+    var cardNote: String? {
+        if case .cooking(let step) = kind { return "Pasul \(step + 1)" }
+        return RecipeTile.time(recipe)
     }
 
     var primary: String {

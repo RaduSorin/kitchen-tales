@@ -50,6 +50,10 @@ struct PinMoment: View {
     @Environment(BadgeStore.self) private var badges
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var landed = false
+    /// How far the page is pulled down, to throw it away.
+    @State private var pull: CGFloat = 0
+    @State private var gone = false
+    @GestureState private var touching = false
 
     var body: some View {
         GeometryReader { bounds in
@@ -67,7 +71,7 @@ struct PinMoment: View {
                     Label(replay ? "Insignă obținută" : "Insignă nouă", systemImage: "sparkles")
                         .textCase(.uppercase).tracking(1.4).font(.footnote.bold())
                         .foregroundStyle(FamilyPalette.coverGold)
-                    PinDisplay(key: badge.id, award: true)
+                    PinDisplay(key: badge.id, award: true, day: badges.earnedDate(badge))
                         .scaleEffect(reduceMotion || landed ? 1 : 0.65)
                         .rotationEffect(.degrees(reduceMotion || landed ? 0 : -14))
                         .animation(reduceMotion ? nil : .spring(duration: 0.6, bounce: 0.32), value: landed)
@@ -90,12 +94,17 @@ struct PinMoment: View {
                 .frame(maxWidth: .infinity)
                 .multilineTextAlignment(.center)
             }
+            .scrollBounceBehavior(.basedOnSize)
+            .scrollDisabled(pull > 0)
+            .offset(y: gone ? bounds.size.height : pull)
+            .simultaneousGesture(throwDown, isEnabled: !replay)
         }
         .background {
             PinCover(book: badge.book)
                 .overlay(LinearGradient(colors: [.black.opacity(0.46), badge.book.palette.photoInk.opacity(0.94)],
                                         startPoint: .top, endPoint: .bottom))
                 .ignoresSafeArea()
+                .opacity(shade)
         }
         .foregroundStyle(.white)
         .buttonStyle(PressableStyle())
@@ -104,6 +113,27 @@ struct PinMoment: View {
             if !landed && !replay { Haptics.success() }
             landed = true
         }
+        .onChange(of: touching) { _, now in
+            if !now, !gone, pull != 0 { withAnimation(.spring(response: 0.4, dampingFraction: 0.86)) { pull = 0 } }
+        }
+    }
+
+    private var shade: Double {
+        if gone { return 0 }
+        return 1 - Double(min(pull, 400)) / 800
+    }
+
+    private var throwDown: some Gesture {
+        DragGesture(minimumDistance: 14, coordinateSpace: .global)
+            .updating($touching) { _, state, _ in state = true }
+            .onChanged { drag in
+                guard pull > 0 || drag.translation.height > abs(drag.translation.width) else { return }
+                pull = max(0, drag.translation.height)
+            }
+            .onEnded { drag in
+                guard pull > 0, drag.predictedEndTranslation.height > 280, !gone else { return }
+                withAnimation(.easeOut(duration: 0.26)) { gone = true } completion: { finish(false) }
+            }
     }
 }
 

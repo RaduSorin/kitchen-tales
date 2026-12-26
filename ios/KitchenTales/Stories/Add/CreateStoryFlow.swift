@@ -20,8 +20,12 @@ struct CreateStoryFlow: View {
     @State private var generating = false
     @State private var error: String?
     @State private var confirmStop = false
-    @State private var showAll = false
-    @State private var confirmIdea = false
+    /// The idea written by hand that "Inspiră-mă" took the place of.
+    @State private var ownIdea: String?
+    @State private var scroll = WorkshopScroll()
+    @State private var page = CGSize(width: 393, height: 760)
+    @State private var headerHeight: CGFloat = 228
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private let colors = FamilyPalette.stories
 
     static let ages = Array(2...10)
@@ -44,16 +48,23 @@ struct CreateStoryFlow: View {
     }
 
     var body: some View {
-        Group {
+        ZStack(alignment: .top) {
+            StoryWritingView.night.opacity(generating ? 1 : 0).ignoresSafeArea()
+            StoryWorkshopPicture(width: page.width, header: headerHeight + 48, page: page.height,
+                                 full: generating, scroll: scroll)
+                .ignoresSafeArea(edges: .top)
             if generating {
-                GeneratingView(child: showingText ? "" : brief.childName, voice: voice, reading: showingText) {
-                    confirmStop = true
-                }
-                .task { await generate() }
+                StoryWritingView(child: showingText ? "" : brief.childName, voice: voice, reading: showingText,
+                                 page: page.height) { confirmStop = true }
+                    .task { await generate() }
+                    .transition(.opacity)
             } else {
-                form
+                form.transition(.opacity)
             }
         }
+        .animation(reduceMotion ? nil : .spring(response: 0.6, dampingFraction: 0.95), value: generating)
+        .onGeometryChange(for: CGSize.self) { $0.size } action: { page = $0 }
+        .storyPaper()
         .toolbar(.hidden, for: .navigationBar)
         .interactiveDismissDisabled(generating)
         .confirmationDialog("Oprești așteptarea?", isPresented: $confirmStop, titleVisibility: .visible) {
@@ -74,7 +85,6 @@ struct CreateStoryFlow: View {
             }
             loaded = true
         }
-        .sheet(isPresented: $editingChild) { childEditor }
         .fullScreenCover(item: $shortcut) { mode in
             AddFlow(mode: mode, folder: folder, onAdded: onAddedElsewhere)
         }
@@ -84,21 +94,13 @@ struct CreateStoryFlow: View {
         ScrollView {
             VStack(spacing: 0) {
                 header
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { headerHeight = $0 }
                 VStack(alignment: .leading, spacing: 24) {
                     ideaEditor
                     preferences
                     if let error {
                         Text(error).font(.ktCallout).foregroundStyle(Theme.danger)
                     }
-                    Button {
-                        error = nil
-                        generating = true
-                    } label: {
-                        Label(showingText ? "Citește textul meu" : "Creează povestea",
-                              systemImage: showingText ? "waveform" : "sparkles")
-                    }
-                    .buttonStyle(StoryActionStyle())
-                    .disabled(!loaded || !hasContent)
                     shortcuts
                 }
                 .padding(FamilyLayout.gutter)
@@ -107,10 +109,28 @@ struct CreateStoryFlow: View {
                 .padding(.top, -FamilyLayout.overlap)
             }
         }
+        .onScrollGeometryChange(for: CGFloat.self) {
+            $0.contentOffset.y + $0.contentInsets.top
+        } action: { _, y in scroll.y = y }
         .scrollDismissesKeyboard(.interactively)
+        .safeAreaInset(edge: .bottom, spacing: 0) { makeButton.hiddenWhileTyping() }
         .keyboardDoneButton()
         .foregroundStyle(colors.ink)
-        .storyPaper()
+    }
+
+    private var makeButton: some View {
+        Button {
+            error = nil
+            generating = true
+        } label: {
+            Label(showingText ? "Citește textul meu" : "Creează povestea",
+                  systemImage: showingText ? "waveform" : "sparkles")
+        }
+        .buttonStyle(StoryActionStyle())
+        .disabled(!loaded || !hasContent)
+        .padding(.horizontal, FamilyLayout.gutter)
+        .padding(.top, 24).padding(.bottom, 8)
+        .background { FamilyFade(palette: .stories) }
     }
 
     private var hasContent: Bool {
@@ -136,16 +156,16 @@ struct CreateStoryFlow: View {
         .padding(.horizontal, FamilyLayout.gutter)
         .padding(.top, 16).padding(.bottom, 48)
         .frame(maxWidth: .infinity, minHeight: 228, alignment: .leading)
-        .background {
-            Color.clear.overlay { Image("StoryWorkshop").resizable().scaledToFill() }.clipped()
-                .overlay(LinearGradient(colors: [.black.opacity(0.64), .black.opacity(size.isAccessibilitySize ? 0.6 : 0)],
-                                        startPoint: .leading, endPoint: .trailing))
-        }
+        // Large text runs over the fox too.
+        .background { if size.isAccessibilitySize { Color.black.opacity(0.5).padding(.top, -400) } }
     }
 
     private func suggestIdea() {
+        let written = brief.prompt.trimmingCharacters(in: .whitespacesAndNewlines)
         let previous = Self.ideas.firstIndex { $0.0 == brief.prompt } ?? -1
-        brief.prompt = Self.ideas[(previous + 1) % Self.ideas.count].0
+        if !written.isEmpty, previous < 0 { ownIdea = brief.prompt }
+        Haptics.select()
+        withAnimation(reduceMotion ? nil : .snappy) { brief.prompt = Self.ideas[(previous + 1) % Self.ideas.count].0 }
     }
 
     @ViewBuilder private var ideaEditor: some View {
@@ -158,72 +178,68 @@ struct CreateStoryFlow: View {
                 .background(colors.surface, in: RoundedRectangle(cornerRadius: 16))
         } else {
             VStack(alignment: .leading, spacing: 8) {
-                FamilyLayout.row(size) {
-                    Text("Ideea ta").font(.ktTitle3)
-                    Spacer(minLength: 0)
-                    Button {
-                        if brief.prompt.isEmpty || Self.ideas.contains(where: { $0.0 == brief.prompt }) {
-                            suggestIdea()
-                        } else {
-                            confirmIdea = true
-                        }
-                    } label: {
-                        Label("Inspiră-mă", systemImage: "dice").frame(minHeight: 44)
-                    }
-                    .font(.ktBodyEmphasis)
-                    .confirmationDialog("Înlocuiești ideea scrisă?", isPresented: $confirmIdea, titleVisibility: .visible) {
-                        Button("Înlocuiește ideea", role: .destructive) { suggestIdea() }
-                        Button("Păstrează ideea", role: .cancel) {}
-                    }
+                Text("Ideea ta").font(.ktTitle3)
+                ideaBox
+                topicRow
+            }
+        }
+    }
+
+    private var ideaBox: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            TextField("Ideea ta", text: $brief.prompt,
+                      prompt: Text("Scrie o idee sau alege o temă…").foregroundStyle(colors.muted), axis: .vertical)
+                .lineLimit(3...7).font(.ktBody)
+                .padding(.horizontal, 16).padding(.top, 16)
+            HStack(spacing: 16) {
+                Button(action: suggestIdea) {
+                    Label("Inspiră-mă", systemImage: "dice").frame(minHeight: 44)
                 }
-                TextField("Ideea ta", text: $brief.prompt,
-                          prompt: Text("Scrie o idee sau alege o temă…").foregroundStyle(colors.muted), axis: .vertical)
-                    .lineLimit(3...7).font(.ktBody).padding(16)
-                    .background(colors.surface, in: RoundedRectangle(cornerRadius: 16))
-                    .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(colors.muted.opacity(0.25)))
-                FlowLayout(spacing: 8) {
-                    ForEach(Self.topics.filter { showAll || Self.topics.prefix(3).contains($0) || brief.topics.contains($0) }, id: \.self) { topic in
-                        FamilyFilter(palette: .stories, title: topic.capitalized, selected: brief.topics.contains(topic)) {
-                            if let i = brief.topics.firstIndex(of: topic) { brief.topics.remove(at: i) }
-                            else { brief.topics.append(topic) }
-                            Haptics.select()
-                        }
+                if let ownIdea {
+                    Button {
+                        brief.prompt = ownIdea
+                        self.ownIdea = nil
+                    } label: {
+                        Label("Ideea mea", systemImage: "arrow.uturn.backward").frame(minHeight: 44)
                     }
-                    Button { showAll.toggle() } label: {
-                        Image(systemName: showAll ? "minus" : "ellipsis").frame(width: 44, height: 44)
+                    .accessibilityHint("Aduce înapoi ce ai scris")
+                }
+                Spacer(minLength: 0)
+                MicButton(text: $brief.prompt, label: "Dictează ideea", palette: .stories)
+            }
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(colors.accent)
+            .padding(.leading, 16).padding(.trailing, 8).padding(.bottom, 8)
+        }
+        .background(colors.surface, in: RoundedRectangle(cornerRadius: 16))
+        .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(colors.muted.opacity(0.25)))
+    }
+
+    /// All the themes in one row that slides, edge to edge.
+    private var topicRow: some View {
+        ScrollView(.horizontal) {
+            HStack(spacing: 8) {
+                ForEach(Self.topics, id: \.self) { topic in
+                    FamilyFilter(palette: .stories, title: topic.capitalized, selected: brief.topics.contains(topic)) {
+                        if let i = brief.topics.firstIndex(of: topic) { brief.topics.remove(at: i) }
+                        else { brief.topics.append(topic) }
+                        Haptics.select()
                     }
-                    .accessibilityLabel(showAll ? "Mai puține teme" : "Toate temele")
                 }
             }
         }
+        .scrollIndicators(.hidden)
+        .contentMargins(.horizontal, FamilyLayout.gutter, for: .scrollContent)
+        .padding(.horizontal, -FamilyLayout.gutter)
     }
 
     private var preferences: some View {
         VStack(spacing: 0) {
             if !showingText {
-                Button { editingChild = true } label: {
-                    FamilyLayout.row(size) {
-                        Label("Pentru", systemImage: "person")
-                        Spacer(minLength: 0)
-                        Text(loaded ? child : "Se încarcă…").font(.ktBodyEmphasis)
-                        Image(systemName: "chevron.right").font(.ktCaption)
-                    }
-                    .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
-                    .contentShape(Rectangle())
-                }
-                .disabled(!loaded)
+                childRow
+                if editingChild { childEditor.transition(.opacity) }
                 Divider()
-                FamilyLayout.row(size) {
-                    Label("Durată", systemImage: "clock")
-                    Spacer(minLength: 0)
-                    Picker("Durată", selection: $brief.length) {
-                        ForEach(Self.lengths, id: \.0) { item in
-                            Text(item.1).tag(item.0)
-                        }
-                    }
-                    .labelsHidden().pickerStyle(.menu).frame(minHeight: 44)
-                }
-                .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
+                lengthRow
                 Divider()
             }
             FamilyLayout.row(size) {
@@ -237,53 +253,86 @@ struct CreateStoryFlow: View {
         .padding(.horizontal, 16)
         .padding(.vertical, size.isAccessibilitySize ? 16 : 0)
         .background(colors.surface, in: RoundedRectangle(cornerRadius: 16))
+        .clipShape(RoundedRectangle(cornerRadius: 16))
     }
+
+    private var childRow: some View {
+        Button {
+            withAnimation(reduceMotion ? nil : .spring(response: 0.4, dampingFraction: 0.9)) { editingChild.toggle() }
+        } label: {
+            FamilyLayout.row(size) {
+                Label("Pentru", systemImage: "person")
+                Spacer(minLength: 0)
+                Text(loaded ? child : "Se încarcă…").font(.ktBodyEmphasis)
+                Image(systemName: "chevron.right").font(.ktCaption)
+                    .rotationEffect(.degrees(editingChild ? 90 : 0))
+                    .accessibilityHidden(true)
+            }
+            .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .disabled(!loaded)
+        .accessibilityValue(editingChild ? "Deschis" : "")
+    }
+
+    private var lengthRow: some View {
+        FamilyLayout.row(size) {
+            Label("Durată", systemImage: "clock")
+            Spacer(minLength: 0)
+            FamilySections(palette: .stories, items: Self.lengths.map(\.0), selection: brief.length,
+                           label: { Self.lengthName($0) }) { brief.length = $0 }
+                .frame(maxWidth: size.isAccessibilitySize ? .infinity : 224)
+        }
+        .padding(.vertical, 8)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private static func lengthName(_ id: String) -> String { lengths.first { $0.0 == id }?.1 ?? id }
 
     private var shortcuts: some View {
-        FlowLayout(spacing: 16) {
-            Button {
-                showingText.toggle()
-                error = nil
-            } label: {
-                Label(showingText ? "Dintr-o idee" : "Am textul", systemImage: showingText ? "sparkles" : "doc.text")
-                    .frame(minHeight: 44)
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Ai deja povestea?").font(.ktTitle3).accessibilityAddTraits(.isHeader)
+            VStack(spacing: 0) {
+                shortcutRow(showingText ? "sparkles" : "doc.text", showingText ? "Dintr-o idee" : "Am textul",
+                            showingText ? "Povestea se scrie singură" : "Îl citește \(voice)") {
+                    showingText.toggle()
+                    error = nil
+                }
+                Divider()
+                shortcutRow("mic", "Înregistrez", "Citești tu cu glas tare") { shortcut = .record }
+                Divider()
+                shortcutRow("folder", "Import", "Un fișier audio de pe telefon") { shortcut = .upload }
             }
-            Button { shortcut = .record } label: {
-                Label("Înregistrez", systemImage: "mic").frame(minHeight: 44)
-            }
-            Button { shortcut = .upload } label: {
-                Label("Import", systemImage: "folder").frame(minHeight: 44)
-            }
+            .padding(.horizontal, 16)
+            .background(colors.surface, in: RoundedRectangle(cornerRadius: 16))
         }
-        .font(.ktFootnote.bold())
     }
 
+    private func shortcutRow(_ icon: String, _ title: String, _ detail: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            FamilyShortcut(palette: .stories, icon: icon, title: title, subtitle: detail)
+        }
+        .buttonStyle(PressableStyle())
+        .accessibilityLabel(title)
+        .accessibilityHint(detail)
+    }
+
+    /// Opens under "Pentru", in the same card.
     private var childEditor: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    StoryField(label: "Prenume", text: $brief.childName, placeholder: "Ana")
-                    FieldLabel("Este")
-                    ChipRow(items: [("girl", "Fetiță"), ("boy", "Băiețel")], selected: brief.gender) {
-                        brief.gender = brief.gender == $0 ? nil : $0
-                    }
-                    FieldLabel("Vârsta")
-                    ChipRow(items: Self.ages.map { ("\($0)", "\($0) ani") }, selected: brief.age.map { String($0) }) {
-                        brief.age = brief.age == Int($0) ? nil : Int($0)
-                    }
-                }
-                .padding(FamilyLayout.gutter)
+        VStack(alignment: .leading, spacing: 16) {
+            StoryField(label: "Prenume", text: $brief.childName, placeholder: "Ana")
+            FieldLabel("Este")
+            ChipRow(items: [("girl", "Fetiță"), ("boy", "Băiețel")], selected: brief.gender) {
+                brief.gender = brief.gender == $0 ? nil : $0
             }
-            .storyPaper()
-            .navigationTitle("Pentru cine?")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Gata") { editingChild = false }
-                }
+            FieldLabel("Vârsta")
+            ChipRow(items: Self.ages.map { ("\($0)", "\($0) ani") }, selected: brief.age.map { String($0) }) {
+                brief.age = brief.age == Int($0) ? nil : Int($0)
             }
         }
-        .presentationDetents([.medium, .large])
+        .padding(.vertical, 8)
+        .padding(.bottom, 8)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private var creator: StoryCreator? { store.creator(account: auth.account) }
@@ -351,51 +400,6 @@ struct CreateStoryFlow: View {
     }
     static func save(_ brief: StoryCreator.Brief) {
         if let data = try? JSONEncoder().encode(brief) { UserDefaults.standard.set(data, forKey: briefKey) }
-    }
-}
-
-private struct GeneratingView: View {
-    let child: String
-    let voice: String
-    let reading: Bool
-    let stop: () -> Void
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var pulse = false
-    private let night = Color(hex: 0x082A35)
-
-    var body: some View {
-        GeometryReader { proxy in
-            ScrollView {
-                VStack(spacing: 16) {
-                    Color.clear
-                        .frame(height: max(240, proxy.size.height * 0.56))
-                        .overlay {
-                            Image("StoryWorkshop").resizable().scaledToFill()
-                                .frame(width: proxy.size.width * 1.4)
-                                .offset(x: -proxy.size.width * 0.18)
-                        }
-                        .clipped()
-                        .overlay(LinearGradient(colors: [.clear, night], startPoint: UnitPoint(x: 0.5, y: 0.75), endPoint: .bottom))
-                        .accessibilityHidden(true)
-                    Image(systemName: "sparkles")
-                        .font(.ktTitle).foregroundStyle(FamilyPalette.coverGold)
-                        .opacity(pulse && !reduceMotion ? 0.48 : 1)
-                        .animation(reduceMotion ? nil : .easeInOut(duration: 1.4).repeatForever(), value: pulse)
-                        .accessibilityHidden(true)
-                    Text(reading ? "Pregătim lectura" : child.isEmpty ? "Scriem povestea" : "Scriem povestea pentru \(child)")
-                        .font(.ktLargeTitle).padding(.horizontal, 16).accessibilityAddTraits(.isHeader)
-                    Text("\(voice) o va citi cu voce tare. Poate dura câteva minute.")
-                        .font(.ktBody).padding(.horizontal, 16)
-                    Button("Oprește așteptarea", action: stop)
-                        .font(.ktButton).foregroundStyle(FamilyPalette.coverGold)
-                        .frame(minHeight: 44).padding(.vertical, 8)
-                }
-                .multilineTextAlignment(.center)
-                .foregroundStyle(FamilyPalette.coverIvory)
-            }
-        }
-        .background(night.ignoresSafeArea())
-        .onAppear { pulse = true }
     }
 }
 

@@ -12,7 +12,7 @@ struct KidModeIntro: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Doar povești, cu timp ales de tine")
-                .font(.ktStoryTitle)
+                .font(.ktTitle3)
                 .foregroundStyle(Theme.text)
             Text(hasPin ? "Fără ștergere, rețete sau setări. Pentru ieșire e nevoie de verificarea părintelui."
                         : "Fără ștergere, rețete sau setări. Alege întâi un PIN, cu el ieși din modul copil.")
@@ -29,6 +29,7 @@ struct KidModeIntro: View {
             }
         }
         .padding(.vertical, 8)
+        .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
     }
 }
 

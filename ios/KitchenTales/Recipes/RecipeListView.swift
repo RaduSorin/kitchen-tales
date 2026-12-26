@@ -11,6 +11,7 @@ struct RecipesTabRoot: View {
                 .recipeDestinations()
         }
         .recipeZoomSpace()
+        .tabBarForPages()
     }
 }
 

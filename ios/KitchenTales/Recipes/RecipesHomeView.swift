@@ -20,6 +20,7 @@ struct RecipesHomeView: View {
                 .recipeDestinations()
         }
         .recipeZoomSpace()
+        .tabBarForPages()
         .task {
             guard !handledLaunch else { return }
             handledLaunch = true

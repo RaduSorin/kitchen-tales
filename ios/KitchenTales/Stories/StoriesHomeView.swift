@@ -47,6 +47,7 @@ struct StoriesHomeView: View {
             }
         }
         .recipeZoomSpace()
+        .tabBarForPages()
         .task {
             guard !kid.active, !handledLaunch, LaunchOptions.area == .stories else { return }
             handledLaunch = true

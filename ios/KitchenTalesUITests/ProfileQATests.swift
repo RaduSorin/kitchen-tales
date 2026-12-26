@@ -284,7 +284,11 @@ final class ProfileQATests: QABase {
             guard tap("insigne." + name, .button) else { return }
             shot(name)
             audit(name)
+            let filters = app.buttons["Toate"].firstMatch
+            let top = filters.frame.minY
             tap("Obținute", .button)
+            settle(1)
+            check(abs(filters.frame.minY - top) < 1, "the filters stay in place on Obținute")
             let id = name == "passport" ? "pin.scrisa" : "pin.k-star"
             guard tap(id, .button) else { return }
             shot(name + "-detail")
@@ -296,6 +300,8 @@ final class ProfileQATests: QABase {
             tap("Închide", .button, pick: .highest)
             tap("De obținut", .button)
             expectGone(id, .button)
+            settle(1)
+            check(abs(filters.frame.minY - top) < 1, "the filters stay in place on De obținut")
             shot(name + "-missing")
             tap("Închide", .button)
         }

@@ -60,7 +60,7 @@ struct StoryPresentations: ViewModifier {
     @Environment(StoryStore.self) private var store
     func body(content: Content) -> some View {
         content
-            .storyPlayerSheet()
+            .storyPlayerPage()
             .alert("Descărcarea nu a mers", isPresented: Binding(get: { store.offline.lastError != nil },
                                                                   set: { if !$0 { store.offline.clearError() } })) {
                 Button("OK") { store.offline.clearError() }
@@ -141,7 +141,7 @@ extension View {
     func miniPlayerInset() -> some View { modifier(MiniPlayerInset()) }
 
     /// The full-page player.
-    func storyPlayerSheet() -> some View { modifier(PlayerSheet()) }
+    func storyPlayerPage() -> some View { modifier(PlayerPage()) }
 }
 
 /// Keep the navigation stack mounted across changes of Dynamic Type. Exactly
@@ -177,16 +177,13 @@ private struct MiniPlayerInset: ViewModifier {
     }
 }
 
-private struct PlayerSheet: ViewModifier {
+private struct PlayerPage: ViewModifier {
     @Environment(StoryPlayer.self) private var player
 
     func body(content: Content) -> some View {
         @Bindable var player = player
-        content.sheet(isPresented: $player.showsPlayer) {
-            PlayerView()
-                .volumeCapNotice()
-                .presentationDragIndicator(.visible)
-                .presentationCornerRadius(32)
+        content.fullScreenCover(isPresented: $player.showsPlayer) {
+            PlayerView().volumeCapNotice()
         }
     }
 }

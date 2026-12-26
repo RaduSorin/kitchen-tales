@@ -121,32 +121,39 @@ struct PlayerNextLine: View {
         let left = player.storiesUntilStop
         let title = Self.title(next, left: left) + Self.tail(next, left: left)
         Button(action: open) {
-            HStack(spacing: 16) {
+            HStack(spacing: 8) {
                 if !size.isAccessibilitySize {
                     if let next, left != 0 {
-                        StoryCover(story: next, cornerRadius: 12).frame(width: 48, height: 48)
+                        StoryCover(story: next, cornerRadius: 8).frame(width: 32, height: 32)
                     } else {
                         Image(systemName: left == 0 ? "moon.fill" : "music.note.list")
-                            .foregroundStyle(FamilyPalette.stories.accent).frame(width: 44, height: 44)
+                            .foregroundStyle(FamilyPalette.stories.accent).frame(width: 32, height: 32)
                     }
                 }
-                VStack(alignment: .leading, spacing: 4) {
-                    if next != nil, left != 0 {
-                        Text("Urmează").font(.headline).foregroundStyle(FamilyPalette.stories.ink)
-                    }
-                    Text(title).font(.ktFootnote).foregroundStyle(FamilyPalette.stories.muted)
-                }
-                .multilineTextAlignment(.leading)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                Image(systemName: "chevron.right").foregroundStyle(FamilyPalette.stories.muted)
+                words(title, next: next != nil && left != 0)
+                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).opacity(0.85)
             }
-            .padding(16)
-            .background(FamilyPalette.stories.surface, in: RoundedRectangle(cornerRadius: 16))
+            .foregroundStyle(.white)
+            .padding(.vertical, 8)
+            .frame(minHeight: 48)
+            .overlay(alignment: .top) { Rectangle().fill(.white.opacity(0.16)).frame(height: 1) }
             .contentShape(Rectangle())
         }
         .buttonStyle(PressableStyle())
         .accessibilityLabel(Self.lead(next, left: left) + title)
         .accessibilityHint("Deschide coada de redare")
+    }
+
+    /// "Urmează Peter Pan" on one line; the title goes under it when the text is large.
+    private func words(_ title: String, next: Bool) -> some View {
+        let large = size >= .xLarge
+        let layout = large ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout(spacing: 8))
+        return layout {
+            if next { Text("Urmează").font(.ktFootnote).opacity(0.85).fixedSize() }
+            Text(title).font(.subheadline.weight(.semibold)).lineLimit(large ? nil : 1)
+        }
+        .multilineTextAlignment(.leading)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     static func lead(_ next: Story?, left: Int?) -> String {

@@ -1,4 +1,5 @@
 import Testing
+import UIKit
 @testable import KitchenTales
 
 /// C3 library, playback and bedtime.
@@ -59,10 +60,32 @@ struct StoryRedesignTests {
     }
 
     @Test func coverGivesSpaceToPlaybackControls() {
-        #expect(PlayerView.coverSide(width: 390, height: 800, largeText: false) == 300)
+        #expect(PlayerView.coverSide(width: 390, height: 800, largeText: false) == 320)
         #expect(PlayerView.coverSide(width: 390, height: 800, largeText: true) == 150)
         #expect(PlayerView.coverSide(width: 320, height: 550, largeText: false) == 96)
-        #expect(PlayerView.coverSide(width: 244, height: 1024, largeText: false) == 196)
+        #expect(PlayerView.coverSide(width: 244, height: 1024, largeText: false) == 180)
+    }
+
+    @Test func playerGlowStaysDarkEnoughForWhiteText() throws {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        func cover(_ color: UIColor) -> UIImage {
+            UIGraphicsImageRenderer(size: CGSize(width: 40, height: 40), format: format).image {
+                color.setFill()
+                $0.fill(CGRect(x: 0, y: 0, width: 40, height: 40))
+            }
+        }
+        let bright = try #require(CoverLight.blurred(cover(.white)))
+        let dark = try #require(CoverLight.blurred(cover(.black)))
+        #expect(abs(bright.shade - 0.6) < 0.02)
+        #expect(dark.shade == 0.15)
+        #expect(CoverLight.shade(brightest: 0.8) == 0.5)
+    }
+
+    @Test func playerSubtitleLeavesTheFolderToTheHeader() {
+        let upload = Story(id: "a", title: "Aladdin", emoji: "", collection: "Povești Disney", durationSec: 610)
+        #expect(PlayerView.subtitle(upload)?.hasPrefix("10 min") == true)
+        #expect(PlayerView.subtitle(upload)?.contains("Disney") == false)
     }
 
     @Test func bedtimeShowsOnlyPlayableChoicesInOrder() {

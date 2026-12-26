@@ -330,8 +330,10 @@ class QABase: XCTestCase {
         log("back via edge swipe")
     }
 
-    /// Closes a sheet or full-screen page by dragging it down from the top.
+    /// Closes a sheet or full-screen page by dragging it down from the top; the player by its arrow.
     func swipeDownToClose() {
+        let back = el("Minimizează playerul", .button)
+        if back.exists && back.isHittable { back.tap(); settle(1); return }
         let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12))
         start.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.95)))
         settle(1)

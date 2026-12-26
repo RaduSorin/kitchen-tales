@@ -71,7 +71,7 @@ Every screen uses the same few values (`Design/Theme.swift`, `AppFont.swift`, `F
 - Buttons: `.ktPrimary` / `.ktSecondary` (stories: `StoryActionStyle`), 52 pt for the main action and 48 for the rest.
 - One shadow, `softShadow()`. Books, badges and sticky notes keep their own.
 - The drawn paper (`paperGround()`, stories: `storyPaper()`) is the ground of every screen. Only the cook
-  mode steps sit on a plain one.
+  mode steps sit on a plain one, and the player on the blurred colours of its cover (`PlayerGround`).
 - SF Symbols for interface icons, `basket` for shopping, and the word "Dosar" for a story folder.
 
 ## Building on a Mac (optional)

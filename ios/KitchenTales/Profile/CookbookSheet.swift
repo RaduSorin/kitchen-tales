@@ -89,7 +89,7 @@ struct CookbookSheet: View {
             List {
                 switch phase {
                 case .pick:
-                    pick(request)
+                    pick
                 case .making(let done, let total, let title):
                     making(done: done, total: total, title: title)
                 case .ready(let made):
@@ -99,6 +99,7 @@ struct CookbookSheet: View {
                 }
             }
             .ktProfileList(night: night)
+            .safeAreaInset(edge: .bottom, spacing: 0) { foot }
             .navigationTitle("Caietul de rețete")
             .toolbarBackground(palette.paper, for: .navigationBar)
             .toolbarBackground(.visible, for: .navigationBar)
@@ -119,7 +120,7 @@ struct CookbookSheet: View {
 
     // MARK: Choosing
 
-    @ViewBuilder private func pick(_ selection: CookbookRequest) -> some View {
+    @ViewBuilder private var pick: some View {
         Section {
             Text("Un PDF cu rețetele voastre, de păstrat, trimis sau tipărit.")
                 .font(.ktCallout).foregroundStyle(palette.muted)
@@ -150,17 +151,24 @@ struct CookbookSheet: View {
             }
         }
         .profileRows(night)
-        Section {
-            Button("Creează PDF-ul") { make(selection) }
-                .buttonStyle(PrimaryButtonStyle(fullWidth: true, palette: palette))
-                .disabled(selection.recipes.isEmpty)
-            Text(Self.estimate(selection))
-                .font(.ktFootnote).foregroundStyle(palette.muted)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: .infinity)
+    }
+
+    /// The button stays in sight while the choices scroll under it.
+    @ViewBuilder private var foot: some View {
+        if case .pick = phase {
+            let selection = request
+            VStack(spacing: 8) {
+                Button("Creează PDF-ul") { make(selection) }
+                    .buttonStyle(PrimaryButtonStyle(fullWidth: true, palette: palette))
+                    .disabled(selection.recipes.isEmpty)
+                Text(Self.estimate(selection))
+                    .font(.ktFootnote).foregroundStyle(palette.muted)
+                    .multilineTextAlignment(.center)
+            }
+            .padding(.horizontal, FamilyLayout.gutter)
+            .padding(.top, 24).padding(.bottom, 8)
+            .background { FamilyFade(palette: palette) }
         }
-        .listRowBackground(Color.clear)
-        .listRowSeparator(.hidden)
     }
 
     private func notice(_ state: LibraryPhase.Display, subject: String) -> some View {
@@ -477,7 +485,9 @@ private struct CookbookReader: View {
     var body: some View {
         NavigationStack {
             CookbookPages(url: url, ground: UIColor(palette.paper))
-                .ignoresSafeArea(edges: .bottom)
+                // Inside the safe area: PDFKit counts the bottom inset at the top too, and a tap in the
+                // contents would stop with the recipe's photo partly under the bar.
+                .background(palette.paper)
                 .navigationTitle("Rețetele noastre")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbarBackground(palette.paper, for: .navigationBar)

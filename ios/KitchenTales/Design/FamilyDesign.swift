@@ -118,18 +118,19 @@ extension View {
 }
 
 /// The name and time on a photo card. Room for two lines of name is always kept, so the cards of a row
-/// have one height.
+/// have one height, and for the time unless the photo itself shows it.
 struct PhotoCardWords: View {
     let title: String
     var time: String?
     var palette: FamilyPalette = .kitchen
     var lines: Int?
+    var timeOnPhoto = false
     @Environment(\.dynamicTypeSize) private var size
 
     var body: some View {
         ZStack(alignment: .topLeading) {
             if !size.isAccessibilitySize {
-                words("\n", time: " ", lines: 2).hidden().accessibilityHidden(true)
+                words("\n", time: timeOnPhoto ? nil : " ", lines: 2).hidden().accessibilityHidden(true)
             }
             words(title, time: time, lines: lines)
         }
@@ -182,12 +183,14 @@ private struct LeadBackdrop: ViewModifier {
 /// Over a photo that reaches the top edge: dark enough under the clock that iOS writes it in white,
 /// gone by the middle of the picture.
 struct LeadShade: View {
-    /// Brown and shorter, over a picture that fades into light paper.
+    /// Brown and shorter, over a picture that fades into light paper. Still dark behind the bar: on a
+    /// brighter picture its glass buttons turn light, and their light symbols cannot be read.
     var soft = false
     private static let softStops: [Gradient.Stop] = [
-        .init(color: Color(hex: 0x301C10).opacity(0.68), location: 0),
-        .init(color: Color(hex: 0x301C10).opacity(0.42), location: 0.13),
-        .init(color: Color(hex: 0x301C10).opacity(0), location: 0.32),
+        .init(color: Color(hex: 0x301C10).opacity(0.74), location: 0),
+        .init(color: Color(hex: 0x301C10).opacity(0.64), location: 0.16),
+        .init(color: Color(hex: 0x301C10).opacity(0.22), location: 0.28),
+        .init(color: Color(hex: 0x301C10).opacity(0), location: 0.42),
     ]
     private static let stops: [Gradient.Stop] = [
         .init(color: .black.opacity(0.78), location: 0), .init(color: .black.opacity(0.55), location: 0.18),

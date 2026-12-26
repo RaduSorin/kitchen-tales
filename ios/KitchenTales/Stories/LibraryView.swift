@@ -769,7 +769,7 @@ private struct SquareTile: View {
                 .overlay(alignment: .topTrailing) { heart }
                 .overlay(alignment: .bottomLeading) { length }
             if let progress = StoryProgress.of(story) { StoryProgressLine(value: progress) }
-            PhotoCardWords(title: story.title, palette: .stories)
+            PhotoCardWords(title: story.title, palette: .stories, timeOnPhoto: true)
         }
         .photoCard(.stories)
         .accessibilityElement(children: .combine)

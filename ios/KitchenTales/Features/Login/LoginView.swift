@@ -54,8 +54,9 @@ struct LoginView: View {
         VStack(spacing: 8) {
             Image("LoginIcon")
                 .resizable()
-                .frame(width: 84, height: 84)
-                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .frame(width: 104, height: 104)
+                .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.sheet, style: .continuous))
+                .softShadow()
                 .accessibilityHidden(true)
             Text("Bucătăria cu povești")
                 .font(.ktLargeTitle).foregroundStyle(Theme.text)

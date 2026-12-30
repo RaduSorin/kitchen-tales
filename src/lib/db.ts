@@ -303,7 +303,7 @@ export async function saveRecipe(r: Recipe, isNew: boolean) {
     ? await client.models.Recipe.create({ ...input, spaceGroups: [await mySpaceGroup()], readerGroups: readerGroupsFor(!!shared), spaceName: mySpaceName() })
     : await client.models.Recipe.update(input)
   if (res.errors?.length) throw new Error(res.errors.map((e) => e.message).join('; '))
-  if (res.data) await recipesFeed.changed(upsert({ ...toRecipe(res.data), ...ours }))
+  if (res.data) await recipesFeed.changed(upsert<Recipe>({ ...toRecipe(res.data), ...ours }))
 }
 
 /** Estimates a recipe's values per serving and allergens (AI), from its ingredients. */
@@ -406,7 +406,7 @@ export async function createStory(story: Omit<Story, 'id' | 'createdAt'>) {
     ...s, spaceGroups: [await mySpaceGroup()], readerGroups: readerGroupsFor(share), sharedDirect: share, spaceName: mySpaceName(),
   })
   if (res.errors?.length || !res.data) throw new Error(res.errors?.map((e) => e.message).join('; ') || 'Eroare la salvare')
-  await storiesFeed.changed(upsert({ ...toStory(res.data), ...ours }))
+  await storiesFeed.changed(upsert<Story>({ ...toStory(res.data), ...ours }))
   track({ t: 'story-added', source: story.source })
   if (story.coverKey) track({ t: 'story-cover' })
   return res.data.id

@@ -82,6 +82,12 @@ struct StoryTests {
         #expect(!theirs.mine)
         #expect(StoryLibrary.folderOf(theirs) == "Primite de la Ana")
         #expect(Story(row: ["id": "x"], mySpace: nil) == nil)
+
+        // The answer to our own create hides them too, and that story is ours.
+        #expect(try #require(Story(row: other, mySpace: "space-casa", justSaved: true)).mine)
+        let folder: [String: Any] = ["id": "f1", "name": "Muzică", "spaceGroups": NSNull(), "spaceName": "Sorin"]
+        let made = try #require(StoryFolderRow(row: folder, mySpace: "space-casa", justSaved: true))
+        #expect(made.mine && made.name == "Muzică")
     }
 
     @Test func searchIgnoresDiacriticsAndCase() {

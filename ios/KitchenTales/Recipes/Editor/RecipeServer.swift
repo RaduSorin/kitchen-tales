@@ -146,7 +146,7 @@ struct RecipeServer {
         }
         let type = isNew ? "CreateRecipeInput" : "UpdateRecipeInput"
         let body = try await client.run("mutation Save($input: \(type)!) { \(field)(input: $input) { \(Recipe.fields) } }", variables: ["input": input])
-        guard let row = body[field] as? [String: Any], let saved = Recipe(row: row, mySpace: space) else {
+        guard let row = body[field] as? [String: Any], let saved = Recipe(row: row, mySpace: space, justSaved: true) else {
             throw BackendError.server("Rețeta nu s-a salvat. Încearcă din nou.")
         }
         return saved

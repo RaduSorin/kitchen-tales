@@ -35,8 +35,9 @@ struct Story: Codable, Identifiable, Hashable, Sendable {
         [StoryLibrary.folderOf(self), minutesLabel].compactMap { $0 }.joined(separator: " · ")
     }
 
-    /// From a GraphQL `Story` row. `mySpace` is the signed-in account's space group.
-    init?(row: [String: Any], mySpace: String?) {
+    /// From a GraphQL `Story` row. `mySpace` is the signed-in account's space group,
+    /// `justSaved` as in `Recipe.init(row:mySpace:justSaved:)`.
+    init?(row: [String: Any], mySpace: String?, justSaved: Bool = false) {
         guard let id = row["id"] as? String, let title = row["title"] as? String,
               let audioKey = row["audioKey"] as? String else { return nil }
         self.id = id
@@ -52,7 +53,7 @@ struct Story: Codable, Identifiable, Hashable, Sendable {
         favorite = (row["favorite"] as? Bool) ?? false
         createdAt = row["createdAt"] as? String
         let groups = row["spaceGroups"] as? [String] ?? []
-        mine = mySpace.map { groups.contains($0) } ?? false
+        mine = justSaved || (mySpace.map { groups.contains($0) } ?? false)
         shared = (row["readerGroups"] as? [String] ?? []).contains("everyone")
         spaceName = row["spaceName"] as? String
     }
@@ -83,10 +84,10 @@ struct StoryFolderRow: Codable, Hashable, Sendable {
     var shared: Bool
     var spaceName: String?
 
-    init?(row: [String: Any], mySpace: String?) {
+    init?(row: [String: Any], mySpace: String?, justSaved: Bool = false) {
         guard let id = row["id"] as? String, let raw = row["name"] as? String else { return nil }
         let groups = row["spaceGroups"] as? [String] ?? []
-        let mine = mySpace.map { groups.contains($0) } ?? false
+        let mine = justSaved || (mySpace.map { groups.contains($0) } ?? false)
         let spaceName = row["spaceName"] as? String
         self.id = id
         self.name = mine ? raw : StoryLibrary.receivedFolderName(raw, spaceName)

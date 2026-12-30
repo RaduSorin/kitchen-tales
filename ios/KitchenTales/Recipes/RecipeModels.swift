@@ -59,7 +59,9 @@ struct Recipe: Codable, Identifiable, Hashable, Sendable {
     func tools(forStep index: Int) -> [String] { RecipeText.markedTools(marks(ofStep: index)) }
 
     /// From a GraphQL `Recipe` row. `mySpace` is the signed-in account's space group.
-    init?(row: [String: Any], mySpace: String?) {
+    /// `justSaved`: the row is the answer to our own create or update. The server hides
+    /// `spaceGroups` in those answers (null), and only our own rows can be written, so it is ours.
+    init?(row: [String: Any], mySpace: String?, justSaved: Bool = false) {
         guard let id = row["id"] as? String, let title = row["title"] as? String else { return nil }
         self.id = id
         self.title = title
@@ -75,7 +77,7 @@ struct Recipe: Codable, Identifiable, Hashable, Sendable {
         photoKey = Self.nonEmpty(row["photoKey"])
         createdAt = row["createdAt"] as? String
         let groups = row["spaceGroups"] as? [String] ?? []
-        mine = mySpace.map { groups.contains($0) } ?? false
+        mine = justSaved || (mySpace.map { groups.contains($0) } ?? false)
         shared = (row["readerGroups"] as? [String] ?? []).contains("everyone")
         spaceName = row["spaceName"] as? String
         nutrition = Self.nonEmpty(row["nutrition"])

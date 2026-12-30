@@ -137,6 +137,24 @@ struct RecipeTests {
         #expect(r.detailLine == "")
     }
 
+    /// The answer to a create or update hides `spaceGroups`; without `justSaved` a recipe just
+    /// added looked like another space's, with no "Editează rețeta" until the next launch.
+    @Test func aRecipeJustSavedIsOurs() throws {
+        let row: [String: Any] = ["id": "r", "title": "Supă", "spaceGroups": NSNull(), "readerGroups": [String]()]
+        #expect(try #require(Recipe(row: row, mySpace: "space-a", justSaved: true)).mine)
+        #expect(try #require(Recipe(row: row, mySpace: "space-a")).mine == false)
+    }
+
+    @Test(arguments: [true, false]) @MainActor func savingKeepsTheRecipeOurs(isNew: Bool) async throws {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [SavedRecipeStub.self]
+        let config = BackendConfig(graphqlURL: try #require(URL(string: "https://kitchen.test/graphql")))
+        let client = GraphQLClient(config: config, token: { @Sendable in "token" }, session: URLSession(configuration: configuration))
+        let recipe = Recipe(id: "r", title: "Supă", category: "")
+        let saved = try await RecipeServer(client: client, space: "space-a").save(recipe, isNew: isNew, facts: nil, spaceName: nil)
+        #expect(saved.mine)
+    }
+
     @Test func readsANoteFromItsJSON() throws {
         let log = try #require(RecipeLog(row: ["id": "l", "recipeId": "r", "notes": [#"{"day":"2026-11-11","text":"Bună","by":"Lori"}"#]]))
         #expect(log.notes.first?.text == "Bună")
@@ -158,5 +176,22 @@ struct RecipeTests {
         #expect(RecipeText.since("2026-11-10", now: now, calendar: calendar) == "ieri")
         #expect(RecipeText.since("2026-11-06", now: now, calendar: calendar) == "acum 5 zile")
         #expect(RecipeText.since("2026-11-04", now: now, calendar: calendar) == "acum o săptămână")
+    }
+}
+
+/// Answers a recipe create or update like the server: without the row's space.
+private final class SavedRecipeStub: URLProtocol {
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+    override func stopLoading() {}
+
+    override func startLoading() {
+        let row = #"{"id":"r","title":"Supă","spaceGroups":null,"readerGroups":[]}"#
+        let body = Data(#"{"data":{"createRecipe":\#(row),"updateRecipe":\#(row)}}"#.utf8)
+        guard let url = request.url,
+              let response = HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil) else { return }
+        client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+        client?.urlProtocol(self, didLoad: body)
+        client?.urlProtocolDidFinishLoading(self)
     }
 }

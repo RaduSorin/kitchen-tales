@@ -74,7 +74,7 @@ struct StoryCreator {
         if let text = new.text { input["text"] = text }
         let query = "mutation New($input: CreateStoryInput!) { createStory(input: $input) { \(Story.fields) } }"
         let body = try await client.run(query, variables: ["input": input])
-        guard let row = body["createStory"] as? [String: Any], let story = Story(row: row, mySpace: space) else {
+        guard let row = body["createStory"] as? [String: Any], let story = Story(row: row, mySpace: space, justSaved: true) else {
             throw BackendError.server("Povestea nu s-a salvat. Încearcă din nou.")
         }
         return story

@@ -332,7 +332,7 @@ final class StoryStore {
         if let spaceName { input["spaceName"] = spaceName }
         let body = try await folderMutation("createStoryFolder", "CreateStoryFolderInput", input)
         trackBadge(.folderMade)
-        let row = (body["createStoryFolder"] as? [String: Any]).flatMap { StoryFolderRow(row: $0, mySpace: space) }
+        let row = (body["createStoryFolder"] as? [String: Any]).flatMap { StoryFolderRow(row: $0, mySpace: space, justSaved: true) }
             ?? StoryFolderRow(id: UUID().uuidString.lowercased(), name: name, icon: icon, mine: true, shared: shared, spaceName: spaceName)
         folderRows.append(row)
         persist()
